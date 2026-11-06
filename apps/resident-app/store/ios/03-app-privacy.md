@@ -16,6 +16,15 @@ advertising and no cross-app tracking. So:
 - Do NOT add the AppTrackingTransparency prompt.
 - Every data type below is "Not used for tracking".
 
+2026-11-06 — rejection 5.1.2(i) (submission 6f12b596, build 1.0.17 (1)): the
+published label marked **Device ID** as "Used for tracking purposes", so Apple
+asked for an ATT prompt. The app does not track, so the label was corrected,
+not the app: Device ID tracking → No, "Other Purposes" removed from Other User
+Contact Info, and the 8 missing types below added. The live label now lists the
+14 types in this file, all App Functionality · linked · not tracking, and has no
+"Data Used to Track You" section. Check that section is absent before every
+submission.
+
 ## Data collected — tick exactly these (re-verified against build 1.0.17 (2), 2026-11-06)
 
 For EVERY type below: **Linked to the user: Yes · Used for tracking: No ·
