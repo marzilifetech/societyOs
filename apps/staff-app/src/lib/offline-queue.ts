@@ -43,7 +43,9 @@ async function writeQueue(q: QueuedRequest[]) {
   await AsyncStorage.setItem(QUEUE_KEY, JSON.stringify(q));
 }
 
-export async function enqueue(req: Omit<QueuedRequest, 'id' | 'createdAt'>): Promise<QueuedRequest> {
+export async function enqueue(
+  req: Omit<QueuedRequest, 'id' | 'createdAt'>,
+): Promise<QueuedRequest> {
   const item: QueuedRequest = {
     ...req,
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -73,7 +75,7 @@ export async function drain(): Promise<{ ok: number; failed: number; dropped: nu
         dropped++;
         try {
           // best-effort breadcrumb; Sentry may not be configured yet at module import.
-           
+
           const Sentry = require('@sentry/react-native');
           Sentry?.captureMessage?.('offline-queue: dropped mismatched-version item', {
             level: 'warning',
@@ -139,7 +141,9 @@ export async function queueSize(): Promise<number> {
  * Try to perform a mutation; if offline, enqueue it.
  * Returns true if it was performed online, false if queued.
  */
-export async function performOrQueue(req: Omit<QueuedRequest, 'id' | 'createdAt'>): Promise<boolean> {
+export async function performOrQueue(
+  req: Omit<QueuedRequest, 'id' | 'createdAt'>,
+): Promise<boolean> {
   const state = await NetInfo.fetch();
   if (state.isConnected && state.isInternetReachable !== false) {
     try {

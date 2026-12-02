@@ -25,7 +25,10 @@ function StarDisplay({ rating }: { rating: number }) {
       {[1, 2, 3, 4, 5].map((s) => (
         <Star
           key={s}
-          className={cn('w-4 h-4', s <= Math.round(rating) ? 'fill-amber-400 text-amber-400' : 'text-gray-300')}
+          className={cn(
+            'h-4 w-4',
+            s <= Math.round(rating) ? 'fill-amber-400 text-amber-400' : 'text-gray-300',
+          )}
         />
       ))}
       <span className="ml-1 text-xs text-gray-500">{rating.toFixed(1)}</span>
@@ -41,7 +44,12 @@ export default function RatingsPage() {
 
   // TODO: backend has no aggregated ratings endpoint yet (`/canteen/admin/canteen/ratings`).
   // The page renders an empty state until that endpoint ships.
-  const { data: ratings, isLoading, isError, refetch } = useQuery({
+  const {
+    data: ratings,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ['canteen-ratings', mealFilter, fromDate, toDate],
     queryFn: () => {
       const p = new URLSearchParams();
@@ -56,7 +64,8 @@ export default function RatingsPage() {
   // TODO: backend has no per-dish reviews endpoint yet.
   const { data: dishReviews } = useQuery({
     queryKey: ['canteen-dish-reviews', selectedDish?.dishId],
-    queryFn: () => api.get<DishRating>(`/canteen/admin/canteen/dishes/${selectedDish!.dishId}/reviews`),
+    queryFn: () =>
+      api.get<DishRating>(`/canteen/admin/canteen/dishes/${selectedDish!.dishId}/reviews`),
     enabled: !!selectedDish,
     retry: false,
   });
@@ -65,49 +74,65 @@ export default function RatingsPage() {
     <div className="p-6 lg:p-8">
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-gray-900">Dish Ratings</h1>
-        <p className="text-gray-500 text-sm mt-1">Ranked by average resident rating</p>
+        <p className="mt-1 text-sm text-gray-500">Ranked by average resident rating</p>
       </div>
 
-      <div className="flex gap-3 mb-6 flex-wrap">
+      <div className="mb-6 flex flex-wrap gap-3">
         {MEAL_TYPES.map((mt) => (
           <button
             key={mt}
             onClick={() => setMealFilter(mt)}
             className={cn(
-              'px-4 py-2 rounded-xl text-sm font-medium transition-colors',
+              'rounded-xl px-4 py-2 text-sm font-medium transition-colors',
               mealFilter === mt
                 ? 'bg-primary-500 text-white'
-                : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50',
+                : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50',
             )}
           >
             {mt === 'ALL' ? 'All Meals' : mt.charAt(0) + mt.slice(1).toLowerCase()}
           </button>
         ))}
-        <div className="flex gap-2 ml-auto">
-          <input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)}
-            className="border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none" />
-          <input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)}
-            className="border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none" />
+        <div className="ml-auto flex gap-2">
+          <input
+            type="date"
+            value={fromDate}
+            onChange={(e) => setFromDate(e.target.value)}
+            className="rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none"
+          />
+          <input
+            type="date"
+            value={toDate}
+            onChange={(e) => setToDate(e.target.value)}
+            className="rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none"
+          />
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-x-auto">
+      <div className="overflow-x-auto rounded-2xl border border-gray-100 bg-white shadow-sm">
         {isLoading ? (
           <div className="py-16 text-center text-gray-400">Loading…</div>
         ) : isError ? (
-          <ErrorState onRetry={refetch} message="Ratings information couldn't be loaded. Your data is safe — please try again." />
+          <ErrorState
+            onRetry={refetch}
+            message="Ratings information couldn't be loaded. Your data is safe — please try again."
+          />
         ) : !ratings?.length ? (
           <div className="py-16 text-center">
-            <MessageSquare className="w-10 h-10 text-gray-300 mx-auto mb-3" />
+            <MessageSquare className="mx-auto mb-3 h-10 w-10 text-gray-300" />
             <p className="font-medium text-gray-700">No ratings yet</p>
-            <p className="text-sm text-gray-400 mt-1">Resident dish ratings will appear here.</p>
+            <p className="mt-1 text-sm text-gray-400">Resident dish ratings will appear here.</p>
           </div>
         ) : (
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-gray-100">
                 {['Rank', 'Dish', 'Meal', 'Avg Rating', 'Reviews', ''].map((h) => (
-                  <th key={h} className="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">{h}</th>
+                  <th
+                    key={h}
+                    className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500"
+                  >
+                    {h}
+                  </th>
                 ))}
               </tr>
             </thead>
@@ -115,20 +140,30 @@ export default function RatingsPage() {
               {ratings.map((r, i) => (
                 <tr key={r.dishId} className="hover:bg-gray-50">
                   <td className="px-5 py-3">
-                    <span className={cn(
-                      'w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center',
-                      i === 0 ? 'bg-amber-100 text-amber-600' :
-                      i === 1 ? 'bg-gray-100 text-gray-600' :
-                      i === 2 ? 'bg-orange-100 text-orange-600' : 'text-gray-500'
-                    )}>
+                    <span
+                      className={cn(
+                        'flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold',
+                        i === 0
+                          ? 'bg-amber-100 text-amber-600'
+                          : i === 1
+                            ? 'bg-gray-100 text-gray-600'
+                            : i === 2
+                              ? 'bg-orange-100 text-orange-600'
+                              : 'text-gray-500',
+                      )}
+                    >
                       {i + 1}
                     </span>
                   </td>
                   <td className="px-5 py-3 font-medium text-gray-900">{r.dishName}</td>
                   <td className="px-5 py-3">
-                    <span className="text-xs bg-gray-100 text-gray-600 px-2.5 py-1 rounded-full">{r.mealType}</span>
+                    <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs text-gray-600">
+                      {r.mealType}
+                    </span>
                   </td>
-                  <td className="px-5 py-3"><StarDisplay rating={r.avgRating} /></td>
+                  <td className="px-5 py-3">
+                    <StarDisplay rating={r.avgRating} />
+                  </td>
                   <td className="px-5 py-3 text-gray-600">{r.reviewCount}</td>
                   <td className="px-5 py-3">
                     <button
@@ -146,30 +181,44 @@ export default function RatingsPage() {
       </div>
 
       {selectedDish && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={() => setSelectedDish(null)}>
-          <div className="bg-white rounded-2xl shadow-xl p-6 w-full max-w-lg mx-4 max-h-[80vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-4">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
+          onClick={() => setSelectedDish(null)}
+        >
+          <div
+            className="mx-4 max-h-[80vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center justify-between">
               <div>
                 <h3 className="font-semibold text-gray-900">{selectedDish.dishName}</h3>
                 <StarDisplay rating={selectedDish.avgRating} />
               </div>
-              <button onClick={() => setSelectedDish(null)} aria-label="Close" className="text-gray-400 hover:text-gray-600">
-                <X className="w-5 h-5" />
+              <button
+                onClick={() => setSelectedDish(null)}
+                aria-label="Close"
+                className="text-gray-400 hover:text-gray-600"
+              >
+                <X className="h-5 w-5" />
               </button>
             </div>
             {!dishReviews?.reviews?.length ? (
-              <p className="text-gray-400 text-sm py-8 text-center">No individual reviews</p>
+              <p className="py-8 text-center text-sm text-gray-400">No individual reviews</p>
             ) : (
               <div className="space-y-3">
                 {dishReviews.reviews.map((rev, i) => (
-                  <div key={i} className="border border-gray-100 rounded-xl p-4">
-                    <div className="flex items-center justify-between mb-2">
+                  <div key={i} className="rounded-xl border border-gray-100 p-4">
+                    <div className="mb-2 flex items-center justify-between">
                       <span className="text-sm font-medium text-gray-900">{rev.residentName}</span>
                       <StarDisplay rating={rev.rating} />
                     </div>
                     <p className="text-sm text-gray-600">{rev.comment}</p>
-                    <p className="text-xs text-gray-400 mt-2">
-                      {new Date(rev.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                    <p className="mt-2 text-xs text-gray-400">
+                      {new Date(rev.date).toLocaleDateString('en-IN', {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                      })}
                     </p>
                   </div>
                 ))}

@@ -74,21 +74,24 @@ export default function EventFeedbackScreen() {
   return (
     <SafeAreaView className="flex-1 bg-white">
       <View className="px-6 pt-4 pb-2 flex-row items-center">
-        <TouchableOpacity onPress={() => router.back()} className="min-h-[52px] justify-center mr-3 flex-row items-center">
+        <TouchableOpacity
+          onPress={() => router.back()}
+          className="min-h-[52px] justify-center mr-3 flex-row items-center"
+        >
           <Ionicons name="chevron-back" size={20} color="#821A52" />
           <Text className="text-primary-500 text-base ml-1">Back</Text>
         </TouchableOpacity>
         <Text className="text-gray-900 text-2xl font-bold flex-1">Event Feedback</Text>
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 80 }}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 80 }}
+      >
         <Text className="text-gray-500 text-sm mb-6">Rate your experience at this event</Text>
 
         {RATING_CATEGORIES.map(({ key, label }) => (
-          <View
-            key={key}
-            className="bg-gray-50 rounded-2xl border border-gray-200 p-4 mb-3"
-          >
+          <View key={key} className="bg-gray-50 rounded-2xl border border-gray-200 p-4 mb-3">
             <Text className="text-gray-900 text-base font-semibold mb-3">{label}</Text>
             <StarRating value={ratings[key]} onChange={(v) => setRating(key, v)} />
           </View>

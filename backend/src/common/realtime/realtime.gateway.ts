@@ -19,7 +19,12 @@ export interface RealtimeViewer {
 }
 
 /** Roles that respond to an SOS and may receive its details. */
-export const SOS_RESPONDER_ROLES: readonly string[] = ['STAFF', 'ADMIN', 'BUILDING_ADMIN', 'SUPER_ADMIN'];
+export const SOS_RESPONDER_ROLES: readonly string[] = [
+  'STAFF',
+  'ADMIN',
+  'BUILDING_ADMIN',
+  'SUPER_ADMIN',
+];
 
 /**
  * Whether `viewer` would have received an emission to `room`.
@@ -66,7 +71,10 @@ export class RealtimeGateway {
   }
 
   /** Last buffered socket emissions the viewer was entitled to (`GET /realtime/events`). */
-  getBufferedEvents(sinceIso: string | undefined | null, viewer: RealtimeViewer): BufferedRealtimeEvent[] {
+  getBufferedEvents(
+    sinceIso: string | undefined | null,
+    viewer: RealtimeViewer,
+  ): BufferedRealtimeEvent[] {
     const sinceMs = sinceIso ? Date.parse(sinceIso) : 0;
     if (Number.isNaN(sinceMs)) return [];
     return this.eventRing

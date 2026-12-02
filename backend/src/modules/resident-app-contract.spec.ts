@@ -11,7 +11,10 @@ import { CreatePostDto } from './community/dto/community.dto';
 import { CreateComplaintDto } from './complaint/dto/complaint.dto';
 import { RateConciergeDto } from './concierge/dto/concierge.dto';
 import { documentTypeFor } from './document-request/document-request.service';
-import { CreateDocumentRequestDto, RateDocumentRequestDto } from './document-request/dto/document-request.dto';
+import {
+  CreateDocumentRequestDto,
+  RateDocumentRequestDto,
+} from './document-request/dto/document-request.dto';
 import { CreateFamilyMemberDto } from './family-member/dto/family-member.dto';
 import { SubmitFeedbackDto } from './feedback/dto/feedback.dto';
 import { feedbackCategoryFor } from './feedback/feedback.service';
@@ -22,7 +25,10 @@ import { CreateVendorOrderDto } from './vendor/dto/create-order.dto';
 async function check<T extends object>(cls: new () => T, body: object) {
   const dto = plainToInstance(cls, body, { enableImplicitConversion: true });
   const errors = await validate(dto, { whitelist: true, forbidNonWhitelisted: true });
-  return { dto, problems: errors.map((e) => `${e.property}: ${Object.values(e.constraints ?? {}).join(', ')}`) };
+  return {
+    dto,
+    problems: errors.map((e) => `${e.property}: ${Object.values(e.constraints ?? {}).join(', ')}`),
+  };
 }
 
 describe('resident app requests are accepted', () => {
@@ -63,7 +69,10 @@ describe('resident app requests are accepted', () => {
   });
 
   it('community post with a category', async () => {
-    const { problems } = await check(CreatePostDto, { content: 'Lost keys near gate 2', category: 'Lost & Found' });
+    const { problems } = await check(CreatePostDto, {
+      content: 'Lost keys near gate 2',
+      category: 'Lost & Found',
+    });
     expect(problems).toEqual([]);
   });
 
@@ -86,9 +95,17 @@ describe('resident app requests are accepted', () => {
   });
 
   it('document request with a label and notes, and a rating with a comment', async () => {
-    expect((await check(CreateDocumentRequestDto, { type: 'Possession Letter', notes: 'For bank' })).problems).toEqual([]);
-    expect((await check(RateDocumentRequestDto, { rating: 4, comment: 'ok' })).problems).toEqual([]);
-    expect(documentTypeFor('Possession Letter')).toEqual({ type: 'OTHER', label: 'Possession Letter' });
+    expect(
+      (await check(CreateDocumentRequestDto, { type: 'Possession Letter', notes: 'For bank' }))
+        .problems,
+    ).toEqual([]);
+    expect((await check(RateDocumentRequestDto, { rating: 4, comment: 'ok' })).problems).toEqual(
+      [],
+    );
+    expect(documentTypeFor('Possession Letter')).toEqual({
+      type: 'OTHER',
+      label: 'Possession Letter',
+    });
     expect(documentTypeFor('NOC')).toEqual({ type: 'NOC', label: null });
     expect(documentTypeFor('Maintenance Receipt')).toEqual({ type: 'PAYMENT_CERT', label: null });
   });
@@ -106,7 +123,11 @@ describe('resident app requests are accepted', () => {
   });
 
   it('still rejects fields nobody sends', async () => {
-    const { problems } = await check(CreateComplaintDto, { category: 'WATER', title: 'x', hacked: true });
+    const { problems } = await check(CreateComplaintDto, {
+      category: 'WATER',
+      title: 'x',
+      hacked: true,
+    });
     expect(problems.join()).toMatch(/hacked/);
   });
 });

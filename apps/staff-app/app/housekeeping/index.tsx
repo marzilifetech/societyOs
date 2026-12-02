@@ -1,6 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, Stack } from 'expo-router';
-import { ActivityIndicator, RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import {
+  ActivityIndicator,
+  RefreshControl,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { flatLabel } from '@societyos/api-client';
@@ -16,7 +23,14 @@ import {
 
 /** Housekeeping jobs an admin assigned to me. The completion screen had no way in. */
 export default function HousekeepingJobsScreen() {
-  const { data = [], isLoading, isError, error, refetch, isRefetching } = useQuery({
+  const {
+    data = [],
+    isLoading,
+    isError,
+    error,
+    refetch,
+    isRefetching,
+  } = useQuery({
     queryKey: HOUSEKEEPING_KEY,
     queryFn: fetchMyHousekeeping,
   });
@@ -40,7 +54,9 @@ export default function HousekeepingJobsScreen() {
         <ScrollView
           className="flex-1"
           contentContainerClassName="p-5 gap-3"
-          refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} />}
+          refreshControl={
+            <RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} />
+          }
         >
           {open.length === 0 ? (
             <Card padding="none">

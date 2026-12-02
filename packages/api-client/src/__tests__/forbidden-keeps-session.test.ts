@@ -50,7 +50,9 @@ describe('403 handling — session must survive', () => {
 
   it('does not attempt a refresh on 403', async () => {
     const fetchImpl = jest.fn(async () =>
-      jsonResponse(403, { error: { code: 'FORBIDDEN', message: 'Missing permission: billing:read' } }),
+      jsonResponse(403, {
+        error: { code: 'FORBIDDEN', message: 'Missing permission: billing:read' },
+      }),
     ) as unknown as typeof fetch;
     const client = makeClient(fetchImpl);
 

@@ -26,9 +26,16 @@ export class WalletService {
           category: 'payments_dues',
           collapseKey: `wallet-txn:${txnId}`,
         },
-        { type: 'WALLET_CREDITED', entityId: txnId, transactionId: String(txnId), amount: String(amount) },
+        {
+          type: 'WALLET_CREDITED',
+          entityId: txnId,
+          transactionId: String(txnId),
+          amount: String(amount),
+        },
       )
-      .catch((e) => this.logger.warn(`wallet credited push failed txn=${txnId}: ${(e as Error).message}`));
+      .catch((e) =>
+        this.logger.warn(`wallet credited push failed txn=${txnId}: ${(e as Error).message}`),
+      );
   }
 
   private notifyWalletDebited(userId: string, amount: number, txnId: string): void {
@@ -41,9 +48,16 @@ export class WalletService {
           category: 'payments_dues',
           collapseKey: `wallet-txn:${txnId}`,
         },
-        { type: 'WALLET_DEBITED', entityId: txnId, transactionId: String(txnId), amount: String(amount) },
+        {
+          type: 'WALLET_DEBITED',
+          entityId: txnId,
+          transactionId: String(txnId),
+          amount: String(amount),
+        },
       )
-      .catch((e) => this.logger.warn(`wallet debited push failed txn=${txnId}: ${(e as Error).message}`));
+      .catch((e) =>
+        this.logger.warn(`wallet debited push failed txn=${txnId}: ${(e as Error).message}`),
+      );
   }
 
   private initRazorpay() {
@@ -51,7 +65,6 @@ export class WalletService {
     const keySecret = process.env.RAZORPAY_KEY_SECRET;
     if (!keyId || !keySecret) return;
     try {
-       
       const Razorpay = require('razorpay');
       this.razorpay = new Razorpay({ key_id: keyId, key_secret: keySecret });
     } catch (e) {
@@ -220,9 +233,16 @@ export class WalletService {
     }
 
     if (this.razorpay) {
-      const ok = this.verifyRazorpaySignature(dto.razorpayOrderId, dto.razorpayPaymentId, dto.razorpaySignature);
+      const ok = this.verifyRazorpaySignature(
+        dto.razorpayOrderId,
+        dto.razorpayPaymentId,
+        dto.razorpaySignature,
+      );
       if (!ok) {
-        throw new BadRequestException({ code: 'INVALID_SIGNATURE', message: 'Razorpay signature verification failed' });
+        throw new BadRequestException({
+          code: 'INVALID_SIGNATURE',
+          message: 'Razorpay signature verification failed',
+        });
       }
     }
 
@@ -314,7 +334,10 @@ export class WalletService {
     },
   ) {
     if (!(dto.amount > 0)) {
-      throw new BadRequestException({ code: 'INVALID_AMOUNT', message: 'Amount must be greater than zero' });
+      throw new BadRequestException({
+        code: 'INVALID_AMOUNT',
+        message: 'Amount must be greater than zero',
+      });
     }
 
     // Tenant scope. `Resident` is deliberately NOT in the Prisma tenant
@@ -348,7 +371,9 @@ export class WalletService {
           amount: dto.amount,
           type: 'CREDIT',
           status: 'COMPLETED',
-          description: dto.issuedBy ? `${dto.description} (refund issued by admin)` : dto.description,
+          description: dto.issuedBy
+            ? `${dto.description} (refund issued by admin)`
+            : dto.description,
           reference: dto.reference,
         },
       }),
@@ -383,7 +408,10 @@ export class WalletService {
             }
           : {}),
       },
-      include: { user: { select: { name: true, phone: true } }, flat: { select: { block: true, number: true } } },
+      include: {
+        user: { select: { name: true, phone: true } },
+        flat: { select: { block: true, number: true } },
+      },
       orderBy: { createdAt: 'desc' },
       take: 20,
     });

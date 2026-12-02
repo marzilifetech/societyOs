@@ -33,9 +33,10 @@ export default function DirectoryScreen() {
     if (!data) return [];
     if (!search.trim()) return data;
     const q = search.toLowerCase();
-    return data.filter((e: any) =>
-      e.name.toLowerCase().includes(q) ||
-      `${e.flat.block}-${e.flat.number}`.toLowerCase().includes(q)
+    return data.filter(
+      (e: any) =>
+        e.name.toLowerCase().includes(q) ||
+        `${e.flat.block}-${e.flat.number}`.toLowerCase().includes(q),
     );
   }, [data, search]);
 
@@ -79,7 +80,11 @@ export default function DirectoryScreen() {
       {isLoading && (
         <View className="px-6">
           {[1, 2, 3, 4, 5].map((i: any) => (
-            <View key={i} className="bg-gray-50 border border-gray-200 rounded-2xl mb-2.5" style={{ height: 64 }} />
+            <View
+              key={i}
+              className="bg-gray-50 border border-gray-200 rounded-2xl mb-2.5"
+              style={{ height: 64 }}
+            />
           ))}
         </View>
       )}
@@ -105,7 +110,9 @@ export default function DirectoryScreen() {
           initialNumToRender={10}
           maxToRenderPerBatch={10}
           windowSize={7}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />
+          }
           contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 48 }}
           ListEmptyComponent={
             <View className="bg-gray-50 border border-gray-200 rounded-2xl p-8 items-center mt-5">
@@ -116,14 +123,18 @@ export default function DirectoryScreen() {
                 {search ? 'No results found' : 'Directory is empty'}
               </Text>
               <Text className="text-gray-500 text-sm text-center mt-2">
-                {search ? 'Try a different search' : 'No residents have enabled directory visibility'}
+                {search
+                  ? 'Try a different search'
+                  : 'No residents have enabled directory visibility'}
               </Text>
             </View>
           }
           renderItem={({ item }) => (
             <View className="bg-gray-50 border border-gray-200 rounded-2xl p-3.5 mb-2 flex-row items-center">
               <View className="w-11 h-11 rounded-full bg-primary-50 items-center justify-center mr-3">
-                <Text className="text-primary-700 text-lg font-bold">{item.name.charAt(0).toUpperCase()}</Text>
+                <Text className="text-primary-700 text-lg font-bold">
+                  {item.name.charAt(0).toUpperCase()}
+                </Text>
               </View>
               <View className="flex-1">
                 <Text className="text-gray-900 text-base font-semibold">{item.name}</Text>

@@ -124,7 +124,13 @@ export interface Visitor {
 }
 
 // Service Request
-export type ServiceRequestStatus = 'PENDING' | 'ASSIGNED' | 'IN_PROGRESS' | 'COMPLETED' | 'REJECTED' | 'CLOSED';
+export type ServiceRequestStatus =
+  | 'PENDING'
+  | 'ASSIGNED'
+  | 'IN_PROGRESS'
+  | 'COMPLETED'
+  | 'REJECTED'
+  | 'CLOSED';
 
 /** A flat as the API attaches it to records. */
 export interface FlatBrief {
@@ -183,7 +189,13 @@ export interface ServiceRequest {
   resolvedAt?: string | null;
   rejectedReason?: string | null;
   disputeReason?: string | null;
-  notes?: { id: string; body: string; voiceUrl?: string | null; createdAt: string; staffId: string }[];
+  notes?: {
+    id: string;
+    body: string;
+    voiceUrl?: string | null;
+    createdAt: string;
+    staffId: string;
+  }[];
   /** Decimal, serialised as a string (e.g. "4.50"). */
   rating?: string | null;
   ratingNote?: string | null;
@@ -192,7 +204,9 @@ export interface ServiceRequest {
 }
 
 /** "B-204" for a flat, or null when there is none. */
-export function flatLabel(flat: Pick<FlatBrief, 'block' | 'number'> | null | undefined): string | null {
+export function flatLabel(
+  flat: Pick<FlatBrief, 'block' | 'number'> | null | undefined,
+): string | null {
   if (!flat) return null;
   const label = [flat.block, flat.number].filter(Boolean).join('-');
   return label || null;
@@ -226,7 +240,16 @@ export interface Notice {
 }
 
 // Event
-export type EventCategory = 'SPORTS' | 'CULTURAL' | 'EDUCATIONAL' | 'SOCIAL' | 'RELIGIOUS' | 'MEETING' | 'WORKSHOP' | 'FESTIVAL' | 'OTHER';
+export type EventCategory =
+  | 'SPORTS'
+  | 'CULTURAL'
+  | 'EDUCATIONAL'
+  | 'SOCIAL'
+  | 'RELIGIOUS'
+  | 'MEETING'
+  | 'WORKSHOP'
+  | 'FESTIVAL'
+  | 'OTHER';
 
 export interface Society_Event {
   id: string;

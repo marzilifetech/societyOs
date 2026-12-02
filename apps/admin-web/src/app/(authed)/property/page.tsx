@@ -56,12 +56,20 @@ const STATUS_BADGE: Record<string, string> = {
   COMPLETED: 'bg-blue-100 text-blue-700',
 };
 
-function EmptyState({ icon: Icon, title, message }: { icon: React.ComponentType<{ className?: string }>; title: string; message: string }) {
+function EmptyState({
+  icon: Icon,
+  title,
+  message,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  title: string;
+  message: string;
+}) {
   return (
-    <div className="py-16 flex flex-col items-center justify-center text-center">
-      <Icon className="w-10 h-10 text-gray-300 mb-3" />
+    <div className="flex flex-col items-center justify-center py-16 text-center">
+      <Icon className="mb-3 h-10 w-10 text-gray-300" />
       <p className="font-medium text-gray-700">{title}</p>
-      <p className="text-sm text-gray-400 mt-1">{message}</p>
+      <p className="mt-1 text-sm text-gray-400">{message}</p>
     </div>
   );
 }
@@ -171,16 +179,16 @@ export default function PropertyPage() {
       </div>
 
       {/* Main tabs */}
-      <div className="flex gap-2 mb-5">
+      <div className="mb-5 flex gap-2">
         {TABS.map((tab) => (
           <button
             key={tab.key}
             onClick={() => setActiveTab(tab.key)}
             className={cn(
-              'px-4 py-2 rounded-xl text-sm font-medium transition-colors',
+              'rounded-xl px-4 py-2 text-sm font-medium transition-colors',
               activeTab === tab.key
                 ? 'bg-primary-500 text-white'
-                : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50',
+                : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50',
             )}
           >
             {tab.label}
@@ -191,15 +199,15 @@ export default function PropertyPage() {
       {/* Listings tab */}
       {activeTab === 'listings' && (
         <div>
-          <div className="flex gap-2 mb-4">
+          <div className="mb-4 flex gap-2">
             {LISTING_FILTERS.map((f) => (
               <button
                 key={f}
                 onClick={() => setListingsFilter(f)}
                 className={cn(
-                  'px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors',
+                  'rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors',
                   listingsFilter === f
-                    ? 'bg-primary-500 text-white border-primary-500'
+                    ? 'border-primary-500 bg-primary-500 text-white'
                     : 'border-gray-200 text-gray-600 hover:bg-gray-50',
                 )}
               >
@@ -208,35 +216,40 @@ export default function PropertyPage() {
             ))}
           </div>
 
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden overflow-x-auto">
+          <div className="overflow-hidden overflow-x-auto rounded-2xl border border-gray-100 bg-white shadow-sm">
             {listingsLoading ? (
-              <div className="py-16 text-center text-gray-400 text-sm">Loading…</div>
+              <div className="py-16 text-center text-sm text-gray-400">Loading…</div>
             ) : listingsError ? (
-              <ErrorState onRetry={refetchListings} message="Property listings couldn't be loaded. Your data is safe — please try again." />
+              <ErrorState
+                onRetry={refetchListings}
+                message="Property listings couldn't be loaded. Your data is safe — please try again."
+              />
             ) : !listings?.length ? (
-              <EmptyState icon={Building2} title="No property listings yet" message="Resident-submitted listings awaiting review will appear here." />
+              <EmptyState
+                icon={Building2}
+                title="No property listings yet"
+                message="Resident-submitted listings awaiting review will appear here."
+              />
             ) : (
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-gray-100 text-gray-500">
-                    <th className="text-left px-5 py-3 font-medium">Resident</th>
-                    <th className="text-left px-5 py-3 font-medium">Unit</th>
-                    <th className="text-left px-5 py-3 font-medium">Area</th>
-                    <th className="text-left px-5 py-3 font-medium">Price</th>
-                    <th className="text-left px-5 py-3 font-medium">Furnished</th>
-                    <th className="text-left px-5 py-3 font-medium">Status</th>
-                    <th className="text-left px-5 py-3 font-medium">Date</th>
-                    <th className="text-left px-5 py-3 font-medium">Actions</th>
+                    <th className="px-5 py-3 text-left font-medium">Resident</th>
+                    <th className="px-5 py-3 text-left font-medium">Unit</th>
+                    <th className="px-5 py-3 text-left font-medium">Area</th>
+                    <th className="px-5 py-3 text-left font-medium">Price</th>
+                    <th className="px-5 py-3 text-left font-medium">Furnished</th>
+                    <th className="px-5 py-3 text-left font-medium">Status</th>
+                    <th className="px-5 py-3 text-left font-medium">Date</th>
+                    <th className="px-5 py-3 text-left font-medium">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50">
                   {listings.map((listing) => (
                     <Fragment key={listing.id}>
                       <tr
-                        className="hover:bg-gray-50 cursor-pointer"
-                        onClick={() =>
-                          setExpandedId(expandedId === listing.id ? null : listing.id)
-                        }
+                        className="cursor-pointer hover:bg-gray-50"
+                        onClick={() => setExpandedId(expandedId === listing.id ? null : listing.id)}
                       >
                         <td className="px-5 py-3 font-medium text-gray-900">
                           {listing.resident.user.name}
@@ -255,7 +268,7 @@ export default function PropertyPage() {
                         <td className="px-5 py-3">
                           <span
                             className={cn(
-                              'text-xs font-medium px-2.5 py-1 rounded-full',
+                              'rounded-full px-2.5 py-1 text-xs font-medium',
                               listing.furnished
                                 ? 'bg-primary-50 text-primary-700'
                                 : 'bg-gray-100 text-gray-500',
@@ -267,7 +280,7 @@ export default function PropertyPage() {
                         <td className="px-5 py-3">
                           <span
                             className={cn(
-                              'text-xs font-medium px-2.5 py-1 rounded-full',
+                              'rounded-full px-2.5 py-1 text-xs font-medium',
                               STATUS_BADGE[listing.status] ?? 'bg-gray-100 text-gray-500',
                             )}
                           >
@@ -281,23 +294,23 @@ export default function PropertyPage() {
                             year: 'numeric',
                           })}
                         </td>
-                        <td
-                          className="px-5 py-3"
-                          onClick={(e) => e.stopPropagation()}
-                        >
+                        <td className="px-5 py-3" onClick={(e) => e.stopPropagation()}>
                           {listing.status === 'PENDING' && (
                             <div className="flex gap-2">
                               <button
                                 onClick={() => approveListing.mutate(listing.id)}
                                 disabled={pendingAction === listing.id}
-                                className="text-xs px-3 py-1 rounded-lg bg-green-50 text-green-700 border border-green-200 hover:bg-green-100 disabled:opacity-40"
+                                className="rounded-lg border border-green-200 bg-green-50 px-3 py-1 text-xs text-green-700 hover:bg-green-100 disabled:opacity-40"
                               >
                                 Approve
                               </button>
                               <button
-                                onClick={() => { if (window.confirm('Reject this listing?')) rejectListing.mutate(listing.id); }}
+                                onClick={() => {
+                                  if (window.confirm('Reject this listing?'))
+                                    rejectListing.mutate(listing.id);
+                                }}
                                 disabled={pendingAction === listing.id}
-                                className="text-xs px-3 py-1 rounded-lg bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 disabled:opacity-40"
+                                className="rounded-lg border border-red-200 bg-red-50 px-3 py-1 text-xs text-red-600 hover:bg-red-100 disabled:opacity-40"
                               >
                                 Reject
                               </button>
@@ -324,15 +337,15 @@ export default function PropertyPage() {
       {/* Travel tab */}
       {activeTab === 'travel' && (
         <div>
-          <div className="flex gap-2 mb-4">
+          <div className="mb-4 flex gap-2">
             {TRAVEL_FILTERS.map((f) => (
               <button
                 key={f}
                 onClick={() => setTravelFilter(f)}
                 className={cn(
-                  'px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors',
+                  'rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors',
                   travelFilter === f
-                    ? 'bg-primary-500 text-white border-primary-500'
+                    ? 'border-primary-500 bg-primary-500 text-white'
                     : 'border-gray-200 text-gray-600 hover:bg-gray-50',
                 )}
               >
@@ -341,23 +354,30 @@ export default function PropertyPage() {
             ))}
           </div>
 
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden overflow-x-auto">
+          <div className="overflow-hidden overflow-x-auto rounded-2xl border border-gray-100 bg-white shadow-sm">
             {travelLoading ? (
-              <div className="py-16 text-center text-gray-400 text-sm">Loading…</div>
+              <div className="py-16 text-center text-sm text-gray-400">Loading…</div>
             ) : travelError ? (
-              <ErrorState onRetry={refetchTravel} message="Travel pause data couldn't be loaded. Your data is safe — please try again." />
+              <ErrorState
+                onRetry={refetchTravel}
+                message="Travel pause data couldn't be loaded. Your data is safe — please try again."
+              />
             ) : !travels?.length ? (
-              <EmptyState icon={Plane} title="No travel pauses yet" message="Travel pause requests from residents will appear here." />
+              <EmptyState
+                icon={Plane}
+                title="No travel pauses yet"
+                message="Travel pause requests from residents will appear here."
+              />
             ) : (
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-gray-100 text-gray-500">
-                    <th className="text-left px-5 py-3 font-medium">Resident</th>
-                    <th className="text-left px-5 py-3 font-medium">Unit</th>
-                    <th className="text-left px-5 py-3 font-medium">From</th>
-                    <th className="text-left px-5 py-3 font-medium">To</th>
-                    <th className="text-left px-5 py-3 font-medium">Status</th>
-                    <th className="text-left px-5 py-3 font-medium">Actions</th>
+                    <th className="px-5 py-3 text-left font-medium">Resident</th>
+                    <th className="px-5 py-3 text-left font-medium">Unit</th>
+                    <th className="px-5 py-3 text-left font-medium">From</th>
+                    <th className="px-5 py-3 text-left font-medium">To</th>
+                    <th className="px-5 py-3 text-left font-medium">Status</th>
+                    <th className="px-5 py-3 text-left font-medium">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50">
@@ -387,7 +407,7 @@ export default function PropertyPage() {
                             })}
                           </span>
                           {returningToday && (
-                            <span className="ml-2 text-xs font-medium px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">
+                            <span className="ml-2 rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-700">
                               Returning Today
                             </span>
                           )}
@@ -395,7 +415,7 @@ export default function PropertyPage() {
                         <td className="px-5 py-3">
                           <span
                             className={cn(
-                              'text-xs font-medium px-2.5 py-1 rounded-full',
+                              'rounded-full px-2.5 py-1 text-xs font-medium',
                               STATUS_BADGE[t.status] ?? 'bg-gray-100 text-gray-500',
                             )}
                           >
@@ -408,14 +428,17 @@ export default function PropertyPage() {
                               <button
                                 onClick={() => approveTravel.mutate(t.id)}
                                 disabled={pendingAction === t.id}
-                                className="text-xs px-3 py-1 rounded-lg bg-green-50 text-green-700 border border-green-200 hover:bg-green-100 disabled:opacity-40"
+                                className="rounded-lg border border-green-200 bg-green-50 px-3 py-1 text-xs text-green-700 hover:bg-green-100 disabled:opacity-40"
                               >
                                 Approve
                               </button>
                               <button
-                                onClick={() => { if (window.confirm('Reject this travel pause?')) rejectTravel.mutate(t.id); }}
+                                onClick={() => {
+                                  if (window.confirm('Reject this travel pause?'))
+                                    rejectTravel.mutate(t.id);
+                                }}
                                 disabled={pendingAction === t.id}
-                                className="text-xs px-3 py-1 rounded-lg bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 disabled:opacity-40"
+                                className="rounded-lg border border-red-200 bg-red-50 px-3 py-1 text-xs text-red-600 hover:bg-red-100 disabled:opacity-40"
                               >
                                 Reject
                               </button>

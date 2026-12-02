@@ -25,8 +25,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    const token =
-      typeof window !== 'undefined' ? localStorage.getItem('admin_token') : null;
+    const token = typeof window !== 'undefined' ? localStorage.getItem('admin_token') : null;
     if (!token) {
       router.replace('/login');
       return;

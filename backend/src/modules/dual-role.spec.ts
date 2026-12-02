@@ -31,7 +31,9 @@ describe('RolesGuard — resident who is also an admin', () => {
   });
 
   it('lets a BUILDING_ADMIN resident through a RESIDENT-only route', () => {
-    expect(guardFor([UserRole.RESIDENT], { role: UserRole.BUILDING_ADMIN, isResident: true })).toBe(true);
+    expect(guardFor([UserRole.RESIDENT], { role: UserRole.BUILDING_ADMIN, isResident: true })).toBe(
+      true,
+    );
   });
 
   it('still refuses an admin who does NOT live in the society', () => {
@@ -43,7 +45,9 @@ describe('RolesGuard — resident who is also an admin', () => {
   it('never lets a plain resident into an ADMIN route', () => {
     // The widening is one-directional. The reverse would be privilege escalation.
     expect(guardFor([UserRole.ADMIN], { role: UserRole.RESIDENT, isResident: true })).toBe(false);
-    expect(guardFor([UserRole.SUPER_ADMIN], { role: UserRole.ADMIN, isResident: true })).toBe(false);
+    expect(guardFor([UserRole.SUPER_ADMIN], { role: UserRole.ADMIN, isResident: true })).toBe(
+      false,
+    );
   });
 
   it('keeps BUILDING_ADMIN satisfying ADMIN routes', () => {

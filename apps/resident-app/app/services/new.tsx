@@ -36,7 +36,20 @@ type Phase = 'booking' | 'success';
 // Generate next N days starting from today
 function buildDays(n: number): { dayLabel: string; dateLabel: string; date: Date }[] {
   const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
   const result = [];
   const today = new Date();
   for (let i = 0; i < n; i++) {
@@ -52,13 +65,32 @@ function buildDays(n: number): { dayLabel: string; dateLabel: string; date: Date
 }
 
 const TIME_SLOTS = [
-  '09:00 AM', '10:00 AM', '11:00 AM',
-  '01:00 PM', '02:00 PM', '03:00 PM',
-  '04:00 PM', '05:00 PM', '06:00 PM',
+  '09:00 AM',
+  '10:00 AM',
+  '11:00 AM',
+  '01:00 PM',
+  '02:00 PM',
+  '03:00 PM',
+  '04:00 PM',
+  '05:00 PM',
+  '06:00 PM',
 ];
 
 function fmtBookingDate(date: Date, time: string) {
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
   return `${date.getDate()} ${months[date.getMonth()]}, ${time}`;
 }
 
@@ -266,7 +298,8 @@ export default function NewServiceRequestScreen() {
               marginBottom: 10,
             }}
           >
-            Describe the issue <Text style={{ color: t.textMuted, fontWeight: '400' }}>(optional)</Text>
+            Describe the issue{' '}
+            <Text style={{ color: t.textMuted, fontWeight: '400' }}>(optional)</Text>
           </Text>
           <TextInput
             value={description}
@@ -289,7 +322,6 @@ export default function NewServiceRequestScreen() {
             }}
           />
         </View>
-
       </ScrollView>
 
       {/* Footer */}
@@ -309,9 +341,7 @@ export default function NewServiceRequestScreen() {
           }}
         >
           <PillButton
-            label={
-              mutation.isPending ? 'Confirming...' : 'Confirm Booking'
-            }
+            label={mutation.isPending ? 'Confirming...' : 'Confirm Booking'}
             tone="dark"
             onPress={() => mutation.mutate()}
             loading={mutation.isPending}

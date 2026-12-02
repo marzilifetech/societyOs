@@ -85,10 +85,7 @@ function withNoSplashScreenManager(config) {
       '',
     );
     // Belt and braces if the marker shape ever changes upstream.
-    src = src.replace(
-      /^[ \t]*SplashScreenManager\.registerOnActivity\(this\);?[ \t]*\r?\n/gm,
-      '',
-    );
+    src = src.replace(/^[ \t]*SplashScreenManager\.registerOnActivity\(this\);?[ \t]*\r?\n/gm, '');
     // The import is dead once the call is gone.
     src = src.replace(
       /^[ \t]*import expo\.modules\.splashscreen\.SplashScreenManager[ \t]*\r?\n/gm,
@@ -161,7 +158,9 @@ function withWindowBackgroundDrawable(config) {
 
 const withAndroidNoSystemSplash = (config) =>
   withWindowBackgroundDrawable(
-    withSplashColoredWindowBackground(withAppThemeOnMainActivity(withNoSplashScreenManager(config))),
+    withSplashColoredWindowBackground(
+      withAppThemeOnMainActivity(withNoSplashScreenManager(config)),
+    ),
   );
 
 module.exports = createRunOncePlugin(withAndroidNoSystemSplash, pkg.name, pkg.version);

@@ -39,7 +39,6 @@ const APP_TYPE = 'staff' as const;
  * unregisters the device token), so a top-level import would be a cycle.
  */
 function authStore(): (typeof import('../store/auth.store'))['useAuthStore'] {
-   
   return require('../store/auth.store').useAuthStore;
 }
 
@@ -213,8 +212,8 @@ export async function setupAndroidChannels() {
   // no-op (Android ignores importance/vibration changes to existing channels).
   if (nativeChannelsReady) return;
 
-  const {PUBLIC} = Notifications.AndroidNotificationVisibility;
-  const {PRIVATE} = Notifications.AndroidNotificationVisibility;
+  const { PUBLIC } = Notifications.AndroidNotificationVisibility;
+  const { PRIVATE } = Notifications.AndroidNotificationVisibility;
 
   // ─── Primary channels — what the backend targets via channelId ──────────
   const emergency: Notifications.NotificationChannelInput = {

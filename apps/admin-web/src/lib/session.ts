@@ -26,7 +26,7 @@ export async function signOut(queryClient: QueryClient): Promise<void> {
   try {
     // With the refresh token the server ends the whole session, not just the
     // current access token.
-    const {refreshToken} = useAuthStore.getState();
+    const { refreshToken } = useAuthStore.getState();
     await api.post('/auth/logout', refreshToken ? { refreshToken } : {});
   } catch {
     /* the session is ended locally regardless */

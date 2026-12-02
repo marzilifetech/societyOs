@@ -1,13 +1,6 @@
 'use client';
 
-import {
-  ArrowLeft,
-  ArrowRight,
-  Building2,
-  ShieldCheck,
-  Headphones,
-  Layers,
-} from 'lucide-react';
+import { ArrowLeft, ArrowRight, Building2, ShieldCheck, Headphones, Layers } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 
@@ -44,7 +37,11 @@ type PendingAdminTotp = {
 
 const STEP_ORDER: Step[] = ['phone', 'otp', '2fa'];
 
-const VALUE_PROPS: Array<{ icon: React.ComponentType<{ className?: string }>; title: string; body: string }> = [
+const VALUE_PROPS: Array<{
+  icon: React.ComponentType<{ className?: string }>;
+  title: string;
+  body: string;
+}> = [
   {
     icon: Building2,
     title: 'Multi-society admin',
@@ -160,17 +157,13 @@ function LoginPageInner() {
         throw new Error('Access denied — this console is for society admins only.');
       }
 
-      setAuth(
-        res.accessToken,
-        res.refreshToken,
-        {
-          id: res.user.id,
-          name: res.user.name ?? '',
-          phone: res.user.phone,
-          role: res.user.role,
-          societyId: res.user.societyId ?? SOCIETY_ID,
-        },
-      );
+      setAuth(res.accessToken, res.refreshToken, {
+        id: res.user.id,
+        name: res.user.name ?? '',
+        phone: res.user.phone,
+        role: res.user.role,
+        societyId: res.user.societyId ?? SOCIETY_ID,
+      });
       router.push('/dashboard');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Sign-in failed.');
@@ -201,17 +194,13 @@ function LoginPageInner() {
       if (!CONSOLE_ROLES.has(res.user.role)) {
         throw new Error('Access denied — this console is for society admins only.');
       }
-      setAuth(
-        res.accessToken,
-        res.refreshToken,
-        {
-          id: res.user.id,
-          name: res.user.name ?? '',
-          phone: res.user.phone,
-          role: res.user.role,
-          societyId: res.user.societyId ?? totpPending.societyId,
-        },
-      );
+      setAuth(res.accessToken, res.refreshToken, {
+        id: res.user.id,
+        name: res.user.name ?? '',
+        phone: res.user.phone,
+        role: res.user.role,
+        societyId: res.user.societyId ?? totpPending.societyId,
+      });
       router.push('/dashboard');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Invalid code.');
@@ -223,47 +212,46 @@ function LoginPageInner() {
   const stepIndex = STEP_ORDER.indexOf(step);
 
   return (
-    <div className="min-h-screen flex bg-gray-50">
+    <div className="flex min-h-screen bg-gray-50">
       {/* Brand panel — hidden on small screens. Solid magenta with a subtle
           diagonal pattern overlay; intentionally low-key so the form is the
           centre of attention. */}
-      <aside className="hidden lg:flex relative w-[42%] xl:w-[44%] bg-primary-700 text-white overflow-hidden">
+      <aside className="relative hidden w-[42%] overflow-hidden bg-primary-700 text-white lg:flex xl:w-[44%]">
         <div
           aria-hidden
           className="absolute inset-0 opacity-[0.08]"
           style={{
-            backgroundImage:
-              'radial-gradient(circle at 1px 1px, white 1px, transparent 0)',
+            backgroundImage: 'radial-gradient(circle at 1px 1px, white 1px, transparent 0)',
             backgroundSize: '24px 24px',
           }}
         />
-        <div className="relative flex flex-col justify-between p-12 xl:p-16 w-full">
+        <div className="relative flex w-full flex-col justify-between p-12 xl:p-16">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-white/10 backdrop-blur-sm flex items-center justify-center">
-              <Layers className="w-5 h-5" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/10 backdrop-blur-sm">
+              <Layers className="h-5 w-5" />
             </div>
             <span className="text-[15px] font-semibold tracking-tight">SocietyOS</span>
           </div>
 
           <div className="max-w-md">
-            <h1 className="text-[42px] xl:text-[48px] leading-[1.05] font-semibold tracking-tight">
+            <h1 className="text-[42px] font-semibold leading-[1.05] tracking-tight xl:text-[48px]">
               The control room for your community.
             </h1>
-            <p className="mt-5 text-[15px] text-white/75 leading-relaxed">
-              Operate every society you manage from one calm dashboard —
-              residents, staff, billing, and emergencies, all in one place.
+            <p className="mt-5 text-[15px] leading-relaxed text-white/75">
+              Operate every society you manage from one calm dashboard — residents, staff, billing,
+              and emergencies, all in one place.
             </p>
           </div>
 
-          <ul className="space-y-5 max-w-md">
+          <ul className="max-w-md space-y-5">
             {VALUE_PROPS.map(({ icon: Icon, title, body }) => (
               <li key={title} className="flex gap-3.5">
-                <div className="shrink-0 w-9 h-9 rounded-lg bg-white/10 backdrop-blur-sm flex items-center justify-center">
-                  <Icon className="w-4 h-4" />
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 backdrop-blur-sm">
+                  <Icon className="h-4 w-4" />
                 </div>
                 <div>
                   <p className="text-[14px] font-medium">{title}</p>
-                  <p className="text-[13px] text-white/70 mt-0.5 leading-relaxed">{body}</p>
+                  <p className="mt-0.5 text-[13px] leading-relaxed text-white/70">{body}</p>
                 </div>
               </li>
             ))}
@@ -272,40 +260,41 @@ function LoginPageInner() {
       </aside>
 
       {/* Form panel */}
-      <main className="flex-1 flex items-center justify-center p-6 sm:p-10">
+      <main className="flex flex-1 items-center justify-center p-6 sm:p-10">
         <div className="w-full max-w-[400px]">
           {/* Compact mobile-only brand mark */}
-          <div className="lg:hidden flex items-center gap-2 mb-8">
-            <div className="w-8 h-8 rounded-lg bg-primary-700 text-white flex items-center justify-center">
-              <Layers className="w-4 h-4" />
+          <div className="mb-8 flex items-center gap-2 lg:hidden">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-700 text-white">
+              <Layers className="h-4 w-4" />
             </div>
-            <span className="text-[14px] font-semibold tracking-tight text-gray-950">SocietyOS</span>
+            <span className="text-[14px] font-semibold tracking-tight text-gray-950">
+              SocietyOS
+            </span>
           </div>
 
           {sessionExpired && (
-            <div className="mb-6 p-3 rounded-lg bg-amber-50 border border-amber-200">
-              <p className="text-[13px] text-amber-900 leading-snug">
+            <div className="mb-6 rounded-lg border border-amber-200 bg-amber-50 p-3">
+              <p className="text-[13px] leading-snug text-amber-900">
                 Your session ended automatically. Sign in again to continue.
               </p>
             </div>
           )}
 
           {/* Step indicator — three dots, current is filled */}
-          <div className="flex items-center gap-2 mb-6" aria-label={`Step ${stepIndex + 1} of 3`}>
+          <div className="mb-6 flex items-center gap-2" aria-label={`Step ${stepIndex + 1} of 3`}>
             {STEP_ORDER.map((s, i) => (
               <span
                 key={s}
-                className={
-                  `h-1 rounded-full transition-all ${ 
+                className={`h-1 rounded-full transition-all ${
                   i === stepIndex
                     ? 'w-8 bg-primary-700'
                     : i < stepIndex
                       ? 'w-8 bg-primary-200'
-                      : 'w-4 bg-gray-200'}`
-                }
+                      : 'w-4 bg-gray-200'
+                }`}
               />
             ))}
-            <span className="ml-auto text-[12px] text-gray-500 font-medium">
+            <span className="ml-auto text-[12px] font-medium text-gray-500">
               {stepIndex + 1} of 3
             </span>
           </div>
@@ -354,7 +343,7 @@ function LoginPageInner() {
             />
           )}
 
-          <p className="text-[12px] text-gray-500 mt-8 text-center">
+          <p className="mt-8 text-center text-[12px] text-gray-500">
             Trouble signing in? Reach the platform team at{' '}
             <a className="text-gray-700 underline" href="mailto:platform@marzitech.in">
               platform@marzitech.in
@@ -374,8 +363,10 @@ function LoginPageInner() {
 function StepHeader({ title, subtitle }: { title: string; subtitle: string }) {
   return (
     <div className="mb-6">
-      <h2 className="text-[24px] font-semibold tracking-tight text-gray-950 leading-tight">{title}</h2>
-      <p className="text-[14px] text-gray-500 mt-1.5 leading-relaxed">{subtitle}</p>
+      <h2 className="text-[24px] font-semibold leading-tight tracking-tight text-gray-950">
+        {title}
+      </h2>
+      <p className="mt-1.5 text-[14px] leading-relaxed text-gray-500">{subtitle}</p>
     </div>
   );
 }
@@ -401,8 +392,8 @@ function PhoneStep({
       />
 
       <Field label="Mobile number" required error={error || undefined}>
-        <div className="flex h-9 rounded-lg border border-gray-300 bg-white focus-within:border-gray-900 focus-within:ring-4 focus-within:ring-gray-200 transition-colors overflow-hidden">
-          <span className="px-3 flex items-center text-[13px] font-medium text-gray-500 bg-gray-50 border-r border-gray-300">
+        <div className="flex h-9 overflow-hidden rounded-lg border border-gray-300 bg-white transition-colors focus-within:border-gray-900 focus-within:ring-4 focus-within:ring-gray-200">
+          <span className="flex items-center border-r border-gray-300 bg-gray-50 px-3 text-[13px] font-medium text-gray-500">
             +91
           </span>
           <input
@@ -410,7 +401,7 @@ function PhoneStep({
             inputMode="numeric"
             autoComplete="tel-national"
             placeholder="10-digit number"
-            className="flex-1 px-3 text-sm text-gray-900 placeholder:text-gray-400 outline-none"
+            className="flex-1 px-3 text-sm text-gray-900 outline-none placeholder:text-gray-400"
             value={phone}
             onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
             autoFocus
@@ -424,7 +415,7 @@ function PhoneStep({
         size="md"
         loading={loading}
         disabled={phone.length !== 10}
-        trailingIcon={!loading ? <ArrowRight className="w-4 h-4" /> : undefined}
+        trailingIcon={!loading ? <ArrowRight className="h-4 w-4" /> : undefined}
       >
         {loading ? 'Sending OTP…' : 'Continue'}
       </Button>
@@ -458,9 +449,9 @@ function OtpStep({
       <button
         type="button"
         onClick={onBack}
-        className="inline-flex items-center gap-1.5 text-[13px] text-gray-500 hover:text-gray-900 transition-colors mb-1"
+        className="mb-1 inline-flex items-center gap-1.5 text-[13px] text-gray-500 transition-colors hover:text-gray-900"
       >
-        <ArrowLeft className="w-3.5 h-3.5" /> Change number
+        <ArrowLeft className="h-3.5 w-3.5" /> Change number
       </button>
 
       <StepHeader
@@ -476,7 +467,7 @@ function OtpStep({
             autoComplete="one-time-code"
             placeholder="••••"
             maxLength={4}
-            className="w-full h-14 text-center text-[28px] font-semibold tracking-[0.4em] rounded-lg border border-gray-300 bg-white text-gray-900 placeholder:text-gray-300 outline-none focus:border-gray-900 focus:ring-4 focus:ring-gray-200 transition-colors"
+            className="h-14 w-full rounded-lg border border-gray-300 bg-white text-center text-[28px] font-semibold tracking-[0.4em] text-gray-900 outline-none transition-colors placeholder:text-gray-300 focus:border-gray-900 focus:ring-4 focus:ring-gray-200"
             value={otp}
             onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 4))}
             autoFocus
@@ -493,7 +484,7 @@ function OtpStep({
             type="button"
             onClick={onResend}
             disabled={loading}
-            className="text-gray-900 font-medium hover:underline disabled:opacity-40"
+            className="font-medium text-gray-900 hover:underline disabled:opacity-40"
           >
             Resend OTP
           </button>
@@ -506,7 +497,7 @@ function OtpStep({
         size="md"
         loading={loading}
         disabled={otp.length !== 4}
-        trailingIcon={!loading ? <ArrowRight className="w-4 h-4" /> : undefined}
+        trailingIcon={!loading ? <ArrowRight className="h-4 w-4" /> : undefined}
       >
         {loading ? 'Verifying…' : 'Verify & sign in'}
       </Button>
@@ -534,9 +525,9 @@ function TotpStep({
       <button
         type="button"
         onClick={onBack}
-        className="inline-flex items-center gap-1.5 text-[13px] text-gray-500 hover:text-gray-900 transition-colors mb-1"
+        className="mb-1 inline-flex items-center gap-1.5 text-[13px] text-gray-500 transition-colors hover:text-gray-900"
       >
-        <ArrowLeft className="w-3.5 h-3.5" /> Back
+        <ArrowLeft className="h-3.5 w-3.5" /> Back
       </button>
 
       <StepHeader
@@ -551,7 +542,7 @@ function TotpStep({
           autoComplete="one-time-code"
           placeholder="••••••"
           maxLength={6}
-          className="w-full h-14 text-center text-[28px] font-semibold tracking-[0.4em] rounded-lg border border-gray-300 bg-white text-gray-900 placeholder:text-gray-300 outline-none focus:border-gray-900 focus:ring-4 focus:ring-gray-200 transition-colors"
+          className="h-14 w-full rounded-lg border border-gray-300 bg-white text-center text-[28px] font-semibold tracking-[0.4em] text-gray-900 outline-none transition-colors placeholder:text-gray-300 focus:border-gray-900 focus:ring-4 focus:ring-gray-200"
           value={code}
           onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
           autoFocus
@@ -564,7 +555,7 @@ function TotpStep({
         size="md"
         loading={loading}
         disabled={code.length !== 6}
-        trailingIcon={!loading ? <ShieldCheck className="w-4 h-4" /> : undefined}
+        trailingIcon={!loading ? <ShieldCheck className="h-4 w-4" /> : undefined}
       >
         {loading ? 'Verifying…' : 'Verify & sign in'}
       </Button>

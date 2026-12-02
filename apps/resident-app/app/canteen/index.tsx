@@ -193,10 +193,22 @@ function DishRow({ dish, onPress }: { dish: Dish; onPress: () => void }) {
           {/* Content */}
           <View style={{ flex: 1, minWidth: 0 }}>
             {/* Name row */}
-            <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'flex-start',
+                justifyContent: 'space-between',
+              }}
+            >
               <Text
                 numberOfLines={1}
-                style={{ flex: 1, fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary, marginRight: 8 }}
+                style={{
+                  flex: 1,
+                  fontSize: t.fontBase,
+                  fontWeight: '700',
+                  color: t.textPrimary,
+                  marginRight: 8,
+                }}
               >
                 {dish.name}
               </Text>
@@ -214,14 +226,27 @@ function DishRow({ dish, onPress }: { dish: Dish; onPress: () => void }) {
             {dish.description ? (
               <Text
                 numberOfLines={2}
-                style={{ fontSize: t.fontSm, color: t.textSecondary, marginTop: 4, lineHeight: t.fontSm * 1.45 }}
+                style={{
+                  fontSize: t.fontSm,
+                  color: t.textSecondary,
+                  marginTop: 4,
+                  lineHeight: t.fontSm * 1.45,
+                }}
               >
                 {dish.description}
               </Text>
             ) : null}
 
             {/* Diet tag + allergen chips */}
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 8 }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                gap: 6,
+                marginTop: 8,
+              }}
+            >
               <DietTag dish={dish} />
               {allergenLabels.map((label) => (
                 <AllergenChip key={label} label={label} />
@@ -261,7 +286,12 @@ export default function CanteenScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
 
-  const { data: menus, isLoading, isError, refetch } = useQuery<Menu[]>({
+  const {
+    data: menus,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery<Menu[]>({
     queryKey: ['canteen-menu'],
     queryFn: () => api.get<Menu[]>('/canteen/menu'),
   });
@@ -286,7 +316,9 @@ export default function CanteenScreen() {
   // Show a count on each tab so an empty meal is obvious before tapping it.
   const tabOptions = MEAL_TYPES.map((mt) => ({
     key: mt,
-    label: dishesPerMeal[mt].length ? `${MEAL_LABELS[mt]} (${dishesPerMeal[mt].length})` : MEAL_LABELS[mt],
+    label: dishesPerMeal[mt].length
+      ? `${MEAL_LABELS[mt]} (${dishesPerMeal[mt].length})`
+      : MEAL_LABELS[mt],
   }));
 
   /**
@@ -331,14 +363,16 @@ export default function CanteenScreen() {
       {/* Sticky meal tabs */}
       <View style={{ paddingHorizontal: t.screenPadding, paddingTop: 4, paddingBottom: 10 }}>
         {/* "Today's Menu" serif display */}
-        <Display size="md" style={{ marginBottom: 14 }}>Today's Menu</Display>
+        <Display size="md" style={{ marginBottom: 14 }}>
+          Today's Menu
+        </Display>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -t.screenPadding, paddingHorizontal: t.screenPadding }}>
-          <SegmentedTabs
-            options={tabOptions}
-            value={selectedMeal}
-            onChange={handleTabChange}
-          />
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={{ marginHorizontal: -t.screenPadding, paddingHorizontal: t.screenPadding }}
+        >
+          <SegmentedTabs options={tabOptions} value={selectedMeal} onChange={handleTabChange} />
         </ScrollView>
       </View>
 
@@ -348,12 +382,30 @@ export default function CanteenScreen() {
           <ActivityIndicator color={t.accentPrimary} size="large" />
         </View>
       ) : isError ? (
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 }}>
-          <Display size="sm" align="center">Failed to load menu</Display>
-          <Text style={{ color: t.textMuted, fontSize: t.fontSm, marginTop: 8, marginBottom: 20, textAlign: 'center' }}>
+        <View
+          style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 }}
+        >
+          <Display size="sm" align="center">
+            Failed to load menu
+          </Display>
+          <Text
+            style={{
+              color: t.textMuted,
+              fontSize: t.fontSm,
+              marginTop: 8,
+              marginBottom: 20,
+              textAlign: 'center',
+            }}
+          >
             Check your connection and try again.
           </Text>
-          <PillButton label="Retry" tone="dark" fullWidth={false} onPress={() => refetch()} style={{ paddingHorizontal: 32 }} />
+          <PillButton
+            label="Retry"
+            tone="dark"
+            fullWidth={false}
+            onPress={() => refetch()}
+            style={{ paddingHorizontal: 32 }}
+          />
         </View>
       ) : (
         <ScrollView
@@ -362,7 +414,11 @@ export default function CanteenScreen() {
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
-              onRefresh={async () => { setRefreshing(true); await refetch(); setRefreshing(false); }}
+              onRefresh={async () => {
+                setRefreshing(true);
+                await refetch();
+                setRefreshing(false);
+              }}
               tintColor={t.accentPrimary}
             />
           }

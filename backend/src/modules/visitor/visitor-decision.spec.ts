@@ -77,7 +77,9 @@ describe('VisitorService.decide — idempotent / race-safe', () => {
 
     const res = await service.decide('v1', 'soc1', 'u1', 'LEAVE_AT_SECURITY');
 
-    expect(mockPrisma.visitor.updateMany.mock.calls[0][0].data.approvalStatus).toBe('LEFT_AT_SECURITY');
+    expect(mockPrisma.visitor.updateMany.mock.calls[0][0].data.approvalStatus).toBe(
+      'LEFT_AT_SECURITY',
+    );
     expect(res.decision).toBe('LEFT_AT_SECURITY');
     expect(res.applied).toBe(true);
   });

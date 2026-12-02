@@ -42,11 +42,19 @@ const QUEUE_KEY = 'offline_queue_v1';
 
 function remock() {
   jest.mock('../src/lib/api', () => ({
-    api: { post: jest.fn().mockResolvedValue({}), patch: jest.fn().mockResolvedValue({}), put: jest.fn().mockResolvedValue({}), delete: jest.fn().mockResolvedValue({}) },
+    api: {
+      post: jest.fn().mockResolvedValue({}),
+      patch: jest.fn().mockResolvedValue({}),
+      put: jest.fn().mockResolvedValue({}),
+      delete: jest.fn().mockResolvedValue({}),
+    },
   }));
   jest.mock('@react-native-community/netinfo', () => ({
     __esModule: true,
-    default: { addEventListener: jest.fn(() => jest.fn()), fetch: jest.fn().mockResolvedValue({ isConnected: true, isInternetReachable: true }) },
+    default: {
+      addEventListener: jest.fn(() => jest.fn()),
+      fetch: jest.fn().mockResolvedValue({ isConnected: true, isInternetReachable: true }),
+    },
   }));
   jest.mock('expo-constants', () => ({
     __esModule: true,
@@ -56,7 +64,6 @@ function remock() {
 }
 
 function getAsyncStorage() {
-   
   const mod = require('@react-native-async-storage/async-storage');
   return mod.default ?? mod;
 }
@@ -158,10 +165,21 @@ describe('drain', () => {
   beforeEach(() => {
     jest.resetModules();
     jest.clearAllMocks();
-    mockApi = { post: jest.fn().mockResolvedValue({}), patch: jest.fn().mockResolvedValue({}), put: jest.fn().mockResolvedValue({}), delete: jest.fn().mockResolvedValue({}) };
+    mockApi = {
+      post: jest.fn().mockResolvedValue({}),
+      patch: jest.fn().mockResolvedValue({}),
+      put: jest.fn().mockResolvedValue({}),
+      delete: jest.fn().mockResolvedValue({}),
+    };
     jest.mock('../src/lib/api', () => ({ api: mockApi }));
-    jest.mock('@react-native-community/netinfo', () => ({ __esModule: true, default: { addEventListener: jest.fn(() => jest.fn()), fetch: jest.fn() } }));
-    jest.mock('expo-constants', () => ({ __esModule: true, default: { expoConfig: { version: '1.2.3' } } }));
+    jest.mock('@react-native-community/netinfo', () => ({
+      __esModule: true,
+      default: { addEventListener: jest.fn(() => jest.fn()), fetch: jest.fn() },
+    }));
+    jest.mock('expo-constants', () => ({
+      __esModule: true,
+      default: { expoConfig: { version: '1.2.3' } },
+    }));
     jest.mock('@sentry/react-native', () => ({ captureMessage: jest.fn() }));
     ({ drain, setAuthBlocked } = require('../src/lib/offline-queue'));
     AS = getAsyncStorage();
@@ -174,7 +192,16 @@ describe('drain', () => {
   });
 
   it('drains a POST request successfully', async () => {
-    const q = [{ id: '1', method: 'POST', path: '/items', body: { x: 1 }, createdAt: 1, appVersion: '1.2.3' }];
+    const q = [
+      {
+        id: '1',
+        method: 'POST',
+        path: '/items',
+        body: { x: 1 },
+        createdAt: 1,
+        appVersion: '1.2.3',
+      },
+    ];
     (AS.getItem as jest.Mock).mockResolvedValueOnce(JSON.stringify(q));
     const result = await drain();
     expect(mockApi.post).toHaveBeenCalledWith('/items', { x: 1 });
@@ -184,14 +211,32 @@ describe('drain', () => {
   });
 
   it('drains a PATCH request', async () => {
-    const q = [{ id: '2', method: 'PATCH', path: '/items/1', body: { done: true }, createdAt: 1, appVersion: '1.2.3' }];
+    const q = [
+      {
+        id: '2',
+        method: 'PATCH',
+        path: '/items/1',
+        body: { done: true },
+        createdAt: 1,
+        appVersion: '1.2.3',
+      },
+    ];
     (AS.getItem as jest.Mock).mockResolvedValueOnce(JSON.stringify(q));
     await drain();
     expect(mockApi.patch).toHaveBeenCalledWith('/items/1', { done: true });
   });
 
   it('drains a PUT request', async () => {
-    const q = [{ id: '3', method: 'PUT', path: '/items/1', body: { name: 'x' }, createdAt: 1, appVersion: '1.2.3' }];
+    const q = [
+      {
+        id: '3',
+        method: 'PUT',
+        path: '/items/1',
+        body: { name: 'x' },
+        createdAt: 1,
+        appVersion: '1.2.3',
+      },
+    ];
     (AS.getItem as jest.Mock).mockResolvedValueOnce(JSON.stringify(q));
     await drain();
     expect(mockApi.put).toHaveBeenCalledWith('/items/1', { name: 'x' });
@@ -205,7 +250,9 @@ describe('drain', () => {
   });
 
   it('keeps failed items in the queue and counts them', async () => {
-    const q = [{ id: '5', method: 'POST', path: '/fail', body: {}, createdAt: 1, appVersion: '1.2.3' }];
+    const q = [
+      { id: '5', method: 'POST', path: '/fail', body: {}, createdAt: 1, appVersion: '1.2.3' },
+    ];
     (AS.getItem as jest.Mock).mockResolvedValueOnce(JSON.stringify(q));
     mockApi.post.mockRejectedValueOnce(new Error('Server error'));
     const result = await drain();
@@ -234,7 +281,9 @@ describe('drain', () => {
   });
 
   it('drops items with a mismatched appVersion', async () => {
-    const q = [{ id: '8', method: 'POST', path: '/old', body: {}, createdAt: 1, appVersion: '0.9.0' }];
+    const q = [
+      { id: '8', method: 'POST', path: '/old', body: {}, createdAt: 1, appVersion: '0.9.0' },
+    ];
     (AS.getItem as jest.Mock).mockResolvedValueOnce(JSON.stringify(q));
     const result = await drain();
     expect(result).toEqual({ ok: 0, failed: 0, dropped: 1 });
@@ -260,7 +309,9 @@ describe('drain', () => {
   it('prevents concurrent drains (draining lock)', async () => {
     let resolveRead!: (v: string) => void;
     (AS.getItem as jest.Mock).mockReturnValueOnce(
-      new Promise<string>((resolve) => { resolveRead = resolve; }),
+      new Promise<string>((resolve) => {
+        resolveRead = resolve;
+      }),
     );
 
     const first = drain(); // starts, sets draining = true, blocks at readQueue
@@ -280,7 +331,7 @@ describe('drain', () => {
     ];
     (AS.getItem as jest.Mock).mockResolvedValueOnce(JSON.stringify(q));
     mockApi.post
-      .mockResolvedValueOnce({})              // /ok → success
+      .mockResolvedValueOnce({}) // /ok → success
       .mockRejectedValueOnce(new Error('Network')); // /fail → fail
     const result = await drain();
     expect(result).toEqual({ ok: 1, failed: 1, dropped: 1 });
@@ -298,11 +349,22 @@ describe('performOrQueue', () => {
   beforeEach(() => {
     jest.resetModules();
     jest.clearAllMocks();
-    mockApi = { post: jest.fn().mockResolvedValue({}), patch: jest.fn().mockResolvedValue({}), put: jest.fn().mockResolvedValue({}), delete: jest.fn().mockResolvedValue({}) };
+    mockApi = {
+      post: jest.fn().mockResolvedValue({}),
+      patch: jest.fn().mockResolvedValue({}),
+      put: jest.fn().mockResolvedValue({}),
+      delete: jest.fn().mockResolvedValue({}),
+    };
     mockNetInfo = { addEventListener: jest.fn(() => jest.fn()), fetch: jest.fn() };
     jest.mock('../src/lib/api', () => ({ api: mockApi }));
-    jest.mock('@react-native-community/netinfo', () => ({ __esModule: true, default: mockNetInfo }));
-    jest.mock('expo-constants', () => ({ __esModule: true, default: { expoConfig: { version: '1.2.3' } } }));
+    jest.mock('@react-native-community/netinfo', () => ({
+      __esModule: true,
+      default: mockNetInfo,
+    }));
+    jest.mock('expo-constants', () => ({
+      __esModule: true,
+      default: { expoConfig: { version: '1.2.3' } },
+    }));
     jest.mock('@sentry/react-native', () => ({ captureMessage: jest.fn() }));
     ({ performOrQueue } = require('../src/lib/offline-queue'));
     AS = getAsyncStorage();
@@ -320,7 +382,11 @@ describe('performOrQueue', () => {
 
   it('executes PATCH immediately when online', async () => {
     mockNetInfo.fetch.mockResolvedValueOnce({ isConnected: true, isInternetReachable: true });
-    const result = await performOrQueue({ method: 'PATCH', path: '/items/1', body: { done: true } });
+    const result = await performOrQueue({
+      method: 'PATCH',
+      path: '/items/1',
+      body: { done: true },
+    });
     expect(result).toBe(true);
     expect(mockApi.patch).toHaveBeenCalledWith('/items/1', { done: true });
   });
@@ -350,7 +416,9 @@ describe('performOrQueue', () => {
 
   it('sends PUT and DELETE as themselves, not as POST', async () => {
     mockNetInfo.fetch.mockResolvedValue({ isConnected: true, isInternetReachable: true });
-    expect(await performOrQueue({ method: 'PUT', path: '/items/1', body: { flag: true } })).toBe(true);
+    expect(await performOrQueue({ method: 'PUT', path: '/items/1', body: { flag: true } })).toBe(
+      true,
+    );
     expect(await performOrQueue({ method: 'DELETE', path: '/items/2' })).toBe(true);
     expect(mockApi.put).toHaveBeenCalledWith('/items/1', { flag: true });
     expect(mockApi.delete).toHaveBeenCalledWith('/items/2');
@@ -376,9 +444,17 @@ describe('startOfflineDrainListener', () => {
     jest.resetModules();
     jest.clearAllMocks();
     mockNetInfo = { addEventListener: jest.fn(() => jest.fn()), fetch: jest.fn() };
-    jest.mock('../src/lib/api', () => ({ api: { post: jest.fn(), patch: jest.fn(), put: jest.fn(), delete: jest.fn() } }));
-    jest.mock('@react-native-community/netinfo', () => ({ __esModule: true, default: mockNetInfo }));
-    jest.mock('expo-constants', () => ({ __esModule: true, default: { expoConfig: { version: '1.2.3' } } }));
+    jest.mock('../src/lib/api', () => ({
+      api: { post: jest.fn(), patch: jest.fn(), put: jest.fn(), delete: jest.fn() },
+    }));
+    jest.mock('@react-native-community/netinfo', () => ({
+      __esModule: true,
+      default: mockNetInfo,
+    }));
+    jest.mock('expo-constants', () => ({
+      __esModule: true,
+      default: { expoConfig: { version: '1.2.3' } },
+    }));
     jest.mock('@sentry/react-native', () => ({ captureMessage: jest.fn() }));
     ({ startOfflineDrainListener } = require('../src/lib/offline-queue'));
   });
@@ -412,7 +488,9 @@ describe('startOfflineDrainListener', () => {
 
     // Fire the listener with an online state — should invoke drain without throwing
     await expect(
-      (async () => { capturedCallback!({ isConnected: true, isInternetReachable: true }); })(),
+      (async () => {
+        capturedCallback!({ isConnected: true, isInternetReachable: true });
+      })(),
     ).resolves.toBeUndefined();
   });
 
@@ -479,7 +557,10 @@ describe('APP_VERSION fallback chains', () => {
     jest.mock('../src/lib/api', () => ({ api: { post: jest.fn().mockResolvedValue({}) } }));
     jest.mock('@react-native-community/netinfo', () => ({
       __esModule: true,
-      default: { addEventListener: jest.fn(() => jest.fn()), fetch: jest.fn().mockResolvedValue({ isConnected: true, isInternetReachable: true }) },
+      default: {
+        addEventListener: jest.fn(() => jest.fn()),
+        fetch: jest.fn().mockResolvedValue({ isConnected: true, isInternetReachable: true }),
+      },
     }));
     // expoConfig has no version — should fall through to manifest.version
     jest.mock('expo-constants', () => ({
@@ -502,7 +583,10 @@ describe('APP_VERSION fallback chains', () => {
     jest.mock('../src/lib/api', () => ({ api: { post: jest.fn().mockResolvedValue({}) } }));
     jest.mock('@react-native-community/netinfo', () => ({
       __esModule: true,
-      default: { addEventListener: jest.fn(() => jest.fn()), fetch: jest.fn().mockResolvedValue({ isConnected: true, isInternetReachable: true }) },
+      default: {
+        addEventListener: jest.fn(() => jest.fn()),
+        fetch: jest.fn().mockResolvedValue({ isConnected: true, isInternetReachable: true }),
+      },
     }));
     // Neither expoConfig.version nor manifest.version present → '0.0.0'
     jest.mock('expo-constants', () => ({

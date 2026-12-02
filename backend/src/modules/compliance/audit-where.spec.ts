@@ -14,7 +14,12 @@ describe('auditWhere', () => {
 
   it('applies filters and ignores unparseable dates instead of failing the query', () => {
     expect(
-      auditWhere(admin, 'soc-a', { entity: 'User', adminId: 'x', from: 'garbage', to: '2026-10-01' }),
+      auditWhere(admin, 'soc-a', {
+        entity: 'User',
+        adminId: 'x',
+        from: 'garbage',
+        to: '2026-10-01',
+      }),
     ).toEqual({
       societyId: 'soc-a',
       entityType: { equals: 'User', mode: 'insensitive' },

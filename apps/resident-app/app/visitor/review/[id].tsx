@@ -1,13 +1,25 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, Image, Alert } from 'react-native';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  ScrollView,
+  ActivityIndicator,
+  Image,
+  Alert,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ErrorCard } from '../../../src/components/ErrorCard';
 import { useTheme } from '../../../src/hooks/useTheme';
 import { api } from '../../../src/lib/api';
-import { canDecideVisitor, decisionMessage, visitorSettledMessage } from '../../../src/utils/visitor';
+import {
+  canDecideVisitor,
+  decisionMessage,
+  visitorSettledMessage,
+} from '../../../src/utils/visitor';
 
 type Visitor = {
   id: string;
@@ -35,15 +47,19 @@ export default function VisitorReviewScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const qc = useQueryClient();
 
-  const { data: visitor, isLoading, isError, refetch } = useQuery<Visitor>({
+  const {
+    data: visitor,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery<Visitor>({
     queryKey: ['visitor', id],
     queryFn: () => api.get<Visitor>(`/visitors/${id}`),
     enabled: !!id,
   });
 
   const decisionMutation = useMutation<DecisionResult, Error, Decision>({
-    mutationFn: (action) =>
-      api.post<DecisionResult>(`/visitors/${id}/decision`, { action }),
+    mutationFn: (action) => api.post<DecisionResult>(`/visitors/${id}/decision`, { action }),
     onSuccess: (result) => {
       qc.invalidateQueries({ queryKey: ['visitor', id] });
       qc.invalidateQueries({ queryKey: ['my-visitors'] });
@@ -64,7 +80,10 @@ export default function VisitorReviewScreen() {
   if (isError && !visitor) {
     return (
       <SafeAreaView className="flex-1 bg-white">
-        <ErrorCard message="This visitor request couldn't be loaded. Please try again." onRetry={() => refetch()} />
+        <ErrorCard
+          message="This visitor request couldn't be loaded. Please try again."
+          onRetry={() => refetch()}
+        />
       </SafeAreaView>
     );
   }
@@ -72,7 +91,9 @@ export default function VisitorReviewScreen() {
   if (!visitor) {
     return (
       <SafeAreaView className="flex-1 bg-white items-center justify-center px-6">
-        <Text className="text-gray-500 text-center mb-4">This visitor request is no longer available.</Text>
+        <Text className="text-gray-500 text-center mb-4">
+          This visitor request is no longer available.
+        </Text>
         <TouchableOpacity
           onPress={() => router.back()}
           accessibilityRole="button"
@@ -80,7 +101,9 @@ export default function VisitorReviewScreen() {
           className="flex-row items-center gap-1"
         >
           <Ionicons name="chevron-back" size={18} color={t.accentPrimary} />
-          <Text className="text-primary-500" style={{ fontSize: t.fontBase }}>Back</Text>
+          <Text className="text-primary-500" style={{ fontSize: t.fontBase }}>
+            Back
+          </Text>
         </TouchableOpacity>
       </SafeAreaView>
     );
@@ -88,7 +111,10 @@ export default function VisitorReviewScreen() {
 
   const arrivedAt = visitor.createdAt
     ? new Date(visitor.createdAt).toLocaleString('en-IN', {
-        day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
       })
     : null;
   const busy = decisionMutation.isPending;
@@ -107,9 +133,13 @@ export default function VisitorReviewScreen() {
           >
             <Ionicons name="chevron-back" size={22} color="#111827" />
           </TouchableOpacity>
-          <Text className="font-bold text-gray-900 mb-1" style={{ fontSize: t.font2xl }}>Visitor at the Gate</Text>
+          <Text className="font-bold text-gray-900 mb-1" style={{ fontSize: t.font2xl }}>
+            Visitor at the Gate
+          </Text>
           <Text className="text-gray-500" style={{ fontSize: t.fontSm }}>
-            {canDecide ? 'Someone is requesting entry. Please approve or deny.' : 'This request has already been handled.'}
+            {canDecide
+              ? 'Someone is requesting entry. Please approve or deny.'
+              : 'This request has already been handled.'}
           </Text>
         </View>
 
@@ -136,19 +166,28 @@ export default function VisitorReviewScreen() {
           </Text>
           {visitor.type === 'DELIVERY' && visitor.deliveryPartner ? (
             <View className="bg-amber-100 rounded-full px-3 py-1 mt-2">
-              <Text className="text-amber-800 font-bold text-xs uppercase" style={{ letterSpacing: 1 }}>
+              <Text
+                className="text-amber-800 font-bold text-xs uppercase"
+                style={{ letterSpacing: 1 }}
+              >
                 {visitor.deliveryPartner}
               </Text>
             </View>
           ) : null}
           {visitor.purpose ? (
-            <Text className="text-gray-600 mt-1 text-center" style={{ fontSize: t.fontBase }}>{visitor.purpose}</Text>
+            <Text className="text-gray-600 mt-1 text-center" style={{ fontSize: t.fontBase }}>
+              {visitor.purpose}
+            </Text>
           ) : null}
           {visitor.phone ? (
-            <Text className="text-gray-400 mt-1" style={{ fontSize: t.fontSm }}>{visitor.phone}</Text>
+            <Text className="text-gray-400 mt-1" style={{ fontSize: t.fontSm }}>
+              {visitor.phone}
+            </Text>
           ) : null}
           {arrivedAt ? (
-            <Text className="text-gray-400 mt-2" style={{ fontSize: t.fontSm }}>Arrived {arrivedAt}</Text>
+            <Text className="text-gray-400 mt-2" style={{ fontSize: t.fontSm }}>
+              Arrived {arrivedAt}
+            </Text>
           ) : null}
         </View>
 
@@ -156,8 +195,12 @@ export default function VisitorReviewScreen() {
 
         {settled && (
           <View className="mx-6 mb-8 bg-gray-50 border border-gray-200 rounded-2xl p-4">
-            <Text className="font-bold text-gray-900" style={{ fontSize: t.fontBase }}>{settled.title}</Text>
-            <Text className="text-gray-500 mt-1" style={{ fontSize: t.fontSm }}>{settled.body}</Text>
+            <Text className="font-bold text-gray-900" style={{ fontSize: t.fontBase }}>
+              {settled.title}
+            </Text>
+            <Text className="text-gray-500 mt-1" style={{ fontSize: t.fontSm }}>
+              {settled.body}
+            </Text>
           </View>
         )}
 

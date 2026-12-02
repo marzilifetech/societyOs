@@ -63,7 +63,11 @@ it('registers once per user+token, and again when a different guard signs in', a
   await registerForPushNotifications();
   await registerForPushNotifications(); // e.g. every app foreground
   expect(devicePosts()).toHaveLength(1);
-  expect(devicePosts()[0][1]).toEqual({ token: 'fcm-1', platform: expect.any(String), appType: 'staff' });
+  expect(devicePosts()[0][1]).toEqual({
+    token: 'fcm-1',
+    platform: expect.any(String),
+    appType: 'staff',
+  });
 
   signIn('guardB'); // same phone, same FCM token
   await registerForPushNotifications();

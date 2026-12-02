@@ -66,8 +66,13 @@ export default function ScanScreen() {
         <View className="w-20 h-20 rounded-full bg-primary-50 items-center justify-center mb-5">
           <Ionicons name="camera-outline" size={40} color={t.accentPrimary} />
         </View>
-        <Text className="text-gray-900 text-lg font-semibold mb-2 text-center">Camera access required</Text>
-        <Text className="text-gray-500 text-base text-center mb-6" style={{ lineHeight: t.fontBase * t.lineHeight }}>
+        <Text className="text-gray-900 text-lg font-semibold mb-2 text-center">
+          Camera access required
+        </Text>
+        <Text
+          className="text-gray-500 text-base text-center mb-6"
+          style={{ lineHeight: t.fontBase * t.lineHeight }}
+        >
           Camera access is needed to scan QR codes.
         </Text>
         <TouchableOpacity
@@ -137,7 +142,10 @@ export default function ScanScreen() {
               <Row
                 label="Valid Until"
                 value={new Date(result.validUntil).toLocaleString('en-IN', {
-                  day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
+                  day: 'numeric',
+                  month: 'short',
+                  hour: '2-digit',
+                  minute: '2-digit',
                 })}
               />
             ) : null}
@@ -150,7 +158,10 @@ export default function ScanScreen() {
           <TouchableOpacity
             className="mt-7 bg-primary-500 rounded-full items-center flex-row justify-center gap-2"
             style={{ minHeight: t.touchTarget, justifyContent: 'center' }}
-            onPress={() => { setScanned(false); setResult(null); }}
+            onPress={() => {
+              setScanned(false);
+              setResult(null);
+            }}
           >
             <Ionicons name="scan" size={18} color="#fff" />
             <Text className="text-white font-semibold text-base">Scan Another</Text>
@@ -173,11 +184,18 @@ export default function ScanScreen() {
           <View className="flex-row items-center px-6 pt-2 pb-4">
             <TouchableOpacity
               onPress={() => router.back()}
-              style={{ minHeight: t.touchTarget, minWidth: t.touchTarget, justifyContent: 'center' }}
+              style={{
+                minHeight: t.touchTarget,
+                minWidth: t.touchTarget,
+                justifyContent: 'center',
+              }}
             >
               <Ionicons name="chevron-back" size={26} color="#fff" />
             </TouchableOpacity>
-            <View className="flex-1 flex-row items-center justify-center gap-2" style={{ marginRight: t.touchTarget }}>
+            <View
+              className="flex-1 flex-row items-center justify-center gap-2"
+              style={{ marginRight: t.touchTarget }}
+            >
               <Ionicons name="qr-code" size={18} color="#fff" />
               <Text className="text-white font-semibold text-base">Scan QR Code</Text>
             </View>
@@ -195,12 +213,30 @@ export default function ScanScreen() {
               ].map((s, i) => (
                 <View
                   key={i}
-                  style={[{ position: 'absolute', width: 44, height: 44, borderColor: '#fff', borderRadius: 4 }, s as any]}
+                  style={[
+                    {
+                      position: 'absolute',
+                      width: 44,
+                      height: 44,
+                      borderColor: '#fff',
+                      borderRadius: 4,
+                    },
+                    s as any,
+                  ]}
                 />
               ))}
 
               {lookup.isPending && (
-                <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.5)', borderRadius: 8 }}>
+                <View
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: 'rgba(0,0,0,0.5)',
+                    borderRadius: 8,
+                  }}
+                >
                   <ActivityIndicator color="white" />
                   <Text style={{ color: '#fff', fontSize: 13, marginTop: 8 }}>Verifying…</Text>
                 </View>

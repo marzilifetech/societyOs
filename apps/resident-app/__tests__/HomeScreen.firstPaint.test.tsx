@@ -29,7 +29,7 @@ jest.mock('@tanstack/react-query', () => ({
   QueryClient: jest.fn(() => ({ clear: jest.fn() })),
 }));
 
-import HomeScreen from "../app/(tabs)";
+import HomeScreen from '../app/(tabs)';
 import { useAuthStore } from '../src/store/auth.store';
 
 const METRICS = {

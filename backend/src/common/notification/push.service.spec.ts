@@ -251,11 +251,7 @@ describe('PushService', () => {
       { id: 'reject', title: 'Reject', destructive: true },
     ];
     const svc = makeService(prisma);
-    await (svc as any).sendNow(
-      'u1',
-      { ...baseNotification, actions },
-      { type: 'VISITOR' },
-    );
+    await (svc as any).sendNow('u1', { ...baseNotification, actions }, { type: 'VISITOR' });
 
     const arg = mockSendEachForMulticast.mock.calls[0][0];
     expect(arg.notification).toBeUndefined();
@@ -315,7 +311,11 @@ describe('PushService', () => {
       },
       undefined,
     );
-    await (svc as any).sendNow('u1', { title: 'Parcel', body: 'At gate', category: 'deliveries' }, undefined);
+    await (svc as any).sendNow(
+      'u1',
+      { title: 'Parcel', body: 'At gate', category: 'deliveries' },
+      undefined,
+    );
 
     for (const [arg] of mockSendEachForMulticast.mock.calls) {
       expect(arg.android.ttl).toBeUndefined();
@@ -414,7 +414,12 @@ describe('PushService', () => {
 
     const prompt = await (svc as any).sendNow(
       'u1',
-      { title: 'Guest', body: 'x', category: 'visitors_gate', actions: [{ id: 'APPROVE', title: 'Approve' }] },
+      {
+        title: 'Guest',
+        body: 'x',
+        category: 'visitors_gate',
+        actions: [{ id: 'APPROVE', title: 'Approve' }],
+      },
       undefined,
     );
     expect(prompt).toEqual({ ok: true });
@@ -446,9 +451,7 @@ describe('PushService', () => {
         { userId: 'u1', token: 't2' },
       ]);
       // u1 has 2 unread already; u2 none.
-      prisma.notificationLog.groupBy.mockResolvedValue([
-        { userId: 'u1', _count: { _all: 2 } },
-      ]);
+      prisma.notificationLog.groupBy.mockResolvedValue([{ userId: 'u1', _count: { _all: 2 } }]);
       mockSendEachForMulticast
         .mockResolvedValueOnce(okResponse(2))
         .mockResolvedValueOnce(okResponse(1));
@@ -470,8 +473,18 @@ describe('PushService', () => {
       // to the inbox query).
       expect(prisma.notificationLog.createMany).toHaveBeenCalledWith({
         data: expect.arrayContaining([
-          expect.objectContaining({ userId: 'u1', societyId: 'soc1', type: 'complaints', status: 'SENT' }),
-          expect.objectContaining({ userId: 'u2', societyId: 'soc1', type: 'complaints', status: 'SENT' }),
+          expect.objectContaining({
+            userId: 'u1',
+            societyId: 'soc1',
+            type: 'complaints',
+            status: 'SENT',
+          }),
+          expect.objectContaining({
+            userId: 'u2',
+            societyId: 'soc1',
+            type: 'complaints',
+            status: 'SENT',
+          }),
         ]),
       });
       // Society-level audit summary row still written.
@@ -489,9 +502,7 @@ describe('PushService', () => {
         { id: 'u2', fcmToken: null, notificationPrefs: {} },
       ]);
       // u2 muted 'complaints' => only u1 eligible.
-      prisma.notificationPreference.findMany.mockResolvedValue([
-        { userId: 'u2', enabled: false },
-      ]);
+      prisma.notificationPreference.findMany.mockResolvedValue([{ userId: 'u2', enabled: false }]);
       prisma.device.findMany.mockResolvedValue([{ userId: 'u1', token: 't1' }]);
       mockSendEachForMulticast.mockResolvedValue(okResponse(1));
 
@@ -646,7 +657,7 @@ describe('PushService', () => {
         critical: true,
       });
 
-      const {where} = prisma.user.findMany.mock.calls[0][0];
+      const { where } = prisma.user.findMany.mock.calls[0][0];
       expect(where.role).toEqual({ in: ['STAFF', 'ADMIN'] });
       expect(where.status).toEqual({ notIn: ['INACTIVE', 'SUSPENDED', 'REJECTED'] });
       // One multicast for both tokens, no per-recipient badge queries.
@@ -662,7 +673,11 @@ describe('isDeadTokenError', () => {
     ['messaging/registration-token-not-registered', '', true],
     ['messaging/invalid-registration-token', '', true],
     ['Unregistered', '', true],
-    ['messaging/invalid-argument', 'The registration token is not a valid FCM registration token', true],
+    [
+      'messaging/invalid-argument',
+      'The registration token is not a valid FCM registration token',
+      true,
+    ],
     // A MESSAGE problem (e.g. payload over 4 KB) — the token is fine. This
     // used to wipe every recipient's device row on one oversized broadcast.
     ['messaging/invalid-argument', 'Message payload exceeds 4096 bytes', false],

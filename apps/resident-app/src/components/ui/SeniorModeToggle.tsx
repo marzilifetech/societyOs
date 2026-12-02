@@ -32,17 +32,29 @@ export function SeniorModeToggle() {
               Larger Fonts
             </Text>
             {seniorMode && (
-              <View style={{
-                backgroundColor: t.accentPrimary,
-                borderRadius: 8,
-                paddingHorizontal: 8,
-                paddingVertical: 2,
-              }}>
-                <Text style={{ fontSize: 11, fontWeight: '700', color: '#FFFFFF', letterSpacing: 0.5 }}>ON</Text>
+              <View
+                style={{
+                  backgroundColor: t.accentPrimary,
+                  borderRadius: 8,
+                  paddingHorizontal: 8,
+                  paddingVertical: 2,
+                }}
+              >
+                <Text
+                  style={{ fontSize: 11, fontWeight: '700', color: '#FFFFFF', letterSpacing: 0.5 }}
+                >
+                  ON
+                </Text>
               </View>
             )}
           </View>
-          <Text style={{ fontSize: t.fontSm, color: t.textSecondary, lineHeight: t.fontSm * t.lineHeightRelaxed }}>
+          <Text
+            style={{
+              fontSize: t.fontSm,
+              color: t.textSecondary,
+              lineHeight: t.fontSm * t.lineHeightRelaxed,
+            }}
+          >
             {seniorMode
               ? 'Large text, bigger buttons, higher contrast active'
               : 'Increase text size and button targets for easier use'}

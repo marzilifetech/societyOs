@@ -34,7 +34,8 @@ function PlusWebView() {
   const [loading, setLoading] = useState(true);
   const canGoBack = useRef(false);
 
-  const target = typeof url === 'string' && url ? url : 'https://society-admin-dev.marzitech.in/care';
+  const target =
+    typeof url === 'string' && url ? url : 'https://society-admin-dev.marzitech.in/care';
 
   // Failsafe: the portal is an SPA that client-redirects (/care/enter -> /care),
   // so onLoadEnd doesn't always fire. Never let the loading overlay stick — hide

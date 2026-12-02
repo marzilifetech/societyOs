@@ -48,7 +48,10 @@ function StarRating({ value }: { value: number }) {
       {[1, 2, 3, 4, 5].map((i) => (
         <Star
           key={i}
-          className={cn('w-3.5 h-3.5', i <= full ? 'fill-amber-400 text-amber-400' : 'text-gray-200')}
+          className={cn(
+            'h-3.5 w-3.5',
+            i <= full ? 'fill-amber-400 text-amber-400' : 'text-gray-200',
+          )}
         />
       ))}
       <span className="ml-1 text-xs text-gray-500">{value.toFixed(1)}</span>
@@ -64,14 +67,14 @@ function AgeBadge({ createdAt }: { createdAt: string }) {
   const age = getAgeHours(createdAt);
   if (age > 96) {
     return (
-      <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-700 ml-1.5">
+      <span className="ml-1.5 rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">
         Critical
       </span>
     );
   }
   if (age > 48) {
     return (
-      <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 ml-1.5">
+      <span className="ml-1.5 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-700">
         Urgent
       </span>
     );
@@ -129,20 +132,32 @@ function filterByTab(requests: any[], tab: Tab): any[] {
     return requests.filter(
       (r) => (r.status === 'ASSIGNED' || r.status === 'IN_PROGRESS') && r.scheduledTime,
     );
-  if (tab === 'COMPLETED') return requests.filter((r) => r.status === 'COMPLETED' || r.status === 'CLOSED');
+  if (tab === 'COMPLETED')
+    return requests.filter((r) => r.status === 'COMPLETED' || r.status === 'CLOSED');
   return requests;
 }
 
 // ─── Inline tag editor ────────────────────────────────────────────────────────
 
-function TagEditor({ id, initialTags, onSave }: { id: string; initialTags: string[]; onSave: (tags: string[]) => void }) {
+function TagEditor({
+  id,
+  initialTags,
+  onSave,
+}: {
+  id: string;
+  initialTags: string[];
+  onSave: (tags: string[]) => void;
+}) {
   const [tags, setTags] = useState<string[]>(initialTags ?? []);
   const [input, setInput] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
 
   function addTag() {
     const trimmed = input.trim();
-    if (!trimmed || tags.includes(trimmed)) { setInput(''); return; }
+    if (!trimmed || tags.includes(trimmed)) {
+      setInput('');
+      return;
+    }
     const next = [...tags, trimmed];
     setTags(next);
     setInput('');
@@ -156,20 +171,37 @@ function TagEditor({ id, initialTags, onSave }: { id: string; initialTags: strin
   }
 
   return (
-    <div className="flex flex-wrap gap-1 items-center mt-1">
+    <div className="mt-1 flex flex-wrap items-center gap-1">
       {tags.map((t) => (
-        <span key={t} className={cn('inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full font-medium', tagColor(t))}>
+        <span
+          key={t}
+          className={cn(
+            'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium',
+            tagColor(t),
+          )}
+        >
           {t}
-          <button type="button" onClick={() => removeTag(t)} className="hover:opacity-70 leading-none">&times;</button>
+          <button
+            type="button"
+            onClick={() => removeTag(t)}
+            className="leading-none hover:opacity-70"
+          >
+            &times;
+          </button>
         </span>
       ))}
       <input
         ref={inputRef}
-        className="text-xs border border-gray-200 rounded-full px-2 py-0.5 outline-none focus:border-primary-400 w-20"
+        className="w-20 rounded-full border border-gray-200 px-2 py-0.5 text-xs outline-none focus:border-primary-400"
         placeholder="+ tag"
         value={input}
         onChange={(e) => setInput(e.target.value)}
-        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addTag(); } }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ',') {
+            e.preventDefault();
+            addTag();
+          }
+        }}
         onBlur={addTag}
       />
     </div>
@@ -210,15 +242,16 @@ function NewRequestModal({ onClose, onCreated }: { onClose: () => void; onCreate
     staleTime: 60_000,
   });
 
-  const filtered = residents?.filter((r: any) => {
-    const q = residentSearch.toLowerCase();
-    return (
-      !q ||
-      r.name?.toLowerCase().includes(q) ||
-      r.flat?.flatNumber?.toLowerCase().includes(q) ||
-      r.user?.name?.toLowerCase().includes(q)
-    );
-  }) ?? [];
+  const filtered =
+    residents?.filter((r: any) => {
+      const q = residentSearch.toLowerCase();
+      return (
+        !q ||
+        r.name?.toLowerCase().includes(q) ||
+        r.flat?.flatNumber?.toLowerCase().includes(q) ||
+        r.user?.name?.toLowerCase().includes(q)
+      );
+    }) ?? [];
 
   // Filter staff by category match — same logic as auto-assign
   const cat = form.category.toUpperCase();
@@ -267,7 +300,9 @@ function NewRequestModal({ onClose, onCreated }: { onClose: () => void; onCreate
       residentId: form.residentId,
       category: form.category,
       description: form.description,
-      ...(form.scheduledTime && { scheduledTime: fromDateTimeLocalValue(form.scheduledTime) ?? undefined }),
+      ...(form.scheduledTime && {
+        scheduledTime: fromDateTimeLocalValue(form.scheduledTime) ?? undefined,
+      }),
       isPaid: form.isPaid,
       ...(form.reminderMinutes && { reminderMinutes: Number(form.reminderMinutes) }),
       ...(form.tags.length && { tags: form.tags }),
@@ -278,49 +313,55 @@ function NewRequestModal({ onClose, onCreated }: { onClose: () => void; onCreate
   const busy = createMutation.isPending || assignMutation.isPending;
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-2xl p-6 w-full max-w-lg shadow-xl max-h-[90vh] overflow-y-auto">
-        <h2 className="text-lg font-bold mb-4 text-gray-900">New Service Request</h2>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
+        <h2 className="mb-4 text-lg font-bold text-gray-900">New Service Request</h2>
         <form onSubmit={submit} className="space-y-4">
           {/* Resident search */}
           <div>
-            <label className="text-xs font-medium text-gray-600 block mb-1">Resident *</label>
+            <label className="mb-1 block text-xs font-medium text-gray-600">Resident *</label>
             <input
-              className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-50"
+              className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-50"
               placeholder="Search by name or flat..."
               value={residentSearch}
-              onChange={(e) => { setResidentSearch(e.target.value); if (form.residentId) setForm((f) => ({ ...f, residentId: '' })); }}
+              onChange={(e) => {
+                setResidentSearch(e.target.value);
+                if (form.residentId) setForm((f) => ({ ...f, residentId: '' }));
+              }}
             />
             {residentSearch && !form.residentId && filtered.length > 0 && (
-              <div className="border border-gray-200 rounded-xl mt-1 max-h-40 overflow-y-auto divide-y divide-gray-50">
+              <div className="mt-1 max-h-40 divide-y divide-gray-50 overflow-y-auto rounded-xl border border-gray-200">
                 {filtered.slice(0, 10).map((r: any) => (
                   <button
                     key={r.id}
                     type="button"
-                    className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50"
+                    className="w-full px-3 py-2 text-left text-sm hover:bg-gray-50"
                     onClick={() => {
                       setForm((f) => ({ ...f, residentId: r.id }));
-                      setResidentSearch(`${r.user?.name ?? r.name ?? ''} — ${r.flat?.flatNumber ?? ''}`);
+                      setResidentSearch(
+                        `${r.user?.name ?? r.name ?? ''} — ${r.flat?.flatNumber ?? ''}`,
+                      );
                     }}
                   >
                     <span className="font-medium">{r.user?.name ?? r.name}</span>
-                    <span className="text-gray-400 ml-2">{r.flat?.flatNumber}</span>
+                    <span className="ml-2 text-gray-400">{r.flat?.flatNumber}</span>
                   </button>
                 ))}
               </div>
             )}
             {selectedResident && (
-              <p className="text-xs text-primary-600 mt-1">
-                Selected: {selectedResident.user?.name ?? selectedResident.name} — {selectedResident.flat?.flatNumber}
+              <p className="mt-1 text-xs text-primary-600">
+                Selected: {selectedResident.user?.name ?? selectedResident.name} —{' '}
+                {selectedResident.flat?.flatNumber}
               </p>
             )}
           </div>
 
           {/* Category */}
           <div>
-            <label className="text-xs font-medium text-gray-600 block mb-1">Category *</label>
+            <label className="mb-1 block text-xs font-medium text-gray-600">Category *</label>
             <input
-              className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-50"
+              className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-50"
               placeholder="e.g. Plumbing, Electrical..."
               value={form.category}
               onChange={(e) => setForm((f) => ({ ...f, category: e.target.value, staffId: '' }))}
@@ -329,16 +370,16 @@ function NewRequestModal({ onClose, onCreated }: { onClose: () => void; onCreate
 
           {/* Assign To */}
           <div>
-            <label className="text-xs font-medium text-gray-600 block mb-1">
+            <label className="mb-1 block text-xs font-medium text-gray-600">
               Assign To
               {relevantStaff.length > 0 && (
-                <span className="ml-1.5 text-primary-500 font-normal">
+                <span className="ml-1.5 font-normal text-primary-500">
                   {relevantStaff.length} suggested for {form.category}
                 </span>
               )}
             </label>
             <select
-              className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-gray-700 outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-50 bg-white"
+              className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-50"
               value={form.staffId}
               onChange={(e) => setForm((f) => ({ ...f, staffId: e.target.value }))}
             >
@@ -346,13 +387,17 @@ function NewRequestModal({ onClose, onCreated }: { onClose: () => void; onCreate
               {relevantStaff.length > 0 && (
                 <optgroup label={`Suggested — ${form.category}`}>
                   {relevantStaff.map((s) => (
-                    <option key={s.id} value={s.id}>{s.name} — {s.designation}</option>
+                    <option key={s.id} value={s.id}>
+                      {s.name} — {s.designation}
+                    </option>
                   ))}
                 </optgroup>
               )}
               <optgroup label={relevantStaff.length > 0 ? 'Other staff' : 'All staff'}>
                 {otherStaff.map((s) => (
-                  <option key={s.id} value={s.id}>{s.name} — {s.designation}</option>
+                  <option key={s.id} value={s.id}>
+                    {s.name} — {s.designation}
+                  </option>
                 ))}
               </optgroup>
             </select>
@@ -360,9 +405,9 @@ function NewRequestModal({ onClose, onCreated }: { onClose: () => void; onCreate
 
           {/* Description */}
           <div>
-            <label className="text-xs font-medium text-gray-600 block mb-1">Description *</label>
+            <label className="mb-1 block text-xs font-medium text-gray-600">Description *</label>
             <textarea
-              className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-50"
+              className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-50"
               rows={3}
               placeholder="Describe the issue..."
               value={form.description}
@@ -372,10 +417,10 @@ function NewRequestModal({ onClose, onCreated }: { onClose: () => void; onCreate
 
           {/* Scheduled time */}
           <div>
-            <label className="text-xs font-medium text-gray-600 block mb-1">Scheduled Time</label>
+            <label className="mb-1 block text-xs font-medium text-gray-600">Scheduled Time</label>
             <input
               type="datetime-local"
-              className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-50"
+              className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-50"
               value={form.scheduledTime}
               onChange={(e) => setForm((f) => ({ ...f, scheduledTime: e.target.value }))}
             />
@@ -383,11 +428,13 @@ function NewRequestModal({ onClose, onCreated }: { onClose: () => void; onCreate
 
           {/* Remind before */}
           <div>
-            <label className="text-xs font-medium text-gray-600 block mb-1">Remind before (minutes)</label>
+            <label className="mb-1 block text-xs font-medium text-gray-600">
+              Remind before (minutes)
+            </label>
             <input
               type="number"
               min={1}
-              className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-50"
+              className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-50"
               placeholder="e.g. 30"
               value={form.reminderMinutes}
               onChange={(e) => setForm((f) => ({ ...f, reminderMinutes: e.target.value }))}
@@ -396,27 +443,44 @@ function NewRequestModal({ onClose, onCreated }: { onClose: () => void; onCreate
 
           {/* Tags */}
           <div>
-            <label className="text-xs font-medium text-gray-600 block mb-1">Tags</label>
-            <div className="flex flex-wrap gap-1 items-center">
+            <label className="mb-1 block text-xs font-medium text-gray-600">Tags</label>
+            <div className="flex flex-wrap items-center gap-1">
               {form.tags.map((t) => (
-                <span key={t} className={cn('inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full font-medium', tagColor(t))}>
+                <span
+                  key={t}
+                  className={cn(
+                    'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium',
+                    tagColor(t),
+                  )}
+                >
                   {t}
-                  <button type="button" onClick={() => setForm((f) => ({ ...f, tags: f.tags.filter((x) => x !== t) }))} className="hover:opacity-70">&times;</button>
+                  <button
+                    type="button"
+                    onClick={() => setForm((f) => ({ ...f, tags: f.tags.filter((x) => x !== t) }))}
+                    className="hover:opacity-70"
+                  >
+                    &times;
+                  </button>
                 </span>
               ))}
               <input
-                className="text-xs border border-gray-200 rounded-full px-2 py-0.5 outline-none focus:border-primary-400 w-24"
+                className="w-24 rounded-full border border-gray-200 px-2 py-0.5 text-xs outline-none focus:border-primary-400"
                 placeholder="+ add tag"
                 value={tagInput}
                 onChange={(e) => setTagInput(e.target.value)}
-                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addTag(); } }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ',') {
+                    e.preventDefault();
+                    addTag();
+                  }
+                }}
                 onBlur={addTag}
               />
             </div>
           </div>
 
           {/* isPaid toggle */}
-          <label className="flex items-center gap-2 cursor-pointer">
+          <label className="flex cursor-pointer items-center gap-2">
             <input
               type="checkbox"
               className="rounded"
@@ -430,14 +494,14 @@ function NewRequestModal({ onClose, onCreated }: { onClose: () => void; onCreate
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-2 border border-gray-200 rounded-xl text-sm"
+              className="flex-1 rounded-xl border border-gray-200 py-2 text-sm"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={busy}
-              className="flex-1 py-2 bg-primary-500 text-white rounded-xl text-sm font-semibold disabled:opacity-50"
+              className="flex-1 rounded-xl bg-primary-500 py-2 text-sm font-semibold text-white disabled:opacity-50"
             >
               {busy ? 'Creating…' : 'Create Request'}
             </button>
@@ -460,7 +524,12 @@ export default function ServiceRequestsPage() {
   const [disputeNote, setDisputeNote] = useState('');
   const [showNewModal, setShowNewModal] = useState(false);
 
-  const { data: allRequests, isLoading, isError, refetch } = useQuery({
+  const {
+    data: allRequests,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ['admin-service-requests', 'ALL'],
     queryFn: () => api.get<any[]>('/service-requests'),
   });
@@ -484,8 +553,19 @@ export default function ServiceRequestsPage() {
   });
 
   const assignMutation = useMutation({
-    mutationFn: ({ id, staffIds, scheduledTime }: { id: string; staffIds: string[]; scheduledTime?: string }) =>
-      api.patch(`/service-requests/${id}/assign`, { staffIds, scheduledTime: scheduledTime || undefined }),
+    mutationFn: ({
+      id,
+      staffIds,
+      scheduledTime,
+    }: {
+      id: string;
+      staffIds: string[];
+      scheduledTime?: string;
+    }) =>
+      api.patch(`/service-requests/${id}/assign`, {
+        staffIds,
+        scheduledTime: scheduledTime || undefined,
+      }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-service-requests'] });
       setAssigningId(null);
@@ -548,20 +628,20 @@ export default function ServiceRequestsPage() {
 
   return (
     <div className="p-6 lg:p-8">
-      <div className="mb-6 flex items-center justify-between gap-4 flex-wrap">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Service Requests</h1>
-          <p className="text-gray-500 text-sm mt-1">{displayRequests.length} requests</p>
+          <p className="mt-1 text-sm text-gray-500">{displayRequests.length} requests</p>
         </div>
-        <div className="flex gap-2 flex-wrap">
+        <div className="flex flex-wrap gap-2">
           <button
-            className="bg-primary-500 hover:bg-primary-600 text-white text-sm font-medium px-4 py-2 rounded-xl transition-colors"
+            className="rounded-xl bg-primary-500 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-600"
             onClick={() => setShowNewModal(true)}
           >
             + New Request
           </button>
           <button
-            className="bg-white border border-gray-200 hover:border-gray-300 text-gray-700 text-sm font-medium px-4 py-2 rounded-xl transition-colors"
+            className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:border-gray-300"
             onClick={() =>
               exportCSV(tab).catch(() => toast.error('Export failed. Please try again.'))
             }
@@ -573,23 +653,28 @@ export default function ServiceRequestsPage() {
       </div>
 
       {/* Tab filters */}
-      <div className="flex gap-2 mb-6 flex-wrap">
+      <div className="mb-6 flex flex-wrap gap-2">
         {TABS.map(({ key, label }) => {
           const count = countFor(key);
           return (
             <button
               key={key}
               className={cn(
-                'px-4 py-1.5 rounded-full text-sm font-medium border transition-colors flex items-center gap-1.5',
+                'flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors',
                 tab === key
-                  ? 'bg-primary-500 border-primary-500 text-white'
-                  : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300',
+                  ? 'border-primary-500 bg-primary-500 text-white'
+                  : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300',
               )}
               onClick={() => setTab(key)}
             >
               {label}
               {count !== null && (
-                <span className={cn('text-xs rounded-full px-1.5 py-0.5 font-semibold', tab === key ? 'bg-white text-primary-600' : 'bg-gray-100 text-gray-600')}>
+                <span
+                  className={cn(
+                    'rounded-full px-1.5 py-0.5 text-xs font-semibold',
+                    tab === key ? 'bg-white text-primary-600' : 'bg-gray-100 text-gray-600',
+                  )}
+                >
                   {count}
                 </span>
               )}
@@ -598,17 +683,24 @@ export default function ServiceRequestsPage() {
         })}
       </div>
 
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+      <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
         {isLoading ? (
           <div className="py-16 text-center text-gray-400">Loading…</div>
         ) : isError ? (
-          <div className="p-6"><ErrorState onRetry={refetch} message="Service requests couldn't be loaded. Your data is safe — please try again." /></div>
+          <div className="p-6">
+            <ErrorState
+              onRetry={refetch}
+              message="Service requests couldn't be loaded. Your data is safe — please try again."
+            />
+          </div>
         ) : !displayRequests.length ? (
-          <div className="py-16 flex flex-col items-center text-center">
-            <ClipboardList className="w-10 h-10 text-gray-300 mb-3" />
-            <p className="text-gray-500 font-medium">No service requests</p>
-            <p className="text-gray-400 text-sm mt-1">
-              {tab === 'ALL' ? 'New requests from residents will show up here.' : `No ${tab.toLowerCase()} requests.`}
+          <div className="flex flex-col items-center py-16 text-center">
+            <ClipboardList className="mb-3 h-10 w-10 text-gray-300" />
+            <p className="font-medium text-gray-500">No service requests</p>
+            <p className="mt-1 text-sm text-gray-400">
+              {tab === 'ALL'
+                ? 'New requests from residents will show up here.'
+                : `No ${tab.toLowerCase()} requests.`}
             </p>
           </div>
         ) : (
@@ -616,8 +708,19 @@ export default function ServiceRequestsPage() {
             <table className="w-full">
               <thead className="bg-gray-50">
                 <tr>
-                  {['ID', 'Category / Tags', 'Resident', 'Unit', 'Status', 'Created / Scheduled', 'Actions'].map((h) => (
-                    <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                  {[
+                    'ID',
+                    'Category / Tags',
+                    'Resident',
+                    'Unit',
+                    'Status',
+                    'Created / Scheduled',
+                    'Actions',
+                  ].map((h) => (
+                    <th
+                      key={h}
+                      className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500"
+                    >
                       {h}
                     </th>
                   ))}
@@ -627,49 +730,53 @@ export default function ServiceRequestsPage() {
                 {displayRequests.map((sr) => {
                   const meta = STATUS_META[sr.status] ?? STATUS_META.PENDING;
                   const nextActions = NEXT_STATUS[sr.status] ?? [];
-                  const disputed = isDisputed(sr) || (sr.status === 'IN_PROGRESS' && sr.disputeReason);
+                  const disputed =
+                    isDisputed(sr) || (sr.status === 'IN_PROGRESS' && sr.disputeReason);
                   const awaitingConfirm = sr.status === 'COMPLETED' && !sr.confirmedAt;
                   const residentName = sr.resident?.user?.name ?? sr.resident?.name ?? '—';
                   const flatNumber = sr.unit?.flatNumber ?? sr.resident?.flat?.flatNumber ?? '—';
                   const tags: string[] = sr.tags ?? [];
                   return (
                     <tr key={sr.id} className="hover:bg-gray-50">
-                      <td className="px-4 py-3 text-xs text-gray-400 font-mono">
-                        <Link href={`/service-requests/${sr.id}`} className="hover:text-primary-600 hover:underline">
+                      <td className="px-4 py-3 font-mono text-xs text-gray-400">
+                        <Link
+                          href={`/service-requests/${sr.id}`}
+                          className="hover:text-primary-600 hover:underline"
+                        >
                           #{sr.id.slice(0, 8)}
                         </Link>
                       </td>
-                      <td className="px-4 py-3 max-w-[240px]">
-                        <div className="flex items-center gap-1 flex-wrap">
+                      <td className="max-w-[240px] px-4 py-3">
+                        <div className="flex flex-wrap items-center gap-1">
                           <p className="text-sm font-medium text-gray-900">{sr.category}</p>
                           <AgeBadge createdAt={sr.createdAt} />
                           {/* Paid / Free badge */}
                           {sr.isPaid ? (
-                            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-violet-100 text-violet-700 ml-1">
+                            <span className="ml-1 rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-700">
                               Paid
                             </span>
                           ) : (
-                            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-500 ml-1">
+                            <span className="ml-1 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-500">
                               Free
                             </span>
                           )}
                           {disputed && (
-                            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 ml-1">
+                            <span className="ml-1 rounded-full bg-orange-100 px-2 py-0.5 text-xs font-semibold text-orange-700">
                               Disputed
                             </span>
                           )}
                           {awaitingConfirm && (
-                            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-teal-100 text-teal-700 ml-1">
+                            <span className="ml-1 rounded-full bg-teal-100 px-2 py-0.5 text-xs font-semibold text-teal-700">
                               Awaiting Confirm
                             </span>
                           )}
                           {sr.autoAssigned && (
-                            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-violet-100 text-violet-700 ml-1">
+                            <span className="ml-1 rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-700">
                               Auto
                             </span>
                           )}
                         </div>
-                        <p className="text-xs text-gray-400 truncate mt-0.5">{sr.description}</p>
+                        <p className="mt-0.5 truncate text-xs text-gray-400">{sr.description}</p>
                         {/* Tags inline editor */}
                         <TagEditor
                           id={sr.id}
@@ -686,36 +793,49 @@ export default function ServiceRequestsPage() {
                       <td className="px-4 py-3 text-sm text-gray-700">{residentName}</td>
                       <td className="px-4 py-3 text-sm text-gray-500">{flatNumber}</td>
                       <td className="px-4 py-3">
-                        <span className={cn('text-xs font-medium px-2.5 py-1 rounded-full', meta.color)}>
+                        <span
+                          className={cn('rounded-full px-2.5 py-1 text-xs font-medium', meta.color)}
+                        >
                           {meta.label}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-xs text-gray-400">
-                        <div>{new Date(sr.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</div>
+                        <div>
+                          {new Date(sr.createdAt).toLocaleDateString('en-IN', {
+                            day: 'numeric',
+                            month: 'short',
+                          })}
+                        </div>
                         {sr.scheduledTime && (
-                          <div className="text-primary-600 font-medium mt-0.5">
+                          <div className="mt-0.5 font-medium text-primary-600">
                             Sched: {formatDateTime(sr.scheduledTime)}
                           </div>
                         )}
                         {sr.preferredTime && !sr.scheduledTime && (
-                          <div className="text-gray-400 mt-0.5">Pref: {sr.preferredTime}</div>
+                          <div className="mt-0.5 text-gray-400">Pref: {sr.preferredTime}</div>
                         )}
                         {sr.reminderMinutes != null && (
-                          <div className="text-gray-400 mt-0.5">Remind: {sr.reminderMinutes}m before</div>
+                          <div className="mt-0.5 text-gray-400">
+                            Remind: {sr.reminderMinutes}m before
+                          </div>
                         )}
                       </td>
                       <td className="px-4 py-3">
-                        <div className="flex gap-1.5 flex-wrap items-start">
+                        <div className="flex flex-wrap items-start gap-1.5">
                           {sr.status === 'PENDING' && (
                             <>
                               <button
-                                className="text-xs bg-primary-50 hover:bg-primary-100 text-primary-600 px-2.5 py-1 rounded-lg transition-colors"
-                                onClick={() => { setAssigningId(sr.id); setSelectedStaffIds([]); setScheduledTime(''); }}
+                                className="rounded-lg bg-primary-50 px-2.5 py-1 text-xs text-primary-600 transition-colors hover:bg-primary-100"
+                                onClick={() => {
+                                  setAssigningId(sr.id);
+                                  setSelectedStaffIds([]);
+                                  setScheduledTime('');
+                                }}
                               >
                                 Assign
                               </button>
                               <button
-                                className="text-xs bg-violet-50 hover:bg-violet-100 text-violet-700 px-2.5 py-1 rounded-lg transition-colors"
+                                className="rounded-lg bg-violet-50 px-2.5 py-1 text-xs text-violet-700 transition-colors hover:bg-violet-100"
                                 onClick={() => autoAssignMutation.mutate(sr.id)}
                                 disabled={autoAssignMutation.isPending}
                               >
@@ -725,8 +845,11 @@ export default function ServiceRequestsPage() {
                           )}
                           {disputed && (
                             <button
-                              className="text-xs bg-orange-50 hover:bg-orange-100 text-orange-700 px-2.5 py-1 rounded-lg transition-colors"
-                              onClick={() => { setDisputeId(sr.id); setDisputeNote(''); }}
+                              className="rounded-lg bg-orange-50 px-2.5 py-1 text-xs text-orange-700 transition-colors hover:bg-orange-100"
+                              onClick={() => {
+                                setDisputeId(sr.id);
+                                setDisputeNote('');
+                              }}
                             >
                               Resolve Dispute
                             </button>
@@ -734,9 +857,13 @@ export default function ServiceRequestsPage() {
                           {nextActions.map((action) => (
                             <button
                               key={action}
-                              className="text-xs bg-gray-100 hover:bg-gray-200 text-gray-700 px-2.5 py-1 rounded-lg transition-colors"
+                              className="rounded-lg bg-gray-100 px-2.5 py-1 text-xs text-gray-700 transition-colors hover:bg-gray-200"
                               onClick={() => {
-                                if (action === 'REJECTED' && !window.confirm('Reject this service request?')) return;
+                                if (
+                                  action === 'REJECTED' &&
+                                  !window.confirm('Reject this service request?')
+                                )
+                                  return;
                                 updateMutation.mutate({ id: sr.id, newStatus: action });
                               }}
                             >
@@ -745,30 +872,41 @@ export default function ServiceRequestsPage() {
                           ))}
                           {/* Delete button */}
                           <button
-                            className="text-xs bg-red-50 hover:bg-red-100 text-red-600 p-1 rounded-lg transition-colors"
+                            className="rounded-lg bg-red-50 p-1 text-xs text-red-600 transition-colors hover:bg-red-100"
                             title="Delete request"
                             onClick={() => {
-                              if (window.confirm('Delete this service request? This cannot be undone.')) {
+                              if (
+                                window.confirm(
+                                  'Delete this service request? This cannot be undone.',
+                                )
+                              ) {
                                 deleteMutation.mutate(sr.id);
                               }
                             }}
                             disabled={deleteMutation.isPending}
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 className="h-3.5 w-3.5" />
                           </button>
                         </div>
                         {assigningId === sr.id && (
-                          <div className="mt-2 p-3 bg-gray-50 rounded-lg space-y-2">
-                            <p className="text-xs font-medium text-gray-500">Select staff (multiple allowed)</p>
-                            <div className="max-h-32 overflow-y-auto space-y-1 border border-gray-200 rounded p-2 bg-white">
+                          <div className="mt-2 space-y-2 rounded-lg bg-gray-50 p-3">
+                            <p className="text-xs font-medium text-gray-500">
+                              Select staff (multiple allowed)
+                            </p>
+                            <div className="max-h-32 space-y-1 overflow-y-auto rounded border border-gray-200 bg-white p-2">
                               {staff?.map((s: any) => (
-                                <label key={s.id} className="flex items-center gap-2 text-sm cursor-pointer">
+                                <label
+                                  key={s.id}
+                                  className="flex cursor-pointer items-center gap-2 text-sm"
+                                >
                                   <input
                                     type="checkbox"
                                     checked={selectedStaffIds.includes(s.id)}
                                     onChange={(e) => {
                                       setSelectedStaffIds((prev) =>
-                                        e.target.checked ? [...prev, s.id] : prev.filter((x) => x !== s.id),
+                                        e.target.checked
+                                          ? [...prev, s.id]
+                                          : prev.filter((x) => x !== s.id),
                                       );
                                     }}
                                   />
@@ -777,17 +915,19 @@ export default function ServiceRequestsPage() {
                               ))}
                             </div>
                             <div>
-                              <label className="text-xs text-gray-500 block mb-1">Scheduled arrival (optional)</label>
+                              <label className="mb-1 block text-xs text-gray-500">
+                                Scheduled arrival (optional)
+                              </label>
                               <input
                                 type="datetime-local"
-                                className="w-full text-sm border rounded p-1"
+                                className="w-full rounded border p-1 text-sm"
                                 value={scheduledTime}
                                 onChange={(e) => setScheduledTime(e.target.value)}
                               />
                             </div>
                             <div className="flex gap-2">
                               <button
-                                className="flex-1 text-xs bg-primary-500 text-white py-1.5 rounded font-medium disabled:opacity-50"
+                                className="flex-1 rounded bg-primary-500 py-1.5 text-xs font-medium text-white disabled:opacity-50"
                                 onClick={() => {
                                   if (selectedStaffIds.length) {
                                     // Convert the local wall-clock value to a
@@ -796,7 +936,8 @@ export default function ServiceRequestsPage() {
                                     assignMutation.mutate({
                                       id: sr.id,
                                       staffIds: selectedStaffIds,
-                                      scheduledTime: fromDateTimeLocalValue(scheduledTime) ?? undefined,
+                                      scheduledTime:
+                                        fromDateTimeLocalValue(scheduledTime) ?? undefined,
                                     });
                                   }
                                 }}
@@ -805,8 +946,12 @@ export default function ServiceRequestsPage() {
                                 {assignMutation.isPending ? 'Assigning…' : 'Confirm'}
                               </button>
                               <button
-                                className="flex-1 text-xs bg-gray-200 text-gray-700 py-1.5 rounded"
-                                onClick={() => { setAssigningId(null); setSelectedStaffIds([]); setScheduledTime(''); }}
+                                className="flex-1 rounded bg-gray-200 py-1.5 text-xs text-gray-700"
+                                onClick={() => {
+                                  setAssigningId(null);
+                                  setSelectedStaffIds([]);
+                                  setScheduledTime('');
+                                }}
                               >
                                 Cancel
                               </button>
@@ -825,10 +970,10 @@ export default function ServiceRequestsPage() {
 
       {/* Dispute modal */}
       {disputeId && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-2xl p-6 w-full max-w-md">
-            <h2 className="text-lg font-bold mb-2">Resolve Dispute</h2>
-            <p className="text-sm text-gray-500 mb-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6">
+            <h2 className="mb-2 text-lg font-bold">Resolve Dispute</h2>
+            <p className="mb-4 text-sm text-gray-500">
               Provide an admin resolution note for this disputed service request.
             </p>
             <textarea
@@ -836,19 +981,24 @@ export default function ServiceRequestsPage() {
               onChange={(e) => setDisputeNote(e.target.value)}
               rows={4}
               placeholder="Describe how the dispute was resolved..."
-              className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-800 outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-50 transition-colors mb-4"
+              className="mb-4 w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm text-gray-800 outline-none transition-colors focus:border-primary-400 focus:ring-2 focus:ring-primary-50"
             />
             <div className="flex gap-2">
               <button
-                onClick={() => { setDisputeId(null); setDisputeNote(''); }}
-                className="flex-1 py-2 border border-gray-200 rounded-xl text-sm"
+                onClick={() => {
+                  setDisputeId(null);
+                  setDisputeNote('');
+                }}
+                className="flex-1 rounded-xl border border-gray-200 py-2 text-sm"
               >
                 Cancel
               </button>
               <button
-                onClick={() => disputeId && resolveMutation.mutate({ id: disputeId, note: disputeNote })}
+                onClick={() =>
+                  disputeId && resolveMutation.mutate({ id: disputeId, note: disputeNote })
+                }
                 disabled={!disputeNote.trim() || resolveMutation.isPending}
-                className="flex-1 py-2 bg-primary-500 text-white rounded-xl text-sm font-semibold disabled:opacity-50"
+                className="flex-1 rounded-xl bg-primary-500 py-2 text-sm font-semibold text-white disabled:opacity-50"
               >
                 {resolveMutation.isPending ? 'Resolving…' : 'Mark Resolved'}
               </button>

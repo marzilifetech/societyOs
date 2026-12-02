@@ -10,12 +10,7 @@ type Props = {
   borderRadius?: number;
 };
 
-export function SkeletonPlaceholder({
-  height = 60,
-  count = 3,
-  className,
-  borderRadius,
-}: Props) {
+export function SkeletonPlaceholder({ height = 60, count = 3, className, borderRadius }: Props) {
   const t = useTheme();
   const pulse = useRef(new Animated.Value(0.85)).current;
 

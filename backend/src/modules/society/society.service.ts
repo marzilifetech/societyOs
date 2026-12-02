@@ -1,6 +1,16 @@
-import { BadRequestException, Injectable, NotFoundException, ConflictException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+  ConflictException,
+} from '@nestjs/common';
 
-import { CreateSocietyBudgetDto, UpdateSocietyBudgetDto, CreateBylawDto, UpdateBylawDto } from './dto/society.dto';
+import {
+  CreateSocietyBudgetDto,
+  UpdateSocietyBudgetDto,
+  CreateBylawDto,
+  UpdateBylawDto,
+} from './dto/society.dto';
 import { PrismaService } from '../../prisma/prisma.service';
 
 @Injectable()
@@ -54,15 +64,17 @@ export class SocietyService {
   private static readonly ANNUAL_MONTH = 0;
 
   /** Normalises a stored row into the shape every client reads. */
-  private shapeBudget(budget: {
-    id: string;
-    year: number;
-    month: number;
-    totalIncome: unknown;
-    lineItems: unknown;
-    publishedAt: Date;
-    createdAt: Date;
-  } | null) {
+  private shapeBudget(
+    budget: {
+      id: string;
+      year: number;
+      month: number;
+      totalIncome: unknown;
+      lineItems: unknown;
+      publishedAt: Date;
+      createdAt: Date;
+    } | null,
+  ) {
     if (!budget) return null;
     const raw = Array.isArray(budget.lineItems) ? (budget.lineItems as any[]) : [];
     const breakdown = raw.map((item) => {
@@ -228,7 +240,11 @@ export class SocietyService {
     const society = await this.prisma.society.findUnique({ where: { id: societyId } });
     if (!society) throw new NotFoundException('Society not found');
     const bylaws = ((society.config as any)?.bylaws ?? []) as Array<{
-      id: string; title: string; section: string; content: string; createdAt: string;
+      id: string;
+      title: string;
+      section: string;
+      content: string;
+      createdAt: string;
     }>;
     return bylaws.sort((a, b) => a.section.localeCompare(b.section));
   }

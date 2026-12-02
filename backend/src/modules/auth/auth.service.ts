@@ -296,24 +296,16 @@ export class AuthService {
       societyId: user.societyId,
       managedBlocks: (user as any).managedBlocks ?? [],
     });
-    const {accessToken} = pair;
-    const {refreshToken} = pair;
+    const { accessToken } = pair;
+    const { refreshToken } = pair;
     if (marziPair) {
       // 30-day TTL matches Marzi's refresh-token lifetime.
-      await this.redis.set(
-        `marzi:refresh:${user.id}`,
-        marziPair.refreshToken,
-        30 * 24 * 60 * 60,
-      );
+      await this.redis.set(`marzi:refresh:${user.id}`, marziPair.refreshToken, 30 * 24 * 60 * 60);
       // Park Marzi's ACCESS token too (24h lifetime) so server-side calls to
       // the Marzi media service can authenticate as this user without forwarding
       // the client's LOCAL token (which Marzi cannot verify). Refreshed on every
       // Marzi-backed /auth/refresh. See MarziMediaClient.
-      await this.redis.set(
-        `marzi:access:${user.id}`,
-        marziPair.accessToken,
-        24 * 60 * 60,
-      );
+      await this.redis.set(`marzi:access:${user.id}`, marziPair.accessToken, 24 * 60 * 60);
     }
 
     await this.bumpActivity(user.id);
@@ -478,8 +470,7 @@ export class AuthService {
       } catch (err: any) {
         // 503 (Marzi unreachable) → bubble up so client retries instead
         // of treating it as a terminal sign-out.
-        const httpStatus =
-          typeof err?.getStatus === 'function' ? err.getStatus() : undefined;
+        const httpStatus = typeof err?.getStatus === 'function' ? err.getStatus() : undefined;
         if (httpStatus && httpStatus >= 500) {
           this.logger.warn(`Marzi refresh upstream unavailable: ${err?.message ?? err}`);
           throw err;
@@ -496,11 +487,7 @@ export class AuthService {
         30 * 24 * 60 * 60,
       );
       // Re-park the rotated Marzi access token (24h) for media calls.
-      await this.redis.set(
-        `marzi:access:${user.id}`,
-        newMarziPair.accessToken,
-        24 * 60 * 60,
-      );
+      await this.redis.set(`marzi:access:${user.id}`, newMarziPair.accessToken, 24 * 60 * 60);
     } else {
       this.logger.log(
         `No Marzi refresh stored for user ${user.id}; rotating locally only ` +
@@ -556,7 +543,11 @@ export class AuthService {
       managedBlocks: (user as any).managedBlocks ?? [],
     });
     await this.bumpActivity(user.id);
-    return { accessToken: pair.accessToken, refreshToken: pair.refreshToken, token: pair.accessToken };
+    return {
+      accessToken: pair.accessToken,
+      refreshToken: pair.refreshToken,
+      token: pair.accessToken,
+    };
   }
 
   async getMe(userId: string, role?: string) {
@@ -629,10 +620,12 @@ export class AuthService {
   private async bumpActivity(userId: string) {
     try {
       await this.redis.set(`session:last:${userId}`, String(Date.now()), 24 * 3600);
-      await this.prisma.user.update({
-        where: { id: userId },
-        data: { lastActiveAt: new Date() },
-      }).catch(() => null);
+      await this.prisma.user
+        .update({
+          where: { id: userId },
+          data: { lastActiveAt: new Date() },
+        })
+        .catch(() => null);
     } catch {
       /* noop */
     }

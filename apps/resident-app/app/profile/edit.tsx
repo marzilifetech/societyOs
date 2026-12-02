@@ -2,7 +2,15 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState, useEffect } from 'react';
-import { ScrollView, View, Text, TextInput, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
+import {
+  ScrollView,
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  Alert,
+  ActivityIndicator,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ErrorCard } from '../../src/components/ErrorCard';
@@ -49,7 +57,12 @@ export default function EditProfileScreen() {
   return (
     <SafeAreaView className="flex-1 bg-white">
       <View className="px-6 pt-4 pb-2 flex-row items-center">
-        <TouchableOpacity onPress={() => router.back()} className="p-2 -ml-2 mr-2" accessibilityRole="button" accessibilityLabel="Go back">
+        <TouchableOpacity
+          onPress={() => router.back()}
+          className="p-2 -ml-2 mr-2"
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+        >
           <Ionicons name="chevron-back" size={24} color="#111827" />
         </TouchableOpacity>
         <Text className="text-2xl font-bold text-gray-900 flex-1">Edit Profile</Text>
@@ -59,10 +72,17 @@ export default function EditProfileScreen() {
         <ActivityIndicator color="#821A52" size="large" style={{ marginTop: 64 }} />
       ) : isError && !data ? (
         // Don't offer an empty form to save over the real profile.
-        <ErrorCard message="Your profile couldn't be loaded. Please try again." onRetry={() => refetch()} />
+        <ErrorCard
+          message="Your profile couldn't be loaded. Please try again."
+          onRetry={() => refetch()}
+        />
       ) : (
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 48, paddingTop: 8 }}>
-          <Text className="text-gray-500 text-xs font-semibold mb-2 uppercase tracking-wide">Full Name *</Text>
+        <ScrollView
+          contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 48, paddingTop: 8 }}
+        >
+          <Text className="text-gray-500 text-xs font-semibold mb-2 uppercase tracking-wide">
+            Full Name *
+          </Text>
           <TextInput
             value={name}
             onChangeText={setName}
@@ -75,7 +95,9 @@ export default function EditProfileScreen() {
             style={{ minHeight: 52, paddingVertical: 14 }}
           />
 
-          <Text className="text-gray-500 text-xs font-semibold mb-2 uppercase tracking-wide">Email (optional)</Text>
+          <Text className="text-gray-500 text-xs font-semibold mb-2 uppercase tracking-wide">
+            Email (optional)
+          </Text>
           <TextInput
             value={email}
             onChangeText={setEmail}
@@ -96,7 +118,9 @@ export default function EditProfileScreen() {
             <View className="bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 mb-5">
               <Text className="text-gray-500 text-xs">Phone</Text>
               <Text className="text-gray-900 text-base">{data.user.phone}</Text>
-              <Text className="text-gray-400 text-xs mt-0.5">Contact admin to change your phone</Text>
+              <Text className="text-gray-400 text-xs mt-0.5">
+                Contact admin to change your phone
+              </Text>
             </View>
           )}
 
@@ -111,7 +135,9 @@ export default function EditProfileScreen() {
             {mutation.isPending ? (
               <ActivityIndicator color="#fff" />
             ) : (
-              <Text className={`font-semibold ${isValid ? 'text-white' : 'text-gray-400'}`}>Save Changes</Text>
+              <Text className={`font-semibold ${isValid ? 'text-white' : 'text-gray-400'}`}>
+                Save Changes
+              </Text>
             )}
           </TouchableOpacity>
         </ScrollView>

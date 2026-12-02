@@ -74,15 +74,36 @@ const CANCEL_REASONS = [
 ];
 
 const SENT_TO = [
-  { label: 'Help Desk', render: (c: string, s: number) => <MaterialCommunityIcons name="headset" size={s} color={c} /> },
-  { label: 'First Responder', render: (c: string, s: number) => <Ionicons name="people-outline" size={s} color={c} /> },
-  { label: 'Security Gate', render: (c: string, s: number) => <Ionicons name="shield-outline" size={s} color={c} /> },
+  {
+    label: 'Help Desk',
+    render: (c: string, s: number) => <MaterialCommunityIcons name="headset" size={s} color={c} />,
+  },
+  {
+    label: 'First Responder',
+    render: (c: string, s: number) => <Ionicons name="people-outline" size={s} color={c} />,
+  },
+  {
+    label: 'Security Gate',
+    render: (c: string, s: number) => <Ionicons name="shield-outline" size={s} color={c} />,
+  },
 ];
 
 const RESPONDERS = [
-  { label: 'Help Desk', ack: 'Dispatching help', render: (c: string, s: number) => <MaterialCommunityIcons name="headset" size={s} color={c} /> },
-  { label: 'Security Gate', ack: 'Security alerted', render: (c: string, s: number) => <Ionicons name="shield-outline" size={s} color={c} /> },
-  { label: 'First Responder', ack: 'On the way', render: (c: string, s: number) => <Ionicons name="people-outline" size={s} color={c} /> },
+  {
+    label: 'Help Desk',
+    ack: 'Dispatching help',
+    render: (c: string, s: number) => <MaterialCommunityIcons name="headset" size={s} color={c} />,
+  },
+  {
+    label: 'Security Gate',
+    ack: 'Security alerted',
+    render: (c: string, s: number) => <Ionicons name="shield-outline" size={s} color={c} />,
+  },
+  {
+    label: 'First Responder',
+    ack: 'On the way',
+    render: (c: string, s: number) => <Ionicons name="people-outline" size={s} color={c} />,
+  },
 ];
 
 export default function SosScreen() {
@@ -136,14 +157,16 @@ function SosScreenInner() {
   const locationStr = coords
     ? `${coords.lat.toFixed(4)}° N, ${coords.lng.toFixed(4)}° E`
     : phase === 'form'
-    ? '—'
-    : phase === 'sending'
-    ? 'Locating…'
-    : 'Not available';
+      ? '—'
+      : phase === 'sending'
+        ? 'Locating…'
+        : 'Not available';
 
   /** Error alert that offers a direct call to security when we know the number. */
   const showFailure = (title: string, message: string) => {
-    const buttons: { text: string; style?: 'cancel'; onPress?: () => void }[] = [{ text: 'OK', style: 'cancel' }];
+    const buttons: { text: string; style?: 'cancel'; onPress?: () => void }[] = [
+      { text: 'OK', style: 'cancel' },
+    ];
     if (security) {
       buttons.push({
         text: `Call ${security.label}`,
@@ -177,7 +200,9 @@ function SosScreenInner() {
             lastKnown.current = toCoords(loc);
           })
           .catch(() => {});
-        const current = toCoords(await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }));
+        const current = toCoords(
+          await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }),
+        );
         if (current) setCoords(current);
         return current;
       } catch {
@@ -196,19 +221,22 @@ function SosScreenInner() {
     try {
       // Never hold an emergency for GPS: take whatever fix arrives within the
       // cap, else the last known position, else send without coordinates.
-      const position = (await Promise.race([fix.current, wait(LOCATION_WAIT_MS)])) ?? lastKnown.current;
+      const position =
+        (await Promise.race([fix.current, wait(LOCATION_WAIT_MS)])) ?? lastKnown.current;
       if (position) setCoords(position);
       if (seq !== sendSeq.current) return; // cancelled before it went out
       const raw = await api.post<object>('/sos/trigger', position ?? {});
       const alert = unwrapApiEnvelope<{ id: string }>(raw);
       if (seq !== sendSeq.current) {
         // Cancelled while the request was in flight — withdraw the alert it created.
-        api.patch(`/sos/${alert.id}/false-alarm`, {}).catch(() =>
-          showFailure(
-            'Alert could not be withdrawn',
-            'Your SOS reached security before it was cancelled. Please let them know you are safe.',
-          ),
-        );
+        api
+          .patch(`/sos/${alert.id}/false-alarm`, {})
+          .catch(() =>
+            showFailure(
+              'Alert could not be withdrawn',
+              'Your SOS reached security before it was cancelled. Please let them know you are safe.',
+            ),
+          );
         return;
       }
       setAlertId(alert.id);
@@ -219,7 +247,10 @@ function SosScreenInner() {
     } catch (err) {
       if (seq !== sendSeq.current) return;
       Vibration.cancel();
-      showFailure('SOS not sent', err instanceof Error && err.message ? err.message : 'Could not send SOS.');
+      showFailure(
+        'SOS not sent',
+        err instanceof Error && err.message ? err.message : 'Could not send SOS.',
+      );
       setPhase('form');
     } finally {
       triggering.current = false;
@@ -265,7 +296,10 @@ function SosScreenInner() {
       Vibration.cancel();
       setPhase('resolved');
     } catch (err) {
-      showFailure('Could not mark as resolved', err instanceof Error && err.message ? err.message : 'Please try again.');
+      showFailure(
+        'Could not mark as resolved',
+        err instanceof Error && err.message ? err.message : 'Please try again.',
+      );
     } finally {
       setBusy(false);
     }
@@ -312,7 +346,11 @@ function SosScreenInner() {
       times.current.endAt = Date.now();
       Vibration.cancel();
       setShowCancel(false);
-      setPhase((payload as { status?: string } | null)?.status === 'FALSE_ALARM' ? 'cancelled' : 'resolved');
+      setPhase(
+        (payload as { status?: string } | null)?.status === 'FALSE_ALARM'
+          ? 'cancelled'
+          : 'resolved',
+      );
     };
     const offAck = subscribe(`sos:${alertId}:acknowledged`, onAck);
     const offClosed = subscribe(`sos:${alertId}:closed`, onClosed);
@@ -340,8 +378,14 @@ function SosScreenInner() {
     const s = Math.max(0, Math.round(ms / 1000));
     return `${String(Math.floor(s / 60)).padStart(2, '0')} min ${String(s % 60).padStart(2, '0')} sec`;
   };
-  const duration = times.current.sentAt && times.current.endAt ? times.current.endAt - times.current.sentAt : undefined;
-  const respTime = times.current.sentAt && times.current.ackAt ? times.current.ackAt - times.current.sentAt : undefined;
+  const duration =
+    times.current.sentAt && times.current.endAt
+      ? times.current.endAt - times.current.sentAt
+      : undefined;
+  const respTime =
+    times.current.sentAt && times.current.ackAt
+      ? times.current.ackAt - times.current.sentAt
+      : undefined;
 
   const historyBtn = (
     <TouchableOpacity
@@ -349,7 +393,12 @@ function SosScreenInner() {
       accessibilityRole="button"
       accessibilityLabel="View SOS alert history"
       hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-      style={{ width: t.touchTargetSm, height: t.touchTargetSm, alignItems: 'center', justifyContent: 'center' }}
+      style={{
+        width: t.touchTargetSm,
+        height: t.touchTargetSm,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
     >
       <MaterialCommunityIcons name="history" size={24} color={t.textPrimary} />
     </TouchableOpacity>
@@ -365,15 +414,24 @@ function SosScreenInner() {
         keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}
       >
         <ScrollView
-          contentContainerStyle={{ paddingHorizontal: t.screenPadding, paddingTop: 8, paddingBottom: 24 }}
+          contentContainerStyle={{
+            paddingHorizontal: t.screenPadding,
+            paddingTop: 8,
+            paddingBottom: 24,
+          }}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
           {/* Beacon */}
           <View style={{ alignItems: 'center', marginTop: 4, marginBottom: 12 }}>
-            <SosBeacon tone={phase === 'active' || phase === 'resolved' ? 'green' : 'red'} pulse={phase === 'sending' || phase === 'active'}>
+            <SosBeacon
+              tone={phase === 'active' || phase === 'resolved' ? 'green' : 'red'}
+              pulse={phase === 'sending' || phase === 'active'}
+            >
               {phase === 'sending' ? (
-                <Display size="xl" color="#FFFFFF" weight="bold">{countdown}</Display>
+                <Display size="xl" color="#FFFFFF" weight="bold">
+                  {countdown}
+                </Display>
               ) : phase === 'resolved' ? (
                 <Ionicons name="checkmark" size={56} color="#FFFFFF" />
               ) : phase === 'cancelled' ? (
@@ -397,7 +455,9 @@ function SosScreenInner() {
                 }}
               >
                 <Ionicons name="checkmark-circle" size={16} color={rd.green} />
-                <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: t.fontSm }}>Alert Cancelled</Text>
+                <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: t.fontSm }}>
+                  Alert Cancelled
+                </Text>
               </View>
             ) : null}
           </View>
@@ -407,29 +467,44 @@ function SosScreenInner() {
             {phase === 'sending'
               ? 'Sending Alert'
               : phase === 'active'
-              ? 'Alert Sent'
-              : phase === 'resolved'
-              ? 'Emergency Resolved'
-              : phase === 'cancelled'
-              ? 'Alert Cancelled'
-              : 'Emergency Alert'}
+                ? 'Alert Sent'
+                : phase === 'resolved'
+                  ? 'Emergency Resolved'
+                  : phase === 'cancelled'
+                    ? 'Alert Cancelled'
+                    : 'Emergency Alert'}
           </Display>
-          <Text style={{ textAlign: 'center', color: t.textMuted, fontSize: t.fontSm, marginTop: 6, marginBottom: 22 }}>
+          <Text
+            style={{
+              textAlign: 'center',
+              color: t.textMuted,
+              fontSize: t.fontSm,
+              marginTop: 6,
+              marginBottom: 22,
+            }}
+          >
             {phase === 'sending'
               ? `Emergency alert will be sent in ${countdown}`
               : phase === 'active'
-              ? 'Emergency teams have been notified'
-              : phase === 'resolved'
-              ? 'Your emergency has been successfully resolved'
-              : phase === 'cancelled'
-              ? 'All responders notified this was a false alarm'
-              : 'Send instant alert to security and nearby responders'}
+                ? 'Emergency teams have been notified'
+                : phase === 'resolved'
+                  ? 'Your emergency has been successfully resolved'
+                  : phase === 'cancelled'
+                    ? 'All responders notified this was a false alarm'
+                    : 'Send instant alert to security and nearby responders'}
           </Text>
 
           {/* Phase-specific body */}
           {(phase === 'form' || phase === 'sending') && (
             <RoundCard tone="white" padding={t.cardPaddingLg} style={{ marginBottom: 16 }}>
-              <Text style={{ textAlign: 'center', color: t.textMuted, fontSize: t.fontSm, marginBottom: 16 }}>
+              <Text
+                style={{
+                  textAlign: 'center',
+                  color: t.textMuted,
+                  fontSize: t.fontSm,
+                  marginBottom: 16,
+                }}
+              >
                 Alerts will be sent to
               </Text>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
@@ -438,7 +513,14 @@ function SosScreenInner() {
                     <IconCircle size={52} bg={rd.crimsonSoft}>
                       {r.render(t.accentPrimary, 24)}
                     </IconCircle>
-                    <Text style={{ marginTop: 8, fontSize: t.fontXs, color: t.textSecondary, textAlign: 'center' }}>
+                    <Text
+                      style={{
+                        marginTop: 8,
+                        fontSize: t.fontXs,
+                        color: t.textSecondary,
+                        textAlign: 'center',
+                      }}
+                    >
                       {r.label}
                     </Text>
                   </View>
@@ -449,7 +531,14 @@ function SosScreenInner() {
 
           {phase === 'form' && (
             <View style={{ marginTop: 8 }}>
-              <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary, marginBottom: 10 }}>
+              <Text
+                style={{
+                  fontSize: t.fontBase,
+                  fontWeight: '700',
+                  color: t.textPrimary,
+                  marginBottom: 10,
+                }}
+              >
                 Additional Details (optional)
               </Text>
               <TextInput
@@ -477,18 +566,32 @@ function SosScreenInner() {
 
           {phase === 'active' && (
             <RoundCard tone="white" padding={t.cardPaddingLg} style={{ marginBottom: 16 }}>
-              <Text style={{ color: t.textMuted, fontSize: t.fontSm, marginBottom: 14 }}>Responder Status</Text>
+              <Text style={{ color: t.textMuted, fontSize: t.fontSm, marginBottom: 14 }}>
+                Responder Status
+              </Text>
               {RESPONDERS.map((r, i) => (
                 <View
                   key={r.label}
-                  style={{ flexDirection: 'row', alignItems: 'center', marginTop: i === 0 ? 0 : 18 }}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    marginTop: i === 0 ? 0 : 18,
+                  }}
                 >
                   <IconCircle size={44} bg={rd.crimsonSoft} style={{ marginRight: 14 }}>
                     {r.render(t.accentPrimary, 20)}
                   </IconCircle>
                   <View style={{ flex: 1 }}>
-                    <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary }}>{r.label}</Text>
-                    <Text style={{ fontSize: t.fontSm, color: acknowledged ? rd.green : t.textMuted, marginTop: 2 }}>
+                    <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary }}>
+                      {r.label}
+                    </Text>
+                    <Text
+                      style={{
+                        fontSize: t.fontSm,
+                        color: acknowledged ? rd.green : t.textMuted,
+                        marginTop: 2,
+                      }}
+                    >
                       {acknowledged ? `Acknowledged · ${r.ack}` : 'Awaiting Response...'}
                     </Text>
                   </View>
@@ -497,7 +600,9 @@ function SosScreenInner() {
             </RoundCard>
           )}
 
-          {(phase === 'sending' || phase === 'active') && <InfoRows title="Your Information" rows={infoRows} />}
+          {(phase === 'sending' || phase === 'active') && (
+            <InfoRows title="Your Information" rows={infoRows} />
+          )}
 
           {(phase === 'resolved' || phase === 'cancelled') && (
             <InfoRows
@@ -511,18 +616,44 @@ function SosScreenInner() {
       </KeyboardAvoidingView>
 
       {/* Footer */}
-      <View style={{ backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: rd.cardBorder, paddingBottom: insets.bottom }}>
-        <View style={{ paddingHorizontal: t.screenPadding, paddingTop: 12, paddingBottom: 6, gap: 10 }}>
+      <View
+        style={{
+          backgroundColor: '#FFFFFF',
+          borderTopWidth: 1,
+          borderTopColor: rd.cardBorder,
+          paddingBottom: insets.bottom,
+        }}
+      >
+        <View
+          style={{ paddingHorizontal: t.screenPadding, paddingTop: 12, paddingBottom: 6, gap: 10 }}
+        >
           {phase === 'form' && (
-            <PillButton label="Send Alert" tone="dark" onPress={startSending} loading={busy} disabled={busy} />
+            <PillButton
+              label="Send Alert"
+              tone="dark"
+              onPress={startSending}
+              loading={busy}
+              disabled={busy}
+            />
           )}
           {phase === 'sending' && (
             <PillButton label="Cancel SOS Alert" tone="ghost" onPress={cancelSending} />
           )}
           {phase === 'active' && (
             <>
-              <PillButton label="Mark As Resolved" tone="dark" onPress={markResolved} loading={busy} disabled={busy} />
-              <PillButton label="Cancel SOS Alert" tone="ghost" onPress={() => setShowCancel(true)} disabled={busy} />
+              <PillButton
+                label="Mark As Resolved"
+                tone="dark"
+                onPress={markResolved}
+                loading={busy}
+                disabled={busy}
+              />
+              <PillButton
+                label="Cancel SOS Alert"
+                tone="ghost"
+                onPress={() => setShowCancel(true)}
+                disabled={busy}
+              />
             </>
           )}
           {(phase === 'resolved' || phase === 'cancelled') && (
@@ -532,14 +663,34 @@ function SosScreenInner() {
       </View>
 
       {/* Cancel-reason bottom sheet */}
-      <Modal visible={showCancel} transparent animationType="slide" onRequestClose={() => setShowCancel(false)}>
+      <Modal
+        visible={showCancel}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowCancel(false)}
+      >
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' }}>
-          <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={() => setShowCancel(false)} />
+          <TouchableOpacity
+            style={{ flex: 1 }}
+            activeOpacity={1}
+            onPress={() => setShowCancel(false)}
+          />
           <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-            <View style={{ backgroundColor: '#FFFFFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingBottom: insets.bottom }}>
-              <View style={{ paddingHorizontal: t.screenPadding, paddingTop: 24, paddingBottom: 8 }}>
+            <View
+              style={{
+                backgroundColor: '#FFFFFF',
+                borderTopLeftRadius: 24,
+                borderTopRightRadius: 24,
+                paddingBottom: insets.bottom,
+              }}
+            >
+              <View
+                style={{ paddingHorizontal: t.screenPadding, paddingTop: 24, paddingBottom: 8 }}
+              >
                 <Display size="md">Cancel SOS Alert?</Display>
-                <Text style={{ color: t.textMuted, fontSize: t.fontSm, marginTop: 6, marginBottom: 18 }}>
+                <Text
+                  style={{ color: t.textMuted, fontSize: t.fontSm, marginTop: 6, marginBottom: 18 }}
+                >
                   Please select a reason for cancellation
                 </Text>
                 <View style={{ gap: 10 }}>
@@ -564,17 +715,34 @@ function SosScreenInner() {
                           borderColor: rd.ink,
                         }}
                       >
-                        <Text style={{ fontSize: t.fontBase, color: t.textPrimary, fontWeight: selected ? '700' : '400' }}>
+                        <Text
+                          style={{
+                            fontSize: t.fontBase,
+                            color: t.textPrimary,
+                            fontWeight: selected ? '700' : '400',
+                          }}
+                        >
                           {reason}
                         </Text>
-                        {selected ? <Ionicons name="checkmark" size={20} color={t.textPrimary} /> : null}
+                        {selected ? (
+                          <Ionicons name="checkmark" size={20} color={t.textPrimary} />
+                        ) : null}
                       </TouchableOpacity>
                     );
                   })}
                 </View>
 
-                <Text style={{ fontSize: t.fontSm, fontWeight: '700', color: t.textPrimary, marginTop: 20, marginBottom: 8 }}>
-                  Additional Comments <Text style={{ color: t.textMuted, fontWeight: '400' }}>(optional)</Text>
+                <Text
+                  style={{
+                    fontSize: t.fontSm,
+                    fontWeight: '700',
+                    color: t.textPrimary,
+                    marginTop: 20,
+                    marginBottom: 8,
+                  }}
+                >
+                  Additional Comments{' '}
+                  <Text style={{ color: t.textMuted, fontWeight: '400' }}>(optional)</Text>
                 </Text>
                 <TextInput
                   value={cancelComments}
@@ -597,8 +765,18 @@ function SosScreenInner() {
                 />
 
                 <View style={{ gap: 10, marginTop: 20 }}>
-                  <PillButton label="Yes, Cancel SOS" tone="danger" onPress={confirmCancel} loading={busy} disabled={busy} />
-                  <PillButton label="Keep SOS Active" tone="light" onPress={() => setShowCancel(false)} />
+                  <PillButton
+                    label="Yes, Cancel SOS"
+                    tone="danger"
+                    onPress={confirmCancel}
+                    loading={busy}
+                    disabled={busy}
+                  />
+                  <PillButton
+                    label="Keep SOS Active"
+                    tone="light"
+                    onPress={() => setShowCancel(false)}
+                  />
                 </View>
               </View>
             </View>
@@ -612,7 +790,15 @@ function SosScreenInner() {
 // ---------------------------------------------------------------------------
 // SosBeacon — concentric rings + radial-gradient core (red active / green sent)
 // ---------------------------------------------------------------------------
-function SosBeacon({ tone, pulse, children }: { tone: 'red' | 'green'; pulse?: boolean; children: React.ReactNode }) {
+function SosBeacon({
+  tone,
+  pulse,
+  children,
+}: {
+  tone: 'red' | 'green';
+  pulse?: boolean;
+  children: React.ReactNode;
+}) {
   const OUTER = 180;
   const MID = 148;
   const CORE = 112;

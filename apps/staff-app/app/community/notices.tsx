@@ -1,6 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { View, Text, FlatList, TouchableOpacity, ActivityIndicator, ScrollView } from 'react-native';
+import {
+  View,
+  Text,
+  FlatList,
+  TouchableOpacity,
+  ActivityIndicator,
+  ScrollView,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CategoryPill } from '../../src/components/community/CategoryPill';
@@ -19,7 +26,7 @@ type Notice = {
 };
 
 const CATEGORIES = ['All', 'POLICY', 'SAFETY', 'SCHEDULE', 'WELFARE'] as const;
-type Cat = typeof CATEGORIES[number];
+type Cat = (typeof CATEGORIES)[number];
 
 export default function NoticesScreen() {
   const [cat, setCat] = useState<Cat>('All');
@@ -47,7 +54,9 @@ export default function NoticesScreen() {
                 }`}
                 onPress={() => setCat(c)}
               >
-                <Text className={`text-xs font-medium ${cat === c ? 'text-white' : 'text-gray-600'}`}>
+                <Text
+                  className={`text-xs font-medium ${cat === c ? 'text-white' : 'text-gray-600'}`}
+                >
                   {c}
                 </Text>
               </TouchableOpacity>
@@ -101,14 +110,19 @@ export default function NoticesScreen() {
                   </Text>
                 </View>
                 <Text className="text-base font-semibold text-gray-900 mb-1">{item.title}</Text>
-                <Text className="text-sm text-gray-600 leading-5" numberOfLines={isExpanded ? undefined : 2}>
+                <Text
+                  className="text-sm text-gray-600 leading-5"
+                  numberOfLines={isExpanded ? undefined : 2}
+                >
                   {item.body}
                 </Text>
                 {isExpanded && item.attachments && item.attachments.length > 0 && (
                   <View className="mt-3">
                     <Text className="text-xs font-semibold text-gray-500 mb-1">Attachments</Text>
                     {item.attachments.map((a) => (
-                      <Text key={a.url} className="text-xs text-primary-500 mt-0.5">📎 {a.name}</Text>
+                      <Text key={a.url} className="text-xs text-primary-500 mt-0.5">
+                        📎 {a.name}
+                      </Text>
                     ))}
                   </View>
                 )}
@@ -124,5 +138,7 @@ export default function NoticesScreen() {
 function formatDay(iso: string | null | undefined): string {
   if (!iso) return '';
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+  return Number.isNaN(d.getTime())
+    ? ''
+    : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 }

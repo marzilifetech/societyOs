@@ -31,7 +31,8 @@ export function AppUpdateBanner({ url, message }: { url: string; message: string
           onPress={onTap}
           accessibilityRole="button"
           accessibilityLabel="A new version is available. Tap to update."
-          style={styles.tap} pressedStyle={{ opacity: 0.85 }}
+          style={styles.tap}
+          pressedStyle={{ opacity: 0.85 }}
           hitSlop={4}
         >
           <View style={styles.iconCircle}>

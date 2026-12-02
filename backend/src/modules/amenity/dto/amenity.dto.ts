@@ -1,6 +1,19 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsString, IsOptional, IsInt, IsDateString, IsNumber, Min, Max, IsBoolean, Length, Matches, ValidateIf, MaxLength } from 'class-validator';
+import {
+  IsString,
+  IsOptional,
+  IsInt,
+  IsDateString,
+  IsNumber,
+  Min,
+  Max,
+  IsBoolean,
+  Length,
+  Matches,
+  ValidateIf,
+  MaxLength,
+} from 'class-validator';
 
 const TIME_REGEX = /^([01]\d|2[0-3]):[0-5]\d$/;
 

@@ -2,7 +2,15 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, View, Text, TouchableOpacity, TextInput, Alert, RefreshControl } from 'react-native';
+import {
+  ScrollView,
+  View,
+  Text,
+  TouchableOpacity,
+  TextInput,
+  Alert,
+  RefreshControl,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api } from '../../src/lib/api';
@@ -44,14 +52,19 @@ export default function FeedbackScreen() {
   const mutation = useMutation({
     mutationFn: (body: object) => api.post('/feedback', body),
     onSuccess: () => {
-      Alert.alert('Thank you for your feedback', '', [{ text: 'OK', onPress: () => {
-        setCategory('');
-        setSubject('');
-        setMessage('');
-        setRating(0);
-        refetch();
-        router.back();
-      }}]);
+      Alert.alert('Thank you for your feedback', '', [
+        {
+          text: 'OK',
+          onPress: () => {
+            setCategory('');
+            setSubject('');
+            setMessage('');
+            setRating(0);
+            refetch();
+            router.back();
+          },
+        },
+      ]);
     },
     onError: () => {
       Alert.alert('Error', 'Could not submit feedback. Please try again.');
@@ -59,9 +72,18 @@ export default function FeedbackScreen() {
   });
 
   const handleSubmit = () => {
-    if (!category) { Alert.alert('Required', 'Please select a category.'); return; }
-    if (!subject.trim()) { Alert.alert('Required', 'Please enter a subject.'); return; }
-    if (message.trim().length < 20) { Alert.alert('Required', 'Message must be at least 20 characters.'); return; }
+    if (!category) {
+      Alert.alert('Required', 'Please select a category.');
+      return;
+    }
+    if (!subject.trim()) {
+      Alert.alert('Required', 'Please enter a subject.');
+      return;
+    }
+    if (message.trim().length < 20) {
+      Alert.alert('Required', 'Message must be at least 20 characters.');
+      return;
+    }
     mutation.mutate({
       category,
       subject: subject.trim(),
@@ -84,10 +106,17 @@ export default function FeedbackScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />
+        }
         contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 80 }}
       >
-        <Text className="text-gray-500 text-xs font-semibold mb-2.5 mt-2" style={{ letterSpacing: 0.5 }}>CATEGORY *</Text>
+        <Text
+          className="text-gray-500 text-xs font-semibold mb-2.5 mt-2"
+          style={{ letterSpacing: 0.5 }}
+        >
+          CATEGORY *
+        </Text>
         <View className="flex-row flex-wrap mb-6" style={{ gap: 10 }}>
           {CATEGORIES.map((c) => {
             const active = category === c;
@@ -97,13 +126,19 @@ export default function FeedbackScreen() {
                 onPress={() => setCategory(c)}
                 className={`rounded-xl px-3.5 py-2.5 border ${active ? 'bg-primary-50 border-primary-500' : 'bg-gray-50 border-gray-200'}`}
               >
-                <Text className={`font-semibold text-sm ${active ? 'text-primary-700' : 'text-gray-700'}`}>{c}</Text>
+                <Text
+                  className={`font-semibold text-sm ${active ? 'text-primary-700' : 'text-gray-700'}`}
+                >
+                  {c}
+                </Text>
               </TouchableOpacity>
             );
           })}
         </View>
 
-        <Text className="text-gray-500 text-xs font-semibold mb-2" style={{ letterSpacing: 0.5 }}>SUBJECT *</Text>
+        <Text className="text-gray-500 text-xs font-semibold mb-2" style={{ letterSpacing: 0.5 }}>
+          SUBJECT *
+        </Text>
         <TextInput
           value={subject}
           onChangeText={setSubject}
@@ -113,7 +148,9 @@ export default function FeedbackScreen() {
           style={{ padding: 16, minHeight: 52 }}
         />
 
-        <Text className="text-gray-500 text-xs font-semibold mb-2" style={{ letterSpacing: 0.5 }}>MESSAGE *</Text>
+        <Text className="text-gray-500 text-xs font-semibold mb-2" style={{ letterSpacing: 0.5 }}>
+          MESSAGE *
+        </Text>
         <TextInput
           value={message}
           onChangeText={setMessage}
@@ -130,7 +167,9 @@ export default function FeedbackScreen() {
           {message.trim().length}/20 min
         </Text>
 
-        <Text className="text-gray-500 text-xs font-semibold mb-2.5" style={{ letterSpacing: 0.5 }}>RATING (OPTIONAL)</Text>
+        <Text className="text-gray-500 text-xs font-semibold mb-2.5" style={{ letterSpacing: 0.5 }}>
+          RATING (OPTIONAL)
+        </Text>
         <View className="flex-row mb-8" style={{ gap: 8 }}>
           {[1, 2, 3, 4, 5].map((star) => (
             <TouchableOpacity
@@ -161,14 +200,22 @@ export default function FeedbackScreen() {
 
         <Text className="text-gray-900 text-lg font-bold mb-4">Past Feedback</Text>
 
-        {isLoading && [1, 2].map((i) => (
-          <View key={i} className="bg-gray-50 border border-gray-200 rounded-2xl mb-2.5" style={{ height: 80 }} />
-        ))}
+        {isLoading &&
+          [1, 2].map((i) => (
+            <View
+              key={i}
+              className="bg-gray-50 border border-gray-200 rounded-2xl mb-2.5"
+              style={{ height: 80 }}
+            />
+          ))}
 
         {isError && (
           <View className="bg-gray-50 border border-gray-200 rounded-2xl p-6 items-center">
             <Text className="text-gray-700 text-sm mb-3">Could not load feedback history</Text>
-            <TouchableOpacity onPress={() => refetch()} className="bg-primary-500 rounded-2xl px-6 py-2.5">
+            <TouchableOpacity
+              onPress={() => refetch()}
+              className="bg-primary-500 rounded-2xl px-6 py-2.5"
+            >
               <Text className="text-white font-semibold">Retry</Text>
             </TouchableOpacity>
           </View>
@@ -186,16 +233,29 @@ export default function FeedbackScreen() {
         {data?.map((item: FeedbackItem) => {
           const statusMeta = STATUS_META[item.status] ?? STATUS_META.RECEIVED;
           return (
-            <View key={item.id} className="bg-gray-50 border border-gray-200 rounded-2xl p-3.5 mb-2.5">
+            <View
+              key={item.id}
+              className="bg-gray-50 border border-gray-200 rounded-2xl p-3.5 mb-2.5"
+            >
               <View className="flex-row justify-between items-center mb-1">
-                <Text className="text-gray-500 text-xs font-semibold">{item.category.toUpperCase()}</Text>
+                <Text className="text-gray-500 text-xs font-semibold">
+                  {item.category.toUpperCase()}
+                </Text>
                 <View className="rounded-lg px-2 py-1" style={{ backgroundColor: statusMeta.bg }}>
-                  <Text className="text-[11px] font-bold" style={{ color: statusMeta.color }}>{statusMeta.label}</Text>
+                  <Text className="text-[11px] font-bold" style={{ color: statusMeta.color }}>
+                    {statusMeta.label}
+                  </Text>
                 </View>
               </View>
-              <Text className="text-gray-900 text-[15px] font-semibold mb-1" numberOfLines={1}>{item.subject}</Text>
+              <Text className="text-gray-900 text-[15px] font-semibold mb-1" numberOfLines={1}>
+                {item.subject}
+              </Text>
               <Text className="text-gray-400 text-xs">
-                {new Date(item.submittedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                {new Date(item.submittedAt).toLocaleDateString('en-IN', {
+                  day: 'numeric',
+                  month: 'short',
+                  year: 'numeric',
+                })}
               </Text>
             </View>
           );

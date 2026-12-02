@@ -1,7 +1,12 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { HealthVitalType, HealthRecordType, type HealthRecord } from '@prisma/client';
 
-import { CreateVitalDto, CreateMedicationDto, UpdateMedicationDto, CreateHealthRecordDto } from './dto/health.dto';
+import {
+  CreateVitalDto,
+  CreateMedicationDto,
+  UpdateMedicationDto,
+  CreateHealthRecordDto,
+} from './dto/health.dto';
 import { MarziMediaSigner } from '../../common/storage/marzi-media-signer.service';
 import { requireResidentByUserId } from '../../common/utils/resident-context';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -60,7 +65,10 @@ export class HealthService {
     const now = Date.now();
     const t = recordedAt.getTime();
     if (Number.isNaN(t)) {
-      throw new BadRequestException({ code: 'INVALID_RECORDED_AT', message: 'Invalid recordedAt timestamp' });
+      throw new BadRequestException({
+        code: 'INVALID_RECORDED_AT',
+        message: 'Invalid recordedAt timestamp',
+      });
     }
     if (t > now + 5 * 60 * 1000) {
       throw new BadRequestException({
@@ -166,7 +174,10 @@ export class HealthService {
       return 'night';
     };
 
-    const slots: Record<string, { medicationId: string; name: string; dosage: string; time: string; taken: boolean }[]> = {
+    const slots: Record<
+      string,
+      { medicationId: string; name: string; dosage: string; time: string; taken: boolean }[]
+    > = {
       morning: [],
       afternoon: [],
       evening: [],
@@ -176,12 +187,24 @@ export class HealthService {
     for (const med of medications) {
       const times = Array.isArray(med.reminderTimes) ? (med.reminderTimes as string[]) : [];
       if (times.length === 0) {
-        slots.morning.push({ medicationId: med.id, name: med.name, dosage: med.dosage, time: '08:00', taken: false });
+        slots.morning.push({
+          medicationId: med.id,
+          name: med.name,
+          dosage: med.dosage,
+          time: '08:00',
+          taken: false,
+        });
       } else {
         for (const t of times) {
           const hour = parseInt(t.split(':')[0] ?? '8', 10);
           const slot = slotHour(isNaN(hour) ? 8 : hour);
-          slots[slot].push({ medicationId: med.id, name: med.name, dosage: med.dosage, time: t, taken: false });
+          slots[slot].push({
+            medicationId: med.id,
+            name: med.name,
+            dosage: med.dosage,
+            time: t,
+            taken: false,
+          });
         }
       }
     }
@@ -294,14 +317,32 @@ export class HealthService {
       where: { residentId: resident.id, isActive: true },
       orderBy: { createdAt: 'desc' },
     });
-    const medications: { id: string; name: string; dosage: string; time: string; taken: boolean }[] = [];
+    const medications: {
+      id: string;
+      name: string;
+      dosage: string;
+      time: string;
+      taken: boolean;
+    }[] = [];
     for (const med of meds) {
       const times = Array.isArray(med.reminderTimes) ? (med.reminderTimes as string[]) : [];
       if (times.length === 0) {
-        medications.push({ id: med.id, name: med.name, dosage: med.dosage, time: '08:00', taken: false });
+        medications.push({
+          id: med.id,
+          name: med.name,
+          dosage: med.dosage,
+          time: '08:00',
+          taken: false,
+        });
       } else {
         for (const t of times) {
-          medications.push({ id: med.id, name: med.name, dosage: med.dosage, time: t, taken: false });
+          medications.push({
+            id: med.id,
+            name: med.name,
+            dosage: med.dosage,
+            time: t,
+            taken: false,
+          });
         }
       }
     }
@@ -368,7 +409,8 @@ export class HealthService {
   async getRecord(id: string, userId: string) {
     const resident = await requireResidentByUserId(this.prisma, userId);
     const record = await this.prisma.healthRecord.findUnique({ where: { id } });
-    if (!record || record.residentId !== resident.id) throw new NotFoundException('Record not found');
+    if (!record || record.residentId !== resident.id)
+      throw new NotFoundException('Record not found');
 
     // Derive the type from the stored key (before signing appends query params),
     // then sign a short-lived GET URL for the private object.
@@ -389,7 +431,8 @@ export class HealthService {
   async getRecordUrl(id: string, userId: string) {
     const resident = await requireResidentByUserId(this.prisma, userId);
     const record = await this.prisma.healthRecord.findUnique({ where: { id } });
-    if (!record || record.residentId !== resident.id) throw new NotFoundException('Record not found');
+    if (!record || record.residentId !== resident.id)
+      throw new NotFoundException('Record not found');
     const fileUrl = (await this.mediaSigner.sign(record.fileUrl)) ?? record.fileUrl;
     return { fileUrl };
   }
@@ -397,7 +440,8 @@ export class HealthService {
   async deleteRecord(id: string, userId: string) {
     const resident = await requireResidentByUserId(this.prisma, userId);
     const record = await this.prisma.healthRecord.findUnique({ where: { id } });
-    if (!record || record.residentId !== resident.id) throw new NotFoundException('Record not found');
+    if (!record || record.residentId !== resident.id)
+      throw new NotFoundException('Record not found');
     return this.prisma.healthRecord.delete({ where: { id } });
   }
 }

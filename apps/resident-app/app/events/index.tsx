@@ -50,7 +50,12 @@ export default function EventsScreen() {
   const t = useTheme();
   const qc = useQueryClient();
 
-  const { data: events, isLoading, isError, refetch } = useQuery<ResidentEvent[]>({
+  const {
+    data: events,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery<ResidentEvent[]>({
     queryKey: ['events'],
     queryFn: () => api.get<ResidentEvent[]>('/events'),
   });
@@ -83,8 +88,16 @@ export default function EventsScreen() {
         </View>
       ) : isError ? (
         <View className="flex-1 items-center justify-center px-8">
-          <IconCircle icon="alert-circle-outline" size={64} bg={rd.crimsonSoft} color={rd.crimson} style={{ marginBottom: 16 }} />
-          <Display size="md" align="center" style={{ marginBottom: 8 }}>Failed to load events</Display>
+          <IconCircle
+            icon="alert-circle-outline"
+            size={64}
+            bg={rd.crimsonSoft}
+            color={rd.crimson}
+            style={{ marginBottom: 16 }}
+          />
+          <Display size="md" align="center" style={{ marginBottom: 8 }}>
+            Failed to load events
+          </Display>
           <PillButton
             label="Retry"
             tone="dark"
@@ -95,8 +108,16 @@ export default function EventsScreen() {
         </View>
       ) : !events?.length ? (
         <View className="flex-1 items-center justify-center px-8">
-          <IconCircle icon="sparkles-outline" size={64} bg={rd.crimsonSoft} color={t.accentPrimary} style={{ marginBottom: 16 }} />
-          <Display size="md" align="center" style={{ marginBottom: 6 }}>No upcoming events</Display>
+          <IconCircle
+            icon="sparkles-outline"
+            size={64}
+            bg={rd.crimsonSoft}
+            color={t.accentPrimary}
+            style={{ marginBottom: 16 }}
+          />
+          <Display size="md" align="center" style={{ marginBottom: 6 }}>
+            No upcoming events
+          </Display>
           <Text style={{ fontSize: t.fontSm, color: t.textMuted, textAlign: 'center' }}>
             When your society plans something, it will show up here.
           </Text>
@@ -108,8 +129,16 @@ export default function EventsScreen() {
           initialNumToRender={10}
           maxToRenderPerBatch={10}
           windowSize={7}
-          contentContainerStyle={{ paddingHorizontal: t.screenPadding, paddingTop: 8, paddingBottom: 32 }}
-          ListHeaderComponent={<Display size="md" style={{ marginBottom: 14 }}>Upcoming Events</Display>}
+          contentContainerStyle={{
+            paddingHorizontal: t.screenPadding,
+            paddingTop: 8,
+            paddingBottom: 32,
+          }}
+          ListHeaderComponent={
+            <Display size="md" style={{ marginBottom: 14 }}>
+              Upcoming Events
+            </Display>
+          }
           ItemSeparatorComponent={() => <View className="h-4" />}
           renderItem={({ item }: { item: ResidentEvent }) => {
             const meta = CATEGORY_META[item.category] ?? CATEGORY_META.OTHER;
@@ -137,7 +166,12 @@ export default function EventsScreen() {
                   <View style={{ flex: 1, marginLeft: 12 }}>
                     <StatusPill label={item.category} tone={meta.tone} />
                     <Text
-                      style={{ fontSize: t.fontLg, fontWeight: '700', color: t.textPrimary, marginTop: 6 }}
+                      style={{
+                        fontSize: t.fontLg,
+                        fontWeight: '700',
+                        color: t.textPrimary,
+                        marginTop: 6,
+                      }}
                     >
                       {item.title}
                     </Text>
@@ -147,7 +181,12 @@ export default function EventsScreen() {
                 {item.description && (
                   <Text
                     numberOfLines={2}
-                    style={{ fontSize: t.fontSm, color: t.textSecondary, marginBottom: 12, lineHeight: t.fontSm * t.lineHeightBase }}
+                    style={{
+                      fontSize: t.fontSm,
+                      color: t.textSecondary,
+                      marginBottom: 12,
+                      lineHeight: t.fontSm * t.lineHeightBase,
+                    }}
                   >
                     {item.description}
                   </Text>
@@ -157,32 +196,53 @@ export default function EventsScreen() {
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                     <Ionicons name="calendar-outline" size={13} color={t.textMuted} />
                     <Text style={{ fontSize: t.fontXs, color: t.textSecondary }}>
-                      {eventDate.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}
+                      {eventDate.toLocaleDateString('en-IN', {
+                        weekday: 'short',
+                        day: 'numeric',
+                        month: 'short',
+                      })}
                     </Text>
                   </View>
                   {item.eventTime && (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                       <Ionicons name="time-outline" size={13} color={t.textMuted} />
-                      <Text style={{ fontSize: t.fontXs, color: t.textSecondary }}>{item.eventTime}</Text>
+                      <Text style={{ fontSize: t.fontXs, color: t.textSecondary }}>
+                        {item.eventTime}
+                      </Text>
                     </View>
                   )}
                   {item.venue && (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                       <Ionicons name="location-outline" size={13} color={t.textMuted} />
-                      <Text style={{ fontSize: t.fontXs, color: t.textSecondary }}>{item.venue}</Text>
+                      <Text style={{ fontSize: t.fontXs, color: t.textSecondary }}>
+                        {item.venue}
+                      </Text>
                     </View>
                   )}
                 </View>
 
                 {item.capacity && (
                   <View style={{ marginBottom: 14 }}>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        justifyContent: 'space-between',
+                        marginBottom: 4,
+                      }}
+                    >
                       <Text style={{ fontSize: t.fontXs, color: t.textMuted }}>Registrations</Text>
                       <Text style={{ fontSize: t.fontXs, color: t.textSecondary }}>
                         {item.registrationCount ?? 0} / {item.capacity}
                       </Text>
                     </View>
-                    <View style={{ height: 6, backgroundColor: rd.inkSoft, borderRadius: rd.radiusPill, overflow: 'hidden' }}>
+                    <View
+                      style={{
+                        height: 6,
+                        backgroundColor: rd.inkSoft,
+                        borderRadius: rd.radiusPill,
+                        overflow: 'hidden',
+                      }}
+                    >
                       <View
                         style={{
                           height: '100%',
@@ -212,7 +272,9 @@ export default function EventsScreen() {
                           }}
                         >
                           <Ionicons name="checkmark-circle" size={16} color={rd.green} />
-                          <Text style={{ color: '#1F7A45', fontSize: t.fontSm, fontWeight: '600' }}>Registered</Text>
+                          <Text style={{ color: '#1F7A45', fontSize: t.fontSm, fontWeight: '600' }}>
+                            Registered
+                          </Text>
                         </View>
                         <TouchableOpacity
                           style={{
@@ -240,7 +302,9 @@ export default function EventsScreen() {
                           alignItems: 'center',
                         }}
                       >
-                        <Text style={{ color: rd.amberInk, fontSize: t.fontSm, fontWeight: '600' }}>On Waitlist</Text>
+                        <Text style={{ color: rd.amberInk, fontSize: t.fontSm, fontWeight: '600' }}>
+                          On Waitlist
+                        </Text>
                       </View>
                     )}
                     {!registered && !waitlisted && (

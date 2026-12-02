@@ -2,7 +2,16 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, View, Text, TouchableOpacity, ActivityIndicator, RefreshControl, TextInput, Alert } from 'react-native';
+import {
+  ScrollView,
+  View,
+  Text,
+  TouchableOpacity,
+  ActivityIndicator,
+  RefreshControl,
+  TextInput,
+  Alert,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api } from '../../src/lib/api';
@@ -34,9 +43,18 @@ export default function ParkingScreen() {
   const qc = useQueryClient();
   const [refreshing, setRefreshing] = useState(false);
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState<GuestParkingForm>({ vehiclePlate: '', visitorName: '', notes: '' });
+  const [form, setForm] = useState<GuestParkingForm>({
+    vehiclePlate: '',
+    visitorName: '',
+    notes: '',
+  });
 
-  const { data: mySlots, isLoading, isError, refetch: refetchSlots } = useQuery<ParkingSlot[]>({
+  const {
+    data: mySlots,
+    isLoading,
+    isError,
+    refetch: refetchSlots,
+  } = useQuery<ParkingSlot[]>({
     queryKey: ['parking-my'],
     queryFn: () => api.get<ParkingSlot[]>('/parking/my'),
   });
@@ -79,7 +97,9 @@ export default function ParkingScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />
+        }
         contentContainerStyle={{ paddingBottom: 32 }}
       >
         {/* My Parking Slots */}
@@ -92,7 +112,10 @@ export default function ParkingScreen() {
         ) : isError ? (
           <View className="items-center py-10 px-8">
             <Text className="text-base text-gray-500 mb-3">Failed to load parking slots</Text>
-            <TouchableOpacity onPress={() => refetchSlots()} className="bg-primary-500 rounded-xl px-6 py-3">
+            <TouchableOpacity
+              onPress={() => refetchSlots()}
+              className="bg-primary-500 rounded-xl px-6 py-3"
+            >
               <Text className="text-white font-semibold">Retry</Text>
             </TouchableOpacity>
           </View>
@@ -106,10 +129,7 @@ export default function ParkingScreen() {
         ) : (
           <View className="px-6 gap-3 mb-6">
             {mySlots.map((slot: any) => (
-              <View
-                key={slot.id}
-                className="rounded-2xl p-5 bg-gray-50 border border-gray-200"
-              >
+              <View key={slot.id} className="rounded-2xl p-5 bg-gray-50 border border-gray-200">
                 <View className="flex-row items-center justify-between mb-2">
                   <View className="flex-row items-center gap-3">
                     <View className="w-11 h-11 rounded-xl bg-primary-50 items-center justify-center">
@@ -118,8 +138,12 @@ export default function ParkingScreen() {
                     <Text className="text-2xl font-bold text-primary-500">{slot.slotNumber}</Text>
                   </View>
                   {slot.isOccupied !== undefined && (
-                    <View className={`rounded-full px-2.5 py-1 ${slot.isOccupied ? 'bg-red-100' : 'bg-green-100'}`}>
-                      <Text className={`text-xs font-semibold ${slot.isOccupied ? 'text-red-700' : 'text-green-700'}`}>
+                    <View
+                      className={`rounded-full px-2.5 py-1 ${slot.isOccupied ? 'bg-red-100' : 'bg-green-100'}`}
+                    >
+                      <Text
+                        className={`text-xs font-semibold ${slot.isOccupied ? 'text-red-700' : 'text-green-700'}`}
+                      >
                         {slot.isOccupied ? 'Occupied' : 'Available'}
                       </Text>
                     </View>
@@ -127,10 +151,14 @@ export default function ParkingScreen() {
                 </View>
                 <View className="flex-row gap-4">
                   {slot.type ? (
-                    <Text className="text-sm text-gray-500">Type: <Text className="text-gray-900">{slot.type}</Text></Text>
+                    <Text className="text-sm text-gray-500">
+                      Type: <Text className="text-gray-900">{slot.type}</Text>
+                    </Text>
                   ) : null}
                   {slot.location ? (
-                    <Text className="text-sm text-gray-500">Location: <Text className="text-gray-900">{slot.location}</Text></Text>
+                    <Text className="text-sm text-gray-500">
+                      Location: <Text className="text-gray-900">{slot.location}</Text>
+                    </Text>
                   ) : null}
                 </View>
               </View>
@@ -145,17 +173,38 @@ export default function ParkingScreen() {
             onPress={() => setShowForm((v: any) => !v)}
             className={`rounded-xl px-4 py-2 ${showForm ? 'bg-primary-50 border border-primary-500' : 'bg-primary-500'}`}
           >
-            <Text className={`font-semibold text-sm ${showForm ? 'text-primary-500' : 'text-white'}`}>{showForm ? 'Cancel' : '+ Request'}</Text>
+            <Text
+              className={`font-semibold text-sm ${showForm ? 'text-primary-500' : 'text-white'}`}
+            >
+              {showForm ? 'Cancel' : '+ Request'}
+            </Text>
           </TouchableOpacity>
         </View>
 
         {showForm && (
           <View className="mx-6 mb-5 rounded-2xl p-5 bg-gray-50 border border-gray-200">
-            <Text className="text-base font-semibold text-gray-900 mb-4">Request Guest Parking</Text>
+            <Text className="text-base font-semibold text-gray-900 mb-4">
+              Request Guest Parking
+            </Text>
 
-            <Field label="Vehicle Plate *" value={form.vehiclePlate} onChange={(v: any) => setForm((f: any) => ({ ...f, vehiclePlate: v }))} placeholder="e.g. MH 01 AB 1234" />
-            <Field label="Visitor Name" value={form.visitorName} onChange={(v: any) => setForm((f: any) => ({ ...f, visitorName: v }))} placeholder="e.g. Rajan Mehta" />
-            <Field label="Notes" value={form.notes} onChange={(v: any) => setForm((f: any) => ({ ...f, notes: v }))} placeholder="Optional notes" />
+            <Field
+              label="Vehicle Plate *"
+              value={form.vehiclePlate}
+              onChange={(v: any) => setForm((f: any) => ({ ...f, vehiclePlate: v }))}
+              placeholder="e.g. MH 01 AB 1234"
+            />
+            <Field
+              label="Visitor Name"
+              value={form.visitorName}
+              onChange={(v: any) => setForm((f: any) => ({ ...f, visitorName: v }))}
+              placeholder="e.g. Rajan Mehta"
+            />
+            <Field
+              label="Notes"
+              value={form.notes}
+              onChange={(v: any) => setForm((f: any) => ({ ...f, notes: v }))}
+              placeholder="Optional notes"
+            />
 
             <TouchableOpacity
               className={`rounded-xl py-3.5 items-center mt-2 ${isFormValid ? 'bg-primary-500' : 'bg-gray-200'}`}
@@ -165,7 +214,9 @@ export default function ParkingScreen() {
               {mutation.isPending ? (
                 <ActivityIndicator color="#fff" />
               ) : (
-                <Text className={`font-semibold ${isFormValid ? 'text-white' : 'text-gray-400'}`}>Request Parking</Text>
+                <Text className={`font-semibold ${isFormValid ? 'text-white' : 'text-gray-400'}`}>
+                  Request Parking
+                </Text>
               )}
             </TouchableOpacity>
           </View>
@@ -176,10 +227,7 @@ export default function ParkingScreen() {
           <View className="px-6 gap-3">
             <Text className="text-sm font-medium text-gray-500 mb-1">Recent Guest Requests</Text>
             {guestHistory.map((entry: any) => (
-              <View
-                key={entry.id}
-                className="rounded-2xl p-4 bg-gray-50 border border-gray-200"
-              >
+              <View key={entry.id} className="rounded-2xl p-4 bg-gray-50 border border-gray-200">
                 <View className="flex-row items-center justify-between">
                   <View className="flex-row items-center gap-2">
                     <Ionicons name="car" size={16} color="#821A52" />
@@ -191,8 +239,12 @@ export default function ParkingScreen() {
                     </View>
                   ) : null}
                 </View>
-                {entry.visitorName ? <Text className="text-sm text-gray-500 mt-1">{entry.visitorName}</Text> : null}
-                <Text className="text-xs text-gray-400 mt-1">{new Date(entry.createdAt).toLocaleDateString()}</Text>
+                {entry.visitorName ? (
+                  <Text className="text-sm text-gray-500 mt-1">{entry.visitorName}</Text>
+                ) : null}
+                <Text className="text-xs text-gray-400 mt-1">
+                  {new Date(entry.createdAt).toLocaleDateString()}
+                </Text>
               </View>
             ))}
           </View>
@@ -202,8 +254,16 @@ export default function ParkingScreen() {
   );
 }
 
-function Field({ label, value, onChange, placeholder }: {
-  label: string; value: string; onChange: (v: string) => void; placeholder?: string;
+function Field({
+  label,
+  value,
+  onChange,
+  placeholder,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  placeholder?: string;
 }) {
   return (
     <View className="mb-4">

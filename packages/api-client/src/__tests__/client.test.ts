@@ -183,15 +183,12 @@ describe('ApiClient', () => {
   // ─── 5xx Server Errors ───────────────────────────────────────────────────────
 
   describe('5xx Server Errors', () => {
-    it.each([500, 502, 503, 504])(
-      'throws with status %d and generic message',
-      async (status) => {
-        mockFetch.mockResolvedValueOnce({ ok: false, status } as any);
-        const err: any = await client.get('/crash').catch((e) => e);
-        expect(err.message).toBe('Something went wrong. Please try again in a moment.');
-        expect(err.status).toBe(status);
-      },
-    );
+    it.each([500, 502, 503, 504])('throws with status %d and generic message', async (status) => {
+      mockFetch.mockResolvedValueOnce({ ok: false, status } as any);
+      const err: any = await client.get('/crash').catch((e) => e);
+      expect(err.message).toBe('Something went wrong. Please try again in a moment.');
+      expect(err.status).toBe(status);
+    });
   });
 
   // ─── 4xx Client Errors ───────────────────────────────────────────────────────
@@ -273,24 +270,27 @@ describe('ApiClient', () => {
     it('passes AbortSignal to fetch', async () => {
       mockFetch.mockResolvedValueOnce(makeOkResponse({}));
       await client.get('/x');
-      const {signal} = mockFetch.mock.calls[0][1];
+      const { signal } = mockFetch.mock.calls[0][1];
       expect(signal).toBeInstanceOf(AbortSignal);
     });
 
     it('abort callback fires after REQUEST_TIMEOUT_MS and rejects with timeout error', async () => {
       jest.useFakeTimers();
       // Mock fetch to observe the abort signal and reject when it fires
-      mockFetch.mockImplementationOnce((_url: string, init: RequestInit) =>
-        new Promise((_resolve, reject) => {
-          init.signal?.addEventListener('abort', () => {
-            reject(Object.assign(new Error('Aborted'), { name: 'AbortError' }));
-          });
-        }),
+      mockFetch.mockImplementationOnce(
+        (_url: string, init: RequestInit) =>
+          new Promise((_resolve, reject) => {
+            init.signal?.addEventListener('abort', () => {
+              reject(Object.assign(new Error('Aborted'), { name: 'AbortError' }));
+            });
+          }),
       );
       const promise = client.get('/timing');
       // Advance past the 15-second timeout
       jest.advanceTimersByTime(15_001);
-      await expect(promise).rejects.toThrow('The request is taking too long. Please check your internet.');
+      await expect(promise).rejects.toThrow(
+        'The request is taking too long. Please check your internet.',
+      );
       jest.useRealTimers();
     });
   });
@@ -322,8 +322,12 @@ describe('ApiClient', () => {
       // 2nd call: refresh endpoint returns new pair
       // 3rd call: retried original request returns 200
       mockFetch
-        .mockResolvedValueOnce(makeErrResponse(401, { error: { code: 'TOKEN_EXPIRED', message: 'expired' } }))
-        .mockResolvedValueOnce(makeOkResponse({ data: { accessToken: 'at-new', refreshToken: 'rt-new' } }))
+        .mockResolvedValueOnce(
+          makeErrResponse(401, { error: { code: 'TOKEN_EXPIRED', message: 'expired' } }),
+        )
+        .mockResolvedValueOnce(
+          makeOkResponse({ data: { accessToken: 'at-new', refreshToken: 'rt-new' } }),
+        )
         .mockResolvedValueOnce(makeOkResponse({ data: { hello: 'world' } }));
 
       // After refresh, getToken should return the new AT — simulate by
@@ -345,7 +349,10 @@ describe('ApiClient', () => {
       mockFetch.mockResolvedValueOnce(
         makeErrResponse(401, { error: { code: 'TOKEN_REVOKED', message: 'revoked' } }),
       );
-      await expect(refreshClient.get('/x')).rejects.toMatchObject({ status: 401, code: 'TOKEN_REVOKED' });
+      await expect(refreshClient.get('/x')).rejects.toMatchObject({
+        status: 401,
+        code: 'TOKEN_REVOKED',
+      });
       expect(setTokens).not.toHaveBeenCalled();
       expect(onUnauthorized).toHaveBeenCalledTimes(1);
       expect(mockFetch).toHaveBeenCalledTimes(1);
@@ -354,7 +361,9 @@ describe('ApiClient', () => {
     it('does NOT retry more than once if refresh succeeds but the retry still 401s', async () => {
       mockFetch
         .mockResolvedValueOnce(makeErrResponse(401, { error: { code: 'TOKEN_EXPIRED' } }))
-        .mockResolvedValueOnce(makeOkResponse({ data: { accessToken: 'at-new', refreshToken: 'rt-new' } }))
+        .mockResolvedValueOnce(
+          makeOkResponse({ data: { accessToken: 'at-new', refreshToken: 'rt-new' } }),
+        )
         .mockResolvedValueOnce(makeErrResponse(401, { error: { code: 'TOKEN_EXPIRED' } }));
 
       setTokens.mockImplementation(async (pair: any) => {
@@ -407,7 +416,9 @@ describe('ApiClient', () => {
       ]);
       expect(results).toEqual([{ ok: true }, { ok: true }, { ok: true }, { ok: true }]);
       // Exactly one refresh call across all 4 concurrent requests.
-      const refreshCalls = mockFetch.mock.calls.filter((c) => (c[0] as string).endsWith('/auth/refresh'));
+      const refreshCalls = mockFetch.mock.calls.filter((c) =>
+        (c[0] as string).endsWith('/auth/refresh'),
+      );
       expect(refreshCalls.length).toBe(1);
       expect(setTokens).toHaveBeenCalledTimes(1);
     });

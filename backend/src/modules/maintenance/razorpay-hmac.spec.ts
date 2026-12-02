@@ -5,8 +5,7 @@ import * as crypto from 'crypto';
 
 describe('Razorpay HMAC verify', () => {
   const SECRET = 'webhook_secret_demo';
-  const compute = (body: string) =>
-    crypto.createHmac('sha256', SECRET).update(body).digest('hex');
+  const compute = (body: string) => crypto.createHmac('sha256', SECRET).update(body).digest('hex');
 
   const verify = (body: string, sig: string) => {
     const expected = compute(body);

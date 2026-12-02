@@ -1,6 +1,15 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, useMemo } from 'react';
-import { View, Text, FlatList, TouchableOpacity, ActivityIndicator, Modal, TextInput, Alert } from 'react-native';
+import {
+  View,
+  Text,
+  FlatList,
+  TouchableOpacity,
+  ActivityIndicator,
+  Modal,
+  TextInput,
+  Alert,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api } from '../../src/lib/api';
@@ -19,7 +28,7 @@ type Recognition = {
 type StaffOption = { id: string; name: string };
 
 const TABS = ['All', 'You earned this'] as const;
-type Tab = typeof TABS[number];
+type Tab = (typeof TABS)[number];
 
 export default function RecognitionScreen() {
   const qc = useQueryClient();
@@ -36,20 +45,16 @@ export default function RecognitionScreen() {
   const { data, isLoading } = useQuery({
     queryKey: ['recognition'],
     queryFn: () =>
-      api
-        .get<Recognition[]>('/staff/community/recognition')
-        .catch((e) => {
-          console.warn('[recognition] fetch failed', e?.message);
-          return [] as Recognition[];
-        }),
+      api.get<Recognition[]>('/staff/community/recognition').catch((e) => {
+        console.warn('[recognition] fetch failed', e?.message);
+        return [] as Recognition[];
+      }),
   });
 
   const { data: staffList } = useQuery({
     queryKey: ['staff-options'],
     queryFn: () =>
-      api
-        .get<StaffOption[]>('/staff/community/staff-list')
-        .catch(() => [] as StaffOption[]),
+      api.get<StaffOption[]>('/staff/community/staff-list').catch(() => [] as StaffOption[]),
     enabled: showSend,
   });
 
@@ -84,7 +89,9 @@ export default function RecognitionScreen() {
               }`}
               onPress={() => setTab(t)}
             >
-              <Text className={`text-xs font-medium ${tab === t ? 'text-white' : 'text-gray-600'}`}>{t}</Text>
+              <Text className={`text-xs font-medium ${tab === t ? 'text-white' : 'text-gray-600'}`}>
+                {t}
+              </Text>
             </TouchableOpacity>
           ))}
           <TouchableOpacity
@@ -117,7 +124,9 @@ export default function RecognitionScreen() {
           renderItem={({ item }) => {
             const mine = item.staffId === me?.id;
             return (
-              <View className={`rounded-2xl p-4 ${mine ? 'bg-amber-50 border border-amber-200' : 'bg-white'}`}>
+              <View
+                className={`rounded-2xl p-4 ${mine ? 'bg-amber-50 border border-amber-200' : 'bg-white'}`}
+              >
                 {mine && (
                   <View className="bg-amber-500 self-start rounded-full px-2 py-0.5 mb-2">
                     <Text className="text-[10px] text-white font-bold">⭐ You earned this!</Text>
@@ -130,9 +139,14 @@ export default function RecognitionScreen() {
                     </Text>
                   </View>
                   <View className="flex-1">
-                    <Text className="text-sm font-semibold text-gray-900">{item.staffName ?? 'Staff member'}</Text>
+                    <Text className="text-sm font-semibold text-gray-900">
+                      {item.staffName ?? 'Staff member'}
+                    </Text>
                     <Text className="text-[10px] text-gray-400">
-                      {new Date(item.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                      {new Date(item.createdAt).toLocaleDateString('en-IN', {
+                        day: 'numeric',
+                        month: 'short',
+                      })}
                       {item.awardedByName ? ` · by ${item.awardedByName}` : ''}
                     </Text>
                   </View>
@@ -145,7 +159,12 @@ export default function RecognitionScreen() {
       )}
 
       {/* Send Kudos modal */}
-      <Modal visible={showSend} transparent animationType="slide" onRequestClose={() => setShowSend(false)}>
+      <Modal
+        visible={showSend}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowSend(false)}
+      >
         <View className="flex-1 justify-end bg-black/40">
           <View className="bg-white rounded-t-3xl p-5">
             <Text className="text-base font-semibold text-gray-900 mb-1">Send Kudos</Text>
@@ -164,7 +183,9 @@ export default function RecognitionScreen() {
                     className={`px-4 py-2.5 ${staffId === item.id ? 'bg-primary-50' : ''}`}
                     onPress={() => setStaffId(item.id)}
                   >
-                    <Text className={`text-sm ${staffId === item.id ? 'text-primary-600 font-semibold' : 'text-gray-700'}`}>
+                    <Text
+                      className={`text-sm ${staffId === item.id ? 'text-primary-600 font-semibold' : 'text-gray-700'}`}
+                    >
                       {item.name}
                     </Text>
                   </TouchableOpacity>
@@ -203,7 +224,9 @@ export default function RecognitionScreen() {
                 {sendMutation.isPending ? (
                   <ActivityIndicator color="#fff" />
                 ) : (
-                  <Text className={`text-sm font-semibold ${staffId && message.trim().length >= 5 ? 'text-white' : 'text-gray-400'}`}>
+                  <Text
+                    className={`text-sm font-semibold ${staffId && message.trim().length >= 5 ? 'text-white' : 'text-gray-400'}`}
+                  >
                     Send
                   </Text>
                 )}

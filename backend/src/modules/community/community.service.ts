@@ -19,19 +19,24 @@ const POST_AUTHOR = {
   },
 } as const;
 
-type PostAuthor = { id: string; user: { name: string | null } | null; flat: { block: string; number: string } | null };
+type PostAuthor = {
+  id: string;
+  user: { name: string | null } | null;
+  flat: { block: string; number: string } | null;
+};
 
 function withFlatNumber<T extends PostAuthor | null>(resident: T) {
   if (!resident) return resident;
-  const flatNumber = resident.flat ? [resident.flat.block, resident.flat.number].filter(Boolean).join('-') : null;
+  const flatNumber = resident.flat
+    ? [resident.flat.block, resident.flat.number].filter(Boolean).join('-')
+    : null;
   return { ...resident, flatNumber };
 }
 
 /** An anonymous post names nobody: no author, no resident id. */
-function presentPost<T extends { isAnonymous: boolean; residentId: string; resident: PostAuthor | null }>(
-  post: T,
-  viewerResidentId?: string,
-) {
+function presentPost<
+  T extends { isAnonymous: boolean; residentId: string; resident: PostAuthor | null },
+>(post: T, viewerResidentId?: string) {
   const isMine = !!viewerResidentId && post.residentId === viewerResidentId;
   if (post.isAnonymous) return { ...post, residentId: null, resident: null, isMine };
   return { ...post, resident: withFlatNumber(post.resident), isMine };
@@ -109,7 +114,8 @@ export class CommunityService {
 
     if (!isAdmin) {
       const resident = await requireResidentByUserId(this.prisma, userId);
-      if (post.residentId !== resident.id) throw new ForbiddenException('Not authorized to delete this post');
+      if (post.residentId !== resident.id)
+        throw new ForbiddenException('Not authorized to delete this post');
     }
 
     return this.prisma.communityPost.update({
@@ -129,7 +135,9 @@ export class CommunityService {
     const resident = await requireResidentByUserId(this.prisma, userId);
     const post = await this.prisma.communityPost.findUnique({
       where: { id },
-      include: { resident: { select: { id: true, userId: true, user: { select: { name: true } } } } },
+      include: {
+        resident: { select: { id: true, userId: true, user: { select: { name: true } } } },
+      },
     });
     if (!post) throw new NotFoundException('Post not found');
 
@@ -156,7 +164,9 @@ export class CommunityService {
           { type: 'COMMUNITY_REACTION', entityId: String(post.id), postId: String(post.id) },
         )
         .catch((err) => {
-          this.logger.warn(`community reaction push failed post=${post.id}: ${(err as Error).message}`);
+          this.logger.warn(
+            `community reaction push failed post=${post.id}: ${(err as Error).message}`,
+          );
         });
     }
 
@@ -199,7 +209,9 @@ export class CommunityService {
           { type: 'COMMUNITY_COMMENT', entityId: String(post.id), postId: String(post.id) },
         )
         .catch((err) => {
-          this.logger.warn(`community comment push failed post=${post.id}: ${(err as Error).message}`);
+          this.logger.warn(
+            `community comment push failed post=${post.id}: ${(err as Error).message}`,
+          );
         });
     }
 
@@ -219,7 +231,9 @@ export class CommunityService {
       this.prisma.postComment.findMany({
         where,
         select: {
-          id: true, content: true, createdAt: true,
+          id: true,
+          content: true,
+          createdAt: true,
           resident: POST_AUTHOR,
         },
         orderBy: { createdAt: 'asc' },

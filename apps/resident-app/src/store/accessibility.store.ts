@@ -21,6 +21,6 @@ export const useAccessibilityStore = create<AccessibilityState>()(
     {
       name: 'accessibility-prefs',
       storage: createJSONStorage(() => AsyncStorage),
-    }
-  )
+    },
+  ),
 );

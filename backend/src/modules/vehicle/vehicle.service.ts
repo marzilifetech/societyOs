@@ -26,14 +26,16 @@ export class VehicleService {
   async update(id: string, userId: string, dto: UpdateVehicleDto) {
     const resident = await requireResidentByUserId(this.prisma, userId);
     const vehicle = await this.prisma.vehicle.findUnique({ where: { id } });
-    if (!vehicle || vehicle.residentId !== resident.id) throw new NotFoundException('Vehicle not found');
+    if (!vehicle || vehicle.residentId !== resident.id)
+      throw new NotFoundException('Vehicle not found');
     return this.prisma.vehicle.update({ where: { id }, data: dto });
   }
 
   async remove(id: string, userId: string) {
     const resident = await requireResidentByUserId(this.prisma, userId);
     const vehicle = await this.prisma.vehicle.findUnique({ where: { id } });
-    if (!vehicle || vehicle.residentId !== resident.id) throw new NotFoundException('Vehicle not found');
+    if (!vehicle || vehicle.residentId !== resident.id)
+      throw new NotFoundException('Vehicle not found');
     return this.prisma.vehicle.update({ where: { id }, data: { isActive: false } });
   }
 

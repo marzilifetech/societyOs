@@ -1,4 +1,15 @@
-import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, ParseUUIDPipe } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Delete,
+  Body,
+  Param,
+  Query,
+  UseGuards,
+  ParseUUIDPipe,
+} from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { UserRole } from '@prisma/client';
@@ -11,7 +22,6 @@ import { SocietyId } from '../../common/decorators/society.decorator';
 import { ActiveUserGuard } from '../../common/guards/active-user.guard';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
-
 
 @ApiTags('notices')
 @ApiBearerAuth()
@@ -197,7 +207,8 @@ export class NoticeController {
   createTravelPause(
     @CurrentUser() user: JwtPayload,
     @SocietyId() societyId: string,
-    @Body() dto: { startDate: string; returnDate: string; servicesPaused: string[]; reason?: string },
+    @Body()
+    dto: { startDate: string; returnDate: string; servicesPaused: string[]; reason?: string },
   ) {
     return this.noticeService.createTravelPause(user.sub, societyId, dto);
   }

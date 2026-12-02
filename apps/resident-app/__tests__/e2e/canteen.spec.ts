@@ -14,7 +14,7 @@
  *  - Admin-managed menu
  */
 
-describe('RS-04 Today\'s Menu', () => {
+describe("RS-04 Today's Menu", () => {
   it.skip('renders /canteen/index with meal-type tabs default to current meal of day', () => {});
   it.skip('GET /canteen/menu returns dishes grouped by mealType and date', () => {});
   it.skip('renders dish cards: name, price, isVeg dot, allergen chips', () => {});

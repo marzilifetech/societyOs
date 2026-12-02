@@ -65,9 +65,7 @@ const withIosFmtCxx17 = (config) =>
       const after = contents.slice(rnPostInstall);
       const m = after.match(anchor);
       if (!m) {
-        throw new Error(
-          '[with-ios-fmt-cxx17] could not locate the end of the post_install block.',
-        );
+        throw new Error('[with-ios-fmt-cxx17] could not locate the end of the post_install block.');
       }
       const insertAt = rnPostInstall + m.index + m[1].length;
       contents = contents.slice(0, insertAt) + HOOK + contents.slice(insertAt);

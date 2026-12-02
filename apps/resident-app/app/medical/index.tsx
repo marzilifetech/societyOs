@@ -2,7 +2,14 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, View, Text, TouchableOpacity, ActivityIndicator, RefreshControl } from 'react-native';
+import {
+  ScrollView,
+  View,
+  Text,
+  TouchableOpacity,
+  ActivityIndicator,
+  RefreshControl,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -40,7 +47,12 @@ export default function MedicalScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const t = useTheme();
 
-  const { data: doctors, isLoading, isError, refetch: refetchDoctors } = useQuery<Doctor[]>({
+  const {
+    data: doctors,
+    isLoading,
+    isError,
+    refetch: refetchDoctors,
+  } = useQuery<Doctor[]>({
     queryKey: ['doctors'],
     queryFn: () => api.get<Doctor[]>('/medical/doctors'),
   });
@@ -83,8 +95,18 @@ export default function MedicalScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={t.accentPrimary} />}
-        contentContainerStyle={{ paddingHorizontal: t.screenPadding, paddingTop: 16, paddingBottom: 32 }}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={t.accentPrimary}
+          />
+        }
+        contentContainerStyle={{
+          paddingHorizontal: t.screenPadding,
+          paddingTop: 16,
+          paddingBottom: 32,
+        }}
       >
         {/* Book appointment CTA */}
         <RoundCard
@@ -98,8 +120,12 @@ export default function MedicalScreen() {
               <MaterialCommunityIcons name="stethoscope" size={26} color={t.accentPrimary} />
             </IconCircle>
             <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary }}>Book Appointment</Text>
-              <Text style={{ fontSize: t.fontSm, color: t.textMuted, marginTop: 2 }}>Schedule a doctor visit</Text>
+              <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary }}>
+                Book Appointment
+              </Text>
+              <Text style={{ fontSize: t.fontSm, color: t.textMuted, marginTop: 2 }}>
+                Schedule a doctor visit
+              </Text>
             </View>
             <Ionicons name="chevron-forward" size={20} color={t.textMuted} />
           </View>
@@ -117,14 +143,20 @@ export default function MedicalScreen() {
               <Ionicons name="calendar-outline" size={24} color={rd.green} />
             </IconCircle>
             <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary }}>My Appointments</Text>
-              <Text style={{ fontSize: t.fontSm, color: t.textMuted, marginTop: 2 }}>View upcoming and past bookings</Text>
+              <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary }}>
+                My Appointments
+              </Text>
+              <Text style={{ fontSize: t.fontSm, color: t.textMuted, marginTop: 2 }}>
+                View upcoming and past bookings
+              </Text>
             </View>
             <Ionicons name="chevron-forward" size={20} color={t.textMuted} />
           </View>
         </RoundCard>
 
-        <Display size="sm" style={{ marginBottom: 14 }}>Available Doctors</Display>
+        <Display size="sm" style={{ marginBottom: 14 }}>
+          Available Doctors
+        </Display>
 
         {isLoading ? (
           <View style={{ alignItems: 'center', paddingVertical: 48 }}>
@@ -135,17 +167,32 @@ export default function MedicalScreen() {
             <IconCircle size={64} bg={rd.crimsonSoft}>
               <Ionicons name="alert-circle" size={32} color={rd.crimson} />
             </IconCircle>
-            <Text style={{ color: t.textPrimary, fontSize: t.fontLg, fontWeight: '700', marginTop: 16, marginBottom: 16 }}>
+            <Text
+              style={{
+                color: t.textPrimary,
+                fontSize: t.fontLg,
+                fontWeight: '700',
+                marginTop: 16,
+                marginBottom: 16,
+              }}
+            >
               Failed to load doctors
             </Text>
-            <PillButton label="Retry" tone="dark" onPress={() => refetchDoctors()} fullWidth={false} />
+            <PillButton
+              label="Retry"
+              tone="dark"
+              onPress={() => refetchDoctors()}
+              fullWidth={false}
+            />
           </View>
         ) : !doctors?.length ? (
           <View style={{ alignItems: 'center', paddingVertical: 48, paddingHorizontal: 24 }}>
             <IconCircle size={64} bg={rd.crimsonSoft}>
               <MaterialCommunityIcons name="stethoscope" size={32} color={t.accentPrimary} />
             </IconCircle>
-            <Text style={{ color: t.textPrimary, fontSize: t.fontLg, fontWeight: '700', marginTop: 16 }}>
+            <Text
+              style={{ color: t.textPrimary, fontSize: t.fontLg, fontWeight: '700', marginTop: 16 }}
+            >
               No doctors available
             </Text>
           </View>
@@ -163,27 +210,41 @@ export default function MedicalScreen() {
                     <MaterialCommunityIcons name="stethoscope" size={28} color={t.accentPrimary} />
                   </IconCircle>
                   <View style={{ flex: 1 }}>
-                    <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary }}>Dr. {doc.name}</Text>
-                    <Text style={{ fontSize: t.fontSm, color: t.accentPrimary, marginTop: 2 }}>{doc.specialization}</Text>
+                    <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary }}>
+                      Dr. {doc.name}
+                    </Text>
+                    <Text style={{ fontSize: t.fontSm, color: t.accentPrimary, marginTop: 2 }}>
+                      {doc.specialization}
+                    </Text>
                     {doc.qualifications ? (
-                      <Text style={{ fontSize: t.fontXs, color: t.textMuted, marginTop: 2 }}>{doc.qualifications}</Text>
+                      <Text style={{ fontSize: t.fontXs, color: t.textMuted, marginTop: 2 }}>
+                        {doc.qualifications}
+                      </Text>
                     ) : null}
                     {doc.nextSlot ? (
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}>
+                      <View
+                        style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}
+                      >
                         <Ionicons name="time-outline" size={12} color={rd.green} />
-                        <Text style={{ fontSize: t.fontXs, color: rd.green }}>Next: {doc.nextSlot}</Text>
+                        <Text style={{ fontSize: t.fontXs, color: rd.green }}>
+                          Next: {doc.nextSlot}
+                        </Text>
                       </View>
                     ) : null}
                   </View>
                   {doc.rating ? (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                       <Ionicons name="star" size={14} color="#F59E0B" />
-                      <Text style={{ fontSize: t.fontSm, color: '#B45309', fontWeight: '600' }}>{doc.rating.toFixed(1)}</Text>
+                      <Text style={{ fontSize: t.fontSm, color: '#B45309', fontWeight: '600' }}>
+                        {doc.rating.toFixed(1)}
+                      </Text>
                     </View>
                   ) : null}
                 </View>
                 <TouchableOpacity
-                  onPress={() => router.push({ pathname: '/medical/book', params: { doctorId: doc.id } } as any)}
+                  onPress={() =>
+                    router.push({ pathname: '/medical/book', params: { doctorId: doc.id } } as any)
+                  }
                   style={{
                     marginTop: 12,
                     minHeight: t.touchTarget,
@@ -195,7 +256,9 @@ export default function MedicalScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={`Book appointment with Dr. ${doc.name}`}
                 >
-                  <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: t.fontSm }}>Book Appointment</Text>
+                  <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: t.fontSm }}>
+                    Book Appointment
+                  </Text>
                 </TouchableOpacity>
               </RoundCard>
             ))}
@@ -205,7 +268,9 @@ export default function MedicalScreen() {
         {/* Emergency contacts */}
         {contacts?.length ? (
           <View style={{ marginTop: 28 }}>
-            <Display size="sm" style={{ marginBottom: 14 }}>Emergency Contacts</Display>
+            <Display size="sm" style={{ marginBottom: 14 }}>
+              Emergency Contacts
+            </Display>
             <RoundCard tone="pink" padding={t.cardPaddingLg}>
               {contacts.map((c, i) => (
                 <View
@@ -226,11 +291,19 @@ export default function MedicalScreen() {
                       <Ionicons name="call" size={20} color="#FFFFFF" />
                     </IconCircle>
                     <View style={{ flex: 1 }}>
-                      <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary }}>{c.name}</Text>
-                      <Text style={{ fontSize: t.fontXs, color: t.textMuted, marginTop: 2 }}>{c.role}</Text>
+                      <Text
+                        style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary }}
+                      >
+                        {c.name}
+                      </Text>
+                      <Text style={{ fontSize: t.fontXs, color: t.textMuted, marginTop: 2 }}>
+                        {c.role}
+                      </Text>
                     </View>
                   </View>
-                  <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: rd.crimson }}>{c.phone}</Text>
+                  <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: rd.crimson }}>
+                    {c.phone}
+                  </Text>
                 </View>
               ))}
             </RoundCard>

@@ -70,9 +70,7 @@ const PII_REDACT_PATHS = [
             // Skip noise on health/metrics
             autoLogging: {
               ignore: (req: any) =>
-                req.url === '/health' ||
-                req.url === '/readyz' ||
-                req.url?.startsWith('/api/docs'),
+                req.url === '/health' || req.url === '/readyz' || req.url?.startsWith('/api/docs'),
             },
           },
         };

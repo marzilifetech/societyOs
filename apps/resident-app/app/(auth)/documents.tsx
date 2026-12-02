@@ -72,7 +72,7 @@ function describeUploadError(err: unknown): string {
     return "Couldn't reach the server. Check your internet and try again.";
   }
   // S3 upload failures bubble up as `Upload failed (NNN)` from uploadKycDocument.
-  const status = e.status ?? (msg.match(/Upload failed \((\d+)\)/)?.[1]);
+  const status = e.status ?? msg.match(/Upload failed \((\d+)\)/)?.[1];
   if (status) {
     const n = Number(status);
     if (n === 413) return 'That file is too large. Try a smaller image.';
@@ -121,13 +121,22 @@ function UploadField({
         ? await ImagePicker.requestCameraPermissionsAsync()
         : await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (perm.status !== 'granted') {
-      Alert.alert('Permission needed', `${mode === 'camera' ? 'Camera' : 'Gallery'} permission is required.`);
+      Alert.alert(
+        'Permission needed',
+        `${mode === 'camera' ? 'Camera' : 'Gallery'} permission is required.`,
+      );
       return;
     }
     const result =
       mode === 'camera'
-        ? await ImagePicker.launchCameraAsync({ mediaTypes: ImagePicker.MediaTypeOptions.Images, quality: 0.8 })
-        : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ImagePicker.MediaTypeOptions.Images, quality: 0.8 });
+        ? await ImagePicker.launchCameraAsync({
+            mediaTypes: ImagePicker.MediaTypeOptions.Images,
+            quality: 0.8,
+          })
+        : await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ImagePicker.MediaTypeOptions.Images,
+            quality: 0.8,
+          });
     if (result.canceled || !result.assets[0]) return;
 
     const localUri = result.assets[0].uri;
@@ -166,9 +175,7 @@ function UploadField({
               resizeMode="cover"
             />
             {state.uploading && (
-              <View
-                className="absolute inset-0 items-center justify-center bg-black/40 rounded-xl"
-              >
+              <View className="absolute inset-0 items-center justify-center bg-black/40 rounded-xl">
                 <ActivityIndicator color="#FFFFFF" />
               </View>
             )}
@@ -191,7 +198,9 @@ function UploadField({
                 className="bg-primary-500 rounded-xl px-3.5 py-3 min-h-[52px] justify-center flex-row items-center"
               >
                 <Ionicons name="refresh-outline" size={16} color="#FFFFFF" />
-                <Text className="text-white text-sm font-semibold text-center ml-1.5">Retry upload</Text>
+                <Text className="text-white text-sm font-semibold text-center ml-1.5">
+                  Retry upload
+                </Text>
               </TouchableOpacity>
             ) : null}
             <TouchableOpacity
@@ -200,7 +209,9 @@ function UploadField({
               className="bg-primary-50 rounded-xl px-3.5 py-3 border border-primary-500 min-h-[52px] justify-center flex-row items-center"
             >
               <Ionicons name="camera-outline" size={16} color="#821A52" />
-              <Text className="text-primary-500 text-sm font-semibold text-center ml-1.5">Retake Photo</Text>
+              <Text className="text-primary-500 text-sm font-semibold text-center ml-1.5">
+                Retake Photo
+              </Text>
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => handlePick('library')}
@@ -364,7 +375,13 @@ export default function DocumentsScreen() {
           <Text className="text-gray-400 text-sm mb-4">12 digits, no spaces</Text>
           <TextInput
             className="bg-white border border-gray-200 rounded-xl px-4 py-3 text-base text-gray-900"
-            value={aadhaarFocused ? aadhaarNumber : aadhaarNumber.length === 12 ? maskAadhaar(aadhaarNumber) : aadhaarNumber}
+            value={
+              aadhaarFocused
+                ? aadhaarNumber
+                : aadhaarNumber.length === 12
+                  ? maskAadhaar(aadhaarNumber)
+                  : aadhaarNumber
+            }
             onChangeText={(t) => setAadhaarNumber(t.replace(/\D/g, '').slice(0, 12))}
             onFocus={() => setAadhaarFocused(true)}
             onBlur={() => setAadhaarFocused(false)}
@@ -385,7 +402,14 @@ export default function DocumentsScreen() {
           <TextInput
             className="bg-white border border-gray-200 rounded-xl px-4 py-3 text-base text-gray-900"
             value={panNumber}
-            onChangeText={(t) => setPanNumber(t.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10))}
+            onChangeText={(t) =>
+              setPanNumber(
+                t
+                  .toUpperCase()
+                  .replace(/[^A-Z0-9]/g, '')
+                  .slice(0, 10),
+              )
+            }
             autoCapitalize="characters"
             autoCorrect={false}
             maxLength={10}

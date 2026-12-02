@@ -51,7 +51,15 @@ const ATTENDANCE_META: Record<AttendanceStatus, { label: string; color: string }
   HALF_DAY: { label: 'Half Day', color: 'bg-amber-100 text-amber-700' },
 };
 
-const ROLE_FILTERS: Array<'ALL' | DomesticHelpRole> = ['ALL', 'MAID', 'COOK', 'DRIVER', 'NANNY', 'GARDENER', 'OTHER'];
+const ROLE_FILTERS: Array<'ALL' | DomesticHelpRole> = [
+  'ALL',
+  'MAID',
+  'COOK',
+  'DRIVER',
+  'NANNY',
+  'GARDENER',
+  'OTHER',
+];
 
 function AttendanceLogPanel({ helperId }: { helperId: string }) {
   const { data, isLoading } = useQuery({
@@ -60,26 +68,26 @@ function AttendanceLogPanel({ helperId }: { helperId: string }) {
   });
 
   if (isLoading) {
-    return <p className="text-xs text-gray-400 py-2">Loading attendance…</p>;
+    return <p className="py-2 text-xs text-gray-400">Loading attendance…</p>;
   }
 
   if (!data?.length) {
-    return <p className="text-xs text-gray-400 py-2">No attendance records</p>;
+    return <p className="py-2 text-xs text-gray-400">No attendance records</p>;
   }
 
   return (
-    <div className="space-y-1.5 mt-2">
+    <div className="mt-2 space-y-1.5">
       {data.slice(0, 7).map((rec) => {
         const meta = ATTENDANCE_META[rec.status];
         return (
           <div key={rec.id} className="flex items-center gap-3 text-xs">
-            <span className="text-gray-500 w-24 shrink-0">
+            <span className="w-24 shrink-0 text-gray-500">
               {new Date(rec.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
             </span>
-            <span className={cn('px-2 py-0.5 rounded-full font-medium', meta.color)}>
+            <span className={cn('rounded-full px-2 py-0.5 font-medium', meta.color)}>
               {meta.label}
             </span>
-            {rec.notes && <span className="text-gray-400 truncate">{rec.notes}</span>}
+            {rec.notes && <span className="truncate text-gray-400">{rec.notes}</span>}
           </div>
         );
       })}
@@ -95,7 +103,9 @@ function MarkAttendanceModal({ helper, onClose }: { helper: DomesticHelper; onCl
   const [error, setError] = useState('');
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
@@ -121,15 +131,27 @@ function MarkAttendanceModal({ helper, onClose }: { helper: DomesticHelper; onCl
   };
 
   return (
-    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={onClose}>
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between mb-5">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mb-5 flex items-center justify-between">
           <h2 className="text-base font-semibold text-gray-900">Mark Attendance</h2>
-          <button onClick={onClose} aria-label="Close" className="text-gray-400 hover:text-gray-600">
-            <X className="w-5 h-5" />
+          <button
+            onClick={onClose}
+            aria-label="Close"
+            className="text-gray-400 hover:text-gray-600"
+          >
+            <X className="h-5 w-5" />
           </button>
         </div>
-        <p className="text-sm text-gray-600 mb-4">{helper.name} · {today}</p>
+        <p className="mb-4 text-sm text-gray-600">
+          {helper.name} · {today}
+        </p>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="flex gap-2">
             {(['PRESENT', 'ABSENT', 'HALF_DAY'] as AttendanceStatus[]).map((s) => (
@@ -138,10 +160,10 @@ function MarkAttendanceModal({ helper, onClose }: { helper: DomesticHelper; onCl
                 type="button"
                 onClick={() => setStatus(s)}
                 className={cn(
-                  'flex-1 py-2 rounded-xl text-xs font-medium border transition-colors',
+                  'flex-1 rounded-xl border py-2 text-xs font-medium transition-colors',
                   status === s
-                    ? 'bg-primary-500 border-primary-500 text-white'
-                    : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300',
+                    ? 'border-primary-500 bg-primary-500 text-white'
+                    : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300',
                 )}
               >
                 {ATTENDANCE_META[s].label}
@@ -149,13 +171,13 @@ function MarkAttendanceModal({ helper, onClose }: { helper: DomesticHelper; onCl
             ))}
           </div>
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">Notes (optional)</label>
+            <label className="mb-1 block text-xs font-medium text-gray-700">Notes (optional)</label>
             <input
               type="text"
               placeholder="Any notes..."
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-primary-400"
+              className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-primary-400"
             />
           </div>
           {error && <p className="text-xs text-red-600">{error}</p>}
@@ -163,14 +185,14 @@ function MarkAttendanceModal({ helper, onClose }: { helper: DomesticHelper; onCl
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 border border-gray-200 text-gray-600 text-sm font-medium py-2.5 rounded-xl hover:bg-gray-50 transition-colors"
+              className="flex-1 rounded-xl border border-gray-200 py-2.5 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-50"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={mutation.isPending}
-              className="flex-1 bg-primary-500 text-white text-sm font-medium py-2.5 rounded-xl hover:bg-primary-600 transition-colors disabled:opacity-50"
+              className="flex-1 rounded-xl bg-primary-500 py-2.5 text-sm font-medium text-white transition-colors hover:bg-primary-600 disabled:opacity-50"
             >
               {mutation.isPending ? 'Saving…' : 'Save'}
             </button>
@@ -186,14 +208,17 @@ export default function DomesticHelpPage() {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [attendanceHelper, setAttendanceHelper] = useState<DomesticHelper | null>(null);
 
-  const { data: helpers, isLoading, isError, refetch } = useQuery({
+  const {
+    data: helpers,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ['domestic-help'],
     queryFn: () => api.get<DomesticHelper[]>('/admin/domestic-help'),
   });
 
-  const filtered = (helpers ?? []).filter((h) =>
-    roleFilter === 'ALL' || h.role === roleFilter,
-  );
+  const filtered = (helpers ?? []).filter((h) => roleFilter === 'ALL' || h.role === roleFilter);
 
   const toggleExpand = (id: string) => {
     setExpandedId((prev) => (prev === id ? null : id));
@@ -202,7 +227,14 @@ export default function DomesticHelpPage() {
   const counts: Partial<Record<'ALL' | DomesticHelpRole, number>> = {
     ALL: helpers?.length ?? 0,
   };
-  for (const role of (['MAID', 'COOK', 'DRIVER', 'NANNY', 'GARDENER', 'OTHER'] as DomesticHelpRole[])) {
+  for (const role of [
+    'MAID',
+    'COOK',
+    'DRIVER',
+    'NANNY',
+    'GARDENER',
+    'OTHER',
+  ] as DomesticHelpRole[]) {
     counts[role] = helpers?.filter((h) => h.role === role).length ?? 0;
   }
 
@@ -214,27 +246,29 @@ export default function DomesticHelpPage() {
 
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-gray-900">Domestic Help</h1>
-        <p className="text-gray-500 text-sm mt-1">{helpers?.length ?? 0} registered helpers</p>
+        <p className="mt-1 text-sm text-gray-500">{helpers?.length ?? 0} registered helpers</p>
       </div>
 
       {/* Role filter tabs */}
-      <div className="flex gap-2 mb-5 flex-wrap">
+      <div className="mb-5 flex flex-wrap gap-2">
         {ROLE_FILTERS.map((role) => (
           <button
             key={role}
             onClick={() => setRoleFilter(role)}
             className={cn(
-              'px-3 py-1.5 rounded-full text-xs font-medium border transition-colors flex items-center gap-1.5',
+              'flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
               roleFilter === role
-                ? 'bg-primary-500 border-primary-500 text-white'
-                : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300',
+                ? 'border-primary-500 bg-primary-500 text-white'
+                : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300',
             )}
           >
             {role === 'ALL' ? 'All' : role.charAt(0) + role.slice(1).toLowerCase()}
-            <span className={cn(
-              'text-xs rounded-full px-1.5 py-0.5',
-              roleFilter === role ? 'bg-white text-primary-600' : 'bg-gray-100 text-gray-600',
-            )}>
+            <span
+              className={cn(
+                'rounded-full px-1.5 py-0.5 text-xs',
+                roleFilter === role ? 'bg-white text-primary-600' : 'bg-gray-100 text-gray-600',
+              )}
+            >
               {counts[role] ?? 0}
             </span>
           </button>
@@ -245,12 +279,17 @@ export default function DomesticHelpPage() {
       {isLoading ? (
         <div className="py-16 text-center text-gray-400">Loading…</div>
       ) : isError ? (
-        <ErrorState onRetry={refetch} message="Staff information couldn't be loaded. Your data is safe — please try again." />
+        <ErrorState
+          onRetry={refetch}
+          message="Staff information couldn't be loaded. Your data is safe — please try again."
+        />
       ) : !filtered.length ? (
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm py-16 flex flex-col items-center justify-center text-center">
-          <Users className="w-10 h-10 text-gray-300 mb-3" />
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-gray-200 bg-white py-16 text-center shadow-sm">
+          <Users className="mb-3 h-10 w-10 text-gray-300" />
           <p className="font-medium text-gray-700">No helpers found</p>
-          <p className="text-sm text-gray-400 mt-1">Registered domestic helpers will appear here.</p>
+          <p className="mt-1 text-sm text-gray-400">
+            Registered domestic helpers will appear here.
+          </p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -261,39 +300,62 @@ export default function DomesticHelpPage() {
             return (
               <div
                 key={helper.id}
-                className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden"
+                className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm"
               >
                 <div
-                  className="p-4 flex items-center gap-4 cursor-pointer hover:bg-gray-50 transition-colors"
+                  className="flex cursor-pointer items-center gap-4 p-4 transition-colors hover:bg-gray-50"
                   onClick={() => toggleExpand(helper.id)}
                 >
                   {/* Avatar */}
-                  <div className="w-10 h-10 rounded-full bg-gray-200 shrink-0 overflow-hidden flex items-center justify-center relative">
+                  <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gray-200">
                     {helper.photoUrl ? (
-                      <Image src={helper.photoUrl} alt={helper.name} fill sizes="40px" className="object-cover" />
+                      <Image
+                        src={helper.photoUrl}
+                        alt={helper.name}
+                        fill
+                        sizes="40px"
+                        className="object-cover"
+                      />
                     ) : (
-                      <span className="text-gray-500 text-sm font-semibold">
-                        {helper.name.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()}
+                      <span className="text-sm font-semibold text-gray-500">
+                        {helper.name
+                          .split(' ')
+                          .map((n) => n[0])
+                          .join('')
+                          .slice(0, 2)
+                          .toUpperCase()}
                       </span>
                     )}
                   </div>
 
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
                       <p className="text-sm font-semibold text-gray-900">{helper.name}</p>
-                      <span className={cn('text-xs px-2 py-0.5 rounded-full font-medium', ROLE_COLORS[helper.role] ?? 'bg-gray-100 text-gray-600')}>
+                      <span
+                        className={cn(
+                          'rounded-full px-2 py-0.5 text-xs font-medium',
+                          ROLE_COLORS[helper.role] ?? 'bg-gray-100 text-gray-600',
+                        )}
+                      >
                         {helper.role.charAt(0) + helper.role.slice(1).toLowerCase()}
                       </span>
                       {!helper.isActive && (
-                        <span className="text-xs px-2 py-0.5 rounded-full bg-gray-100 text-gray-500">Inactive</span>
+                        <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-500">
+                          Inactive
+                        </span>
                       )}
                       {todayAtt && (
-                        <span className={cn('text-xs px-2 py-0.5 rounded-full font-medium', ATTENDANCE_META[todayAtt.status].color)}>
+                        <span
+                          className={cn(
+                            'rounded-full px-2 py-0.5 text-xs font-medium',
+                            ATTENDANCE_META[todayAtt.status].color,
+                          )}
+                        >
                           Today: {ATTENDANCE_META[todayAtt.status].label}
                         </span>
                       )}
                     </div>
-                    <div className="flex items-center gap-3 mt-0.5 flex-wrap">
+                    <div className="mt-0.5 flex flex-wrap items-center gap-3">
                       <p className="text-xs text-gray-500">{helper.phone}</p>
                       {helper.resident && (
                         <>
@@ -307,23 +369,28 @@ export default function DomesticHelpPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex shrink-0 items-center gap-2">
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
                         setAttendanceHelper(helper);
                       }}
-                      className="text-xs bg-primary-50 hover:bg-primary-100 text-primary-700 px-3 py-1.5 rounded-lg transition-colors"
+                      className="rounded-lg bg-primary-50 px-3 py-1.5 text-xs text-primary-700 transition-colors hover:bg-primary-100"
                     >
                       Mark Attendance
                     </button>
-                    <ChevronDown className={cn('w-4 h-4 text-gray-400 transition-transform', isExpanded && 'rotate-180')} />
+                    <ChevronDown
+                      className={cn(
+                        'h-4 w-4 text-gray-400 transition-transform',
+                        isExpanded && 'rotate-180',
+                      )}
+                    />
                   </div>
                 </div>
 
                 {isExpanded && (
-                  <div className="px-4 pb-4 border-t border-gray-50">
-                    <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mt-3 mb-2">
+                  <div className="border-t border-gray-50 px-4 pb-4">
+                    <p className="mb-2 mt-3 text-xs font-semibold uppercase tracking-wide text-gray-500">
                       Attendance Log (last 7 days)
                     </p>
                     <AttendanceLogPanel helperId={helper.id} />

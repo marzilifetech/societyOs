@@ -109,13 +109,7 @@ export const MODULE_GROUPS: Record<LambdaName, Type<unknown>[]> = {
     DocumentRequestModule,
     CanteenModule,
   ],
-  'security-gate': [
-    VisitorModule,
-    SosModule,
-    PackageModule,
-    ParkingModule,
-    SecurityModule,
-  ],
+  'security-gate': [VisitorModule, SosModule, PackageModule, ParkingModule, SecurityModule],
   // Razorpay create-order, payment status reads, ledger, subscriptions.
   // Webhook is split into its own Lambda (raw-body + provisioned concurrency).
   payments: [MaintenanceModule, WalletModule, SubscriptionModule],

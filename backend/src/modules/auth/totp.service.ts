@@ -32,7 +32,6 @@ export class TotpService {
     let auth: any = null;
     let qr: any = null;
     try {
-       
       auth = require('otplib').authenticator;
       // ±1 window (A8): tolerate clock drift of one 30s step
       auth.options = { window: 1 };
@@ -40,7 +39,6 @@ export class TotpService {
       this.logger.warn(`otplib not available: ${(e as Error).message}`);
     }
     try {
-       
       qr = require('qrcode');
     } catch (e) {
       this.logger.warn(`qrcode not available: ${(e as Error).message}`);

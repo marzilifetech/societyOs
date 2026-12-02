@@ -70,7 +70,10 @@ export function PendingVisitorsPill() {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     },
     onError: (err: any) => {
-      Alert.alert('Not sent', err?.message ?? 'Your answer did not reach security. Please try again.');
+      Alert.alert(
+        'Not sent',
+        err?.message ?? 'Your answer did not reach security. Please try again.',
+      );
     },
     onSettled: () => {
       setBusy(null);
@@ -103,7 +106,9 @@ export function PendingVisitorsPill() {
         <View style={styles.card}>
           {/* Header strip with type chip + more-count */}
           <View style={styles.headerStrip}>
-            <View style={[styles.typeChip, { backgroundColor: isDelivery ? '#FEF3C7' : '#DBEAFE' }]}>
+            <View
+              style={[styles.typeChip, { backgroundColor: isDelivery ? '#FEF3C7' : '#DBEAFE' }]}
+            >
               <Ionicons
                 name={isDelivery ? 'cube' : 'person'}
                 size={12}
@@ -135,11 +140,7 @@ export function PendingVisitorsPill() {
               <Image source={{ uri: top.photoUrl }} style={styles.photo} />
             ) : (
               <View style={[styles.photo, styles.photoFallback]}>
-                <Ionicons
-                  name={isDelivery ? 'cube' : 'person'}
-                  size={28}
-                  color="#9CA3AF"
-                />
+                <Ionicons name={isDelivery ? 'cube' : 'person'} size={28} color="#9CA3AF" />
               </View>
             )}
             <View style={{ flex: 1 }}>
@@ -168,7 +169,8 @@ export function PendingVisitorsPill() {
               disabled={!!busy}
               accessibilityRole="button"
               accessibilityLabel="Approve visitor"
-              style={[styles.actionBtn, styles.approveBtn, busy === 'APPROVE' && { opacity: 0.6 }]} pressedStyle={{ opacity: 0.88 }}
+              style={[styles.actionBtn, styles.approveBtn, busy === 'APPROVE' && { opacity: 0.6 }]}
+              pressedStyle={{ opacity: 0.88 }}
             >
               <Ionicons name="checkmark-circle" size={20} color="#FFFFFF" />
               <Text style={styles.approveText}>
@@ -181,7 +183,12 @@ export function PendingVisitorsPill() {
                 disabled={!!busy}
                 accessibilityRole="button"
                 accessibilityLabel="Leave at security"
-                style={[styles.actionBtn, styles.leaveBtn, busy === 'LEAVE_AT_SECURITY' && { opacity: 0.6 }]} pressedStyle={{ opacity: 0.88 }}
+                style={[
+                  styles.actionBtn,
+                  styles.leaveBtn,
+                  busy === 'LEAVE_AT_SECURITY' && { opacity: 0.6 },
+                ]}
+                pressedStyle={{ opacity: 0.88 }}
               >
                 <Ionicons name="arrow-down-circle" size={20} color="#FFFFFF" />
                 <Text style={styles.leaveText}>Leave at security</Text>
@@ -192,7 +199,8 @@ export function PendingVisitorsPill() {
               disabled={!!busy}
               accessibilityRole="button"
               accessibilityLabel="Reject visitor"
-              style={[styles.actionBtn, styles.rejectBtn, busy === 'REJECT' && { opacity: 0.6 }]} pressedStyle={{ opacity: 0.88 }}
+              style={[styles.actionBtn, styles.rejectBtn, busy === 'REJECT' && { opacity: 0.6 }]}
+              pressedStyle={{ opacity: 0.88 }}
             >
               <Ionicons name="close-circle" size={20} color="#FFFFFF" />
               <Text style={styles.rejectText}>Reject</Text>

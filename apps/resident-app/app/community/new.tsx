@@ -3,8 +3,16 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity,
-  ScrollView, ActivityIndicator, Alert, Switch, KeyboardAvoidingView, Platform,
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  ScrollView,
+  ActivityIndicator,
+  Alert,
+  Switch,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -56,13 +64,20 @@ export default function NewPostScreen() {
             {mutation.isPending ? (
               <ActivityIndicator size="small" color="#fff" />
             ) : (
-              <Text className={`font-semibold text-sm ${isValid ? 'text-white' : 'text-gray-400'}`}>Post</Text>
+              <Text className={`font-semibold text-sm ${isValid ? 'text-white' : 'text-gray-400'}`}>
+                Post
+              </Text>
             )}
           </TouchableOpacity>
         </View>
 
         <ScrollView className="flex-1 px-4 pt-4" keyboardShouldPersistTaps="handled">
-          <Text className="text-gray-500 text-xs font-semibold uppercase mb-2.5" style={{ letterSpacing: 0.8 }}>Category</Text>
+          <Text
+            className="text-gray-500 text-xs font-semibold uppercase mb-2.5"
+            style={{ letterSpacing: 0.8 }}
+          >
+            Category
+          </Text>
           <View className="flex-row mb-5" style={{ gap: 10 }}>
             {CATEGORIES.map((cat) => {
               const active = category === cat.label;
@@ -74,7 +89,9 @@ export default function NewPostScreen() {
                   style={{ gap: 6 }}
                 >
                   <Ionicons name={cat.icon} size={14} color={active ? cat.color : '#6B7280'} />
-                  <Text className={`text-xs ${active ? 'text-primary-700 font-semibold' : 'text-gray-700'}`}>
+                  <Text
+                    className={`text-xs ${active ? 'text-primary-700 font-semibold' : 'text-gray-700'}`}
+                  >
                     {cat.label}
                   </Text>
                 </TouchableOpacity>
@@ -97,7 +114,9 @@ export default function NewPostScreen() {
           <View className="flex-row items-center justify-between bg-gray-50 border border-gray-200 rounded-2xl px-4 py-3.5 mt-5">
             <View className="flex-1 pr-3">
               <Text className="text-gray-900 font-medium text-sm">Post anonymously</Text>
-              <Text className="text-gray-500 text-xs mt-0.5">Your name will be hidden from other residents</Text>
+              <Text className="text-gray-500 text-xs mt-0.5">
+                Your name will be hidden from other residents
+              </Text>
             </View>
             <Switch
               value={isAnonymous}
@@ -108,7 +127,8 @@ export default function NewPostScreen() {
           </View>
 
           <Text className="text-gray-400 text-xs mt-4 leading-5">
-            By posting, you agree to keep the conversation respectful and relevant to your society community.
+            By posting, you agree to keep the conversation respectful and relevant to your society
+            community.
           </Text>
         </ScrollView>
       </KeyboardAvoidingView>

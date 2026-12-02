@@ -3,12 +3,13 @@ import { ConfigService } from '@nestjs/config';
 
 import { MarziMediaSigner } from './marzi-media-signer.service';
 
-
 // Stub the AWS SDK so we never hit the network. getSignedUrl is the only
 // touchpoint we care about — its return value is a string the service
 // returns verbatim, so we can substitute a sentinel.
 jest.mock('@aws-sdk/client-s3', () => ({
-  S3Client: jest.fn().mockImplementation(() => ({ /* opaque client */ })),
+  S3Client: jest.fn().mockImplementation(() => ({
+    /* opaque client */
+  })),
   GetObjectCommand: jest.fn().mockImplementation((args) => ({ args })),
 }));
 jest.mock('@aws-sdk/s3-request-presigner', () => ({

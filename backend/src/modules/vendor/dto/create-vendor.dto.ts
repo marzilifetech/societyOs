@@ -28,7 +28,10 @@ export enum VendorCategory {
  */
 export function normaliseVendorCategory(value: unknown): VendorCategory {
   if (typeof value !== 'string') return VendorCategory.OTHER;
-  const key = value.trim().toUpperCase().replace(/[\s-]+/g, '_');
+  const key = value
+    .trim()
+    .toUpperCase()
+    .replace(/[\s-]+/g, '_');
   return (VendorCategory as Record<string, VendorCategory>)[key] ?? VendorCategory.OTHER;
 }
 

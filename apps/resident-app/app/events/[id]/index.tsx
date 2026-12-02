@@ -49,7 +49,12 @@ export default function EventDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const qc = useQueryClient();
 
-  const { data: event, isLoading, isError, refetch } = useQuery<ResidentEvent>({
+  const {
+    data: event,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery<ResidentEvent>({
     queryKey: ['event', id],
     queryFn: () => api.get<ResidentEvent>(`/events/${id}`),
     enabled: !!id,
@@ -77,7 +82,10 @@ export default function EventDetailScreen() {
     return (
       <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
         <ScreenHeader title="Event Details" />
-        <ErrorCard message="This event couldn't be loaded. Please try again." onRetry={id ? () => refetch() : undefined} />
+        <ErrorCard
+          message="This event couldn't be loaded. Please try again."
+          onRetry={id ? () => refetch() : undefined}
+        />
       </View>
     );
   }
@@ -109,7 +117,11 @@ export default function EventDetailScreen() {
       <ScreenHeader title="Event Details" />
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: t.screenPadding, paddingTop: 8, paddingBottom: 40 }}
+        contentContainerStyle={{
+          paddingHorizontal: t.screenPadding,
+          paddingTop: 8,
+          paddingBottom: 40,
+        }}
       >
         {/* Title */}
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', marginBottom: 20 }}>
@@ -118,7 +130,9 @@ export default function EventDetailScreen() {
           </IconCircle>
           <View style={{ flex: 1, marginLeft: 14 }}>
             <StatusPill label={event.category} tone={meta.tone} />
-            <Display size="md" style={{ marginTop: 8 }}>{event.title}</Display>
+            <Display size="md" style={{ marginTop: 8 }}>
+              {event.title}
+            </Display>
           </View>
         </View>
 
@@ -128,10 +142,19 @@ export default function EventDetailScreen() {
             <FactRow
               icon="calendar-outline"
               label="Date"
-              value={eventDate.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+              value={eventDate.toLocaleDateString('en-IN', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+              })}
             />
-            {event.eventTime ? <FactRow icon="time-outline" label="Time" value={event.eventTime} /> : null}
-            {event.venue ? <FactRow icon="location-outline" label="Venue" value={event.venue} /> : null}
+            {event.eventTime ? (
+              <FactRow icon="time-outline" label="Time" value={event.eventTime} />
+            ) : null}
+            {event.venue ? (
+              <FactRow icon="location-outline" label="Venue" value={event.venue} />
+            ) : null}
             {event.capacity ? (
               <FactRow
                 icon="people-outline"
@@ -144,7 +167,14 @@ export default function EventDetailScreen() {
 
         {event.capacity && (
           <View style={{ marginBottom: 16 }}>
-            <View style={{ height: 8, backgroundColor: rd.inkSoft, borderRadius: rd.radiusPill, overflow: 'hidden' }}>
+            <View
+              style={{
+                height: 8,
+                backgroundColor: rd.inkSoft,
+                borderRadius: rd.radiusPill,
+                overflow: 'hidden',
+              }}
+            >
               <View
                 style={{
                   height: '100%',
@@ -170,7 +200,13 @@ export default function EventDetailScreen() {
             >
               About
             </Text>
-            <Text style={{ fontSize: t.fontBase, color: t.textSecondary, lineHeight: t.fontBase * t.lineHeightBase }}>
+            <Text
+              style={{
+                fontSize: t.fontBase,
+                color: t.textSecondary,
+                lineHeight: t.fontBase * t.lineHeightBase,
+              }}
+            >
               {event.description}
             </Text>
           </RoundCard>

@@ -54,7 +54,10 @@ export default function DoctorHome() {
 
   return (
     <SafeAreaView className="flex-1 bg-white">
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 20, paddingBottom: 40 }}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ padding: 20, paddingBottom: 40 }}
+      >
         <View className="flex-row items-center mb-1">
           <View className="w-10 h-10 rounded-2xl bg-primary-50 items-center justify-center mr-3">
             <Ionicons name="medkit" size={22} color="#821A52" />
@@ -62,7 +65,11 @@ export default function DoctorHome() {
           <View className="flex-1">
             <Text className="text-gray-900 text-2xl font-bold">Doctor Portal</Text>
             <Text className="text-gray-500 text-sm mt-0.5">
-              {today.toLocaleDateString('en-IN', { weekday: 'long', month: 'long', day: 'numeric' })}
+              {today.toLocaleDateString('en-IN', {
+                weekday: 'long',
+                month: 'long',
+                day: 'numeric',
+              })}
             </Text>
           </View>
         </View>
@@ -73,7 +80,9 @@ export default function DoctorHome() {
             <Ionicons name="medical" size={20} color="#821A52" />
             <View className="ml-3 flex-1">
               <Text className="text-gray-900 font-semibold text-base">Availability</Text>
-              <Text className={`text-xs mt-0.5 ${profile?.isAvailable ? 'text-green-700' : 'text-gray-500'}`}>
+              <Text
+                className={`text-xs mt-0.5 ${profile?.isAvailable ? 'text-green-700' : 'text-gray-500'}`}
+              >
                 {profile?.isAvailable ? 'Available for bookings' : 'Not accepting bookings'}
               </Text>
             </View>
@@ -137,13 +146,17 @@ export default function DoctorHome() {
 function AppointmentRow({ appt }: { appt: Appointment }) {
   const name = appt.resident?.user?.name ?? 'Patient';
   const statusBadge =
-    appt.status === 'COMPLETED' ? 'bg-green-100' :
-    appt.status === 'CANCELLED' ? 'bg-red-100' :
-    'bg-amber-100';
+    appt.status === 'COMPLETED'
+      ? 'bg-green-100'
+      : appt.status === 'CANCELLED'
+        ? 'bg-red-100'
+        : 'bg-amber-100';
   const statusText =
-    appt.status === 'COMPLETED' ? 'text-green-700' :
-    appt.status === 'CANCELLED' ? 'text-red-700' :
-    'text-amber-700';
+    appt.status === 'COMPLETED'
+      ? 'text-green-700'
+      : appt.status === 'CANCELLED'
+        ? 'text-red-700'
+        : 'text-amber-700';
   return (
     <View className="bg-gray-50 rounded-2xl p-3.5 flex-row items-center justify-between border border-gray-200">
       <View className="flex-row items-center flex-1">

@@ -42,23 +42,33 @@ export function DayDetailSheet({ visible, onClose, date, record }: Props) {
           </View>
 
           {!record ? (
-            <Text className="text-sm text-gray-400 dark:text-gray-500">{t('duty.noRecordForDay')}</Text>
+            <Text className="text-sm text-gray-400 dark:text-gray-500">
+              {t('duty.noRecordForDay')}
+            </Text>
           ) : (
             <View className="gap-3">
               <Row label={t('duty.checkIn')} value={fmtTime(record.checkIn)} />
               <Row label={t('duty.checkOut')} value={fmtTime(record.checkOut)} />
               {record.checkInLat && (
-                <Row label={t('duty.geo')} value={`${record.checkInLat.toFixed(4)}, ${record.checkInLng?.toFixed(4)}`} />
+                <Row
+                  label={t('duty.geo')}
+                  value={`${record.checkInLat.toFixed(4)}, ${record.checkInLng?.toFixed(4)}`}
+                />
               )}
               {!!record.overtimeMinutes && (
-                <Row label={t('duty.overtime')} value={t('duty.overtimeMin', { count: record.overtimeMinutes })} />
+                <Row
+                  label={t('duty.overtime')}
+                  value={t('duty.overtimeMin', { count: record.overtimeMinutes })}
+                />
               )}
               {record.isLate && record.lateReason && (
                 <Row label={t('duty.lateReason')} value={record.lateReason} />
               )}
               {record.photoUrl && (
                 <View>
-                  <Text className="text-xs text-gray-400 dark:text-gray-500 mb-1">{t('duty.checkInPhoto')}</Text>
+                  <Text className="text-xs text-gray-400 dark:text-gray-500 mb-1">
+                    {t('duty.checkInPhoto')}
+                  </Text>
                   <Image
                     source={{ uri: record.photoUrl }}
                     style={{ width: 120, height: 120, borderRadius: 12 }}
@@ -77,7 +87,9 @@ function Row({ label, value }: { label: string; value: string }) {
   return (
     <View className="flex-row justify-between">
       <Text className="text-xs text-gray-400 dark:text-gray-500">{label}</Text>
-      <Text className="text-sm font-semibold text-gray-900 dark:text-gray-100 max-w-[200px] text-right">{value}</Text>
+      <Text className="text-sm font-semibold text-gray-900 dark:text-gray-100 max-w-[200px] text-right">
+        {value}
+      </Text>
     </View>
   );
 }

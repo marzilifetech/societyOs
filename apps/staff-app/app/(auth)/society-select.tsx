@@ -15,7 +15,13 @@ interface Society {
 export default function SocietySelectScreen() {
   const [search, setSearch] = useState('');
 
-  const { data: societies, isLoading, isError, refetch, isRefetching } = useQuery<Society[]>({
+  const {
+    data: societies,
+    isLoading,
+    isError,
+    refetch,
+    isRefetching,
+  } = useQuery<Society[]>({
     queryKey: ['societies'],
     queryFn: () => getUnwrappedArray<Society>('/societies'),
   });
@@ -97,7 +103,9 @@ export default function SocietySelectScreen() {
             ListEmptyComponent={
               <View className="items-center pt-16">
                 <Text className="text-base text-gray-500 text-center">No societies found</Text>
-                <Text className="text-sm text-gray-400 text-center mt-1.5">Ask your society admin to register</Text>
+                <Text className="text-sm text-gray-400 text-center mt-1.5">
+                  Ask your society admin to register
+                </Text>
               </View>
             }
           />

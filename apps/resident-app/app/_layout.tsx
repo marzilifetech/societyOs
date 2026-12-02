@@ -28,7 +28,10 @@ import {
 
 import { AppUpdateGate } from '../src/components/AppUpdateGate';
 import { BootScreen } from '../src/components/BootScreen';
-import { DeliveryApprovalModal, type DeliveryPayload } from '../src/components/DeliveryApprovalModal';
+import {
+  DeliveryApprovalModal,
+  type DeliveryPayload,
+} from '../src/components/DeliveryApprovalModal';
 import { ErrorBoundary } from '../src/components/ErrorBoundary';
 import { InAppBanner } from '../src/components/InAppBanner';
 import { NetworkBanner } from '../src/components/NetworkBanner';
@@ -125,7 +128,8 @@ function ForegroundBannerBridge({
       if (visitId) {
         onDelivery({
           visitId,
-          visitorName: typeof data.visitorName === 'string' ? data.visitorName : c.title ?? 'Delivery',
+          visitorName:
+            typeof data.visitorName === 'string' ? data.visitorName : (c.title ?? 'Delivery'),
           deliveryPartner: typeof data.deliveryPartner === 'string' ? data.deliveryPartner : null,
           photoUrl: banner.imageUrl ?? null,
         });

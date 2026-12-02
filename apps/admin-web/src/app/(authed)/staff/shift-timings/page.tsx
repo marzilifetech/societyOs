@@ -49,7 +49,7 @@ type Society = {
 const PRESETS: Array<Omit<ShiftTemplate, 'id'>> = [
   { name: 'Morning', startTime: '06:00', endTime: '14:00' },
   { name: 'Evening', startTime: '14:00', endTime: '22:00' },
-  { name: 'Night',   startTime: '22:00', endTime: '06:00' },
+  { name: 'Night', startTime: '22:00', endTime: '06:00' },
 ];
 
 const MAX_TEMPLATES = 6;
@@ -133,10 +133,7 @@ export default function ShiftTimingsPage() {
     // the admin may have clicked "Add" by accident and just wants to save what's
     // valid. Anything with a name and two well-formed times survives.
     const cleaned = rows.filter(
-      (r) =>
-        r.name.trim().length > 0 &&
-        isValidHHMM(r.startTime) &&
-        isValidHHMM(r.endTime),
+      (r) => r.name.trim().length > 0 && isValidHHMM(r.startTime) && isValidHHMM(r.endTime),
     );
     const duplicateNames =
       new Set(cleaned.map((r) => r.name.trim().toLowerCase())).size !== cleaned.length;
@@ -148,14 +145,14 @@ export default function ShiftTimingsPage() {
   };
 
   return (
-    <div className="px-6 py-6 max-w-3xl">
-      <div className="flex items-center gap-2 mb-1">
-        <Clock className="w-5 h-5 text-primary-600" />
+    <div className="max-w-3xl px-6 py-6">
+      <div className="mb-1 flex items-center gap-2">
+        <Clock className="h-5 w-5 text-primary-600" />
         <h1 className="text-xl font-bold text-gray-900">Shift Timings</h1>
       </div>
-      <p className="text-sm text-gray-600 mb-6">
-        Define the shift windows used across staff attendance and rostering.
-        Times are in 24-hour format.
+      <p className="mb-6 text-sm text-gray-600">
+        Define the shift windows used across staff attendance and rostering. Times are in 24-hour
+        format.
       </p>
 
       {isLoading ? (
@@ -163,11 +160,11 @@ export default function ShiftTimingsPage() {
       ) : (
         <>
           {rows.length === 0 ? (
-            <Card className="p-6 text-sm text-gray-600 mb-3">
+            <Card className="mb-3 p-6 text-sm text-gray-600">
               No shift timings yet. Pick a preset below or add a custom one.
             </Card>
           ) : (
-            <div className="space-y-3 mb-3">
+            <div className="mb-3 space-y-3">
               {rows.map((row) => (
                 <ShiftRow
                   key={row.id}
@@ -182,18 +179,16 @@ export default function ShiftTimingsPage() {
           {/* Preset chips — one-tap add for the common shift names. Hidden
               once the admin has all three presets in the list. */}
           {presetsAvailable.length > 0 && rows.length < MAX_TEMPLATES && (
-            <div className="flex flex-wrap items-center gap-2 mb-3">
-              <span className="text-[12px] text-gray-500 font-medium mr-1">
-                Quick add:
-              </span>
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              <span className="mr-1 text-[12px] font-medium text-gray-500">Quick add:</span>
               {presetsAvailable.map((p) => (
                 <button
                   key={p.name}
                   type="button"
                   onClick={() => addPreset(p)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-medium bg-primary-50 text-primary-700 border border-primary-100 hover:bg-primary-100"
+                  className="flex items-center gap-1.5 rounded-full border border-primary-100 bg-primary-50 px-3 py-1.5 text-[12px] font-medium text-primary-700 hover:bg-primary-100"
                 >
-                  <Plus className="w-3 h-3" />
+                  <Plus className="h-3 w-3" />
                   {p.name} ({p.startTime}–{p.endTime})
                 </button>
               ))}
@@ -206,18 +201,16 @@ export default function ShiftTimingsPage() {
               size="sm"
               onClick={addEmpty}
               disabled={rows.length >= MAX_TEMPLATES}
-              leadingIcon={<Plus className="w-4 h-4" />}
+              leadingIcon={<Plus className="h-4 w-4" />}
             >
               Add custom shift
             </Button>
             {rows.length >= MAX_TEMPLATES && (
-              <span className="text-[11px] text-gray-500">
-                Maximum {MAX_TEMPLATES} shifts.
-              </span>
+              <span className="text-[11px] text-gray-500">Maximum {MAX_TEMPLATES} shifts.</span>
             )}
           </div>
 
-          <div className="border-t border-gray-200 mt-6 pt-4 flex items-center justify-between">
+          <div className="mt-6 flex items-center justify-between border-t border-gray-200 pt-4">
             <span className="text-[12px] text-gray-500">
               {dirty ? 'You have unsaved changes.' : 'All changes saved.'}
             </span>
@@ -247,7 +240,7 @@ function ShiftRow({
 }) {
   return (
     <Card className="p-4">
-      <div className="grid grid-cols-12 gap-3 items-end">
+      <div className="grid grid-cols-12 items-end gap-3">
         <div className="col-span-12 md:col-span-5">
           <Field label="Shift name">
             <Input
@@ -276,14 +269,14 @@ function ShiftRow({
             />
           </Field>
         </div>
-        <div className="col-span-2 md:col-span-1 flex md:justify-end">
+        <div className="col-span-2 flex md:col-span-1 md:justify-end">
           <button
             type="button"
             onClick={onRemove}
             aria-label="Remove shift"
-            className="p-2 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50"
+            className="rounded-lg p-2 text-gray-400 hover:bg-red-50 hover:text-red-600"
           >
-            <Trash2 className="w-4 h-4" />
+            <Trash2 className="h-4 w-4" />
           </button>
         </div>
       </div>

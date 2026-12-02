@@ -1,4 +1,10 @@
-import { BadRequestException, Injectable, Logger, NotFoundException, ConflictException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  ConflictException,
+} from '@nestjs/common';
 import { AppointmentStatus } from '@prisma/client';
 
 import { PushService } from '../../common/notification/push.service';
@@ -48,7 +54,18 @@ export class MedicalService {
     });
     const bookedSlots = booked.map((a) => a.timeSlot);
 
-    const allSlots = ['09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '14:00', '14:30', '15:00', '15:30'];
+    const allSlots = [
+      '09:00',
+      '09:30',
+      '10:00',
+      '10:30',
+      '11:00',
+      '11:30',
+      '14:00',
+      '14:30',
+      '15:00',
+      '15:30',
+    ];
     const today = new Date();
     const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
     const nowMinutes = today.getHours() * 60 + today.getMinutes();
@@ -85,7 +102,11 @@ export class MedicalService {
         },
         { type: 'APPOINTMENT_CONFIRMED', entityId: appointment.id, appointmentId: appointment.id },
       )
-      .catch((e) => this.logger.warn(`appointment confirm push failed id=${appointment.id}: ${(e as Error).message}`));
+      .catch((e) =>
+        this.logger.warn(
+          `appointment confirm push failed id=${appointment.id}: ${(e as Error).message}`,
+        ),
+      );
 
     return appointment;
   }
@@ -114,7 +135,11 @@ export class MedicalService {
         },
         { type: 'APPOINTMENT_CANCELLED', entityId: cancelled.id, appointmentId: cancelled.id },
       )
-      .catch((e) => this.logger.warn(`appointment cancel push failed id=${cancelled.id}: ${(e as Error).message}`));
+      .catch((e) =>
+        this.logger.warn(
+          `appointment cancel push failed id=${cancelled.id}: ${(e as Error).message}`,
+        ),
+      );
 
     return cancelled;
   }
@@ -126,7 +151,9 @@ export class MedicalService {
       throw new NotFoundException('Appointment not found');
     }
     const clash = await this.prisma.appointment.findUnique({
-      where: { doctorId_date_timeSlot: { doctorId: appointment.doctorId, date: new Date(date), timeSlot } },
+      where: {
+        doctorId_date_timeSlot: { doctorId: appointment.doctorId, date: new Date(date), timeSlot },
+      },
     });
     if (clash && clash.id !== id) throw new ConflictException('Slot already booked');
     const rescheduled = await this.prisma.appointment.update({
@@ -143,9 +170,17 @@ export class MedicalService {
           category: 'community',
           collapseKey: `appointment:${rescheduled.id}`,
         },
-        { type: 'APPOINTMENT_RESCHEDULED', entityId: rescheduled.id, appointmentId: rescheduled.id },
+        {
+          type: 'APPOINTMENT_RESCHEDULED',
+          entityId: rescheduled.id,
+          appointmentId: rescheduled.id,
+        },
       )
-      .catch((e) => this.logger.warn(`appointment reschedule push failed id=${rescheduled.id}: ${(e as Error).message}`));
+      .catch((e) =>
+        this.logger.warn(
+          `appointment reschedule push failed id=${rescheduled.id}: ${(e as Error).message}`,
+        ),
+      );
 
     return rescheduled;
   }
@@ -186,15 +221,18 @@ export class MedicalService {
     });
     if (!doctor) throw new NotFoundException('Doctor not found');
 
-    const schedule = (typeof doctor.schedule === 'object' && doctor.schedule && !Array.isArray(doctor.schedule))
-      ? (doctor.schedule as Record<string, unknown>)
-      : {};
+    const schedule =
+      typeof doctor.schedule === 'object' && doctor.schedule && !Array.isArray(doctor.schedule)
+        ? (doctor.schedule as Record<string, unknown>)
+        : {};
 
     return {
       ...doctor,
       specialization: doctor.designation,
       qualifications: schedule.qualifications ?? 'Visiting doctor',
-      availableDays: Array.isArray(schedule.availableDays) ? schedule.availableDays : ['Mon', 'Wed', 'Fri'],
+      availableDays: Array.isArray(schedule.availableDays)
+        ? schedule.availableDays
+        : ['Mon', 'Wed', 'Fri'],
       timeSlots: Array.isArray(schedule.timeSlots) ? schedule.timeSlots : [],
       bio: schedule.bio ?? null,
     };
@@ -265,26 +303,31 @@ export class MedicalService {
 
   async setDoctorSlots(userId: string, dto: { availableDays: string[]; timeSlots: string[] }) {
     const staff = await this.findMedicalStaffByUserId(userId);
-    const existing = (typeof staff.schedule === 'object' && staff.schedule && !Array.isArray(staff.schedule))
-      ? (staff.schedule as Record<string, unknown>)
-      : {};
+    const existing =
+      typeof staff.schedule === 'object' && staff.schedule && !Array.isArray(staff.schedule)
+        ? (staff.schedule as Record<string, unknown>)
+        : {};
     return this.prisma.medicalStaff.update({
       where: { id: staff.id },
-      data: { schedule: { ...existing, availableDays: dto.availableDays, timeSlots: dto.timeSlots } },
+      data: {
+        schedule: { ...existing, availableDays: dto.availableDays, timeSlots: dto.timeSlots },
+      },
     });
   }
 
   async completeAppointment(id: string, userId: string) {
     const staff = await this.findMedicalStaffByUserId(userId);
     const appointment = await this.prisma.appointment.findUnique({ where: { id } });
-    if (!appointment || appointment.doctorId !== staff.id) throw new NotFoundException('Appointment not found');
+    if (!appointment || appointment.doctorId !== staff.id)
+      throw new NotFoundException('Appointment not found');
     return this.prisma.appointment.update({ where: { id }, data: { status: 'COMPLETED' } });
   }
 
   async addAppointmentNotes(id: string, userId: string, notes: string) {
     const staff = await this.findMedicalStaffByUserId(userId);
     const appointment = await this.prisma.appointment.findUnique({ where: { id } });
-    if (!appointment || appointment.doctorId !== staff.id) throw new NotFoundException('Appointment not found');
+    if (!appointment || appointment.doctorId !== staff.id)
+      throw new NotFoundException('Appointment not found');
     return this.prisma.appointment.update({ where: { id }, data: { notes } });
   }
 
@@ -312,7 +355,10 @@ export class MedicalService {
   ) {
     const name = dto.name?.trim();
     if (!name) {
-      throw new BadRequestException({ code: 'NAME_REQUIRED', message: "Doctor's name is required" });
+      throw new BadRequestException({
+        code: 'NAME_REQUIRED',
+        message: "Doctor's name is required",
+      });
     }
     const designation = (dto.designation ?? dto.specialty ?? dto.specialization ?? '').trim();
     return this.prisma.medicalStaff.create({
@@ -343,7 +389,8 @@ export class MedicalService {
     const existing = await this.prisma.medicalStaff.findFirst({ where: { id, societyId } });
     if (!existing) throw new NotFoundException('Medical staff not found');
 
-    const { availableDays, timeSlots, qualifications, specialization, specialty, ...rest } = dto ?? {};
+    const { availableDays, timeSlots, qualifications, specialization, specialty, ...rest } =
+      dto ?? {};
 
     // Never let a caller write straight into unknown columns.
     const data: Record<string, any> = {};
@@ -355,7 +402,9 @@ export class MedicalService {
     if (rest.isAvailable !== undefined) data.isAvailable = Boolean(rest.isAvailable);
 
     const currentSchedule =
-      typeof existing.schedule === 'object' && existing.schedule && !Array.isArray(existing.schedule)
+      typeof existing.schedule === 'object' &&
+      existing.schedule &&
+      !Array.isArray(existing.schedule)
         ? (existing.schedule as Record<string, unknown>)
         : {};
     const nextSchedule = { ...currentSchedule };
@@ -456,7 +505,13 @@ export class MedicalService {
     societyId: string,
     dto: { status: AppointmentStatus; notes?: string },
   ) {
-    const allowed: AppointmentStatus[] = ['BOOKED', 'CONFIRMED', 'COMPLETED', 'CANCELLED', 'NO_SHOW'];
+    const allowed: AppointmentStatus[] = [
+      'BOOKED',
+      'CONFIRMED',
+      'COMPLETED',
+      'CANCELLED',
+      'NO_SHOW',
+    ];
     if (!allowed.includes(dto.status)) {
       throw new BadRequestException('Invalid status');
     }
@@ -494,7 +549,10 @@ export class MedicalService {
           })
         : Promise.resolve([]),
       ackIds.length
-        ? this.prisma.user.findMany({ where: { id: { in: ackIds } }, select: { id: true, name: true } })
+        ? this.prisma.user.findMany({
+            where: { id: { in: ackIds } },
+            select: { id: true, name: true },
+          })
         : Promise.resolve([]),
     ]);
     const flatByUserId = new Map(profiles.map((p) => [p.userId, p.flat]));
@@ -504,9 +562,9 @@ export class MedicalService {
       return {
         id: a.id,
         residentName: a.resident?.name ?? 'Unknown resident',
-        flat: flat ? `${flat.block ? `${flat.block  }-` : ''}${flat.number}` : '\u2014',
+        flat: flat ? `${flat.block ? `${flat.block}-` : ''}${flat.number}` : '\u2014',
         alertTime: a.createdAt,
-        acknowledgedBy: a.acknowledgedBy ? ackNameById.get(a.acknowledgedBy) ?? null : null,
+        acknowledgedBy: a.acknowledgedBy ? (ackNameById.get(a.acknowledgedBy) ?? null) : null,
         acknowledgedAt: a.acknowledgedAt,
         resolvedAt: a.resolvedAt,
         responseTimeSecs: a.responseTimeSecs,

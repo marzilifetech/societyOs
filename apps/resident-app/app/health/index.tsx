@@ -46,11 +46,14 @@ function SkeletonCard() {
       Animated.sequence([
         Animated.timing(opacity, { toValue: 0.7, duration: 800, useNativeDriver: true }),
         Animated.timing(opacity, { toValue: 0.3, duration: 800, useNativeDriver: true }),
-      ])
+      ]),
     ).start();
   }, []);
   return (
-    <Animated.View style={{ opacity }} className="bg-gray-50 border border-gray-200 rounded-2xl p-4 mb-3 h-24" />
+    <Animated.View
+      style={{ opacity }}
+      className="bg-gray-50 border border-gray-200 rounded-2xl p-4 mb-3 h-24"
+    />
   );
 }
 
@@ -79,7 +82,9 @@ export default function HealthHubScreen() {
     <SafeAreaView className="flex-1 bg-white">
       <ScrollView
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />
+        }
         contentContainerStyle={{ padding: 24, paddingBottom: 48 }}
       >
         <Text className="text-2xl font-bold text-gray-900 mb-1">Health</Text>
@@ -129,7 +134,9 @@ export default function HealthHubScreen() {
             <View className="flex-row flex-wrap gap-3 mb-6">
               <VitalCard
                 label="Blood Pressure"
-                value={data.vitals.bp ? `${data.vitals.bp.systolic}/${data.vitals.bp.diastolic}` : '—'}
+                value={
+                  data.vitals.bp ? `${data.vitals.bp.systolic}/${data.vitals.bp.diastolic}` : '—'
+                }
                 unit="mmHg"
                 icon="pulse"
                 tint="#DC2626"
@@ -191,9 +198,19 @@ export default function HealthHubScreen() {
 }
 
 function VitalCard({
-  label, value, unit, icon, tint, onPress,
+  label,
+  value,
+  unit,
+  icon,
+  tint,
+  onPress,
 }: {
-  label: string; value: string; unit: string; icon: IoniconName; tint: string; onPress: () => void;
+  label: string;
+  value: string;
+  unit: string;
+  icon: IoniconName;
+  tint: string;
+  onPress: () => void;
 }) {
   return (
     <TouchableOpacity
@@ -227,7 +244,9 @@ function MedReminderRow({ med }: { med: MedReminder }) {
       </View>
       <View className="flex-1">
         <Text className="text-gray-900 font-semibold text-base">{med.name}</Text>
-        <Text className="text-gray-500 text-sm">{med.dosage} · {med.time}</Text>
+        <Text className="text-gray-500 text-sm">
+          {med.dosage} · {med.time}
+        </Text>
       </View>
       {med.taken && <Text className="text-primary-500 text-sm font-semibold">Taken</Text>}
     </View>

@@ -56,7 +56,12 @@ export default function AwaitingDecisionScreen() {
     return () => clearTimeout(t);
   }, []);
 
-  const { data: visitor, isLoading, isError, refetch } = useQuery({
+  const {
+    data: visitor,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ['visitor-awaiting', id],
     queryFn: async () => {
       // Staff-scoped endpoint — bypasses the resident-ownership check that
@@ -106,7 +111,10 @@ export default function AwaitingDecisionScreen() {
             <Text className="text-center text-gray-600 dark:text-gray-300 mb-4">
               Couldn't check the resident's answer. Check your connection.
             </Text>
-            <TouchableOpacity onPress={() => void refetch()} className="rounded-full bg-primary-500 px-6 py-3">
+            <TouchableOpacity
+              onPress={() => void refetch()}
+              className="rounded-full bg-primary-500 px-6 py-3"
+            >
               <Text className="font-semibold text-white">Try again</Text>
             </TouchableOpacity>
           </View>
@@ -167,7 +175,9 @@ export default function AwaitingDecisionScreen() {
                   <Ionicons name="call" size={18} color="#fff" />
                   <Text className="ml-2 font-semibold text-white">
                     Call {visitor.resident.user.name ?? 'resident'}
-                    {flatLabel(visitor.resident.flat) ? ` (${flatLabel(visitor.resident.flat)})` : ''}
+                    {flatLabel(visitor.resident.flat)
+                      ? ` (${flatLabel(visitor.resident.flat)})`
+                      : ''}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -241,8 +251,12 @@ function Outcome({ status }: { status: VisitorStatus }) {
   return (
     <View className={`rounded-2xl p-5 items-center ${config.bg}`}>
       <Ionicons name={config.icon} size={56} color={config.color} />
-      <Text className="mt-3 text-xl font-bold text-gray-900 dark:text-gray-100">{config.title}</Text>
-      <Text className="mt-1 text-sm text-gray-700 dark:text-gray-300 text-center">{config.sub}</Text>
+      <Text className="mt-3 text-xl font-bold text-gray-900 dark:text-gray-100">
+        {config.title}
+      </Text>
+      <Text className="mt-1 text-sm text-gray-700 dark:text-gray-300 text-center">
+        {config.sub}
+      </Text>
     </View>
   );
 }

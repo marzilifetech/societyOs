@@ -128,7 +128,12 @@ export function RoundCard({
 }) {
   const t = useTheme();
   const toneStyle: Record<CardTone, ViewStyle> = {
-    white: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: rd.cardBorder, ...softShadow },
+    white: {
+      backgroundColor: '#FFFFFF',
+      borderWidth: 1,
+      borderColor: rd.cardBorder,
+      ...softShadow,
+    },
     gray: { backgroundColor: '#F5F5F6' },
     pink: { backgroundColor: rd.crimsonSoft, borderWidth: 1, borderColor: 'rgba(196,40,71,0.18)' },
     green: { backgroundColor: rd.greenSoft, borderWidth: 1, borderColor: 'rgba(46,158,91,0.22)' },
@@ -278,7 +283,10 @@ export function IconCircle({
         style,
       ]}
     >
-      {children ?? (icon ? <Ionicons name={icon} size={size * 0.42} color={color ?? t.accentPrimary} /> : null)}
+      {children ??
+        (icon ? (
+          <Ionicons name={icon} size={size * 0.42} color={color ?? t.accentPrimary} />
+        ) : null)}
     </View>
   );
 }
@@ -352,11 +360,7 @@ export function InfoRows({
   return (
     <RoundCard tone="gray" padding={t.cardPaddingLg} style={style}>
       {title ? (
-        <Text
-          style={{ color: t.textMuted, fontSize: t.fontSm, marginBottom: 12 }}
-        >
-          {title}
-        </Text>
+        <Text style={{ color: t.textMuted, fontSize: t.fontSm, marginBottom: 12 }}>{title}</Text>
       ) : null}
       {rows.map((r, i) => (
         <View

@@ -1,4 +1,15 @@
-import { Controller, Get, Post, Patch, Body, Param, Query, UseGuards, Header, StreamableFile } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Body,
+  Param,
+  Query,
+  UseGuards,
+  Header,
+  StreamableFile,
+} from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { ServiceRequestStatus, UserRole } from '@prisma/client';
 
@@ -23,7 +34,6 @@ import { SocietyId } from '../../common/decorators/society.decorator';
 import { ActiveUserGuard } from '../../common/guards/active-user.guard';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
-
 
 @ApiTags('service-requests')
 @ApiBearerAuth()
@@ -191,7 +201,16 @@ export class ServiceRequestController {
     @SocietyId() societyId: string,
     @Body() dto: ConfirmServicePhotoDto,
   ) {
-    return this.srService.confirmPhoto(id, user.sub, societyId, dto.key, dto.phase, dto.lat, dto.lng, dto.takenAt);
+    return this.srService.confirmPhoto(
+      id,
+      user.sub,
+      societyId,
+      dto.key,
+      dto.phase,
+      dto.lat,
+      dto.lng,
+      dto.takenAt,
+    );
   }
 
   @Post(':id/notes')
@@ -235,7 +254,13 @@ export class ServiceRequestController {
     @SocietyId() societyId: string,
     @Body() dto: DisputeResponseDto,
   ) {
-    return this.srService.disputeResponse(id, user.sub, societyId, dto.response, dto.photoUrls ?? []);
+    return this.srService.disputeResponse(
+      id,
+      user.sub,
+      societyId,
+      dto.response,
+      dto.photoUrls ?? [],
+    );
   }
 
   @Patch(':id/status')
@@ -256,11 +281,7 @@ export class ServiceRequestController {
     @SocietyId() societyId: string,
     @Body() dto: AssignWithScheduleDto,
   ) {
-    const staffIds = dto.staffIds?.length
-      ? dto.staffIds
-      : dto.staffId
-        ? [dto.staffId]
-        : [];
+    const staffIds = dto.staffIds?.length ? dto.staffIds : dto.staffId ? [dto.staffId] : [];
     return this.srService.assignStaffWithSchedule(id, societyId, staffIds, dto.scheduledTime);
   }
 

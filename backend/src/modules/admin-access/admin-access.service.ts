@@ -1,4 +1,9 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { UserRole, UserStatus } from '@prisma/client';
 
 import {
@@ -442,7 +447,10 @@ export class AdminAccessService {
         isActive: true,
       },
       update: { roleId: role.id, blocks, isActive: true },
-      include: { role: true, user: { select: { id: true, name: true, phone: true, status: true } } },
+      include: {
+        role: true,
+        user: { select: { id: true, name: true, phone: true, status: true } },
+      },
     });
 
     return {
@@ -480,7 +488,9 @@ export class AdminAccessService {
       const actorPerms = new Set(actor.permissions);
       const excess = (grant.role.permissions as Permission[]).filter((p) => !actorPerms.has(p));
       if (excess.length) {
-        throw new ForbiddenException('You cannot remove an admin with broader access than your own');
+        throw new ForbiddenException(
+          'You cannot remove an admin with broader access than your own',
+        );
       }
     }
 
@@ -514,7 +524,10 @@ export class AdminAccessService {
   private async resolveBaseRole(userId: string): Promise<UserRole> {
     const [resident, staff] = await Promise.all([
       this.prisma.resident.findFirst({ where: { userId, deletedAt: null }, select: { id: true } }),
-      this.prisma.staffMember.findFirst({ where: { userId, deletedAt: null }, select: { id: true } }),
+      this.prisma.staffMember.findFirst({
+        where: { userId, deletedAt: null },
+        select: { id: true },
+      }),
     ]);
     if (resident) return UserRole.RESIDENT;
     if (staff) return UserRole.STAFF;

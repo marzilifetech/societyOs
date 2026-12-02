@@ -108,7 +108,12 @@ export function formatDate(
   if (!iso) return '';
   const d = iso instanceof Date ? iso : new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleDateString('en-IN', { timeZone, day: 'numeric', month: 'short', year: 'numeric' });
+  return d.toLocaleDateString('en-IN', {
+    timeZone,
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
 }
 
 /** Formats a rupee amount, tolerating null/undefined instead of throwing. */

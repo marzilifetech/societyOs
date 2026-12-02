@@ -96,11 +96,7 @@ async function bootstrap() {
     try {
       const queues: any[] = (app as any).queues ?? [];
       await Promise.race([
-        Promise.all(
-          queues.map((q) =>
-            q?.close ? q.close().catch(() => undefined) : undefined,
-          ),
-        ),
+        Promise.all(queues.map((q) => (q?.close ? q.close().catch(() => undefined) : undefined))),
         new Promise((r) => setTimeout(r, drainTimeout)),
       ]);
     } catch (e) {
@@ -134,7 +130,6 @@ async function bootstrap() {
   process.on('uncaughtException', (err) => {
     log.error(`uncaughtException: ${err.message}`, err.stack);
     try {
-
       const Sentry = require('@sentry/node');
       Sentry.captureException?.(err);
     } catch {
@@ -144,7 +139,6 @@ async function bootstrap() {
   process.on('unhandledRejection', (reason: any) => {
     log.error(`unhandledRejection: ${reason?.message ?? reason}`);
     try {
-
       const Sentry = require('@sentry/node');
       Sentry.captureException?.(reason);
     } catch {
@@ -154,7 +148,6 @@ async function bootstrap() {
 }
 
 bootstrap().catch((err) => {
-
   console.error('Fatal bootstrap error:', err);
   process.exit(1);
 });

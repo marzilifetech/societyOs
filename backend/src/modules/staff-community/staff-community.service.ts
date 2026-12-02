@@ -42,7 +42,15 @@ export class StaffCommunityService {
           publishedAt: { gte: since, lte: now },
           OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
         },
-        select: { id: true, title: true, body: true, isPinned: true, publishedAt: true, expiresAt: true, createdAt: true },
+        select: {
+          id: true,
+          title: true,
+          body: true,
+          isPinned: true,
+          publishedAt: true,
+          expiresAt: true,
+          createdAt: true,
+        },
         orderBy: { publishedAt: 'desc' },
         take: 20,
       }),
@@ -54,12 +62,16 @@ export class StaffCommunityService {
       body: b.body,
       category: 'SAFETY' as const,
       publishedAt: b.publishedAt,
-      pinnedUntil: b.isPinned ? b.expiresAt ?? new Date(now.getTime() + BROADCAST_LOOKBACK_MS) : null,
+      pinnedUntil: b.isPinned
+        ? (b.expiresAt ?? new Date(now.getTime() + BROADCAST_LOOKBACK_MS))
+        : null,
       createdAt: b.createdAt,
       source: 'society' as const,
     }));
-    const pinned = (n: { pinnedUntil: Date | null }) => (n.pinnedUntil && n.pinnedUntil > now ? 1 : 0);
-    const when = (n: { publishedAt: Date | null; createdAt: Date }) => (n.publishedAt ?? n.createdAt).getTime();
+    const pinned = (n: { pinnedUntil: Date | null }) =>
+      n.pinnedUntil && n.pinnedUntil > now ? 1 : 0;
+    const when = (n: { publishedAt: Date | null; createdAt: Date }) =>
+      (n.publishedAt ?? n.createdAt).getTime();
     return [...fromSociety, ...staffNotices.map((n) => ({ ...n, source: 'staff' as const }))].sort(
       (a, b) => pinned(b) - pinned(a) || when(b) - when(a),
     );

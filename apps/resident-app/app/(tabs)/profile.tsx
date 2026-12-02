@@ -1,7 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { View, Text, TouchableOpacity, ScrollView, Alert, Switch, Image, Linking } from 'react-native';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  ScrollView,
+  Alert,
+  Switch,
+  Image,
+  Linking,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ErrorCard } from '../../src/components/ErrorCard';
@@ -116,7 +125,7 @@ function DocRow({
           style={{ fontSize: t.fontSm }}
           className={imageUrl ? 'text-gray-500 font-mono' : 'text-gray-400'}
         >
-          {imageUrl ? caption ?? 'Tap to view' : 'Not uploaded'}
+          {imageUrl ? (caption ?? 'Tap to view') : 'Not uploaded'}
         </Text>
       </View>
       {imageUrl ? <Ionicons name="eye-outline" size={t.iconSm} color={t.accentPrimary} /> : null}
@@ -130,12 +139,29 @@ const MENU_ITEMS: MenuItem[] = [
   { icon: 'sparkles', label: 'Events', route: '/events', tint: '#DB2777' },
   // 'Medical Appointments' is gated by HEALTH_ENABLED (Play health-policy) — see src/lib/features.ts.
   ...(HEALTH_ENABLED
-    ? [{ icon: 'medkit', label: 'Medical Appointments', route: '/medical', tint: '#16A34A' } as MenuItem]
+    ? [
+        {
+          icon: 'medkit',
+          label: 'Medical Appointments',
+          route: '/medical',
+          tint: '#16A34A',
+        } as MenuItem,
+      ]
     : []),
-  { icon: 'chatbubble-ellipses', label: 'Complaints & Support', route: '/complaints', tint: '#7C3AED' },
+  {
+    icon: 'chatbubble-ellipses',
+    label: 'Complaints & Support',
+    route: '/complaints',
+    tint: '#7C3AED',
+  },
   // Always-on entry to the troubleshoot screen — even when permission is
   // granted users may need to tweak battery saver / DnD / lockscreen.
-  { icon: 'notifications-outline', label: 'Notifications troubleshooting', route: '/profile/notification-troubleshoot', tint: '#B45309' },
+  {
+    icon: 'notifications-outline',
+    label: 'Notifications troubleshooting',
+    route: '/profile/notification-troubleshoot',
+    tint: '#B45309',
+  },
   { icon: 'settings-outline', label: 'Settings', route: '/settings', tint: '#821A52' },
 ];
 
@@ -154,7 +180,11 @@ export default function ProfileScreen() {
   // KYC documents — read-only on this screen. Only a 404 (profile-setup
   // completed but documents step skipped) means "none yet" and shows the
   // upload nudge; any other failure is an error, not a missing upload.
-  const { data: myDocs, isError: docsError, refetch: refetchDocs } = useQuery<MyDocs | null>({
+  const {
+    data: myDocs,
+    isError: docsError,
+    refetch: refetchDocs,
+  } = useQuery<MyDocs | null>({
     queryKey: ['my-documents'],
     queryFn: () =>
       api.get<MyDocs>('/residents/documents/me').catch((err: any) => {
@@ -164,10 +194,10 @@ export default function ProfileScreen() {
   });
 
   const directoryMutation = useMutation({
-    mutationFn: (visible: boolean) =>
-      api.patch('/residents/me/directory-visibility', { visible }),
+    mutationFn: (visible: boolean) => api.patch('/residents/me/directory-visibility', { visible }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['resident-profile'] }),
-    onError: (err: Error) => Alert.alert('Error', err.message ?? 'Could not update directory visibility.'),
+    onError: (err: Error) =>
+      Alert.alert('Error', err.message ?? 'Could not update directory visibility.'),
   });
 
   const handleLogout = () => {
@@ -193,12 +223,20 @@ export default function ProfileScreen() {
     <SafeAreaView className="flex-1 bg-white">
       <ScrollView showsVerticalScrollIndicator={false}>
         {/* Header */}
-        <View style={{ paddingHorizontal: t.screenPadding, paddingTop: 16, paddingBottom: t.sectionGap }}>
+        <View
+          style={{
+            paddingHorizontal: t.screenPadding,
+            paddingTop: 16,
+            paddingBottom: t.sectionGap,
+          }}
+        >
           <View className="flex-row justify-between items-center mb-6">
             <Display size="md">Profile</Display>
             {seniorMode && (
               <View className="bg-primary-50 border border-primary-500 rounded-full px-3 py-1">
-                <Text className="text-primary-500 font-semibold" style={{ fontSize: t.fontXs }}>Larger Fonts</Text>
+                <Text className="text-primary-500 font-semibold" style={{ fontSize: t.fontXs }}>
+                  Larger Fonts
+                </Text>
               </View>
             )}
           </View>
@@ -217,17 +255,30 @@ export default function ProfileScreen() {
           >
             <View
               className="rounded-full bg-primary-50 items-center justify-center"
-              style={{ width: t.iconXl + 16, height: t.iconXl + 16, marginRight: t.cardPadding * 0.75 }}
+              style={{
+                width: t.iconXl + 16,
+                height: t.iconXl + 16,
+                marginRight: t.cardPadding * 0.75,
+              }}
             >
               <Ionicons name="person-circle" size={t.iconXl + 8} color={t.accentPrimary} />
             </View>
             <View className="flex-1">
-              <Text className="text-gray-900 font-bold" style={{ fontSize: t.fontLg }}>{name}</Text>
-              {phone ? <Text className="text-gray-500" style={{ fontSize: t.fontSm }}>{phone}</Text> : null}
-              <Text className="text-gray-400 mt-0.5" style={{ fontSize: t.fontXs }}>
-                {flatNo}{residentType ? ` · ${residentType}` : ''}
+              <Text className="text-gray-900 font-bold" style={{ fontSize: t.fontLg }}>
+                {name}
               </Text>
-              <Text className="text-primary-500 font-semibold mt-1" style={{ fontSize: t.fontXs }}>Edit profile →</Text>
+              {phone ? (
+                <Text className="text-gray-500" style={{ fontSize: t.fontSm }}>
+                  {phone}
+                </Text>
+              ) : null}
+              <Text className="text-gray-400 mt-0.5" style={{ fontSize: t.fontXs }}>
+                {flatNo}
+                {residentType ? ` · ${residentType}` : ''}
+              </Text>
+              <Text className="text-primary-500 font-semibold mt-1" style={{ fontSize: t.fontXs }}>
+                Edit profile →
+              </Text>
             </View>
             <Ionicons name="chevron-forward" size={t.iconSm} color="#9CA3AF" />
           </TouchableOpacity>
@@ -251,7 +302,8 @@ export default function ProfileScreen() {
               message="Your documents couldn't be loaded. Please try again — they are safe."
               onRetry={() => refetchDocs()}
             />
-          ) : myDocs === undefined ? null : !myDocs || (!myDocs.aadhaarUrl && !myDocs.panUrl && !myDocs.addressProofUrl) ? (
+          ) : myDocs === undefined ? null : !myDocs ||
+            (!myDocs.aadhaarUrl && !myDocs.panUrl && !myDocs.addressProofUrl) ? (
             // No documents uploaded — nudge card.
             <TouchableOpacity
               onPress={() => router.push('/(auth)/documents' as any)}
@@ -276,7 +328,10 @@ export default function ProfileScreen() {
                   <Text className="text-primary-500 font-bold" style={{ fontSize: t.fontBase }}>
                     Upload KYC documents
                   </Text>
-                  <Text className="text-gray-600 mt-0.5" style={{ fontSize: t.fontSm, lineHeight: t.fontSm * t.lineHeightBase }}>
+                  <Text
+                    className="text-gray-600 mt-0.5"
+                    style={{ fontSize: t.fontSm, lineHeight: t.fontSm * t.lineHeightBase }}
+                  >
                     Aadhaar, PAN, and address proof. Needed once for the society office.
                   </Text>
                 </View>
@@ -285,7 +340,10 @@ export default function ProfileScreen() {
             </TouchableOpacity>
           ) : (
             // Documents present — show read-only thumbnails + masked numbers.
-            <View className="bg-white border border-gray-100 rounded-2xl overflow-hidden" style={cardShadow}>
+            <View
+              className="bg-white border border-gray-100 rounded-2xl overflow-hidden"
+              style={cardShadow}
+            >
               <DocRow
                 label="Aadhaar"
                 imageUrl={myDocs.aadhaarUrl}
@@ -293,8 +351,8 @@ export default function ProfileScreen() {
                   myDocs.aadhaarLast4
                     ? `XXXX-XXXX-${myDocs.aadhaarLast4}`
                     : myDocs.aadhaarUrl
-                    ? 'Number not provided'
-                    : null
+                      ? 'Number not provided'
+                      : null
                 }
                 t={t}
               />
@@ -330,24 +388,40 @@ export default function ProfileScreen() {
 
         {/* Menu */}
         <View style={{ paddingHorizontal: t.screenPadding, marginBottom: t.sectionGap }}>
-          <Display size="sm" style={{ marginBottom: 16 }}>Quick Links</Display>
-          <View className="bg-white border border-gray-100 rounded-2xl overflow-hidden" style={cardShadow}>
+          <Display size="sm" style={{ marginBottom: 16 }}>
+            Quick Links
+          </Display>
+          <View
+            className="bg-white border border-gray-100 rounded-2xl overflow-hidden"
+            style={cardShadow}
+          >
             {MENU_ITEMS.map((item, idx) => (
               <TouchableOpacity
                 key={item.route}
                 className={`flex-row items-center ${idx < MENU_ITEMS.length - 1 ? 'border-b border-gray-100' : ''}`}
-                style={{ minHeight: t.touchTarget, paddingHorizontal: t.cardPadding, paddingVertical: t.cardPadding * 0.75 }}
+                style={{
+                  minHeight: t.touchTarget,
+                  paddingHorizontal: t.cardPadding,
+                  paddingVertical: t.cardPadding * 0.75,
+                }}
                 onPress={() => router.push(item.route as any)}
                 accessibilityRole="button"
                 accessibilityLabel={item.label}
               >
                 <View
                   className="rounded-full items-center justify-center"
-                  style={{ width: t.iconMd + 14, height: t.iconMd + 14, marginRight: 12, backgroundColor: `${item.tint}1A` }}
+                  style={{
+                    width: t.iconMd + 14,
+                    height: t.iconMd + 14,
+                    marginRight: 12,
+                    backgroundColor: `${item.tint}1A`,
+                  }}
                 >
                   <Ionicons name={item.icon} size={t.iconSm} color={item.tint} />
                 </View>
-                <Text style={{ fontSize: t.fontBase }} className="flex-1 text-gray-900">{item.label}</Text>
+                <Text style={{ fontSize: t.fontBase }} className="flex-1 text-gray-900">
+                  {item.label}
+                </Text>
                 <Ionicons name="chevron-forward" size={t.iconSm} color="#9CA3AF" />
               </TouchableOpacity>
             ))}
@@ -356,21 +430,40 @@ export default function ProfileScreen() {
 
         {/* Accessibility */}
         <View style={{ paddingHorizontal: t.screenPadding, marginBottom: t.sectionGap }}>
-          <Display size="sm" style={{ marginBottom: 16 }}>Accessibility</Display>
-          <View className="bg-white border border-gray-100 rounded-2xl overflow-hidden" style={cardShadow}>
+          <Display size="sm" style={{ marginBottom: 16 }}>
+            Accessibility
+          </Display>
+          <View
+            className="bg-white border border-gray-100 rounded-2xl overflow-hidden"
+            style={cardShadow}
+          >
             <View
               className="flex-row items-center"
-              style={{ minHeight: t.touchTarget, paddingHorizontal: t.cardPadding, paddingVertical: t.cardPadding * 0.75 }}
+              style={{
+                minHeight: t.touchTarget,
+                paddingHorizontal: t.cardPadding,
+                paddingVertical: t.cardPadding * 0.75,
+              }}
             >
               <View
                 className="rounded-full items-center justify-center"
-                style={{ width: t.iconMd + 14, height: t.iconMd + 14, marginRight: 12, backgroundColor: `${t.accentPrimary}1A` }}
+                style={{
+                  width: t.iconMd + 14,
+                  height: t.iconMd + 14,
+                  marginRight: 12,
+                  backgroundColor: `${t.accentPrimary}1A`,
+                }}
               >
                 <Ionicons name="eye-outline" size={t.iconSm} color={t.accentPrimary} />
               </View>
               <View className="flex-1 mr-3">
-                <Text style={{ fontSize: t.fontBase }} className="text-gray-900 font-semibold">Larger Fonts</Text>
-                <Text style={{ fontSize: t.fontSm, lineHeight: t.fontSm * t.lineHeightBase }} className="text-gray-500 mt-0.5">
+                <Text style={{ fontSize: t.fontBase }} className="text-gray-900 font-semibold">
+                  Larger Fonts
+                </Text>
+                <Text
+                  style={{ fontSize: t.fontSm, lineHeight: t.fontSm * t.lineHeightBase }}
+                  className="text-gray-500 mt-0.5"
+                >
                   Larger text, bigger buttons, higher contrast
                 </Text>
               </View>
@@ -388,21 +481,40 @@ export default function ProfileScreen() {
 
         {/* Privacy */}
         <View style={{ paddingHorizontal: t.screenPadding, marginBottom: t.sectionGap }}>
-          <Display size="sm" style={{ marginBottom: 16 }}>Privacy</Display>
-          <View className="bg-white border border-gray-100 rounded-2xl overflow-hidden" style={cardShadow}>
+          <Display size="sm" style={{ marginBottom: 16 }}>
+            Privacy
+          </Display>
+          <View
+            className="bg-white border border-gray-100 rounded-2xl overflow-hidden"
+            style={cardShadow}
+          >
             <View
               className="flex-row items-center"
-              style={{ minHeight: t.touchTarget, paddingHorizontal: t.cardPadding, paddingVertical: t.cardPadding * 0.75 }}
+              style={{
+                minHeight: t.touchTarget,
+                paddingHorizontal: t.cardPadding,
+                paddingVertical: t.cardPadding * 0.75,
+              }}
             >
               <View
                 className="rounded-full items-center justify-center"
-                style={{ width: t.iconMd + 14, height: t.iconMd + 14, marginRight: 12, backgroundColor: `${t.accentPrimary}1A` }}
+                style={{
+                  width: t.iconMd + 14,
+                  height: t.iconMd + 14,
+                  marginRight: 12,
+                  backgroundColor: `${t.accentPrimary}1A`,
+                }}
               >
                 <Ionicons name="shield-checkmark" size={t.iconSm} color={t.accentPrimary} />
               </View>
               <View className="flex-1 mr-3">
-                <Text style={{ fontSize: t.fontBase }} className="text-gray-900 font-semibold">Show in society directory</Text>
-                <Text style={{ fontSize: t.fontSm, lineHeight: t.fontSm * t.lineHeightBase }} className="text-gray-500 mt-0.5">
+                <Text style={{ fontSize: t.fontBase }} className="text-gray-900 font-semibold">
+                  Show in society directory
+                </Text>
+                <Text
+                  style={{ fontSize: t.fontSm, lineHeight: t.fontSm * t.lineHeightBase }}
+                  className="text-gray-500 mt-0.5"
+                >
                   Allow other residents to find you
                 </Text>
               </View>
@@ -423,13 +535,19 @@ export default function ProfileScreen() {
         <View style={{ paddingHorizontal: t.screenPadding, marginBottom: 32 }}>
           <TouchableOpacity
             className="bg-white border border-gray-100 rounded-2xl flex-row items-center justify-center gap-2"
-            style={{ minHeight: t.touchTarget, paddingVertical: t.cardPadding * 0.875, ...cardShadow }}
+            style={{
+              minHeight: t.touchTarget,
+              paddingVertical: t.cardPadding * 0.875,
+              ...cardShadow,
+            }}
             onPress={handleLogout}
             accessibilityRole="button"
             accessibilityLabel="Sign out of your account"
           >
             <Ionicons name="log-out-outline" size={t.iconSm} color="#DC2626" />
-            <Text style={{ fontSize: t.fontBase }} className="text-red-600 font-semibold">Sign Out</Text>
+            <Text style={{ fontSize: t.fontBase }} className="text-red-600 font-semibold">
+              Sign Out
+            </Text>
           </TouchableOpacity>
         </View>
       </ScrollView>

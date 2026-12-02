@@ -1,4 +1,10 @@
-import { Injectable, Logger, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  BadRequestException,
+  ConflictException,
+} from '@nestjs/common';
 import { AgmMeetingStatus } from '@prisma/client';
 
 import { VoteDto, VoteChoice, CreateResolutionDto } from './dto/agm.dto';
@@ -45,11 +51,17 @@ export class AgmService {
   ) {
     const title = dto.title?.trim();
     if (!title) {
-      throw new BadRequestException({ code: 'TITLE_REQUIRED', message: 'Meeting title is required' });
+      throw new BadRequestException({
+        code: 'TITLE_REQUIRED',
+        message: 'Meeting title is required',
+      });
     }
     const date = new Date(dto.date);
     if (Number.isNaN(date.getTime())) {
-      throw new BadRequestException({ code: 'INVALID_DATE', message: 'A valid meeting date is required' });
+      throw new BadRequestException({
+        code: 'INVALID_DATE',
+        message: 'A valid meeting date is required',
+      });
     }
 
     const meeting = await this.prisma.agmMeeting.create({
@@ -75,7 +87,9 @@ export class AgmService {
         },
         { type: 'AGM_MEETING_CREATED', entityId: meeting.id, meetingId: meeting.id },
       )
-      .catch((e: Error) => this.logger.warn(`agm meeting push failed meeting=${meeting.id}: ${e.message}`));
+      .catch((e: Error) =>
+        this.logger.warn(`agm meeting push failed meeting=${meeting.id}: ${e.message}`),
+      );
 
     return this.decorateMeeting(meeting);
   }
@@ -83,7 +97,13 @@ export class AgmService {
   async updateMeeting(
     id: string,
     societyId: string,
-    dto: { title?: string; date?: string; agenda?: string[]; status?: AgmMeetingStatus; minutesUrl?: string },
+    dto: {
+      title?: string;
+      date?: string;
+      agenda?: string[];
+      status?: AgmMeetingStatus;
+      minutesUrl?: string;
+    },
   ) {
     const existing = await this.prisma.agmMeeting.findFirst({ where: { id, societyId } });
     if (!existing) throw new NotFoundException('Meeting not found');
@@ -91,13 +111,20 @@ export class AgmService {
     const data: Record<string, any> = {};
     if (dto.title !== undefined) {
       const title = dto.title.trim();
-      if (!title) throw new BadRequestException({ code: 'TITLE_REQUIRED', message: 'Meeting title is required' });
+      if (!title)
+        throw new BadRequestException({
+          code: 'TITLE_REQUIRED',
+          message: 'Meeting title is required',
+        });
       data.title = title;
     }
     if (dto.date !== undefined) {
       const date = new Date(dto.date);
       if (Number.isNaN(date.getTime())) {
-        throw new BadRequestException({ code: 'INVALID_DATE', message: 'A valid meeting date is required' });
+        throw new BadRequestException({
+          code: 'INVALID_DATE',
+          message: 'A valid meeting date is required',
+        });
       }
       data.date = date;
     }
@@ -123,7 +150,10 @@ export class AgmService {
    * residentId -> choice, and returning it wholesale leaked every resident's
    * individual vote to any caller.
    */
-  private decorateMeeting<T extends { resolutions?: any[] }>(meeting: T, viewerResidentId?: string) {
+  private decorateMeeting<T extends { resolutions?: any[] }>(
+    meeting: T,
+    viewerResidentId?: string,
+  ) {
     if (!Array.isArray(meeting.resolutions)) return meeting;
     return {
       ...meeting,
@@ -152,8 +182,8 @@ export class AgmService {
       forCount: counts.FOR,
       againstCount: counts.AGAINST,
       abstainCount: counts.ABSTAIN,
-      myVote: viewerResidentId ? (raw[viewerResidentId] as string | undefined) ?? null : null,
-      myProxy: viewerResidentId ? proxies[viewerResidentId] ?? null : null,
+      myVote: viewerResidentId ? ((raw[viewerResidentId] as string | undefined) ?? null) : null,
+      myProxy: viewerResidentId ? (proxies[viewerResidentId] ?? null) : null,
     };
   }
 
@@ -170,7 +200,9 @@ export class AgmService {
     await this.getMeeting(meetingId);
     const resident = await requireResidentByUserId(this.prisma, userId);
 
-    const resolution = await this.prisma.agmResolution.findUnique({ where: { id: dto.resolutionId } });
+    const resolution = await this.prisma.agmResolution.findUnique({
+      where: { id: dto.resolutionId },
+    });
     if (!resolution || resolution.meetingId !== meetingId) {
       throw new NotFoundException('Resolution not found in this meeting');
     }
@@ -221,7 +253,9 @@ export class AgmService {
     const resolution = await this.prisma.agmResolution.findUnique({ where: { id: resolutionId } });
     if (!resolution) throw new NotFoundException('Resolution not found');
 
-    const meeting = await this.prisma.agmMeeting.findUnique({ where: { id: resolution.meetingId } });
+    const meeting = await this.prisma.agmMeeting.findUnique({
+      where: { id: resolution.meetingId },
+    });
     if (!meeting || meeting.status === 'COMPLETED') {
       throw new BadRequestException('Voting is closed for this meeting');
     }
@@ -275,7 +309,9 @@ export class AgmService {
     const resolution = await this.prisma.agmResolution.findUnique({ where: { id: resolutionId } });
     if (!resolution) throw new NotFoundException('Resolution not found');
 
-    const meeting = await this.prisma.agmMeeting.findUnique({ where: { id: resolution.meetingId } });
+    const meeting = await this.prisma.agmMeeting.findUnique({
+      where: { id: resolution.meetingId },
+    });
     if (!meeting || meeting.status === 'COMPLETED') {
       throw new BadRequestException('Proxy assignment is closed for this meeting');
     }

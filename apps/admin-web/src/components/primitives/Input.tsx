@@ -17,14 +17,14 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   return (
     <div className="relative">
       {leadingIcon && (
-        <span className="absolute inset-y-0 left-2.5 flex items-center text-gray-400 pointer-events-none">
+        <span className="pointer-events-none absolute inset-y-0 left-2.5 flex items-center text-gray-400">
           {leadingIcon}
         </span>
       )}
       <input
         ref={ref}
         className={cn(
-          'w-full h-9 rounded-lg border bg-white text-sm text-gray-900 placeholder:text-gray-400',
+          'h-9 w-full rounded-lg border bg-white text-sm text-gray-900 placeholder:text-gray-400',
           'px-3 outline-none transition-colors',
           'focus:ring-4 disabled:bg-gray-50 disabled:text-gray-500',
           !!leadingIcon && 'pl-8',
@@ -48,7 +48,7 @@ export interface FieldProps {
 export function Field({ label, hint, error, required, children }: FieldProps) {
   return (
     <label className="flex flex-col gap-1.5">
-      <span className="text-[13px] font-medium text-gray-800 flex items-center gap-1">
+      <span className="flex items-center gap-1 text-[13px] font-medium text-gray-800">
         {label}
         {required && <span className="text-red-500">*</span>}
       </span>
@@ -62,27 +62,27 @@ export function Field({ label, hint, error, required, children }: FieldProps) {
   );
 }
 
-export interface TextareaProps
-  extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
+export interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
   invalid?: boolean;
 }
 
-export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
-  function Textarea({ invalid, className, ...rest }, ref) {
-    const ring = invalid
-      ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
-      : 'border-gray-300 focus:border-gray-900 focus:ring-gray-200';
-    return (
-      <textarea
-        ref={ref}
-        className={cn(
-          'w-full rounded-lg border bg-white text-sm text-gray-900 placeholder:text-gray-400',
-          'px-3 py-2 outline-none transition-colors focus:ring-4 resize-y min-h-[80px]',
-          ring,
-          className,
-        )}
-        {...rest}
-      />
-    );
-  },
-);
+export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function Textarea(
+  { invalid, className, ...rest },
+  ref,
+) {
+  const ring = invalid
+    ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
+    : 'border-gray-300 focus:border-gray-900 focus:ring-gray-200';
+  return (
+    <textarea
+      ref={ref}
+      className={cn(
+        'w-full rounded-lg border bg-white text-sm text-gray-900 placeholder:text-gray-400',
+        'min-h-[80px] resize-y px-3 py-2 outline-none transition-colors focus:ring-4',
+        ring,
+        className,
+      )}
+      {...rest}
+    />
+  );
+});

@@ -24,21 +24,21 @@ const hasAuth = (() => {
 })();
 
 const TOP_NAV = [
-  { label: /dashboard/i,        href: '/dashboard' },
-  { label: /residents/i,        href: '/residents' },
-  { label: /flats & blocks/i,   href: '/flats' },
-  { label: /^staff$/i,          href: '/staff' },
-  { label: /leaderboard/i,      href: '/staff/leaderboard' },
-  { label: /staff leaves/i,     href: '/staff/leaves' },
-  { label: /shift timings/i,    href: '/staff/shift-timings' },
-  { label: /visitors/i,         href: '/visitors' },
+  { label: /dashboard/i, href: '/dashboard' },
+  { label: /residents/i, href: '/residents' },
+  { label: /flats & blocks/i, href: '/flats' },
+  { label: /^staff$/i, href: '/staff' },
+  { label: /leaderboard/i, href: '/staff/leaderboard' },
+  { label: /staff leaves/i, href: '/staff/leaves' },
+  { label: /shift timings/i, href: '/staff/shift-timings' },
+  { label: /visitors/i, href: '/visitors' },
   { label: /service requests/i, href: '/service-requests' },
   { label: /document requests/i, href: '/document-requests' },
-  { label: /complaints/i,       href: '/complaints' },
-  { label: /maintenance/i,      href: '/maintenance' },
-  { label: /notices/i,          href: '/notices' },
-  { label: /^events$/i,         href: '/events' },
-  { label: /sos alerts/i,       href: '/sos' },
+  { label: /complaints/i, href: '/complaints' },
+  { label: /maintenance/i, href: '/maintenance' },
+  { label: /notices/i, href: '/notices' },
+  { label: /^events$/i, href: '/events' },
+  { label: /sos alerts/i, href: '/sos' },
 ];
 
 for (const item of TOP_NAV) {

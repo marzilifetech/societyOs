@@ -35,7 +35,10 @@ describe('CommunityService', () => {
   describe('deletePost', () => {
     it('lets an ADMIN remove a post WITHOUT requiring a resident record', async () => {
       mockPrisma.communityPost.findUnique.mockResolvedValue({ id: 'p1', residentId: 'r-other' });
-      mockPrisma.communityPost.update.mockResolvedValue({ id: 'p1', status: CommunityPostStatus.REMOVED });
+      mockPrisma.communityPost.update.mockResolvedValue({
+        id: 'p1',
+        status: CommunityPostStatus.REMOVED,
+      });
 
       await service.deletePost('p1', 'admin-user', UserRole.ADMIN);
 
@@ -156,7 +159,11 @@ describe('CommunityService', () => {
 
     it('names nobody on an anonymous post, but tells the author it is theirs', async () => {
       mockPrisma.communityPost.findFirst.mockResolvedValue({
-        id: 'p1', residentId: 'r1', isAnonymous: true, resident: author, _count: { comments: 0 },
+        id: 'p1',
+        residentId: 'r1',
+        isAnonymous: true,
+        resident: author,
+        _count: { comments: 0 },
       });
       mockPrisma.resident.findUnique.mockResolvedValue({ id: 'r1' });
 
@@ -170,7 +177,11 @@ describe('CommunityService', () => {
 
     it('shows only name and flat of a named author', async () => {
       mockPrisma.communityPost.findFirst.mockResolvedValue({
-        id: 'p1', residentId: 'r1', isAnonymous: false, resident: author, _count: { comments: 0 },
+        id: 'p1',
+        residentId: 'r1',
+        isAnonymous: false,
+        resident: author,
+        _count: { comments: 0 },
       });
       mockPrisma.resident.findUnique.mockResolvedValue({ id: 'r2' });
 

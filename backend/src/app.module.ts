@@ -65,10 +65,7 @@ import { AppPolicyModule } from './modules/app-policy/app-policy.module';
 import { envValidationSchema } from './common/config/env.validation';
 import { AppLoggerModule } from './common/logging/logger.module';
 import { HealthModule } from './common/health/health.module';
-import {
-  AppThrottlerGuard,
-  throttlerOptions,
-} from './common/config/throttler.config';
+import { AppThrottlerGuard, throttlerOptions } from './common/config/throttler.config';
 import { ResponseEnvelopeInterceptor } from './common/interceptors/response-envelope.interceptor';
 import { RequestLoggingInterceptor } from './common/interceptors/request-logging.interceptor';
 import { GlobalExceptionFilter } from './common/filters/http-exception.filter';
@@ -81,9 +78,8 @@ const optionalModules: any[] = [];
 
 function tryAdd(rel: string, namedExport: string) {
   const abs = join(__dirname, rel);
-  if (existsSync(`${abs  }.ts`) || existsSync(`${abs  }.js`)) {
+  if (existsSync(`${abs}.ts`) || existsSync(`${abs}.js`)) {
     try {
-
       const mod = require(rel);
       if (mod[namedExport]) optionalModules.push(mod[namedExport]);
     } catch {

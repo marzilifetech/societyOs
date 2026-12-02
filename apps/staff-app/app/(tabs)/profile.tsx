@@ -29,7 +29,6 @@ import { unregisterDeviceToken } from '../../src/lib/notifications';
 import { uploadViaMedia } from '../../src/lib/photo-upload';
 import { useAuthStore } from '../../src/store/auth.store';
 
-
 type QuickLinkIcon = ComponentProps<typeof Ionicons>['name'];
 
 interface StaffProfile {
@@ -96,11 +95,10 @@ export default function StaffProfileScreen() {
   // know works.
   const photoMutation = useMutation({
     mutationFn: async (uri: string) => {
-      const compressed = await ImageManipulator.manipulateAsync(
-        uri,
-        [{ resize: { width: 600 } }],
-        { compress: 0.7, format: ImageManipulator.SaveFormat.JPEG },
-      );
+      const compressed = await ImageManipulator.manipulateAsync(uri, [{ resize: { width: 600 } }], {
+        compress: 0.7,
+        format: ImageManipulator.SaveFormat.JPEG,
+      });
       const result = await uploadViaMedia(compressed.uri, {
         contentType: 'image/jpeg',
         visibility: 'public',
@@ -119,7 +117,10 @@ export default function StaffProfileScreen() {
   });
 
   const handlePhotoEdit = async () => {
-    const res = await DocumentPicker.getDocumentAsync({ type: 'image/*', copyToCacheDirectory: true });
+    const res = await DocumentPicker.getDocumentAsync({
+      type: 'image/*',
+      copyToCacheDirectory: true,
+    });
     if (!res.canceled && res.assets?.[0]) photoMutation.mutate(res.assets[0].uri);
   };
 
@@ -171,7 +172,12 @@ export default function StaffProfileScreen() {
   };
 
   const initials = user?.name
-    ? user.name.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()
+    ? user.name
+        .split(' ')
+        .map((n) => n[0])
+        .join('')
+        .slice(0, 2)
+        .toUpperCase()
     : '?';
 
   const slip = latestSlip?.[0];
@@ -215,21 +221,28 @@ export default function StaffProfileScreen() {
         <View className="px-6 -mt-4 mb-4">
           <View className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm flex-row divide-x divide-gray-100 dark:divide-gray-800 border border-transparent dark:border-gray-800">
             <StatCell label={t('profile.statPresentDays')} value={profile?.presentDays ?? '—'} />
-            <StatCell label={t('profile.statLeaveBalance')} value={`${profile?.leaveBalance ?? 0}d`} />
+            <StatCell
+              label={t('profile.statLeaveBalance')}
+              value={`${profile?.leaveBalance ?? 0}d`}
+            />
             <StatCell label={t('profile.statTasksDone')} value={profile?.tasksDone ?? '—'} />
           </View>
         </View>
 
         {/* Earnings */}
         <View className="mx-6 mb-4 rounded-2xl bg-primary-500 dark:bg-primary-600 p-5">
-          <Text className="text-primary-100 text-xs uppercase tracking-wider">{t('profile.earnings')}</Text>
+          <Text className="text-primary-100 text-xs uppercase tracking-wider">
+            {t('profile.earnings')}
+          </Text>
           <View className="flex-row justify-between items-end mt-2">
             <View>
               <Text className="text-white text-2xl font-heading">
                 ₹{(slip?.netPay ?? 0).toLocaleString('en-IN')}
               </Text>
               <Text className="text-primary-100 text-xs mt-1">
-                {slip?.period ? t('profile.latestPeriod', { period: slip.period }) : t('profile.thisMonth')}
+                {slip?.period
+                  ? t('profile.latestPeriod', { period: slip.period })
+                  : t('profile.thisMonth')}
               </Text>
             </View>
             <View>
@@ -251,7 +264,11 @@ export default function StaffProfileScreen() {
             label={t('profile.joinedAt')}
             value={
               profile?.joinedAt
-                ? new Date(profile.joinedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })
+                ? new Date(profile.joinedAt).toLocaleDateString('en-IN', {
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric',
+                  })
                 : '—'
             }
           />
@@ -261,34 +278,75 @@ export default function StaffProfileScreen() {
         {/* Emergency contact */}
         <View className="mx-6 bg-white dark:bg-gray-900 rounded-2xl px-5 py-4 mb-4 shadow-sm border border-transparent dark:border-gray-800">
           <View className="flex-row justify-between items-center">
-            <Text className="text-xs text-gray-400 dark:text-gray-500 uppercase tracking-wider">{t('profile.emergencyContact')}</Text>
+            <Text className="text-xs text-gray-400 dark:text-gray-500 uppercase tracking-wider">
+              {t('profile.emergencyContact')}
+            </Text>
             <TouchableOpacity onPress={() => setEmergencyOpen(true)}>
-              <Text className="text-primary-500 dark:text-primary-400 text-sm font-semibold">{emergency?.name ? t('common.edit') : t('profile.emergencyAdd')}</Text>
+              <Text className="text-primary-500 dark:text-primary-400 text-sm font-semibold">
+                {emergency?.name ? t('common.edit') : t('profile.emergencyAdd')}
+              </Text>
             </TouchableOpacity>
           </View>
           {emergency?.name ? (
             <View className="mt-2">
-              <Text className="text-base font-semibold text-gray-900 dark:text-gray-100">{emergency.name}</Text>
+              <Text className="text-base font-semibold text-gray-900 dark:text-gray-100">
+                {emergency.name}
+              </Text>
               <Text className="text-sm text-gray-500 dark:text-gray-400">
                 {emergency.phone ?? '—'} · {emergency.relation ?? '—'}
               </Text>
             </View>
           ) : (
-            <Text className="text-sm text-gray-400 dark:text-gray-500 mt-2">{t('profile.emergencyEmpty')}</Text>
+            <Text className="text-sm text-gray-400 dark:text-gray-500 mt-2">
+              {t('profile.emergencyEmpty')}
+            </Text>
           )}
         </View>
 
         {/* Quick links */}
         <View className="mx-6 bg-white dark:bg-gray-900 rounded-2xl overflow-hidden mb-4 border border-transparent dark:border-gray-800">
-          <QuickLink icon="folder-open-outline" label={t('profile.documents')} onPress={() => router.push('/documents' as any)} />
-          <QuickLink icon="cash-outline" label={t('profile.salarySlips')} onPress={() => router.push('/salary' as any)} />
-          <QuickLink icon="hand-left-outline" label={t('helpRequests.title')} onPress={() => router.push('/help-requests' as any)} />
-          <QuickLink icon="calendar-outline" label={t('leave.requestTitle')} onPress={() => router.push('/leave/new' as any)} />
-          <QuickLink icon="time-outline" label={t('leave.historyTitle')} onPress={() => router.push('/leave/history' as any)} />
-          <QuickLink icon="settings-outline" label={t('profile.settings')} onPress={() => router.push('/settings' as any)} />
+          <QuickLink
+            icon="folder-open-outline"
+            label={t('profile.documents')}
+            onPress={() => router.push('/documents' as any)}
+          />
+          <QuickLink
+            icon="cash-outline"
+            label={t('profile.salarySlips')}
+            onPress={() => router.push('/salary' as any)}
+          />
+          <QuickLink
+            icon="hand-left-outline"
+            label={t('helpRequests.title')}
+            onPress={() => router.push('/help-requests' as any)}
+          />
+          <QuickLink
+            icon="calendar-outline"
+            label={t('leave.requestTitle')}
+            onPress={() => router.push('/leave/new' as any)}
+          />
+          <QuickLink
+            icon="time-outline"
+            label={t('leave.historyTitle')}
+            onPress={() => router.push('/leave/history' as any)}
+          />
+          <QuickLink
+            icon="settings-outline"
+            label={t('profile.settings')}
+            onPress={() => router.push('/settings' as any)}
+          />
           {/* SOS — moved here from the home FAB. Still one tap away. */}
-          <QuickLink icon="warning-outline" label="Emergency / SOS" onPress={() => router.push('/sos' as any)} />
-          <QuickLink icon="help-circle-outline" label={t('profile.help')} onPress={() => router.push('/settings/help' as any)} last />
+          <QuickLink
+            icon="warning-outline"
+            label="Emergency / SOS"
+            onPress={() => router.push('/sos' as any)}
+          />
+          <QuickLink
+            icon="help-circle-outline"
+            label={t('profile.help')}
+            onPress={() => router.push('/settings/help' as any)}
+            last
+          />
         </View>
 
         {/* Logout */}
@@ -296,12 +354,16 @@ export default function StaffProfileScreen() {
           className="mx-6 bg-red-50 dark:bg-red-950/40 rounded-2xl py-4 items-center mb-3 border border-transparent dark:border-red-900/50"
           onPress={handleLogout}
         >
-          <Text className="text-red-500 dark:text-red-400 font-semibold text-base">{t('profile.logout')}</Text>
+          <Text className="text-red-500 dark:text-red-400 font-semibold text-base">
+            {t('profile.logout')}
+          </Text>
         </TouchableOpacity>
 
         {/* Delete account */}
         <TouchableOpacity className="mx-6 py-3 items-center mb-2" onPress={handleDeleteAccount}>
-          <Text className="text-red-400 dark:text-red-500/90 text-sm">{t('profile.deleteAccount')}</Text>
+          <Text className="text-red-400 dark:text-red-500/90 text-sm">
+            {t('profile.deleteAccount')}
+          </Text>
         </TouchableOpacity>
 
         <View className="items-center pb-8 pt-2">
@@ -332,14 +394,26 @@ function StatCell({ label, value }: { label: string; value: string | number }) {
 
 function InfoRow({ label, value, last }: { label: string; value: string; last?: boolean }) {
   return (
-    <View className={`flex-row justify-between items-center px-5 py-3.5 ${!last ? 'border-b border-gray-50 dark:border-gray-800' : ''}`}>
+    <View
+      className={`flex-row justify-between items-center px-5 py-3.5 ${!last ? 'border-b border-gray-50 dark:border-gray-800' : ''}`}
+    >
       <Text className="text-sm text-gray-500 dark:text-gray-400">{label}</Text>
       <Text className="text-sm font-medium text-gray-900 dark:text-gray-100">{value}</Text>
     </View>
   );
 }
 
-function QuickLink({ icon, label, onPress, last }: { icon: QuickLinkIcon; label: string; onPress: () => void; last?: boolean }) {
+function QuickLink({
+  icon,
+  label,
+  onPress,
+  last,
+}: {
+  icon: QuickLinkIcon;
+  label: string;
+  onPress: () => void;
+  last?: boolean;
+}) {
   return (
     <TouchableOpacity
       onPress={onPress}
@@ -390,7 +464,9 @@ function EmergencyContactSheet({
         style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' }}
       >
         <View className="bg-white dark:bg-gray-900 rounded-t-3xl p-6">
-          <Text className="text-lg font-heading text-gray-900 dark:text-gray-100 mb-4">Emergency Contact</Text>
+          <Text className="text-lg font-heading text-gray-900 dark:text-gray-100 mb-4">
+            Emergency Contact
+          </Text>
           <Text className="text-xs text-gray-500 dark:text-gray-400 mb-1">Name</Text>
           <TextInput
             className="bg-gray-100 dark:bg-gray-800 rounded-xl px-4 py-3 mb-3 text-gray-900 dark:text-gray-100"
@@ -417,7 +493,10 @@ function EmergencyContactSheet({
             placeholderTextColor="#9CA3AF"
           />
           <View className="flex-row gap-3">
-            <TouchableOpacity className="flex-1 bg-gray-100 dark:bg-gray-800 rounded-full py-3 items-center" onPress={onClose}>
+            <TouchableOpacity
+              className="flex-1 bg-gray-100 dark:bg-gray-800 rounded-full py-3 items-center"
+              onPress={onClose}
+            >
               <Text className="text-gray-700 dark:text-gray-200 font-semibold">Cancel</Text>
             </TouchableOpacity>
             <TouchableOpacity
@@ -425,7 +504,11 @@ function EmergencyContactSheet({
               onPress={save}
               disabled={saving}
             >
-              {saving ? <ActivityIndicator color="#fff" /> : <Text className="text-white font-semibold">Save</Text>}
+              {saving ? (
+                <ActivityIndicator color="#fff" />
+              ) : (
+                <Text className="text-white font-semibold">Save</Text>
+              )}
             </TouchableOpacity>
           </View>
         </View>

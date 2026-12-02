@@ -2,7 +2,15 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, View, Text, TouchableOpacity, TextInput, Alert, RefreshControl } from 'react-native';
+import {
+  ScrollView,
+  View,
+  Text,
+  TouchableOpacity,
+  TextInput,
+  Alert,
+  RefreshControl,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api } from '../../src/lib/api';
@@ -72,8 +80,16 @@ export default function SubscriptionsScreen() {
   };
 
   const handleAdd = () => {
-    if (!provider.trim()) { Alert.alert('Required', 'Please enter a provider name.'); return; }
-    addMutation.mutate({ type, provider: provider.trim(), quantity: parseInt(quantity, 10) || 1, frequency });
+    if (!provider.trim()) {
+      Alert.alert('Required', 'Please enter a provider name.');
+      return;
+    }
+    addMutation.mutate({
+      type,
+      provider: provider.trim(),
+      quantity: parseInt(quantity, 10) || 1,
+      frequency,
+    });
   };
 
   const active = data?.filter((s: any) => s.status !== 'CANCELLED') ?? [];
@@ -82,7 +98,12 @@ export default function SubscriptionsScreen() {
   return (
     <SafeAreaView className="flex-1 bg-white">
       <View className="px-6 pt-4 pb-2 flex-row items-center">
-        <TouchableOpacity onPress={() => router.back()} className="w-10 h-10 items-center justify-center mr-2" accessibilityRole="button" accessibilityLabel="Go back">
+        <TouchableOpacity
+          onPress={() => router.back()}
+          className="w-10 h-10 items-center justify-center mr-2"
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+        >
           <Ionicons name="chevron-back" size={24} color="#374151" />
         </TouchableOpacity>
         <View className="flex-1">
@@ -100,7 +121,9 @@ export default function SubscriptionsScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />
+        }
         contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 48 }}
       >
         {showForm && (
@@ -115,8 +138,16 @@ export default function SubscriptionsScreen() {
                   onPress={() => setType(tt)}
                   className={`flex-1 rounded-xl py-3 items-center justify-center min-h-[60px] border ${type === tt ? 'bg-primary-500 border-primary-500' : 'bg-white border-gray-200'}`}
                 >
-                  <Ionicons name={TYPE_ICONS[tt]} size={22} color={type === tt ? '#FFFFFF' : '#821A52'} />
-                  <Text className={`text-xs font-semibold mt-1 ${type === tt ? 'text-white' : 'text-gray-700'}`}>{tt}</Text>
+                  <Ionicons
+                    name={TYPE_ICONS[tt]}
+                    size={22}
+                    color={type === tt ? '#FFFFFF' : '#821A52'}
+                  />
+                  <Text
+                    className={`text-xs font-semibold mt-1 ${type === tt ? 'text-white' : 'text-gray-700'}`}
+                  >
+                    {tt}
+                  </Text>
                 </TouchableOpacity>
               ))}
             </View>
@@ -132,7 +163,9 @@ export default function SubscriptionsScreen() {
 
             <View className="flex-row gap-3 mb-3.5">
               <View className="flex-1">
-                <Text className="text-gray-500 text-xs font-semibold mb-2 tracking-wide">QUANTITY</Text>
+                <Text className="text-gray-500 text-xs font-semibold mb-2 tracking-wide">
+                  QUANTITY
+                </Text>
                 <TextInput
                   value={quantity}
                   onChangeText={setQuantity}
@@ -142,7 +175,9 @@ export default function SubscriptionsScreen() {
                 />
               </View>
               <View className="flex-1">
-                <Text className="text-gray-500 text-xs font-semibold mb-2 tracking-wide">FREQUENCY</Text>
+                <Text className="text-gray-500 text-xs font-semibold mb-2 tracking-wide">
+                  FREQUENCY
+                </Text>
                 <View className="flex-row gap-1.5">
                   {['DAILY', 'WEEKLY'].map((f) => (
                     <TouchableOpacity
@@ -150,7 +185,11 @@ export default function SubscriptionsScreen() {
                       onPress={() => setFrequency(f)}
                       className={`flex-1 rounded-xl py-3 items-center justify-center min-h-[52px] border ${frequency === f ? 'bg-primary-500 border-primary-500' : 'bg-white border-gray-200'}`}
                     >
-                      <Text className={`text-xs font-semibold ${frequency === f ? 'text-white' : 'text-gray-700'}`}>{f}</Text>
+                      <Text
+                        className={`text-xs font-semibold ${frequency === f ? 'text-white' : 'text-gray-700'}`}
+                      >
+                        {f}
+                      </Text>
                     </TouchableOpacity>
                   ))}
                 </View>
@@ -169,9 +208,8 @@ export default function SubscriptionsScreen() {
           </View>
         )}
 
-        {isLoading && [1, 2].map((i: any) => (
-          <View key={i} className="bg-gray-50 rounded-3xl h-24 mb-3" />
-        ))}
+        {isLoading &&
+          [1, 2].map((i: any) => <View key={i} className="bg-gray-50 rounded-3xl h-24 mb-3" />)}
 
         {isError && (
           <View className="bg-gray-50 border border-gray-200 rounded-3xl p-6 items-center">
@@ -179,7 +217,10 @@ export default function SubscriptionsScreen() {
               <Ionicons name="alert-circle" size={32} color="#821A52" />
             </View>
             <Text className="text-gray-500 text-base mb-3">Could not load subscriptions</Text>
-            <TouchableOpacity onPress={() => refetch()} className="bg-primary-500 rounded-2xl px-6 py-3">
+            <TouchableOpacity
+              onPress={() => refetch()}
+              className="bg-primary-500 rounded-2xl px-6 py-3"
+            >
               <Text className="text-white font-semibold">Retry</Text>
             </TouchableOpacity>
           </View>
@@ -191,21 +232,35 @@ export default function SubscriptionsScreen() {
               <Ionicons name="repeat" size={32} color="#821A52" />
             </View>
             <Text className="text-gray-900 text-lg font-semibold">No subscriptions</Text>
-            <Text className="text-gray-500 text-sm text-center mt-2">Tap + Add to set up newspaper or milk delivery</Text>
+            <Text className="text-gray-500 text-sm text-center mt-2">
+              Tap + Add to set up newspaper or milk delivery
+            </Text>
           </View>
         )}
 
         {active.length > 0 && (
           <>
-            <Text className="text-gray-500 text-xs font-semibold mb-2.5 mt-2 tracking-wide">ACTIVE</Text>
-            {active.map((sub: any) => <SubCard key={sub.id} sub={sub} onAction={(action: any) => actionMutation.mutate({ id: sub.id, action })} />)}
+            <Text className="text-gray-500 text-xs font-semibold mb-2.5 mt-2 tracking-wide">
+              ACTIVE
+            </Text>
+            {active.map((sub: any) => (
+              <SubCard
+                key={sub.id}
+                sub={sub}
+                onAction={(action: any) => actionMutation.mutate({ id: sub.id, action })}
+              />
+            ))}
           </>
         )}
 
         {cancelled.length > 0 && (
           <>
-            <Text className="text-gray-500 text-xs font-semibold mb-2.5 mt-4 tracking-wide">CANCELLED</Text>
-            {cancelled.map((sub: any) => <SubCard key={sub.id} sub={sub} />)}
+            <Text className="text-gray-500 text-xs font-semibold mb-2.5 mt-4 tracking-wide">
+              CANCELLED
+            </Text>
+            {cancelled.map((sub: any) => (
+              <SubCard key={sub.id} sub={sub} />
+            ))}
           </>
         )}
       </ScrollView>

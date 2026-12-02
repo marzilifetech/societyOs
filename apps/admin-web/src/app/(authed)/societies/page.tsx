@@ -89,7 +89,12 @@ export default function SocietiesPage() {
     return p.toString();
   }, [search, status]);
 
-  const { data: societies = [], isLoading, isError, refetch } = useQuery({
+  const {
+    data: societies = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ['admin-societies', status, search],
     queryFn: () => api.get<SocietyRow[]>(`/admin/societies${query ? `?${query}` : ''}`),
     // Don't issue the cross-society call unless the viewer can act on it.
@@ -147,13 +152,14 @@ export default function SocietiesPage() {
       <div className="p-8">
         <Card>
           <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
-              <ShieldAlert className="w-5 h-5" />
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-700">
+              <ShieldAlert className="h-5 w-5" />
             </div>
             <div>
               <h2 className="text-[15px] font-semibold text-gray-950">Restricted</h2>
-              <p className="text-[13px] text-gray-500 mt-0.5">
-                Society management is a platform-level operation. Sign in as a super-admin to manage societies.
+              <p className="mt-0.5 text-[13px] text-gray-500">
+                Society management is a platform-level operation. Sign in as a super-admin to manage
+                societies.
               </p>
             </div>
           </div>
@@ -163,43 +169,42 @@ export default function SocietiesPage() {
   }
 
   return (
-    <div className="p-6 lg:p-8 max-w-[1200px]">
+    <div className="max-w-[1200px] p-6 lg:p-8">
       <header className="mb-5 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-[12px] font-medium text-gray-500 tracking-wide uppercase">Platform</p>
-          <h1 className="text-[28px] font-semibold tracking-tight text-gray-950 mt-1">Societies</h1>
-          <p className="text-[14px] text-gray-500 mt-1">
+          <p className="text-[12px] font-medium uppercase tracking-wide text-gray-500">Platform</p>
+          <h1 className="mt-1 text-[28px] font-semibold tracking-tight text-gray-950">Societies</h1>
+          <p className="mt-1 text-[14px] text-gray-500">
             Onboard, suspend, archive — control every society&apos;s lifecycle.
           </p>
         </div>
         <Link href="/societies/new">
-          <Button leadingIcon={<Plus className="w-4 h-4" />}>Onboard society</Button>
+          <Button leadingIcon={<Plus className="h-4 w-4" />}>Onboard society</Button>
         </Link>
       </header>
 
-      <div className="flex flex-wrap items-center gap-3 mb-4">
-        <div className="inline-flex items-center bg-gray-100 rounded-lg p-0.5">
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <div className="inline-flex items-center rounded-lg bg-gray-100 p-0.5">
           {STATUS_TABS.map((t) => (
             <button
               key={t.value}
               onClick={() => setStatus(t.value)}
-              className={
-                `px-3 h-7 text-[13px] font-medium rounded-md transition-colors ${ 
+              className={`h-7 rounded-md px-3 text-[13px] font-medium transition-colors ${
                 status === t.value
                   ? 'bg-white text-gray-950 shadow-sm'
-                  : 'text-gray-600 hover:text-gray-900'}`
-              }
+                  : 'text-gray-600 hover:text-gray-900'
+              }`}
             >
               {t.label}
             </button>
           ))}
         </div>
-        <div className="flex-1 min-w-[200px] max-w-sm">
+        <div className="min-w-[200px] max-w-sm flex-1">
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by name, city, or code…"
-            leadingIcon={<Search className="w-3.5 h-3.5" />}
+            leadingIcon={<Search className="h-3.5 w-3.5" />}
           />
         </div>
       </div>
@@ -217,7 +222,7 @@ export default function SocietiesPage() {
         </Card>
       ) : societies.length === 0 ? (
         <EmptyState
-          icon={<Building2 className="w-5 h-5" />}
+          icon={<Building2 className="h-5 w-5" />}
           title={
             status === 'ALL'
               ? 'No societies yet'
@@ -234,7 +239,7 @@ export default function SocietiesPage() {
           }
           action={
             <Link href="/societies/new">
-              <Button size="sm" leadingIcon={<Plus className="w-3.5 h-3.5" />}>
+              <Button size="sm" leadingIcon={<Plus className="h-3.5 w-3.5" />}>
                 Onboard society
               </Button>
             </Link>
@@ -264,10 +269,10 @@ export default function SocietiesPage() {
                       {s.name}
                     </Link>
                     {s.shortCode && (
-                      <p className="text-[11px] font-mono text-gray-400 mt-0.5">{s.shortCode}</p>
+                      <p className="mt-0.5 font-mono text-[11px] text-gray-400">{s.shortCode}</p>
                     )}
                     {s.status === 'SUSPENDED' && s.suspendedReason && (
-                      <p className="text-[11px] text-amber-700 mt-1 italic max-w-[260px] truncate">
+                      <p className="mt-1 max-w-[260px] truncate text-[11px] italic text-amber-700">
                         “{s.suspendedReason}”
                       </p>
                     )}
@@ -277,15 +282,19 @@ export default function SocietiesPage() {
                   {s.city}
                   {s.pincode && <span className="text-gray-400"> · {s.pincode}</span>}
                 </TD>
-                <TD className="text-right tabular-nums text-[13px] text-gray-700">{s.flatCount}</TD>
-                <TD className="text-right tabular-nums text-[13px] text-gray-700">{s.userCount}</TD>
+                <TD className="text-right text-[13px] tabular-nums text-gray-700">{s.flatCount}</TD>
+                <TD className="text-right text-[13px] tabular-nums text-gray-700">{s.userCount}</TD>
                 <TD>
                   <SocietyStatusPill status={s.status} />
                 </TD>
                 <TD className="text-right">
                   <div className="inline-flex items-center gap-1">
                     <Link href={`/societies/${s.id}`}>
-                      <Button variant="ghost" size="sm" trailingIcon={<ArrowUpRight className="w-3 h-3" />}>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        trailingIcon={<ArrowUpRight className="h-3 w-3" />}
+                      >
                         Open
                       </Button>
                     </Link>
@@ -293,7 +302,7 @@ export default function SocietiesPage() {
                       <Button
                         variant="ghost"
                         size="sm"
-                        leadingIcon={<PauseCircle className="w-3.5 h-3.5" />}
+                        leadingIcon={<PauseCircle className="h-3.5 w-3.5" />}
                         onClick={() => setSuspendTarget(s)}
                       >
                         Suspend
@@ -303,7 +312,7 @@ export default function SocietiesPage() {
                       <Button
                         variant="ghost"
                         size="sm"
-                        leadingIcon={<PlayCircle className="w-3.5 h-3.5" />}
+                        leadingIcon={<PlayCircle className="h-3.5 w-3.5" />}
                         onClick={() => resumeMutation.mutate(s.id)}
                         loading={resumeMutation.isPending}
                       >
@@ -314,7 +323,7 @@ export default function SocietiesPage() {
                       <Button
                         variant="ghost"
                         size="sm"
-                        leadingIcon={<Archive className="w-3.5 h-3.5" />}
+                        leadingIcon={<Archive className="h-3.5 w-3.5" />}
                         onClick={() => {
                           if (confirm(`Archive "${s.name}"? Logins will be blocked.`)) {
                             archiveMutation.mutate(s.id);
@@ -328,7 +337,7 @@ export default function SocietiesPage() {
                       <Button
                         variant="ghost"
                         size="sm"
-                        leadingIcon={<RotateCcw className="w-3.5 h-3.5" />}
+                        leadingIcon={<RotateCcw className="h-3.5 w-3.5" />}
                         onClick={() => restoreMutation.mutate(s.id)}
                         loading={restoreMutation.isPending}
                       >
@@ -376,10 +385,7 @@ export default function SocietiesPage() {
           </>
         }
       >
-        <Field
-          label="Reason"
-          hint="Visible internally on the society detail page. Keep it brief."
-        >
+        <Field label="Reason" hint="Visible internally on the society detail page. Keep it brief.">
           <Textarea
             value={suspendReason}
             onChange={(e) => setSuspendReason(e.target.value)}

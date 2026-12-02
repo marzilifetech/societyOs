@@ -25,7 +25,7 @@ describe('RS-11 New Listing Submission (NOT IMPLEMENTED)', () => {
 });
 
 describe('RS-11 My Listings (/property)', () => {
-  it.skip('GET /property/listings/my returns the resident\'s listings', () => {});
+  it.skip("GET /property/listings/my returns the resident's listings", () => {});
   it.skip('status pill: Under Review / Approved / Listed / Under Negotiation / Sold / Rejected', () => {});
   it.skip('Remove Listing button DELETEs /property/listings/:id with confirm', () => {});
 });
@@ -55,6 +55,6 @@ describe('Status Transitions', () => {
 });
 
 describe('Notifications (BRD §3.2.9)', () => {
-  it.skip('approval / rejection FCM updates resident\'s listing status badge', () => {});
+  it.skip("approval / rejection FCM updates resident's listing status badge", () => {});
   it.skip('community-wide FCM "new listing" sent on Approved (opt-in)', () => {});
 });

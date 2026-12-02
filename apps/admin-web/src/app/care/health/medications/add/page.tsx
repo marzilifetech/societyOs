@@ -86,7 +86,7 @@ export default function AddMedicationPage() {
           </Field>
 
           <div>
-            <p className="text-[13px] font-medium text-gray-800 mb-2">Frequency</p>
+            <p className="mb-2 text-[13px] font-medium text-gray-800">Frequency</p>
             <div className="grid grid-cols-2 gap-2">
               {FREQ_OPTIONS.map((f) => {
                 const active = frequency === f.key;
@@ -98,8 +98,8 @@ export default function AddMedicationPage() {
                     className={cn(
                       'h-11 rounded-xl border text-[13px] font-semibold transition-colors',
                       active
-                        ? 'bg-primary-600 border-primary-600 text-white'
-                        : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300',
+                        ? 'border-primary-600 bg-primary-600 text-white'
+                        : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300',
                     )}
                   >
                     {f.label}
@@ -110,7 +110,7 @@ export default function AddMedicationPage() {
           </div>
 
           <div>
-            <p className="text-[13px] font-medium text-gray-800 mb-2">Dose times</p>
+            <p className="mb-2 text-[13px] font-medium text-gray-800">Dose times</p>
             <div className="space-y-3">
               {Array.from({ length: selectedFreq.slots }).map((_, i) => (
                 <div key={i} className="flex items-center gap-3">
@@ -123,7 +123,7 @@ export default function AddMedicationPage() {
                       next[i] = e.target.value;
                       setTimes(next);
                     }}
-                    className="flex-1 h-12 px-3 rounded-xl border border-gray-300 bg-white text-[14px] text-gray-900 outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-100"
+                    className="h-12 flex-1 rounded-xl border border-gray-300 bg-white px-3 text-[14px] text-gray-900 outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-100"
                   />
                 </div>
               ))}

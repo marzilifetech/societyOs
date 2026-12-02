@@ -19,16 +19,21 @@ interface StaffNotice {
   createdAt: string;
 }
 
-const CATEGORY_STYLES: Record<StaffNoticeCategory, { label: string; badge: string; text: string }> = {
-  WELFARE: { label: 'Welfare', badge: 'bg-green-100', text: 'text-green-700' },
-  POLICY: { label: 'Policy', badge: 'bg-primary-50', text: 'text-primary-500' },
-  SAFETY: { label: 'Safety', badge: 'bg-red-100', text: 'text-red-700' },
-  SCHEDULE: { label: 'Schedule', badge: 'bg-amber-100', text: 'text-amber-700' },
-};
+const CATEGORY_STYLES: Record<StaffNoticeCategory, { label: string; badge: string; text: string }> =
+  {
+    WELFARE: { label: 'Welfare', badge: 'bg-green-100', text: 'text-green-700' },
+    POLICY: { label: 'Policy', badge: 'bg-primary-50', text: 'text-primary-500' },
+    SAFETY: { label: 'Safety', badge: 'bg-red-100', text: 'text-red-700' },
+    SCHEDULE: { label: 'Schedule', badge: 'bg-amber-100', text: 'text-amber-700' },
+  };
 
 function formatDate(iso: string | null) {
   if (!iso) return '';
-  return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  return new Date(iso).toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
 }
 
 export default function WelfareScreen() {
@@ -46,7 +51,10 @@ export default function WelfareScreen() {
       <Stack.Screen options={{ headerShown: false }} />
 
       <View className="px-5 py-4 flex-row items-center">
-        <TouchableOpacity onPress={() => router.back()} className="w-10 h-10 items-center justify-center">
+        <TouchableOpacity
+          onPress={() => router.back()}
+          className="w-10 h-10 items-center justify-center"
+        >
           <Ionicons name="chevron-back" size={24} color="#821A52" />
         </TouchableOpacity>
         <View className="flex-1 ml-2">
@@ -67,20 +75,33 @@ export default function WelfareScreen() {
             <Ionicons name="heart" size={32} color="#821A52" />
           </View>
           <Text className="text-gray-900 text-base font-semibold text-center">No notices yet</Text>
-          <Text className="text-gray-500 text-sm text-center mt-2">Management will post welfare updates and announcements here.</Text>
+          <Text className="text-gray-500 text-sm text-center mt-2">
+            Management will post welfare updates and announcements here.
+          </Text>
         </View>
       ) : (
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }} showsVerticalScrollIndicator={false}>
+        <ScrollView
+          contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
+          showsVerticalScrollIndicator={false}
+        >
           {pinned.length > 0 && (
             <>
-              <Text className="text-gray-500 text-xs font-semibold tracking-wider mb-2.5">PINNED</Text>
-              {pinned.map((n) => <NoticeCard key={n.id} notice={n} pinned />)}
+              <Text className="text-gray-500 text-xs font-semibold tracking-wider mb-2.5">
+                PINNED
+              </Text>
+              {pinned.map((n) => (
+                <NoticeCard key={n.id} notice={n} pinned />
+              ))}
               {rest.length > 0 && (
-                <Text className="text-gray-500 text-xs font-semibold tracking-wider mb-2.5 mt-2">ALL NOTICES</Text>
+                <Text className="text-gray-500 text-xs font-semibold tracking-wider mb-2.5 mt-2">
+                  ALL NOTICES
+                </Text>
               )}
             </>
           )}
-          {rest.map((n) => <NoticeCard key={n.id} notice={n} />)}
+          {rest.map((n) => (
+            <NoticeCard key={n.id} notice={n} />
+          ))}
         </ScrollView>
       )}
     </SafeAreaView>
@@ -92,7 +113,9 @@ function NoticeCard({ notice, pinned }: { notice: StaffNotice; pinned?: boolean 
   const dateStr = formatDate(notice.publishedAt ?? notice.createdAt);
 
   return (
-    <View className={`bg-gray-50 rounded-2xl p-4 mb-3 border ${pinned ? 'border-primary-500' : 'border-gray-200'}`}>
+    <View
+      className={`bg-gray-50 rounded-2xl p-4 mb-3 border ${pinned ? 'border-primary-500' : 'border-gray-200'}`}
+    >
       <View className="flex-row justify-between items-start mb-2">
         <View className={`rounded-lg px-2 py-0.5 ${cat.badge}`}>
           <Text className={`text-xs font-semibold ${cat.text}`}>{cat.label}</Text>

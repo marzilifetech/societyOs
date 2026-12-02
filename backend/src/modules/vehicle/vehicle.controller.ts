@@ -9,7 +9,6 @@ import { Roles } from '../../common/decorators/roles.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 
-
 @ApiTags('vehicles')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, RolesGuard)

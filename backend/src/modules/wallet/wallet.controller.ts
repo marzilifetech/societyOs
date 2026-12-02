@@ -1,9 +1,18 @@
 import { BadRequestException, Controller, Get, Post, Body, Query, UseGuards } from '@nestjs/common';
-import { ApiTags, ApiBearerAuth , ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiTags, ApiBearerAuth, ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { UserRole } from '@prisma/client';
 import { Type } from 'class-transformer';
-import { IsNumber, IsOptional, IsString, IsPositive, IsNotEmpty, IsInt, MaxLength, Min } from 'class-validator';
+import {
+  IsNumber,
+  IsOptional,
+  IsString,
+  IsPositive,
+  IsNotEmpty,
+  IsInt,
+  MaxLength,
+  Min,
+} from 'class-validator';
 import { randomUUID } from 'node:crypto';
 
 import { WalletService } from './wallet.service';
@@ -88,7 +97,11 @@ export class WalletController {
   @Get('transactions')
   @Roles(UserRole.RESIDENT)
   getTransactions(@CurrentUser() user: JwtPayload, @Query() query: TransactionPageDto) {
-    return this.walletService.getTransactionsPaginated(user.sub, query.page ?? 1, query.limit ?? 20);
+    return this.walletService.getTransactionsPaginated(
+      user.sub,
+      query.page ?? 1,
+      query.limit ?? 20,
+    );
   }
 
   // Wallet top-up was Razorpay; online payment is switched off, so both routes
@@ -121,11 +134,7 @@ export class AdminWalletController {
   }
 
   @Post('refund')
-  refund(
-    @Body() dto: RefundDto,
-    @SocietyId() societyId: string,
-    @CurrentUser() user: JwtPayload,
-  ) {
+  refund(@Body() dto: RefundDto, @SocietyId() societyId: string, @CurrentUser() user: JwtPayload) {
     const description = (dto.description ?? dto.reason ?? '').trim();
     if (!description) {
       throw new BadRequestException({

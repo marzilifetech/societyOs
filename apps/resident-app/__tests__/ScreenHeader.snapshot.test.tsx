@@ -74,9 +74,7 @@ describe('ScreenHeader', () => {
 
   it('renders trailing element', () => {
     const { Text } = require('react-native');
-    const { getByText } = render(
-      <ScreenHeader title="X" trailing={<Text>BADGE</Text>} />,
-    );
+    const { getByText } = render(<ScreenHeader title="X" trailing={<Text>BADGE</Text>} />);
     expect(getByText('BADGE')).toBeTruthy();
   });
 });

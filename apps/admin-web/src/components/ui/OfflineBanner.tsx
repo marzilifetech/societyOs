@@ -19,7 +19,7 @@ export function OfflineBanner() {
   if (!offline) return null;
 
   return (
-    <div className="fixed top-0 left-0 right-0 z-50 bg-amber-800 text-amber-100 text-center py-3 px-4 text-sm font-medium">
+    <div className="fixed left-0 right-0 top-0 z-50 bg-amber-800 px-4 py-3 text-center text-sm font-medium text-amber-100">
       📶 You appear to be offline — please check your internet connection
     </div>
   );

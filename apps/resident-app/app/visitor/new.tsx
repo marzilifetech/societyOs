@@ -4,7 +4,17 @@ import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import type { KeyboardTypeOptions } from 'react-native';
-import { View, Text, TextInput, TouchableOpacity, ScrollView, Alert, ActivityIndicator, Image, Switch } from 'react-native';
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  ScrollView,
+  Alert,
+  ActivityIndicator,
+  Image,
+  Switch,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { DateField } from '../../src/components/common/DateField';
@@ -144,22 +154,45 @@ export default function NewVisitorScreen() {
             className="flex-row items-center"
           >
             <Ionicons name="chevron-back" size={20} color={t.accentPrimary} />
-            <Text className="text-primary-500" style={{ fontSize: t.fontBase }}>Back</Text>
+            <Text className="text-primary-500" style={{ fontSize: t.fontBase }}>
+              Back
+            </Text>
           </TouchableOpacity>
         </View>
 
         <View className="px-6 pt-2 pb-8">
           <Text className="text-2xl font-bold text-gray-900 mb-2">Invite a Visitor</Text>
-          <Text className="text-gray-500 mb-8" style={{ fontSize: t.fontBase, lineHeight: t.fontBase * t.lineHeight }}>
+          <Text
+            className="text-gray-500 mb-8"
+            style={{ fontSize: t.fontBase, lineHeight: t.fontBase * t.lineHeight }}
+          >
             They&apos;ll receive a gate pass code valid for 24 hours
           </Text>
 
-          <Field label="Name" value={form.name} onChange={(v) => setForm((f) => ({ ...f, name: v }))} placeholder="e.g. Rajan Mehta" />
-          <Field label="Phone" value={form.phone} onChange={(v) => setForm((f) => ({ ...f, phone: v }))} placeholder="e.g. 9876543210" keyboardType="phone-pad" />
-          <Field label="Vehicle Number" value={form.vehicleNo} onChange={(v) => setForm((f) => ({ ...f, vehicleNo: v }))} placeholder="e.g. MH 01 AB 1234" />
+          <Field
+            label="Name"
+            value={form.name}
+            onChange={(v) => setForm((f) => ({ ...f, name: v }))}
+            placeholder="e.g. Rajan Mehta"
+          />
+          <Field
+            label="Phone"
+            value={form.phone}
+            onChange={(v) => setForm((f) => ({ ...f, phone: v }))}
+            placeholder="e.g. 9876543210"
+            keyboardType="phone-pad"
+          />
+          <Field
+            label="Vehicle Number"
+            value={form.vehicleNo}
+            onChange={(v) => setForm((f) => ({ ...f, vehicleNo: v }))}
+            placeholder="e.g. MH 01 AB 1234"
+          />
 
           {/* Photo KYC */}
-          <Text className="font-medium text-gray-700 mb-1.5 mt-1" style={{ fontSize: t.fontSm }}>Visitor Photo</Text>
+          <Text className="font-medium text-gray-700 mb-1.5 mt-1" style={{ fontSize: t.fontSm }}>
+            Visitor Photo
+          </Text>
           <View className="flex-row items-center gap-4 mb-6">
             {photoUri ? (
               <>
@@ -176,7 +209,9 @@ export default function NewVisitorScreen() {
                     accessibilityRole="button"
                     accessibilityLabel="Retake visitor photo"
                   >
-                    <Text className="text-primary-500 font-medium" style={{ fontSize: t.fontSm }}>Retake</Text>
+                    <Text className="text-primary-500 font-medium" style={{ fontSize: t.fontSm }}>
+                      Retake
+                    </Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     onPress={() => setPhotoUri(null)}
@@ -185,7 +220,9 @@ export default function NewVisitorScreen() {
                     accessibilityRole="button"
                     accessibilityLabel="Remove visitor photo"
                   >
-                    <Text className="text-gray-400 font-medium" style={{ fontSize: t.fontSm }}>Remove</Text>
+                    <Text className="text-gray-400 font-medium" style={{ fontSize: t.fontSm }}>
+                      Remove
+                    </Text>
                   </TouchableOpacity>
                 </View>
               </>
@@ -198,7 +235,9 @@ export default function NewVisitorScreen() {
                 accessibilityLabel="Take or choose visitor photo"
               >
                 <Ionicons name="camera-outline" size={28} color="#9CA3AF" />
-                <Text className="text-gray-500 font-medium mt-1" style={{ fontSize: t.fontSm }}>Take Photo / Choose from Gallery</Text>
+                <Text className="text-gray-500 font-medium mt-1" style={{ fontSize: t.fontSm }}>
+                  Take Photo / Choose from Gallery
+                </Text>
               </TouchableOpacity>
             )}
           </View>
@@ -206,8 +245,12 @@ export default function NewVisitorScreen() {
           {/* Recurring toggle */}
           <View className="flex-row items-center justify-between mb-4 mt-2">
             <View className="flex-1">
-              <Text className="font-medium text-gray-700" style={{ fontSize: t.fontSm }}>Recurring Pass</Text>
-              <Text className="text-gray-400" style={{ fontSize: t.fontSm - 1 }}>Allow entry on selected days</Text>
+              <Text className="font-medium text-gray-700" style={{ fontSize: t.fontSm }}>
+                Recurring Pass
+              </Text>
+              <Text className="text-gray-400" style={{ fontSize: t.fontSm - 1 }}>
+                Allow entry on selected days
+              </Text>
             </View>
             <Switch
               value={isRecurring}
@@ -221,7 +264,9 @@ export default function NewVisitorScreen() {
           {isRecurring && (
             <View className="mb-6 p-4 bg-gray-50 rounded-2xl border border-gray-100">
               {/* Presets */}
-              <Text className="font-medium text-gray-700 mb-2" style={{ fontSize: t.fontSm }}>Frequency</Text>
+              <Text className="font-medium text-gray-700 mb-2" style={{ fontSize: t.fontSm }}>
+                Frequency
+              </Text>
               <View className="flex-row gap-2 mb-4">
                 {FREQUENCY_PRESETS.map((preset) => {
                   const active =
@@ -236,7 +281,10 @@ export default function NewVisitorScreen() {
                       accessibilityRole="button"
                       accessibilityLabel={`Set frequency to ${preset.label}`}
                     >
-                      <Text className={active ? 'text-white font-semibold' : 'text-gray-600'} style={{ fontSize: t.fontSm }}>
+                      <Text
+                        className={active ? 'text-white font-semibold' : 'text-gray-600'}
+                        style={{ fontSize: t.fontSm }}
+                      >
                         {preset.label}
                       </Text>
                     </TouchableOpacity>
@@ -245,7 +293,9 @@ export default function NewVisitorScreen() {
               </View>
 
               {/* Day picker */}
-              <Text className="font-medium text-gray-700 mb-2" style={{ fontSize: t.fontSm }}>Days<Text style={{ color: '#DC2626' }}> *</Text></Text>
+              <Text className="font-medium text-gray-700 mb-2" style={{ fontSize: t.fontSm }}>
+                Days<Text style={{ color: '#DC2626' }}> *</Text>
+              </Text>
               <View className="flex-row flex-wrap gap-2 mb-4">
                 {ALL_DAYS.map((day) => {
                   const active = selectedDays.includes(day);
@@ -258,7 +308,10 @@ export default function NewVisitorScreen() {
                       accessibilityRole="button"
                       accessibilityLabel={`${active ? 'Deselect' : 'Select'} ${day}`}
                     >
-                      <Text className={active ? 'text-white font-semibold' : 'text-gray-600'} style={{ fontSize: t.fontSm }}>
+                      <Text
+                        className={active ? 'text-white font-semibold' : 'text-gray-600'}
+                        style={{ fontSize: t.fontSm }}
+                      >
                         {day}
                       </Text>
                     </TouchableOpacity>
@@ -267,7 +320,13 @@ export default function NewVisitorScreen() {
               </View>
 
               {/* End date */}
-              <DateField label="Valid Until (optional)" value={recurringUntil} onChange={(iso) => setRecurringUntil(iso.slice(0, 10))} mode="date" minimumDate={new Date()} />
+              <DateField
+                label="Valid Until (optional)"
+                value={recurringUntil}
+                onChange={(iso) => setRecurringUntil(iso.slice(0, 10))}
+                mode="date"
+                minimumDate={new Date()}
+              />
             </View>
           )}
 
@@ -282,7 +341,10 @@ export default function NewVisitorScreen() {
             {isPending ? (
               <ActivityIndicator color="#fff" />
             ) : (
-              <Text className={`font-semibold ${isValid ? 'text-white' : 'text-gray-400'}`} style={{ fontSize: t.fontBase }}>
+              <Text
+                className={`font-semibold ${isValid ? 'text-white' : 'text-gray-400'}`}
+                style={{ fontSize: t.fontBase }}
+              >
                 Generate Gate Pass
               </Text>
             )}
@@ -294,16 +356,26 @@ export default function NewVisitorScreen() {
 }
 
 function Field({
-  label, value, onChange, placeholder, keyboardType, required,
+  label,
+  value,
+  onChange,
+  placeholder,
+  keyboardType,
+  required,
 }: {
-  label: string; value: string; onChange: (v: string) => void;
-  placeholder?: string; keyboardType?: KeyboardTypeOptions; required?: boolean;
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  placeholder?: string;
+  keyboardType?: KeyboardTypeOptions;
+  required?: boolean;
 }) {
   const t = useTheme();
   return (
     <View className="mb-5">
       <Text className="font-medium text-gray-700 mb-1.5" style={{ fontSize: t.fontSm }}>
-        {label}{required && <Text style={{ color: '#DC2626' }}> *</Text>}
+        {label}
+        {required && <Text style={{ color: '#DC2626' }}> *</Text>}
       </Text>
       <TextInput
         className="bg-gray-50 border border-gray-100 rounded-xl px-4 text-gray-900"

@@ -9,7 +9,9 @@ export interface HousekeepingJob {
   status: 'PENDING' | 'CONFIRMED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED' | string;
   scheduledAt: string;
   notes?: string | null;
-  resident?: (ResidentBrief & { name?: string | null; unit?: { flatNumber: string | null } }) | null;
+  resident?:
+    | (ResidentBrief & { name?: string | null; unit?: { flatNumber: string | null } })
+    | null;
 }
 
 export const HOUSEKEEPING_KEY = ['housekeeping', 'mine'] as const;
@@ -21,5 +23,8 @@ export const fetchHousekeepingJob = (id: string) =>
   getUnwrapped<HousekeepingJob>(`/housekeeping/${encodeURIComponent(id)}`);
 
 export function housekeepingTypeLabel(type: string): string {
-  return type.replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
+  return type
+    .replace(/_/g, ' ')
+    .toLowerCase()
+    .replace(/^\w/, (c) => c.toUpperCase());
 }

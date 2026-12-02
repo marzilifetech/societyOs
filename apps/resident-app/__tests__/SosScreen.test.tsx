@@ -52,7 +52,13 @@ jest.mock('../src/lib/api', () => ({
 }));
 
 jest.mock('socket.io-client', () => ({
-  io: () => ({ auth: {}, connect: jest.fn(), disconnect: jest.fn(), on: jest.fn(), off: jest.fn() }),
+  io: () => ({
+    auth: {},
+    connect: jest.fn(),
+    disconnect: jest.fn(),
+    on: jest.fn(),
+    off: jest.fn(),
+  }),
 }));
 
 jest.mock('../src/store/auth.store', () => ({

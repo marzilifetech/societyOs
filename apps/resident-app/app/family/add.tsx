@@ -34,8 +34,14 @@ export default function AddFamilyMemberScreen() {
   });
 
   const handleSubmit = () => {
-    if (!name.trim()) { Alert.alert('Required', 'Please enter a name.'); return; }
-    if (!relationship) { Alert.alert('Required', 'Please select a relationship.'); return; }
+    if (!name.trim()) {
+      Alert.alert('Required', 'Please enter a name.');
+      return;
+    }
+    if (!relationship) {
+      Alert.alert('Required', 'Please select a relationship.');
+      return;
+    }
     mutation.mutate({
       name: name.trim(),
       relationship,
@@ -58,8 +64,16 @@ export default function AddFamilyMemberScreen() {
         <Text className="text-gray-900 text-2xl font-bold flex-1">Add Family Member</Text>
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 48 }}>
-        <Text className="text-gray-500 text-xs font-semibold mb-2 mt-2" style={{ letterSpacing: 0.5 }}>FULL NAME *</Text>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 48 }}
+      >
+        <Text
+          className="text-gray-500 text-xs font-semibold mb-2 mt-2"
+          style={{ letterSpacing: 0.5 }}
+        >
+          FULL NAME *
+        </Text>
         <TextInput
           value={name}
           onChangeText={setName}
@@ -69,7 +83,9 @@ export default function AddFamilyMemberScreen() {
           style={{ padding: 16, minHeight: 52 }}
         />
 
-        <Text className="text-gray-500 text-xs font-semibold mb-2.5" style={{ letterSpacing: 0.5 }}>RELATIONSHIP *</Text>
+        <Text className="text-gray-500 text-xs font-semibold mb-2.5" style={{ letterSpacing: 0.5 }}>
+          RELATIONSHIP *
+        </Text>
         <View className="flex-row flex-wrap mb-5" style={{ gap: 10 }}>
           {RELATIONSHIPS.map((r) => {
             const active = relationship === r;
@@ -79,13 +95,19 @@ export default function AddFamilyMemberScreen() {
                 onPress={() => setRelationship(r)}
                 className={`rounded-xl px-4 py-2.5 border ${active ? 'bg-primary-50 border-primary-500' : 'bg-gray-50 border-gray-200'}`}
               >
-                <Text className={`font-semibold text-sm ${active ? 'text-primary-700' : 'text-gray-700'}`}>{r}</Text>
+                <Text
+                  className={`font-semibold text-sm ${active ? 'text-primary-700' : 'text-gray-700'}`}
+                >
+                  {r}
+                </Text>
               </TouchableOpacity>
             );
           })}
         </View>
 
-        <Text className="text-gray-500 text-xs font-semibold mb-2" style={{ letterSpacing: 0.5 }}>PHONE</Text>
+        <Text className="text-gray-500 text-xs font-semibold mb-2" style={{ letterSpacing: 0.5 }}>
+          PHONE
+        </Text>
         <View className="bg-gray-100 rounded-2xl flex-row items-center px-4 mb-5">
           <Ionicons name="call" size={18} color="#9CA3AF" />
           <TextInput
@@ -100,10 +122,18 @@ export default function AddFamilyMemberScreen() {
         </View>
 
         <View className="mb-5">
-          <DateField label="Date of Birth" value={dateOfBirth} onChange={setDateOfBirth} mode="date" maximumDate={new Date()} />
+          <DateField
+            label="Date of Birth"
+            value={dateOfBirth}
+            onChange={setDateOfBirth}
+            mode="date"
+            maximumDate={new Date()}
+          />
         </View>
 
-        <Text className="text-gray-500 text-xs font-semibold mb-2.5" style={{ letterSpacing: 0.5 }}>BLOOD GROUP</Text>
+        <Text className="text-gray-500 text-xs font-semibold mb-2.5" style={{ letterSpacing: 0.5 }}>
+          BLOOD GROUP
+        </Text>
         <View className="flex-row flex-wrap mb-5" style={{ gap: 10 }}>
           {BLOOD_GROUPS.map((bg) => {
             const active = bloodGroup === bg;
@@ -113,7 +143,9 @@ export default function AddFamilyMemberScreen() {
                 onPress={() => setBloodGroup(bloodGroup === bg ? '' : bg)}
                 className={`rounded-xl px-4 py-2.5 border ${active ? 'bg-red-50 border-red-500' : 'bg-gray-50 border-gray-200'}`}
               >
-                <Text className={`font-bold text-sm ${active ? 'text-red-600' : 'text-gray-700'}`}>{bg}</Text>
+                <Text className={`font-bold text-sm ${active ? 'text-red-600' : 'text-gray-700'}`}>
+                  {bg}
+                </Text>
               </TouchableOpacity>
             );
           })}

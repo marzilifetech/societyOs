@@ -5,7 +5,7 @@ describe('viewerCanSeeRoom', () => {
   const resident = { sub: 'u1', societyId: 's1', role: 'RESIDENT' };
   const admin = { sub: 'a1', societyId: 's1', role: 'BUILDING_ADMIN' };
 
-  it('allows the society-wide room and the viewer\'s own rooms', () => {
+  it("allows the society-wide room and the viewer's own rooms", () => {
     expect(viewerCanSeeRoom(resident, 'society:s1')).toBe(true);
     expect(viewerCanSeeRoom(resident, 'society:s1:resident:u1')).toBe(true);
   });
@@ -22,7 +22,9 @@ describe('viewerCanSeeRoom', () => {
   it('keeps the SOS responders room (names, flats, locations) away from residents', () => {
     expect(viewerCanSeeRoom(resident, 'society:s1:responders')).toBe(false);
     expect(viewerCanSeeRoom(admin, 'society:s1:responders')).toBe(true);
-    expect(viewerCanSeeRoom({ sub: 'g1', societyId: 's1', role: 'STAFF' }, 'society:s1:responders')).toBe(true);
+    expect(
+      viewerCanSeeRoom({ sub: 'g1', societyId: 's1', role: 'STAFF' }, 'society:s1:responders'),
+    ).toBe(true);
   });
 
   it('sends new SOS alerts to responders, not the society room', () => {
@@ -36,7 +38,7 @@ describe('viewerCanSeeRoom', () => {
 });
 
 describe('RealtimeGateway resync buffer', () => {
-  it('never replays another society\'s or an unprefixed room\'s events', () => {
+  it("never replays another society's or an unprefixed room's events", () => {
     const rt = new RealtimeGateway();
     rt.emit('staff:msg:g1', 'staff:msg', { body: 'private chat' });
     rt.emit('society:s2', 'visitor:arrived', { name: 'other society' });
@@ -71,7 +73,13 @@ describe('EventsGateway.roomsFor', () => {
     await expect(g.roomsFor('u1')).resolves.toEqual({
       societyId: 's1',
       role: 'STAFF',
-      rooms: ['society:s1', 'society:s1:responders', 'society:s1:staff:u1', 'staff:sm1', 'staff:msg:g1'],
+      rooms: [
+        'society:s1',
+        'society:s1:responders',
+        'society:s1:staff:u1',
+        'staff:sm1',
+        'staff:msg:g1',
+      ],
     });
   });
 

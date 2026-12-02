@@ -40,7 +40,12 @@ export default function AmenityDetailScreen() {
   const [selectedDate, setSelectedDate] = useState<'today' | 'tomorrow'>('today');
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
 
-  const { data: amenity, isLoading, isError, refetch } = useQuery<Amenity>({
+  const {
+    data: amenity,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery<Amenity>({
     queryKey: ['amenity', id],
     queryFn: () => api.get<Amenity>(`/amenities/${id}`),
   });
@@ -84,7 +89,9 @@ export default function AmenityDetailScreen() {
         <TouchableOpacity onPress={() => router.back()} className="p-2 -ml-2 mr-2">
           <Ionicons name="chevron-back" size={24} color="#111827" />
         </TouchableOpacity>
-        <Text className="flex-1 text-2xl font-bold text-gray-900" numberOfLines={1}>{amenity?.name ?? 'Amenity'}</Text>
+        <Text className="flex-1 text-2xl font-bold text-gray-900" numberOfLines={1}>
+          {amenity?.name ?? 'Amenity'}
+        </Text>
       </View>
 
       {isLoading && (
@@ -96,32 +103,46 @@ export default function AmenityDetailScreen() {
       {isError && (
         <View className="flex-1 items-center justify-center px-6">
           <Text className="text-gray-500 text-base mb-4">Could not load amenity</Text>
-          <TouchableOpacity onPress={() => refetch()} className="bg-primary-500 rounded-xl px-6 py-3">
+          <TouchableOpacity
+            onPress={() => refetch()}
+            className="bg-primary-500 rounded-xl px-6 py-3"
+          >
             <Text className="text-white font-semibold">Retry</Text>
           </TouchableOpacity>
         </View>
       )}
 
       {amenity && (
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 48, paddingTop: 8 }}>
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 48, paddingTop: 8 }}
+        >
           {/* Info card */}
           <View className="bg-gray-50 border border-gray-200 rounded-2xl p-4 mb-4">
             {amenity.description ? (
-              <Text className="text-sm text-gray-500" style={{ lineHeight: 20 }}>{amenity.description}</Text>
+              <Text className="text-sm text-gray-500" style={{ lineHeight: 20 }}>
+                {amenity.description}
+              </Text>
             ) : null}
             <View className="flex-row flex-wrap gap-x-5 gap-y-3 mt-3">
               <View>
                 <Text className="text-xs text-gray-400">Hours</Text>
-                <Text className="text-sm text-gray-900 font-semibold">{amenity.availableFrom} – {amenity.availableTo}</Text>
+                <Text className="text-sm text-gray-900 font-semibold">
+                  {amenity.availableFrom} – {amenity.availableTo}
+                </Text>
               </View>
               <View>
                 <Text className="text-xs text-gray-400">Capacity</Text>
-                <Text className="text-sm text-gray-900 font-semibold">{amenity.capacity} people</Text>
+                <Text className="text-sm text-gray-900 font-semibold">
+                  {amenity.capacity} people
+                </Text>
               </View>
               {amenity.pricePerHour > 0 && (
                 <View>
                   <Text className="text-xs text-gray-400">Price</Text>
-                  <Text className="text-sm text-gray-900 font-semibold">₹{amenity.pricePerHour}/hr</Text>
+                  <Text className="text-sm text-gray-900 font-semibold">
+                    ₹{amenity.pricePerHour}/hr
+                  </Text>
                 </View>
               )}
             </View>
@@ -135,14 +156,23 @@ export default function AmenityDetailScreen() {
               return (
                 <TouchableOpacity
                   key={d}
-                  onPress={() => { setSelectedDate(d); setSelectedSlot(null); }}
+                  onPress={() => {
+                    setSelectedDate(d);
+                    setSelectedSlot(null);
+                  }}
                   className={`flex-1 rounded-xl py-3 items-center border ${selected ? 'bg-primary-500 border-primary-500' : 'bg-gray-50 border-gray-200'}`}
                   style={{ minHeight: 52 }}
                 >
-                  <Text className={`font-semibold ${selected ? 'text-white' : 'text-gray-900'}`} style={{ fontSize: 15 }}>
+                  <Text
+                    className={`font-semibold ${selected ? 'text-white' : 'text-gray-900'}`}
+                    style={{ fontSize: 15 }}
+                  >
                     {d.charAt(0).toUpperCase() + d.slice(1)}
                   </Text>
-                  <Text className={`mt-0.5 ${selected ? 'text-white/80' : 'text-gray-400'}`} style={{ fontSize: 12 }}>
+                  <Text
+                    className={`mt-0.5 ${selected ? 'text-white/80' : 'text-gray-400'}`}
+                    style={{ fontSize: 12 }}
+                  >
                     {getDate(d === 'today' ? 0 : 1)}
                   </Text>
                 </TouchableOpacity>
@@ -162,10 +192,16 @@ export default function AmenityDetailScreen() {
                   className={`rounded-xl px-3.5 py-2.5 items-center justify-center border ${selected ? 'bg-primary-500 border-primary-500' : 'bg-gray-50 border-gray-200'}`}
                   style={{ minHeight: 52 }}
                 >
-                  <Text className={`font-semibold ${selected ? 'text-white' : 'text-gray-900'}`} style={{ fontSize: 13 }}>
+                  <Text
+                    className={`font-semibold ${selected ? 'text-white' : 'text-gray-900'}`}
+                    style={{ fontSize: 13 }}
+                  >
                     {slot}
                   </Text>
-                  <Text className={`mt-0.5 ${selected ? 'text-white/80' : 'text-gray-400'}`} style={{ fontSize: 11 }}>
+                  <Text
+                    className={`mt-0.5 ${selected ? 'text-white/80' : 'text-gray-400'}`}
+                    style={{ fontSize: 11 }}
+                  >
                     – {addHour(slot)}
                   </Text>
                 </TouchableOpacity>
@@ -182,8 +218,15 @@ export default function AmenityDetailScreen() {
             style={{ minHeight: 56 }}
           >
             {selectedSlot && <Ionicons name="checkmark-circle" size={20} color="#fff" />}
-            <Text className={`font-bold ${selectedSlot ? 'text-white' : 'text-gray-400'}`} style={{ fontSize: 17 }}>
-              {bookMutation.isPending ? 'Booking…' : selectedSlot ? `Book ${selectedSlot} – ${addHour(selectedSlot)}` : 'Select a time slot'}
+            <Text
+              className={`font-bold ${selectedSlot ? 'text-white' : 'text-gray-400'}`}
+              style={{ fontSize: 17 }}
+            >
+              {bookMutation.isPending
+                ? 'Booking…'
+                : selectedSlot
+                  ? `Book ${selectedSlot} – ${addHour(selectedSlot)}`
+                  : 'Select a time slot'}
             </Text>
           </TouchableOpacity>
         </ScrollView>

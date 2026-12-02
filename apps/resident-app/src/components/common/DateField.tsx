@@ -32,7 +32,13 @@ function formatDisplay(value: string | null, mode: Mode, timeAsHHMM?: boolean): 
     return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
   }
   const d = new Date(value);
-  return d.toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return d.toLocaleString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 }
 
 /**
@@ -41,7 +47,16 @@ function formatDisplay(value: string | null, mode: Mode, timeAsHHMM?: boolean): 
  * (an ISO timestamp of local midnight is the previous day in UTC for IST);
  * 'datetime'/'time' give an ISO string (or HH:MM if timeAsHHMM).
  */
-export function DateField({ label, value, onChange, mode = 'date', placeholder, minimumDate, maximumDate, timeAsHHMM }: Props) {
+export function DateField({
+  label,
+  value,
+  onChange,
+  mode = 'date',
+  placeholder,
+  minimumDate,
+  maximumDate,
+  timeAsHHMM,
+}: Props) {
   const [show, setShow] = useState(false);
   // Android has no native 'datetime' picker — chain date then time. Tracks which
   // leg of the chain is showing and the date chosen in the first leg.
@@ -108,7 +123,11 @@ export function DateField({ label, value, onChange, mode = 'date', placeholder, 
 
   return (
     <View>
-      {label && <Text className="text-gray-500 text-xs font-semibold mb-2 uppercase tracking-wide">{label}</Text>}
+      {label && (
+        <Text className="text-gray-500 text-xs font-semibold mb-2 uppercase tracking-wide">
+          {label}
+        </Text>
+      )}
       <TouchableOpacity
         onPress={openPicker}
         className="bg-gray-100 border border-gray-200 rounded-xl px-4 flex-row items-center"
@@ -124,7 +143,11 @@ export function DateField({ label, value, onChange, mode = 'date', placeholder, 
 
       {show && (
         <DateTimePicker
-          value={androidDatetime && androidStage === 'time' ? (androidDatePart.current ?? initial) : initial}
+          value={
+            androidDatetime && androidStage === 'time'
+              ? (androidDatePart.current ?? initial)
+              : initial
+          }
           mode={pickerMode}
           display={Platform.OS === 'ios' ? 'spinner' : 'default'}
           onChange={handleChange}

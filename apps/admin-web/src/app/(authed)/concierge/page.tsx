@@ -30,7 +30,7 @@ const STATUS_META: Record<string, { label: string; color: string }> = {
 
 export default function ConciergeRequestsPage() {
   const qc = useQueryClient();
-  const [status, setStatus] = useState<typeof STATUSES[number]>('ALL');
+  const [status, setStatus] = useState<(typeof STATUSES)[number]>('ALL');
   const [completingId, setCompletingId] = useState<string | null>(null);
   const [noteInput, setNoteInput] = useState('');
 
@@ -39,7 +39,12 @@ export default function ConciergeRequestsPage() {
     queryFn: () => api.get<ConciergeRequest[]>('/concierge/admin/requests'),
   });
 
-  const { data: requests, isLoading, isError, refetch } = useQuery({
+  const {
+    data: requests,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ['admin-concierge', status],
     queryFn: () =>
       api.get<ConciergeRequest[]>(
@@ -64,7 +69,7 @@ export default function ConciergeRequestsPage() {
     },
   });
 
-  const countFor = (s: typeof STATUSES[number]) => {
+  const countFor = (s: (typeof STATUSES)[number]) => {
     if (!allRequests) return null;
     if (s === 'ALL') return allRequests.length;
     return allRequests.filter((r) => r.status === s).length;
@@ -74,10 +79,10 @@ export default function ConciergeRequestsPage() {
     <div className="p-6 lg:p-8">
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-gray-900">Concierge Requests</h1>
-        <p className="text-gray-500 text-sm mt-1">Manage resident concierge service requests</p>
+        <p className="mt-1 text-sm text-gray-500">Manage resident concierge service requests</p>
       </div>
 
-      <div className="flex gap-2 mb-6 flex-wrap">
+      <div className="mb-6 flex flex-wrap gap-2">
         {STATUSES.map((s) => {
           const count = countFor(s);
           return (
@@ -85,17 +90,17 @@ export default function ConciergeRequestsPage() {
               key={s}
               onClick={() => setStatus(s)}
               className={cn(
-                'px-4 py-1.5 rounded-full text-sm font-medium border transition-colors flex items-center gap-1.5',
+                'flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors',
                 status === s
-                  ? 'bg-primary-500 border-primary-500 text-white'
-                  : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300',
+                  ? 'border-primary-500 bg-primary-500 text-white'
+                  : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300',
               )}
             >
-              {s === 'ALL' ? 'All' : STATUS_META[s]?.label ?? s}
+              {s === 'ALL' ? 'All' : (STATUS_META[s]?.label ?? s)}
               {count !== null && (
                 <span
                   className={cn(
-                    'text-xs rounded-full px-1.5 py-0.5 font-semibold',
+                    'rounded-full px-1.5 py-0.5 text-xs font-semibold',
                     status === s ? 'bg-white text-primary-600' : 'bg-gray-100 text-gray-600',
                   )}
                 >
@@ -107,7 +112,7 @@ export default function ConciergeRequestsPage() {
         })}
       </div>
 
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden overflow-x-auto">
+      <div className="overflow-hidden overflow-x-auto rounded-2xl border border-gray-100 bg-white shadow-sm">
         {isLoading ? (
           <div className="py-16 text-center text-gray-400">Loading…</div>
         ) : isError ? (
@@ -116,10 +121,12 @@ export default function ConciergeRequestsPage() {
             message="Concierge requests couldn't be loaded. Your data is safe — please try again."
           />
         ) : !requests?.length ? (
-          <div className="py-16 flex flex-col items-center justify-center text-center">
-            <ConciergeBell className="w-10 h-10 text-gray-300 mb-3" />
+          <div className="flex flex-col items-center justify-center py-16 text-center">
+            <ConciergeBell className="mb-3 h-10 w-10 text-gray-300" />
             <p className="font-medium text-gray-700">No concierge requests yet</p>
-            <p className="text-sm text-gray-400 mt-1">Resident concierge requests will appear here.</p>
+            <p className="mt-1 text-sm text-gray-400">
+              Resident concierge requests will appear here.
+            </p>
           </div>
         ) : (
           <table className="w-full">
@@ -129,7 +136,7 @@ export default function ConciergeRequestsPage() {
                   (h) => (
                     <th
                       key={h}
-                      className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide"
+                      className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500"
                     >
                       {h}
                     </th>
@@ -149,12 +156,12 @@ export default function ConciergeRequestsPage() {
                       {req.resident?.flat?.flatNumber ?? '—'}
                     </td>
                     <td className="px-4 py-3 text-sm font-medium text-gray-900">{req.type}</td>
-                    <td className="px-4 py-3 text-sm text-gray-400 max-w-[200px] truncate">
+                    <td className="max-w-[200px] truncate px-4 py-3 text-sm text-gray-400">
                       {req.description ?? '—'}
                     </td>
                     <td className="px-4 py-3">
                       <span
-                        className={cn('text-xs font-medium px-2.5 py-1 rounded-full', meta.color)}
+                        className={cn('rounded-full px-2.5 py-1 text-xs font-medium', meta.color)}
                       >
                         {meta.label}
                       </span>
@@ -170,7 +177,7 @@ export default function ConciergeRequestsPage() {
                         <div className="flex gap-1.5">
                           {req.status === 'PENDING' && (
                             <button
-                              className="text-xs bg-primary-50 hover:bg-primary-100 text-primary-600 px-2.5 py-1 rounded-lg transition-colors"
+                              className="rounded-lg bg-primary-50 px-2.5 py-1 text-xs text-primary-600 transition-colors hover:bg-primary-100"
                               onClick={() =>
                                 updateMutation.mutate({ id: req.id, newStatus: 'IN_PROGRESS' })
                               }
@@ -181,7 +188,7 @@ export default function ConciergeRequestsPage() {
                           )}
                           {req.status === 'IN_PROGRESS' && completingId !== req.id && (
                             <button
-                              className="text-xs bg-green-50 hover:bg-green-100 text-green-700 px-2.5 py-1 rounded-lg transition-colors"
+                              className="rounded-lg bg-green-50 px-2.5 py-1 text-xs text-green-700 transition-colors hover:bg-green-100"
                               onClick={() => {
                                 setCompletingId(req.id);
                                 setNoteInput('');
@@ -198,11 +205,11 @@ export default function ConciergeRequestsPage() {
                               value={noteInput}
                               onChange={(e) => setNoteInput(e.target.value)}
                               placeholder="Add a note (optional)…"
-                              className="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5 outline-none focus:border-primary-400 w-48"
+                              className="w-48 rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs outline-none focus:border-primary-400"
                             />
                             <div className="flex gap-1.5">
                               <button
-                                className="text-xs bg-primary-500 hover:bg-primary-600 text-white px-2.5 py-1 rounded-lg transition-colors"
+                                className="rounded-lg bg-primary-500 px-2.5 py-1 text-xs text-white transition-colors hover:bg-primary-600"
                                 onClick={() =>
                                   updateMutation.mutate({
                                     id: req.id,
@@ -215,7 +222,7 @@ export default function ConciergeRequestsPage() {
                                 Confirm
                               </button>
                               <button
-                                className="text-xs bg-gray-100 hover:bg-gray-200 text-gray-700 px-2.5 py-1 rounded-lg transition-colors"
+                                className="rounded-lg bg-gray-100 px-2.5 py-1 text-xs text-gray-700 transition-colors hover:bg-gray-200"
                                 onClick={() => setCompletingId(null)}
                               >
                                 Cancel

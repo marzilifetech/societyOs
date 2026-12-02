@@ -1,7 +1,17 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState, useEffect, useRef } from 'react';
-import { View, Text, FlatList, TouchableOpacity, ActivityIndicator, RefreshControl, Modal, TextInput, Alert } from 'react-native';
+import {
+  View,
+  Text,
+  FlatList,
+  TouchableOpacity,
+  ActivityIndicator,
+  RefreshControl,
+  Modal,
+  TextInput,
+  Alert,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { colors } from '@societyos/theme';
@@ -14,7 +24,7 @@ import { api } from '../../src/lib/api';
 import { getUnwrapped } from '../../src/lib/unwrapped-get';
 
 const FILTERS = ['All', '5★', '4★', '3★', 'Negative'] as const;
-type Filter = typeof FILTERS[number];
+type Filter = (typeof FILTERS)[number];
 
 type ReviewRow = {
   id: string;
@@ -128,7 +138,9 @@ export default function ReviewsScreen() {
           <Text className="text-5xl font-bold text-gray-900 mr-3">{avg.toFixed(1)}</Text>
           <View>
             <StarStrip value={avg} size={20} />
-            <Text className="text-xs text-gray-500 mt-1">{total} review{total !== 1 ? 's' : ''}</Text>
+            <Text className="text-xs text-gray-500 mt-1">
+              {total} review{total !== 1 ? 's' : ''}
+            </Text>
           </View>
           {newCount > 0 && (
             <View className="ml-auto bg-red-500 rounded-full px-2 py-1">
@@ -157,7 +169,11 @@ export default function ReviewsScreen() {
         />
       ) : filtered.length === 0 ? (
         <View className="flex-1 items-center justify-center">
-          <EmptyState icon="star-outline" title="No reviews yet" body="Complete tasks to receive feedback" />
+          <EmptyState
+            icon="star-outline"
+            title="No reviews yet"
+            body="Complete tasks to receive feedback"
+          />
         </View>
       ) : (
         <FlatList
@@ -168,10 +184,22 @@ export default function ReviewsScreen() {
           windowSize={7}
           contentContainerStyle={{ paddingHorizontal: 24, paddingVertical: 16 }}
           ItemSeparatorComponent={() => <View className="h-3" />}
-          refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => { setNewCount(0); refetch(); }} />}
+          refreshControl={
+            <RefreshControl
+              refreshing={isRefetching}
+              onRefresh={() => {
+                setNewCount(0);
+                refetch();
+              }}
+            />
+          }
           onEndReached={() => hasNextPage && fetchNextPage()}
           onEndReachedThreshold={0.5}
-          ListFooterComponent={isFetchingNextPage ? <ActivityIndicator className="my-4" color={colors.primary[500]} /> : null}
+          ListFooterComponent={
+            isFetchingNextPage ? (
+              <ActivityIndicator className="my-4" color={colors.primary[500]} />
+            ) : null
+          }
           renderItem={({ item }) => (
             <ReviewCard review={item} onLongPress={() => setFlagFor(item.id)} />
           )}
@@ -179,7 +207,12 @@ export default function ReviewsScreen() {
       )}
 
       {/* Flag modal */}
-      <Modal visible={!!flagFor} transparent animationType="fade" onRequestClose={() => setFlagFor(null)}>
+      <Modal
+        visible={!!flagFor}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setFlagFor(null)}
+      >
         <View className="flex-1 items-center justify-center bg-black/40 px-6">
           <View className="bg-white rounded-2xl p-5 w-full">
             <Text className="text-base font-semibold text-gray-900 mb-1">Flag Review</Text>
@@ -196,7 +229,10 @@ export default function ReviewsScreen() {
             <View className="flex-row gap-2 mt-4">
               <TouchableOpacity
                 className="flex-1 bg-gray-100 rounded-xl py-3 items-center"
-                onPress={() => { setFlagFor(null); setFlagReason(''); }}
+                onPress={() => {
+                  setFlagFor(null);
+                  setFlagReason('');
+                }}
               >
                 <Text className="text-sm font-semibold text-gray-700">Cancel</Text>
               </TouchableOpacity>
@@ -208,7 +244,11 @@ export default function ReviewsScreen() {
                 {flagMutation.isPending ? (
                   <ActivityIndicator color="#fff" />
                 ) : (
-                  <Text className={`text-sm font-semibold ${flagReason.trim().length >= 5 ? 'text-white' : 'text-gray-400'}`}>Submit</Text>
+                  <Text
+                    className={`text-sm font-semibold ${flagReason.trim().length >= 5 ? 'text-white' : 'text-gray-400'}`}
+                  >
+                    Submit
+                  </Text>
                 )}
               </TouchableOpacity>
             </View>

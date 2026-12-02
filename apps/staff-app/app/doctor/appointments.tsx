@@ -22,7 +22,11 @@ const STATUS_STYLE: Record<string, { badge: string; text: string }> = {
 };
 
 function fmt(date: string) {
-  return new Date(date).toLocaleDateString('en-IN', { weekday: 'short', month: 'short', day: 'numeric' });
+  return new Date(date).toLocaleDateString('en-IN', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+  });
 }
 
 export default function AppointmentsScreen() {
@@ -68,12 +72,12 @@ export default function AppointmentsScreen() {
           <View className="gap-3">
             {appointments.map((appt) => {
               const name = appt.resident?.user?.name ?? 'Patient';
-              const meta = STATUS_STYLE[appt.status] ?? { badge: 'bg-gray-100', text: 'text-gray-700' };
+              const meta = STATUS_STYLE[appt.status] ?? {
+                badge: 'bg-gray-100',
+                text: 'text-gray-700',
+              };
               return (
-                <View
-                  key={appt.id}
-                  className="bg-gray-50 rounded-2xl p-4 border border-gray-200"
-                >
+                <View key={appt.id} className="bg-gray-50 rounded-2xl p-4 border border-gray-200">
                   <View className="flex-row items-center justify-between mb-2">
                     <View className="flex-row items-center flex-1">
                       <View className="w-9 h-9 rounded-xl bg-primary-50 items-center justify-center mr-3">
@@ -87,10 +91,14 @@ export default function AppointmentsScreen() {
                   </View>
                   <View className="flex-row items-center">
                     <Ionicons name="time-outline" size={12} color="#6B7280" />
-                    <Text className="text-gray-500 text-xs ml-1">{fmt(appt.date)} · {appt.timeSlot}</Text>
+                    <Text className="text-gray-500 text-xs ml-1">
+                      {fmt(appt.date)} · {appt.timeSlot}
+                    </Text>
                   </View>
                   {appt.notes ? (
-                    <Text className="text-gray-500 text-xs mt-1.5" numberOfLines={2}>{appt.notes}</Text>
+                    <Text className="text-gray-500 text-xs mt-1.5" numberOfLines={2}>
+                      {appt.notes}
+                    </Text>
                   ) : null}
                   {appt.status === 'BOOKED' && (
                     <TouchableOpacity
@@ -99,7 +107,9 @@ export default function AppointmentsScreen() {
                       className="mt-3 bg-green-100 rounded-xl py-2.5 items-center flex-row justify-center"
                     >
                       <Ionicons name="checkmark-circle" size={16} color="#15803D" />
-                      <Text className="text-green-700 font-semibold text-sm ml-1.5">Mark Complete</Text>
+                      <Text className="text-green-700 font-semibold text-sm ml-1.5">
+                        Mark Complete
+                      </Text>
                     </TouchableOpacity>
                   )}
                 </View>

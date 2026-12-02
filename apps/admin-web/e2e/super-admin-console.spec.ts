@@ -61,9 +61,7 @@ test.describe('SUPER_ADMIN console', () => {
 
     // Find the first row's suspend trigger. The exact selector depends on the
     // table impl — try a few common patterns.
-    const suspendBtn = page
-      .getByRole('button', { name: /suspend/i })
-      .first();
+    const suspendBtn = page.getByRole('button', { name: /suspend/i }).first();
     if (!(await suspendBtn.count())) test.skip(true, 'no ACTIVE societies in this env');
 
     await suspendBtn.click();

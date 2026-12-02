@@ -271,10 +271,7 @@ export default function SocietySelectScreen() {
 
               {/* Name + city (city with a location pin) */}
               <View style={{ flex: 1 }}>
-                <ThemedText
-                  weight="semibold"
-                  style={{ fontSize: t.fontLg, marginBottom: 3 }}
-                >
+                <ThemedText weight="semibold" style={{ fontSize: t.fontLg, marginBottom: 3 }}>
                   {item.name}
                 </ThemedText>
                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>

@@ -13,9 +13,7 @@ export default defineConfig({
     storageState: 'e2e/.auth/admin.json',
   },
   globalSetup: require.resolve('./e2e/global-setup.ts'),
-  projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-  ],
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: process.env.CI
     ? undefined
     : {

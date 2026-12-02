@@ -31,14 +31,21 @@ describe('HousekeepingService.updateStatus', () => {
       expect.objectContaining({ where: { id: 'sm-1', societyId: 'soc-1', deletedAt: null } }),
     );
     expect(prisma.housekeepingRequest.update.mock.calls[0][0].data.staffId).toBe('sm-1');
-    expect(push.send).toHaveBeenCalledWith('u-staff', expect.any(Object), expect.objectContaining({ type: 'HOUSEKEEPING_ASSIGNED' }));
+    expect(push.send).toHaveBeenCalledWith(
+      'u-staff',
+      expect.any(Object),
+      expect.objectContaining({ type: 'HOUSEKEEPING_ASSIGNED' }),
+    );
   });
 
   it('refuses a staff member from another society', async () => {
     const { prisma, svc } = setup(base);
     prisma.staffMember.findFirst.mockResolvedValue(null);
     await expect(
-      svc.updateStatus('hk-1', 'soc-1', { status: 'CONFIRMED', staffId: 'other' } as any, { userId: 'a', role: 'ADMIN' }),
+      svc.updateStatus('hk-1', 'soc-1', { status: 'CONFIRMED', staffId: 'other' } as any, {
+        userId: 'a',
+        role: 'ADMIN',
+      }),
     ).rejects.toThrow(BadRequestException);
   });
 
@@ -46,7 +53,10 @@ describe('HousekeepingService.updateStatus', () => {
     const { prisma, svc } = setup({ ...base, staffId: 'sm-2' });
     prisma.staffMember.findUnique.mockResolvedValue({ id: 'sm-1' });
     await expect(
-      svc.updateStatus('hk-1', 'soc-1', { status: 'COMPLETED' } as any, { userId: 'u-staff', role: 'STAFF' }),
+      svc.updateStatus('hk-1', 'soc-1', { status: 'COMPLETED' } as any, {
+        userId: 'u-staff',
+        role: 'STAFF',
+      }),
     ).rejects.toThrow(ForbiddenException);
     expect(prisma.housekeepingRequest.update).not.toHaveBeenCalled();
   });
@@ -54,7 +64,10 @@ describe('HousekeepingService.updateStatus', () => {
   it('lets the assigned staff member complete it', async () => {
     const { prisma, svc } = setup({ ...base, staffId: 'sm-1' });
     prisma.staffMember.findUnique.mockResolvedValue({ id: 'sm-1' });
-    await svc.updateStatus('hk-1', 'soc-1', { status: 'COMPLETED' } as any, { userId: 'u-staff', role: 'STAFF' });
+    await svc.updateStatus('hk-1', 'soc-1', { status: 'COMPLETED' } as any, {
+      userId: 'u-staff',
+      role: 'STAFF',
+    });
     expect(prisma.housekeepingRequest.update).toHaveBeenCalled();
   });
 });

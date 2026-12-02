@@ -9,11 +9,7 @@ export interface CardProps extends HTMLAttributes<HTMLDivElement> {
 export function Card({ padded = true, className, children, ...rest }: CardProps) {
   return (
     <div
-      className={cn(
-        'bg-white rounded-xl border border-gray-200',
-        padded && 'p-5',
-        className,
-      )}
+      className={cn('rounded-xl border border-gray-200 bg-white', padded && 'p-5', className)}
       {...rest}
     >
       {children}
@@ -30,14 +26,12 @@ export interface CardHeaderProps {
 
 export function CardHeader({ title, description, actions, className }: CardHeaderProps) {
   return (
-    <div className={cn('flex items-start justify-between gap-4 mb-4', className)}>
+    <div className={cn('mb-4 flex items-start justify-between gap-4', className)}>
       <div className="min-w-0">
-        <h2 className="text-[15px] font-semibold text-gray-950 leading-tight">{title}</h2>
-        {description && (
-          <p className="text-[13px] text-gray-500 mt-0.5">{description}</p>
-        )}
+        <h2 className="text-[15px] font-semibold leading-tight text-gray-950">{title}</h2>
+        {description && <p className="mt-0.5 text-[13px] text-gray-500">{description}</p>}
       </div>
-      {actions && <div className="flex items-center gap-2 shrink-0">{actions}</div>}
+      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
     </div>
   );
 }

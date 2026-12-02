@@ -1,7 +1,11 @@
 import { ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 
 import { ComplaintGateway } from './complaint.gateway';
-import { CreateComplaintDto, RateComplaintDto, UpdateComplaintStatusDto } from './dto/complaint.dto';
+import {
+  CreateComplaintDto,
+  RateComplaintDto,
+  UpdateComplaintStatusDto,
+} from './dto/complaint.dto';
 import { PushService } from '../../common/notification/push.service';
 import { RESIDENT_BRIEF } from '../../common/prisma-selects';
 import { requireResidentByUserId } from '../../common/utils/resident-context';
@@ -60,7 +64,12 @@ export class ComplaintService {
   async create(userId: string, societyId: string, dto: CreateComplaintDto) {
     const resident = await requireResidentByUserId(this.prisma, userId);
     return this.prisma.complaint.create({
-      data: { residentId: resident.id, societyId, ...dto, description: dto.description ?? dto.title },
+      data: {
+        residentId: resident.id,
+        societyId,
+        ...dto,
+        description: dto.description ?? dto.title,
+      },
     });
   }
 

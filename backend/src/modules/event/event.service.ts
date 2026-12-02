@@ -25,7 +25,8 @@ function presentEvent<T extends EventWithCounts>(event: T, viewerIsResident: boo
       timeZone: 'Asia/Kolkata',
     }),
     registrationCount: event._count.registrations,
-    myRegistration: viewerIsResident && mine ? { status: mine.waitlisted ? 'WAITLISTED' : 'REGISTERED' } : null,
+    myRegistration:
+      viewerIsResident && mine ? { status: mine.waitlisted ? 'WAITLISTED' : 'REGISTERED' } : null,
   };
 }
 
@@ -124,14 +125,18 @@ export class EventService {
             .send(
               promotedUserId,
               {
-                title: 'You\'re off the waitlist',
+                title: "You're off the waitlist",
                 body: `A spot opened up — you're now registered for ${eventTitle}.`,
                 category: 'community',
                 collapseKey: `event:${eventId}:promote`,
               },
               { type: 'EVENT_WAITLIST_PROMOTED', entityId: eventId, eventId },
             )
-            .catch((e) => this.logger.warn(`event waitlist push failed event=${eventId}: ${(e as Error).message}`));
+            .catch((e) =>
+              this.logger.warn(
+                `event waitlist push failed event=${eventId}: ${(e as Error).message}`,
+              ),
+            );
         }
       }
     }
@@ -160,13 +165,17 @@ export class EventService {
         'RESIDENT',
         {
           title: `New event: ${event.title}`,
-          body: event.description?.trim() || `${event.venue} · ${event.date.toLocaleDateString('en-IN')}`,
+          body:
+            event.description?.trim() ||
+            `${event.venue} · ${event.date.toLocaleDateString('en-IN')}`,
           category: 'community',
           collapseKey: `event:${event.id}`,
         },
         { type: 'EVENT_CREATED', entityId: event.id, eventId: event.id },
       )
-      .catch((e) => this.logger.warn(`event created push failed event=${event.id}: ${(e as Error).message}`));
+      .catch((e) =>
+        this.logger.warn(`event created push failed event=${event.id}: ${(e as Error).message}`),
+      );
 
     return event;
   }
@@ -174,7 +183,10 @@ export class EventService {
   async cancelEvent(id: string) {
     const event = await this.prisma.event.findUnique({ where: { id } });
     if (!event) throw new NotFoundException('Event not found');
-    const updated = await this.prisma.event.update({ where: { id }, data: { status: 'CANCELLED' } });
+    const updated = await this.prisma.event.update({
+      where: { id },
+      data: { status: 'CANCELLED' },
+    });
 
     void (async () => {
       const registrations = await this.prisma.eventRegistration.findMany({
@@ -195,9 +207,13 @@ export class EventService {
             },
             { type: 'EVENT_CANCELLED', entityId: id, eventId: id },
           )
-          .catch((e) => this.logger.warn(`event cancelled push failed event=${id}: ${(e as Error).message}`));
+          .catch((e) =>
+            this.logger.warn(`event cancelled push failed event=${id}: ${(e as Error).message}`),
+          );
       }
-    })().catch((e) => this.logger.warn(`event cancelled fanout failed event=${id}: ${(e as Error).message}`));
+    })().catch((e) =>
+      this.logger.warn(`event cancelled fanout failed event=${id}: ${(e as Error).message}`),
+    );
 
     return updated;
   }

@@ -132,7 +132,10 @@ describe('initSentry', () => {
     // Replace globalThis.process so g.process?.on is our spy AND env has the DSN
     const originalProcess = (globalThis as any).process;
     (globalThis as any).HermesInternal = {};
-    (globalThis as any).process = { on: onSpy, env: { SENTRY_DSN_RESIDENT: 'https://key@sentry.io/1' } };
+    (globalThis as any).process = {
+      on: onSpy,
+      env: { SENTRY_DSN_RESIDENT: 'https://key@sentry.io/1' },
+    };
     try {
       const { initSentry } = require('../src/lib/sentry');
       initSentry();
@@ -180,7 +183,9 @@ describe('setSentryUser', () => {
   it('swallows Sentry.setUser errors gracefully', () => {
     const { setSentryUser } = require('../src/lib/sentry');
     const Sentry = require('@sentry/react-native');
-    Sentry.setUser.mockImplementation(() => { throw new Error('Sentry error'); });
+    Sentry.setUser.mockImplementation(() => {
+      throw new Error('Sentry error');
+    });
     expect(() => setSentryUser('u1')).not.toThrow();
   });
 });

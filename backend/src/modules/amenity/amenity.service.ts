@@ -1,4 +1,11 @@
-import { Injectable, Logger, NotFoundException, BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { AmenityBookingStatus } from '@prisma/client';
 
 import {
@@ -10,7 +17,6 @@ import {
 import { PushService } from '../../common/notification/push.service';
 import { requireResidentByUserId } from '../../common/utils/resident-context';
 import { PrismaService } from '../../prisma/prisma.service';
-
 
 // TODO(schema): Amenity model lacks openTime/closeTime/slotDurationMin/pricePerSlot
 // columns. Until a migration adds them, we serialize these into the existing
@@ -52,7 +58,9 @@ function packRules(prev: string | null | undefined, patch: AmenityScheduleRules)
  * and none could be booked. Hours and price come from the schedule the admin
  * console stores in `rules`.
  */
-function presentAmenity<T extends { isActive: boolean; capacity: number; rules: string | null }>(amenity: T) {
+function presentAmenity<T extends { isActive: boolean; capacity: number; rules: string | null }>(
+  amenity: T,
+) {
   const schedule = readRules(amenity.rules);
   return {
     ...amenity,
@@ -117,7 +125,8 @@ export class AmenityService {
   async adminUpdate(societyId: string, id: string, dto: UpdateAmenityDto) {
     const amenity = await this.prisma.amenity.findUnique({ where: { id } });
     if (!amenity) throw new NotFoundException('Amenity not found');
-    if (amenity.societyId !== societyId) throw new ForbiddenException('Amenity belongs to another society');
+    if (amenity.societyId !== societyId)
+      throw new ForbiddenException('Amenity belongs to another society');
 
     const data: any = {};
     if (dto.name !== undefined) data.name = dto.name;
@@ -160,13 +169,17 @@ export class AmenityService {
     const resident = await requireResidentByUserId(this.prisma, userId);
     const amenity = await this.findOne(dto.amenityId);
     // Booking used to take any society's amenity id.
-    if (societyId && amenity.societyId !== societyId) throw new NotFoundException('Amenity not found');
+    if (societyId && amenity.societyId !== societyId)
+      throw new NotFoundException('Amenity not found');
     if (!amenity.isActive) throw new BadRequestException('Amenity is not active');
 
     const startSlot = dto.startSlot ?? dto.startTime;
     const endSlot = dto.endSlot ?? dto.endTime;
     if (!startSlot || !endSlot || startSlot >= endSlot) {
-      throw new BadRequestException({ code: 'INVALID_SLOT', message: 'Pick a start time before the end time.' });
+      throw new BadRequestException({
+        code: 'INVALID_SLOT',
+        message: 'Pick a start time before the end time.',
+      });
     }
     const date = new Date(dto.date.slice(0, 10));
     const guestCount = dto.guestCount ?? 1;
@@ -186,7 +199,10 @@ export class AmenityService {
     });
     const taken = overlapping.reduce((sum, b) => sum + b.guestCount, 0);
     if (overlapping.length && (amenity.capacity <= 0 || taken + guestCount > amenity.capacity)) {
-      throw new ConflictException({ code: 'SLOT_TAKEN', message: 'That time is already booked. Pick another slot.' });
+      throw new ConflictException({
+        code: 'SLOT_TAKEN',
+        message: 'That time is already booked. Pick another slot.',
+      });
     }
 
     const booking = await this.prisma.amenityBooking.create({
@@ -212,7 +228,9 @@ export class AmenityService {
         },
         { type: 'AMENITY_BOOKING_CONFIRMED', entityId: booking.id, bookingId: booking.id },
       )
-      .catch((e) => this.logger.warn(`amenity booking push failed id=${booking.id}: ${(e as Error).message}`));
+      .catch((e) =>
+        this.logger.warn(`amenity booking push failed id=${booking.id}: ${(e as Error).message}`),
+      );
 
     return booking;
   }
@@ -231,8 +249,10 @@ export class AmenityService {
   async cancelBooking(id: string, userId: string) {
     const resident = await requireResidentByUserId(this.prisma, userId);
     const booking = await this.prisma.amenityBooking.findUnique({ where: { id } });
-    if (!booking || booking.residentId !== resident.id) throw new NotFoundException('Booking not found');
-    if (booking.status === AmenityBookingStatus.CANCELLED) throw new BadRequestException('Already cancelled');
+    if (!booking || booking.residentId !== resident.id)
+      throw new NotFoundException('Booking not found');
+    if (booking.status === AmenityBookingStatus.CANCELLED)
+      throw new BadRequestException('Already cancelled');
 
     const cancelled = await this.prisma.amenityBooking.update({
       where: { id },
@@ -251,7 +271,9 @@ export class AmenityService {
         },
         { type: 'AMENITY_BOOKING_CANCELLED', entityId: cancelled.id, bookingId: cancelled.id },
       )
-      .catch((e) => this.logger.warn(`amenity cancel push failed id=${cancelled.id}: ${(e as Error).message}`));
+      .catch((e) =>
+        this.logger.warn(`amenity cancel push failed id=${cancelled.id}: ${(e as Error).message}`),
+      );
 
     return cancelled;
   }
@@ -259,8 +281,10 @@ export class AmenityService {
   async rateBooking(id: string, userId: string, dto: RateAmenityBookingDto) {
     const resident = await requireResidentByUserId(this.prisma, userId);
     const booking = await this.prisma.amenityBooking.findUnique({ where: { id } });
-    if (!booking || booking.residentId !== resident.id) throw new NotFoundException('Booking not found');
-    if (booking.status !== AmenityBookingStatus.COMPLETED) throw new BadRequestException('Can only rate completed bookings');
+    if (!booking || booking.residentId !== resident.id)
+      throw new NotFoundException('Booking not found');
+    if (booking.status !== AmenityBookingStatus.COMPLETED)
+      throw new BadRequestException('Can only rate completed bookings');
 
     return this.prisma.amenityBooking.update({
       where: { id },

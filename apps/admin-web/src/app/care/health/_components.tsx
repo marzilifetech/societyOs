@@ -92,7 +92,7 @@ export function MiniChart({
 }) {
   if (!values || values.length < 2) {
     return (
-      <p className={cn('text-[12px] text-gray-400 py-4 text-center', className)}>
+      <p className={cn('py-4 text-center text-[12px] text-gray-400', className)}>
         Not enough readings to chart a trend yet.
       </p>
     );
@@ -125,7 +125,7 @@ export function LoadingRows({ count = 3, className }: { count?: number; classNam
   return (
     <div className={cn('space-y-3', className)}>
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="h-20 rounded-2xl bg-gray-100 animate-pulse" />
+        <div key={i} className="h-20 animate-pulse rounded-2xl bg-gray-100" />
       ))}
     </div>
   );
@@ -134,7 +134,7 @@ export function LoadingRows({ count = 3, className }: { count?: number; classNam
 export function ErrorRetry({ message, onRetry }: { message?: string; onRetry: () => void }) {
   return (
     <div className={cn(cardClass, 'p-6 text-center')}>
-      <p className="text-[13px] text-gray-600 mb-3">
+      <p className="mb-3 text-[13px] text-gray-600">
         {message ?? "We couldn't load this right now. Please try again — your data is safe."}
       </p>
       <Button variant="secondary" size="sm" onClick={onRetry}>

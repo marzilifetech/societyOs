@@ -25,7 +25,9 @@ jest.mock('socket.io-client', () => ({ io: (...args: unknown[]) => mockIo(...arg
 const mockAuth = { token: 'tok-1' as string | null };
 jest.mock('../src/store/auth.store', () => ({ useAuthStore: { getState: () => mockAuth } }));
 const mockApiGet = jest.fn(() => Promise.resolve({}));
-jest.mock('../src/lib/api', () => ({ api: { get: (...a: unknown[]) => mockApiGet(...(a as [])) } }));
+jest.mock('../src/lib/api', () => ({
+  api: { get: (...a: unknown[]) => mockApiGet(...(a as [])) },
+}));
 
 /** Let the pre-reconnect session refresh settle. */
 const settle = async () => {

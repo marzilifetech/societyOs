@@ -72,9 +72,7 @@ test.describe('Resident approval surface', () => {
     if ((await verify.count()) === 0 && (await rejectDocs.count()) === 0) {
       // already VERIFIED or REJECTED — nothing to assert; just confirm a
       // status chip appears in the docs card.
-      await expect(
-        page.locator('text=/PENDING|UPLOADED|VERIFIED|REJECTED/').first(),
-      ).toBeVisible();
+      await expect(page.locator('text=/PENDING|UPLOADED|VERIFIED|REJECTED/').first()).toBeVisible();
     }
   });
 

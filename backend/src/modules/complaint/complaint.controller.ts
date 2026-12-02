@@ -3,7 +3,11 @@ import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
 
 import { ComplaintService } from './complaint.service';
-import { CreateComplaintDto, RateComplaintDto, UpdateComplaintStatusDto } from './dto/complaint.dto';
+import {
+  CreateComplaintDto,
+  RateComplaintDto,
+  UpdateComplaintStatusDto,
+} from './dto/complaint.dto';
 import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { SocietyId } from '../../common/decorators/society.decorator';

@@ -71,13 +71,27 @@ export class StaffController {
   @Post('check-in')
   @Roles(UserRole.STAFF)
   checkIn(@CurrentUser() user: JwtPayload, @Body() dto: CheckInDto) {
-    return this.staffService.checkIn(user.sub, dto.lat, dto.lng, dto.photoUrl, dto.biometricVerified, dto.deviceId);
+    return this.staffService.checkIn(
+      user.sub,
+      dto.lat,
+      dto.lng,
+      dto.photoUrl,
+      dto.biometricVerified,
+      dto.deviceId,
+    );
   }
 
   @Post('attendance/check-in')
   @Roles(UserRole.STAFF)
   checkInAlias(@CurrentUser() user: JwtPayload, @Body() dto: CheckInDto) {
-    return this.staffService.checkIn(user.sub, dto.lat, dto.lng, dto.photoUrl, dto.biometricVerified, dto.deviceId);
+    return this.staffService.checkIn(
+      user.sub,
+      dto.lat,
+      dto.lng,
+      dto.photoUrl,
+      dto.biometricVerified,
+      dto.deviceId,
+    );
   }
 
   @Post('check-in/late-reason')
@@ -120,7 +134,11 @@ export class StaffController {
 
   @Patch('leave/:id')
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
-  updateLeave(@Param('id') id: string, @SocietyId() societyId: string, @Body() dto: UpdateLeaveStatusDto) {
+  updateLeave(
+    @Param('id') id: string,
+    @SocietyId() societyId: string,
+    @Body() dto: UpdateLeaveStatusDto,
+  ) {
     return this.staffService.updateLeave(id, societyId, dto.status, dto.adminNote);
   }
 
@@ -237,7 +255,10 @@ export class StaffController {
 
   @Get('check-in/voice-upload-url')
   @Roles(UserRole.STAFF)
-  getCheckInVoiceUploadUrl(@CurrentUser() user: JwtPayload, @Query('contentType') contentType?: string) {
+  getCheckInVoiceUploadUrl(
+    @CurrentUser() user: JwtPayload,
+    @Query('contentType') contentType?: string,
+  ) {
     return this.staffService.getCheckInVoiceUploadUrl(user.sub, contentType);
   }
 
@@ -325,20 +346,14 @@ export class StaffController {
   /** Look up a resident by phone for the fallback "I only know their phone" path. */
   @Get('residents/lookup')
   @Roles(UserRole.STAFF)
-  lookupResidentByPhone(
-    @SocietyId() societyId: string,
-    @Query('phone') phone: string,
-  ) {
+  lookupResidentByPhone(@SocietyId() societyId: string, @Query('phone') phone: string) {
     return this.staffService.lookupResidentByPhone(societyId, phone);
   }
 
   /** Look up the last known visitor by phone (prefills name in the Add Entry form). */
   @Get('visitors/lookup')
   @Roles(UserRole.STAFF)
-  lookupVisitorByPhone(
-    @SocietyId() societyId: string,
-    @Query('phone') phone: string,
-  ) {
+  lookupVisitorByPhone(@SocietyId() societyId: string, @Query('phone') phone: string) {
     return this.staffService.lookupVisitorByPhone(societyId, phone);
   }
 

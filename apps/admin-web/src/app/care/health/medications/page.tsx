@@ -84,7 +84,7 @@ export default function MedicationsPage() {
         right={
           <Button
             size="sm"
-            leadingIcon={<Plus className="w-4 h-4" />}
+            leadingIcon={<Plus className="h-4 w-4" />}
             onClick={() => router.push('/care/health/medications/add')}
           >
             Add
@@ -99,24 +99,28 @@ export default function MedicationsPage() {
         {data && (
           <>
             {noDoses ? (
-              <div className={cn(cardClass, 'p-8 flex flex-col items-center text-center mb-4')}>
-                <div className="w-14 h-14 rounded-2xl bg-primary-50 text-primary-600 flex items-center justify-center mb-3">
-                  <Pill className="w-7 h-7" />
+              <div className={cn(cardClass, 'mb-4 flex flex-col items-center p-8 text-center')}>
+                <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-50 text-primary-600">
+                  <Pill className="h-7 w-7" />
                 </div>
-                <p className="text-[14px] font-semibold text-gray-900 mb-1">No medications today</p>
+                <p className="mb-1 text-[14px] font-semibold text-gray-900">No medications today</p>
                 <p className="text-[13px] text-gray-500">Tap Add to register a medication.</p>
               </div>
             ) : (
               <>
-                <h2 className="text-[15px] font-semibold text-gray-950 mb-3">Today&apos;s schedule</h2>
+                <h2 className="mb-3 text-[15px] font-semibold text-gray-950">
+                  Today&apos;s schedule
+                </h2>
                 {SLOTS.map((slot) => {
                   const doses = data.todayDoses[slot.key];
                   if (!doses || doses.length === 0) return null;
                   return (
                     <div key={slot.key} className="mb-5">
-                      <div className="flex items-center gap-2 mb-2">
-                        <slot.Icon className={cn('w-4 h-4', slot.tint)} />
-                        <span className="text-[13px] font-semibold text-gray-500">{slot.label}</span>
+                      <div className="mb-2 flex items-center gap-2">
+                        <slot.Icon className={cn('h-4 w-4', slot.tint)} />
+                        <span className="text-[13px] font-semibold text-gray-500">
+                          {slot.label}
+                        </span>
                       </div>
                       <ul className="space-y-3">
                         {doses.map((dose) => (
@@ -124,20 +128,25 @@ export default function MedicationsPage() {
                             <button
                               onClick={() => toggleDose({ id: dose.id, taken: !dose.taken })}
                               disabled={toggling}
-                              className={cn(cardClass, 'w-full px-4 py-3.5 flex items-center gap-3 text-left active:bg-gray-50 transition-colors disabled:opacity-60')}
+                              className={cn(
+                                cardClass,
+                                'flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors active:bg-gray-50 disabled:opacity-60',
+                              )}
                             >
                               <span
                                 className={cn(
-                                  'w-7 h-7 rounded-full border-2 flex items-center justify-center shrink-0',
-                                  dose.taken ? 'border-primary-500 bg-primary-50' : 'border-gray-300',
+                                  'flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2',
+                                  dose.taken
+                                    ? 'border-primary-500 bg-primary-50'
+                                    : 'border-gray-300',
                                 )}
                               >
-                                {dose.taken && <Check className="w-4 h-4 text-primary-600" />}
+                                {dose.taken && <Check className="h-4 w-4 text-primary-600" />}
                               </span>
                               <span className="min-w-0 flex-1">
                                 <span
                                   className={cn(
-                                    'block text-[14px] font-semibold text-gray-950 truncate',
+                                    'block truncate text-[14px] font-semibold text-gray-950',
                                     dose.taken && 'line-through opacity-60',
                                   )}
                                 >
@@ -148,7 +157,9 @@ export default function MedicationsPage() {
                                 </span>
                               </span>
                               {dose.taken && (
-                                <span className="text-[12px] font-medium text-primary-600 shrink-0">Taken</span>
+                                <span className="shrink-0 text-[12px] font-medium text-primary-600">
+                                  Taken
+                                </span>
                               )}
                             </button>
                           </li>
@@ -163,15 +174,15 @@ export default function MedicationsPage() {
             {/* All medications */}
             <button
               onClick={() => setShowAll((s) => !s)}
-              className={cn(cardClass, 'w-full px-4 py-3.5 flex items-center justify-between mb-3')}
+              className={cn(cardClass, 'mb-3 flex w-full items-center justify-between px-4 py-3.5')}
             >
               <span className="text-[14px] font-semibold text-gray-950">
                 All medications ({data.allMedications.length})
               </span>
               {showAll ? (
-                <ChevronUp className="w-4 h-4 text-primary-600" />
+                <ChevronUp className="h-4 w-4 text-primary-600" />
               ) : (
-                <ChevronDown className="w-4 h-4 text-primary-600" />
+                <ChevronDown className="h-4 w-4 text-primary-600" />
               )}
             </button>
 
@@ -183,17 +194,24 @@ export default function MedicationsPage() {
                   </li>
                 ) : (
                   data.allMedications.map((med) => (
-                    <li key={med.id} className={cn(cardClass, 'px-4 py-3.5 flex items-center gap-3')}>
-                      <span className="w-10 h-10 rounded-xl bg-primary-50 text-primary-600 flex items-center justify-center shrink-0">
-                        <Pill className="w-5 h-5" />
+                    <li
+                      key={med.id}
+                      className={cn(cardClass, 'flex items-center gap-3 px-4 py-3.5')}
+                    >
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
+                        <Pill className="h-5 w-5" />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="text-[14px] font-semibold text-gray-950 truncate">{med.name}</p>
+                        <p className="truncate text-[14px] font-semibold text-gray-950">
+                          {med.name}
+                        </p>
                         <p className="text-[12px] text-gray-500">
                           {med.dosage} · {med.frequency}
                         </p>
                         {med.times.length > 0 && (
-                          <p className="text-[11px] text-gray-400 mt-0.5">Times: {med.times.join(', ')}</p>
+                          <p className="mt-0.5 text-[11px] text-gray-400">
+                            Times: {med.times.join(', ')}
+                          </p>
                         )}
                       </div>
                     </li>

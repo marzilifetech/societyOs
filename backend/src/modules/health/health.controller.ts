@@ -1,14 +1,29 @@
-import { Controller, Get, Post, Put, Patch, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
+  Patch,
+  Delete,
+  Body,
+  Param,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { HealthVitalType, UserRole } from '@prisma/client';
 
-import { CreateVitalDto, CreateMedicationDto, UpdateMedicationDto, CreateHealthRecordDto } from './dto/health.dto';
+import {
+  CreateVitalDto,
+  CreateMedicationDto,
+  UpdateMedicationDto,
+  CreateHealthRecordDto,
+} from './dto/health.dto';
 import { HealthService } from './health.service';
 import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
-
 
 @ApiTags('health')
 @ApiBearerAuth()
@@ -48,7 +63,11 @@ export class HealthController {
     @Param('type') type: string,
     @Query('days') days?: string,
   ) {
-    return this.healthService.getVitalsByType(user.sub, type, days ? parseInt(days, 10) : undefined);
+    return this.healthService.getVitalsByType(
+      user.sub,
+      type,
+      days ? parseInt(days, 10) : undefined,
+    );
   }
 
   @Post('vitals')
@@ -79,7 +98,11 @@ export class HealthController {
   }
 
   @Put('medications/:id')
-  updateMedication(@Param('id') id: string, @CurrentUser() user: JwtPayload, @Body() dto: UpdateMedicationDto) {
+  updateMedication(
+    @Param('id') id: string,
+    @CurrentUser() user: JwtPayload,
+    @Body() dto: UpdateMedicationDto,
+  ) {
     return this.healthService.updateMedication(id, user.sub, dto);
   }
 

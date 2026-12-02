@@ -22,16 +22,22 @@ const cardShadow = {
 } as const;
 
 // Status chips follow the StatusPill soft-tone vocabulary.
-const STATUS_CONFIG: Record<string, { bg: string; fg: string; icon: IoniconName; label: string }> = {
-  EXPECTED: { bg: rd.amberSoft, fg: rd.amberInk, icon: 'time', label: 'Expected' },
-  CHECKED_IN: { bg: rd.greenSoft, fg: '#1F7A45', icon: 'checkmark-circle', label: 'Checked In' },
-  CHECKED_OUT: { bg: rd.inkSoft, fg: '#4B5563', icon: 'log-out', label: 'Checked Out' },
-  DENIED: { bg: rd.crimsonSoft, fg: rd.crimson, icon: 'close-circle', label: 'Denied' },
-};
+const STATUS_CONFIG: Record<string, { bg: string; fg: string; icon: IoniconName; label: string }> =
+  {
+    EXPECTED: { bg: rd.amberSoft, fg: rd.amberInk, icon: 'time', label: 'Expected' },
+    CHECKED_IN: { bg: rd.greenSoft, fg: '#1F7A45', icon: 'checkmark-circle', label: 'Checked In' },
+    CHECKED_OUT: { bg: rd.inkSoft, fg: '#4B5563', icon: 'log-out', label: 'Checked Out' },
+    DENIED: { bg: rd.crimsonSoft, fg: rd.crimson, icon: 'close-circle', label: 'Denied' },
+  };
 
 export default function VisitorsTab() {
   const t = useTheme();
-  const { data: visitors, isLoading, isError, refetch } = useQuery({
+  const {
+    data: visitors,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ['my-visitors'],
     queryFn: () => api.get<any[]>('/visitors/my'),
   });
@@ -91,13 +97,18 @@ export default function VisitorsTab() {
         renderItem={({ item }) => {
           const awaiting = item.approvalStatus === 'PENDING';
           const c = awaiting
-            ? { bg: rd.amberSoft, fg: rd.amberInk, icon: 'alert-circle' as IoniconName, label: 'Awaiting you' }
-            : STATUS_CONFIG[item.status] ?? {
-            bg: rd.inkSoft,
-            fg: '#4B5563',
-            icon: 'person' as IoniconName,
-            label: item.status?.replace('_', ' ') ?? '',
-          };
+            ? {
+                bg: rd.amberSoft,
+                fg: rd.amberInk,
+                icon: 'alert-circle' as IoniconName,
+                label: 'Awaiting you',
+              }
+            : (STATUS_CONFIG[item.status] ?? {
+                bg: rd.inkSoft,
+                fg: '#4B5563',
+                icon: 'person' as IoniconName,
+                label: item.status?.replace('_', ' ') ?? '',
+              });
           return (
             <TouchableOpacity
               className="bg-white border border-gray-100 rounded-2xl px-4 py-4 mb-3"
@@ -125,7 +136,9 @@ export default function VisitorsTab() {
                   style={{ backgroundColor: c.bg }}
                 >
                   <Ionicons name={c.icon} size={12} color={c.fg} />
-                  <Text className="text-xs font-semibold" style={{ color: c.fg }}>{c.label}</Text>
+                  <Text className="text-xs font-semibold" style={{ color: c.fg }}>
+                    {c.label}
+                  </Text>
                 </View>
               </View>
             </TouchableOpacity>
@@ -139,8 +152,16 @@ export default function VisitorsTab() {
             />
           ) : !isLoading ? (
             <View className="items-center mt-20 px-8">
-              <IconCircle icon="people-outline" size={64} bg={rd.crimsonSoft} color={t.accentPrimary} style={{ marginBottom: 16 }} />
-              <Display size="sm" align="center" style={{ marginBottom: 6 }}>No visitors yet</Display>
+              <IconCircle
+                icon="people-outline"
+                size={64}
+                bg={rd.crimsonSoft}
+                color={t.accentPrimary}
+                style={{ marginBottom: 16 }}
+              />
+              <Display size="sm" align="center" style={{ marginBottom: 6 }}>
+                No visitors yet
+              </Display>
               <Text className="text-gray-400 text-sm text-center">
                 Invite a guest and we'll create a gate pass code they can show at the gate.
               </Text>

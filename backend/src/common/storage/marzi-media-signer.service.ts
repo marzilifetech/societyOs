@@ -34,9 +34,7 @@ export class MarziMediaSigner {
     // Override-able via env so the production bucket can differ (e.g. a
     // marzi-community-prod sibling). Defaults to the dev bucket we observed
     // in the Marzi Postman collection.
-    this.bucket =
-      this.config.get<string>('MARZI_MEDIA_BUCKET') ??
-      'marzi-community-storage';
+    this.bucket = this.config.get<string>('MARZI_MEDIA_BUCKET') ?? 'marzi-community-storage';
     this.region = this.config.get<string>('AWS_REGION') ?? 'ap-south-1';
 
     try {
@@ -74,9 +72,7 @@ export class MarziMediaSigner {
       const cmd = new GetObjectCommand({ Bucket: this.bucket, Key: s3Key });
       return await getSignedUrl(this.client, cmd, { expiresIn: expiresInSeconds });
     } catch (err) {
-      this.logger.warn(
-        `Failed to sign GET for key=${s3Key}: ${(err as Error).message}`,
-      );
+      this.logger.warn(`Failed to sign GET for key=${s3Key}: ${(err as Error).message}`);
       return null;
     }
   }
@@ -90,7 +86,9 @@ export class MarziMediaSigner {
     expiresInSeconds = 900,
   ): Promise<{ [K in keyof T]: string | null }> {
     const entries = await Promise.all(
-      Object.entries(keys).map(async ([k, v]) => [k, await this.sign(v, expiresInSeconds)] as const),
+      Object.entries(keys).map(
+        async ([k, v]) => [k, await this.sign(v, expiresInSeconds)] as const,
+      ),
     );
     return Object.fromEntries(entries) as { [K in keyof T]: string | null };
   }

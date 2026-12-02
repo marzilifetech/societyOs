@@ -1,9 +1,6 @@
 import { Global, Injectable, Logger, Module } from '@nestjs/common';
 
-import {
-  PushService,
-  type PushNotification,
-} from '../common/notification/push.service';
+import { PushService, type PushNotification } from '../common/notification/push.service';
 
 // Lambda-side push registration.
 //

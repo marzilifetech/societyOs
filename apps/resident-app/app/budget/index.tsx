@@ -51,7 +51,12 @@ export default function BudgetScreen() {
   return (
     <SafeAreaView className="flex-1 bg-white">
       <View className="px-6 pt-4 pb-2 flex-row items-center">
-        <TouchableOpacity onPress={() => router.back()} className="w-10 h-10 items-center justify-center mr-2" accessibilityRole="button" accessibilityLabel="Go back">
+        <TouchableOpacity
+          onPress={() => router.back()}
+          className="w-10 h-10 items-center justify-center mr-2"
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+        >
           <Ionicons name="chevron-back" size={24} color="#374151" />
         </TouchableOpacity>
         <Text className="text-2xl font-bold text-gray-900 flex-1">Society Budget</Text>
@@ -65,14 +70,18 @@ export default function BudgetScreen() {
             onPress={() => setYear(y)}
             className={`rounded-xl px-4 py-2 min-h-[44px] justify-center border ${year === y ? 'bg-primary-500 border-primary-500' : 'bg-gray-50 border-gray-200'}`}
           >
-            <Text className={`font-semibold ${year === y ? 'text-white' : 'text-gray-500'}`}>{y}</Text>
+            <Text className={`font-semibold ${year === y ? 'text-white' : 'text-gray-500'}`}>
+              {y}
+            </Text>
           </TouchableOpacity>
         ))}
       </View>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />
+        }
         contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 80 }}
       >
         {isLoading && (
@@ -90,7 +99,10 @@ export default function BudgetScreen() {
               <Ionicons name="alert-circle" size={32} color="#821A52" />
             </View>
             <Text className="text-gray-500 text-base mb-3">Could not load budget</Text>
-            <TouchableOpacity onPress={() => refetch()} className="bg-primary-500 rounded-2xl px-6 py-3">
+            <TouchableOpacity
+              onPress={() => refetch()}
+              className="bg-primary-500 rounded-2xl px-6 py-3"
+            >
               <Text className="text-white font-semibold">Retry</Text>
             </TouchableOpacity>
           </View>
@@ -102,7 +114,9 @@ export default function BudgetScreen() {
               <Ionicons name="cash" size={32} color="#821A52" />
             </View>
             <Text className="text-gray-900 text-lg font-semibold">Budget not published yet</Text>
-            <Text className="text-gray-500 text-sm text-center mt-2">The society hasn't published the {year} budget</Text>
+            <Text className="text-gray-500 text-sm text-center mt-2">
+              The society hasn't published the {year} budget
+            </Text>
           </View>
         )}
 
@@ -114,9 +128,13 @@ export default function BudgetScreen() {
                 <View className="w-9 h-9 rounded-xl bg-primary-100 items-center justify-center mr-2.5">
                   <Ionicons name="pie-chart" size={18} color="#821A52" />
                 </View>
-                <Text className="text-xs font-bold text-gray-500 tracking-wide">TOTAL BUDGET {data.year}</Text>
+                <Text className="text-xs font-bold text-gray-500 tracking-wide">
+                  TOTAL BUDGET {data.year}
+                </Text>
               </View>
-              <Text className="text-gray-900 text-3xl font-extrabold mb-4">{fmt(data.totalBudget)}</Text>
+              <Text className="text-gray-900 text-3xl font-extrabold mb-4">
+                {fmt(data.totalBudget)}
+              </Text>
 
               {/* Progress bar */}
               <View className="bg-gray-200 rounded-lg h-2.5 mb-2.5 overflow-hidden">
@@ -142,7 +160,9 @@ export default function BudgetScreen() {
 
             <View className="flex-row items-center mb-3">
               <Ionicons name="stats-chart" size={14} color="#6B7280" />
-              <Text className="text-gray-500 text-xs font-bold ml-1.5 tracking-wide">BREAKDOWN</Text>
+              <Text className="text-gray-500 text-xs font-bold ml-1.5 tracking-wide">
+                BREAKDOWN
+              </Text>
             </View>
 
             {data.breakdown?.length === 0 && (
@@ -152,17 +172,27 @@ export default function BudgetScreen() {
             {data.breakdown?.map((item: BudgetBreakdown) => {
               const pct = Math.min(100, Math.round(item.percentage));
               return (
-                <View key={item.category} className="bg-gray-50 border border-gray-200 rounded-2xl p-4 mb-3">
+                <View
+                  key={item.category}
+                  className="bg-gray-50 border border-gray-200 rounded-2xl p-4 mb-3"
+                >
                   <View className="flex-row justify-between mb-2">
                     <Text className="text-gray-900 text-[15px] font-semibold">{item.category}</Text>
                     <Text className="text-gray-500 text-sm">{pct}%</Text>
                   </View>
                   <View className="bg-gray-200 rounded-md h-1.5 mb-2 overflow-hidden">
-                    <View className="bg-primary-500 h-1.5 rounded-md" style={{ width: `${pct}%` }} />
+                    <View
+                      className="bg-primary-500 h-1.5 rounded-md"
+                      style={{ width: `${pct}%` }}
+                    />
                   </View>
                   <View className="flex-row justify-between">
-                    <Text className="text-gray-500 text-xs">Allocated: <Text className="text-gray-900">{fmt(item.allocated)}</Text></Text>
-                    <Text className="text-gray-500 text-xs">Spent: <Text className="text-gray-900">{fmt(item.spent)}</Text></Text>
+                    <Text className="text-gray-500 text-xs">
+                      Allocated: <Text className="text-gray-900">{fmt(item.allocated)}</Text>
+                    </Text>
+                    <Text className="text-gray-500 text-xs">
+                      Spent: <Text className="text-gray-900">{fmt(item.spent)}</Text>
+                    </Text>
                   </View>
                 </View>
               );

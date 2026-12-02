@@ -8,20 +8,13 @@ export type CompressOpts = {
   quality?: number;
 };
 
-export async function compressImage(
-  uri: string,
-  opts: CompressOpts = {},
-): Promise<string> {
+export async function compressImage(uri: string, opts: CompressOpts = {}): Promise<string> {
   const { maxWidth = 1200, quality = 0.8 } = opts;
   try {
-    const result = await ImageManipulator.manipulateAsync(
-      uri,
-      [{ resize: { width: maxWidth } }],
-      {
-        compress: quality,
-        format: ImageManipulator.SaveFormat.JPEG,
-      },
-    );
+    const result = await ImageManipulator.manipulateAsync(uri, [{ resize: { width: maxWidth } }], {
+      compress: quality,
+      format: ImageManipulator.SaveFormat.JPEG,
+    });
     return result.uri;
   } catch (e) {
     console.warn('[upload] compress failed', e);
@@ -79,7 +72,7 @@ export async function uploadToPresigned(
 ): Promise<void> {
   // Use fetch directly so we PUT the binary; presigned URL handles auth.
   // RN fetch supports {uri} as Blob source.
-  const blob = (await (await fetch(fileUri)).blob());
+  const blob = await (await fetch(fileUri)).blob();
   const res = await fetch(url, {
     method: 'PUT',
     headers: { 'Content-Type': contentType },

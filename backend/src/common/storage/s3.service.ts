@@ -14,8 +14,7 @@ export class S3Service {
   private readonly logger = new Logger(S3Service.name);
   // Env contract is AWS_S3_BUCKET (env.validation.ts); S3_BUCKET kept as a
   // legacy fallback so any older deploy config still resolves.
-  private readonly bucket =
-    process.env.AWS_S3_BUCKET || process.env.S3_BUCKET || 's3.fake';
+  private readonly bucket = process.env.AWS_S3_BUCKET || process.env.S3_BUCKET || 's3.fake';
   private readonly region = process.env.AWS_REGION || 'ap-south-1';
   private s3Client: S3Client | null = null;
   private isFake = false;
@@ -35,10 +34,13 @@ export class S3Service {
     }
   }
 
-  async getPresignedUploadUrl(prefix: string, contentType = 'application/octet-stream'): Promise<PresignedUpload> {
+  async getPresignedUploadUrl(
+    prefix: string,
+    contentType = 'application/octet-stream',
+  ): Promise<PresignedUpload> {
     const ext = this.guessExt(contentType);
     const key = `${prefix.replace(/^\/+|\/+$/g, '')}/${Date.now()}-${randomUUID()}${ext}`;
-    
+
     if (this.isFake || !this.s3Client) {
       return {
         uploadUrl: `https://${this.bucket}/${key}?X-Amz-Signature=fake`,

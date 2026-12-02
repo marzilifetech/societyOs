@@ -32,9 +32,7 @@ function PreviewCard({
     >
       <View>
         <View className="flex-row items-center mb-2.5" style={{ gap: 6 }}>
-          <View
-            className={`w-2 h-2 rounded-full ${active ? 'bg-primary-500' : 'bg-gray-300'}`}
-          />
+          <View className={`w-2 h-2 rounded-full ${active ? 'bg-primary-500' : 'bg-gray-300'}`} />
           <Text
             className={`text-[10px] font-bold tracking-wider uppercase ${
               active ? 'text-primary-500' : 'text-gray-400'
@@ -196,18 +194,25 @@ export default function AccessibilitySettingsScreen() {
 
         <View className="bg-gray-50 rounded-2xl border border-gray-200 p-4 mb-6">
           <View className="flex-row items-start" style={{ gap: 14 }}>
-            <View className="w-11 h-11 rounded-2xl bg-primary-50 items-center justify-center" style={{ flexShrink: 0 }}>
+            <View
+              className="w-11 h-11 rounded-2xl bg-primary-50 items-center justify-center"
+              style={{ flexShrink: 0 }}
+            >
               <Ionicons name="accessibility" size={22} color="#821A52" />
             </View>
             <View className="flex-1">
-              <Text className="text-gray-900 text-base font-semibold mb-1.5">{screenReaderName}</Text>
+              <Text className="text-gray-900 text-base font-semibold mb-1.5">
+                {screenReaderName}
+              </Text>
               {Platform.OS === 'ios' ? (
                 <Text className="text-gray-500 text-sm leading-5">
-                  Triple-click the side button to toggle VoiceOver. Swipe right to navigate between elements, double-tap to activate.
+                  Triple-click the side button to toggle VoiceOver. Swipe right to navigate between
+                  elements, double-tap to activate.
                 </Text>
               ) : (
                 <Text className="text-gray-500 text-sm leading-5">
-                  Go to Settings → Accessibility → TalkBack to enable. Swipe right to move between elements, double-tap to activate.
+                  Go to Settings → Accessibility → TalkBack to enable. Swipe right to move between
+                  elements, double-tap to activate.
                 </Text>
               )}
               <View className="flex-row flex-wrap mt-3" style={{ gap: 8 }}>
@@ -227,13 +232,17 @@ export default function AccessibilitySettingsScreen() {
         {/* Tip */}
         <View className="bg-gray-50 rounded-2xl border border-gray-200 p-4">
           <View className="flex-row items-start" style={{ gap: 12 }}>
-            <View className="w-9 h-9 rounded-xl bg-primary-50 items-center justify-center" style={{ flexShrink: 0 }}>
+            <View
+              className="w-9 h-9 rounded-xl bg-primary-50 items-center justify-center"
+              style={{ flexShrink: 0 }}
+            >
               <Ionicons name="eye" size={18} color="#821A52" />
             </View>
             <View className="flex-1">
               <Text className="text-gray-900 text-base font-semibold mb-1">Tip: Mix and match</Text>
               <Text className="text-gray-500 text-sm leading-5">
-                Larger Fonts works alongside your phone's built-in accessibility features. Use both together for the best experience.
+                Larger Fonts works alongside your phone's built-in accessibility features. Use both
+                together for the best experience.
               </Text>
             </View>
           </View>

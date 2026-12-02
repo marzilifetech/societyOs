@@ -126,7 +126,6 @@ describe('BootScreen', () => {
   });
 
   it('matches app.json so the native splash hands over invisibly', () => {
-     
     const appJson = require('../app.json');
     expect(appJson.expo.splash.backgroundColor).toBe(BOOT_BACKGROUND);
     expect(appJson.expo.splash.resizeMode).toBe('contain');

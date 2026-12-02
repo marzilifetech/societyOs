@@ -210,9 +210,7 @@ export default function OtpVerifyScreen() {
             Enter the code
           </Text>
           <View className="flex-row items-center flex-wrap mb-9">
-            <Text className="font-body text-primary-100 text-base">
-              Sent to +91 {phone}
-            </Text>
+            <Text className="font-body text-primary-100 text-base">Sent to +91 {phone}</Text>
             <TouchableOpacity
               onPress={() => router.back()}
               hitSlop={8}

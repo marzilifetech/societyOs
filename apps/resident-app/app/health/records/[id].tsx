@@ -7,7 +7,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api } from '../../../src/lib/api';
 
-
 type HealthRecord = {
   id: string;
   name: string;
@@ -54,13 +53,21 @@ export default function RecordDetailScreen() {
   return (
     <SafeAreaView className="flex-1 bg-white">
       <View className="px-6 pt-4 pb-2 flex-row items-center">
-        <TouchableOpacity onPress={() => router.back()} style={{ minHeight: 48, justifyContent: 'center', marginRight: 12 }}>
+        <TouchableOpacity
+          onPress={() => router.back()}
+          style={{ minHeight: 48, justifyContent: 'center', marginRight: 12 }}
+        >
           <Ionicons name="chevron-back" size={24} color="#821A52" />
         </TouchableOpacity>
-        <Text className="text-xl font-bold text-gray-900 flex-1" numberOfLines={1}>{data?.name ?? 'Health Record'}</Text>
+        <Text className="text-xl font-bold text-gray-900 flex-1" numberOfLines={1}>
+          {data?.name ?? 'Health Record'}
+        </Text>
       </View>
 
-      <ScrollView contentContainerStyle={{ padding: 24, paddingBottom: 48 }} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={{ padding: 24, paddingBottom: 48 }}
+        showsVerticalScrollIndicator={false}
+      >
         {isLoading && (
           <>
             <View className="bg-gray-50 border border-gray-200 rounded-2xl h-64 mb-4" />
@@ -71,7 +78,10 @@ export default function RecordDetailScreen() {
         {isError && (
           <View className="bg-gray-50 border border-gray-200 rounded-2xl p-6 items-center">
             <Text className="text-gray-500 text-base mb-3">Could not load record</Text>
-            <TouchableOpacity onPress={() => refetch()} className="bg-primary-500 rounded-xl px-6 py-3">
+            <TouchableOpacity
+              onPress={() => refetch()}
+              className="bg-primary-500 rounded-xl px-6 py-3"
+            >
               <Text className="text-white font-semibold">Retry</Text>
             </TouchableOpacity>
           </View>

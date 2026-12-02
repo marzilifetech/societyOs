@@ -5,7 +5,13 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { ComplaintStatus, LeaveStatus, UserRole, InfrastructureType, InfrastructureStatus } from '@prisma/client';
+import {
+  ComplaintStatus,
+  LeaveStatus,
+  UserRole,
+  InfrastructureType,
+  InfrastructureStatus,
+} from '@prisma/client';
 
 import { AdminService } from './admin.service';
 import { AuditService } from '../../common/audit/audit.service';
@@ -20,12 +26,55 @@ const mockPrisma: Record<string, any> = {
   complaint: { findUnique: jest.fn(), update: jest.fn() },
   leaveRequest: { findUnique: jest.fn(), update: jest.fn() },
   visitor: { findUnique: jest.fn(), update: jest.fn(), findMany: jest.fn() },
-  resident: { findFirst: jest.fn(), findUnique: jest.fn(), create: jest.fn(), update: jest.fn(), count: jest.fn(), findMany: jest.fn() },
-  user: { findFirst: jest.fn(), findUnique: jest.fn(), create: jest.fn(), update: jest.fn(), updateMany: jest.fn(), findMany: jest.fn(), count: jest.fn(), delete: jest.fn() },
-  flat: { findFirst: jest.fn(), findMany: jest.fn(), create: jest.fn(), update: jest.fn(), delete: jest.fn(), count: jest.fn() },
-  society: { findUnique: jest.fn(), findMany: jest.fn(), create: jest.fn(), update: jest.fn(), groupBy: jest.fn(), count: jest.fn() },
-  staffMember: { findUnique: jest.fn(), findFirst: jest.fn(), findMany: jest.fn(), update: jest.fn(), create: jest.fn(), count: jest.fn() },
-  staffDocument: { findMany: jest.fn(), create: jest.fn(), findFirst: jest.fn(), delete: jest.fn(), update: jest.fn() },
+  resident: {
+    findFirst: jest.fn(),
+    findUnique: jest.fn(),
+    create: jest.fn(),
+    update: jest.fn(),
+    count: jest.fn(),
+    findMany: jest.fn(),
+  },
+  user: {
+    findFirst: jest.fn(),
+    findUnique: jest.fn(),
+    create: jest.fn(),
+    update: jest.fn(),
+    updateMany: jest.fn(),
+    findMany: jest.fn(),
+    count: jest.fn(),
+    delete: jest.fn(),
+  },
+  flat: {
+    findFirst: jest.fn(),
+    findMany: jest.fn(),
+    create: jest.fn(),
+    update: jest.fn(),
+    delete: jest.fn(),
+    count: jest.fn(),
+  },
+  society: {
+    findUnique: jest.fn(),
+    findMany: jest.fn(),
+    create: jest.fn(),
+    update: jest.fn(),
+    groupBy: jest.fn(),
+    count: jest.fn(),
+  },
+  staffMember: {
+    findUnique: jest.fn(),
+    findFirst: jest.fn(),
+    findMany: jest.fn(),
+    update: jest.fn(),
+    create: jest.fn(),
+    count: jest.fn(),
+  },
+  staffDocument: {
+    findMany: jest.fn(),
+    create: jest.fn(),
+    findFirst: jest.fn(),
+    delete: jest.fn(),
+    update: jest.fn(),
+  },
   staffLoan: { findMany: jest.fn(), create: jest.fn(), count: jest.fn() },
   maintenanceBill: { findUnique: jest.fn(), update: jest.fn() },
   domesticHelp: { findMany: jest.fn() },
@@ -54,14 +103,20 @@ describe('AdminService', () => {
       providers: [
         AdminService,
         { provide: PrismaService, useValue: mockPrisma },
-        { provide: NotificationService, useValue: { sendToToken: jest.fn(), notifyUser: jest.fn() } },
+        {
+          provide: NotificationService,
+          useValue: { sendToToken: jest.fn(), notifyUser: jest.fn() },
+        },
         { provide: PushService, useValue: mockPush },
         { provide: ComplianceService, useValue: { dataExport: jest.fn() } },
         { provide: AuditService, useValue: { write: auditWriteSpy } },
         { provide: SocietySeederService, useValue: { buildDefaultConfig: jest.fn(() => ({})) } },
         {
           provide: MarziMediaSigner,
-          useValue: { sign: jest.fn().mockResolvedValue(null), signMany: jest.fn().mockResolvedValue({}) },
+          useValue: {
+            sign: jest.fn().mockResolvedValue(null),
+            signMany: jest.fn().mockResolvedValue({}),
+          },
         },
       ],
     }).compile();
@@ -154,7 +209,9 @@ describe('AdminService', () => {
 
     it('throws "Resident not found" when neither id nor userId matches in the society', async () => {
       mockPrisma.resident.findFirst.mockResolvedValue(null);
-      await expect(service.getResidentDetail('soc-1', 'nope')).rejects.toThrow('Resident not found');
+      await expect(service.getResidentDetail('soc-1', 'nope')).rejects.toThrow(
+        'Resident not found',
+      );
     });
   });
 
@@ -247,7 +304,9 @@ describe('AdminService', () => {
     it('throws NotFoundException when staff not found in caller society', async () => {
       mockPrisma.staffMember.findFirst.mockResolvedValue(null);
 
-      await expect(service.getStaffLoans('soc-1', 'staff-missing')).rejects.toThrow(NotFoundException);
+      await expect(service.getStaffLoans('soc-1', 'staff-missing')).rejects.toThrow(
+        NotFoundException,
+      );
       expect(mockPrisma.staffLoan.findMany).not.toHaveBeenCalled();
     });
 
@@ -278,10 +337,10 @@ describe('AdminService', () => {
     it('throws NotFoundException when staff belongs to another society', async () => {
       mockPrisma.staffMember.findFirst.mockResolvedValue(null);
 
-      await expect(
-        service.getStaffSalarySlips('soc-A', 'staff-from-soc-B'),
-      ).rejects.toThrow(NotFoundException);
-      expect(mockPrisma.salarySlip = mockPrisma.salarySlip ?? {}).toBeTruthy();
+      await expect(service.getStaffSalarySlips('soc-A', 'staff-from-soc-B')).rejects.toThrow(
+        NotFoundException,
+      );
+      expect((mockPrisma.salarySlip = mockPrisma.salarySlip ?? {})).toBeTruthy();
     });
 
     it('returns slips when staff belongs to caller society', async () => {
@@ -306,7 +365,9 @@ describe('AdminService', () => {
     it('throws NotFoundException when staff not found in caller society', async () => {
       mockPrisma.staffMember.findFirst.mockResolvedValue(null);
 
-      await expect(service.createStaffLoan('soc-1', 'staff-missing', 1000)).rejects.toThrow(NotFoundException);
+      await expect(service.createStaffLoan('soc-1', 'staff-missing', 1000)).rejects.toThrow(
+        NotFoundException,
+      );
       expect(mockPrisma.staffLoan.create).not.toHaveBeenCalled();
     });
 
@@ -353,9 +414,9 @@ describe('AdminService', () => {
     it('throws NotFoundException when bill not found', async () => {
       mockPrisma.maintenanceBill.findUnique.mockResolvedValue(null);
 
-      await expect(service.updateBillStatus('bill-missing', 'soc-1', 'SUCCESS', actor)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.updateBillStatus('bill-missing', 'soc-1', 'SUCCESS', actor),
+      ).rejects.toThrow(NotFoundException);
       expect(mockPrisma.maintenanceBill.update).not.toHaveBeenCalled();
     });
 
@@ -505,7 +566,10 @@ describe('AdminService', () => {
           staffId: 'sm-1',
           staff: { societyId: 'soc-1', userId: 'u-staff' },
         });
-        mockPrisma.leaveRequest.update.mockResolvedValue({ id: 'lv1', status: LeaveStatus.APPROVED });
+        mockPrisma.leaveRequest.update.mockResolvedValue({
+          id: 'lv1',
+          status: LeaveStatus.APPROVED,
+        });
 
         await service.approveLeave('lv1', 'soc-1');
 
@@ -680,9 +744,9 @@ describe('AdminService', () => {
 
     it('getStaffDocuments throws NotFound when staff belongs to another society', async () => {
       mockPrisma.staffMember.findFirst.mockResolvedValue(null);
-      await expect(
-        service.getStaffDocuments('soc-1', 'staff-from-soc-B'),
-      ).rejects.toThrow(NotFoundException);
+      await expect(service.getStaffDocuments('soc-1', 'staff-from-soc-B')).rejects.toThrow(
+        NotFoundException,
+      );
       expect(mockPrisma.staffDocument.findMany).not.toHaveBeenCalled();
     });
 
@@ -727,9 +791,9 @@ describe('AdminService', () => {
 
     it('throws NotFoundException when staff belongs to another society', async () => {
       mockPrisma.staffMember.findFirst.mockResolvedValue(null);
-      await expect(
-        service.dismissStaff('soc-1', 'staff-from-soc-B'),
-      ).rejects.toThrow(NotFoundException);
+      await expect(service.dismissStaff('soc-1', 'staff-from-soc-B')).rejects.toThrow(
+        NotFoundException,
+      );
       expect(mockPrisma.staffMember.update).not.toHaveBeenCalled();
       expect(mockPrisma.user.update).not.toHaveBeenCalled();
     });
@@ -930,18 +994,18 @@ describe('AdminService', () => {
 
   describe('deleteResident', () => {
     it('throws ForbiddenException when actor is SUPER_ADMIN', async () => {
-      await expect(
-        service.deleteResident('res-1', 'soc-1', UserRole.SUPER_ADMIN),
-      ).rejects.toThrow(ForbiddenException);
+      await expect(service.deleteResident('res-1', 'soc-1', UserRole.SUPER_ADMIN)).rejects.toThrow(
+        ForbiddenException,
+      );
       expect(mockPrisma.resident.findFirst).not.toHaveBeenCalled();
     });
 
     it('throws NotFoundException when resident not found', async () => {
       mockPrisma.resident.findFirst.mockResolvedValue(null);
 
-      await expect(
-        service.deleteResident('res-missing', 'soc-1', UserRole.ADMIN),
-      ).rejects.toThrow(NotFoundException);
+      await expect(service.deleteResident('res-missing', 'soc-1', UserRole.ADMIN)).rejects.toThrow(
+        NotFoundException,
+      );
       expect(mockPrisma.resident.update).not.toHaveBeenCalled();
     });
 
@@ -972,9 +1036,9 @@ describe('AdminService', () => {
       mockPrisma.user.findFirst.mockResolvedValue(null);
       mockPrisma.resident.findFirst.mockResolvedValue(null);
 
-      await expect(
-        service.approveResident('soc-A', 'user-from-soc-B'),
-      ).rejects.toThrow(NotFoundException);
+      await expect(service.approveResident('soc-A', 'user-from-soc-B')).rejects.toThrow(
+        NotFoundException,
+      );
       expect(mockPrisma.user.update).not.toHaveBeenCalled();
     });
 
@@ -1018,15 +1082,19 @@ describe('AdminService', () => {
       mockPrisma.user.findFirst.mockResolvedValue(null);
       mockPrisma.resident.findFirst.mockResolvedValue(null);
 
-      await expect(
-        service.rejectResident('soc-A', 'user-from-soc-B', 'spam'),
-      ).rejects.toThrow(NotFoundException);
+      await expect(service.rejectResident('soc-A', 'user-from-soc-B', 'spam')).rejects.toThrow(
+        NotFoundException,
+      );
       expect(mockPrisma.user.update).not.toHaveBeenCalled();
     });
 
     it('rejects with reason when user belongs to the caller society', async () => {
       mockPrisma.user.findFirst.mockResolvedValue({ id: 'user-1' });
-      mockPrisma.user.update.mockResolvedValue({ id: 'user-1', status: 'REJECTED', fcmToken: null });
+      mockPrisma.user.update.mockResolvedValue({
+        id: 'user-1',
+        status: 'REJECTED',
+        fcmToken: null,
+      });
 
       await service.rejectResident('soc-A', 'user-1', 'incomplete docs');
 
@@ -1041,9 +1109,9 @@ describe('AdminService', () => {
     it('throws NotFoundException when resident belongs to another society', async () => {
       mockPrisma.resident.findFirst.mockResolvedValue(null);
 
-      await expect(
-        service.getResidentDocuments('soc-A', 'res-from-soc-B'),
-      ).rejects.toThrow(NotFoundException);
+      await expect(service.getResidentDocuments('soc-A', 'res-from-soc-B')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -1073,7 +1141,13 @@ describe('AdminService', () => {
   // ─── createResident ────────────────────────────────────────────────────────
 
   describe('createResident', () => {
-    const dto = { name: 'Test User', email: 'test@example.com', phone: '9999999999', flatId: 'flat-1', type: 'OWNER' as const };
+    const dto = {
+      name: 'Test User',
+      email: 'test@example.com',
+      phone: '9999999999',
+      flatId: 'flat-1',
+      type: 'OWNER' as const,
+    };
 
     it('throws BadRequestException when flat not found in society', async () => {
       mockPrisma.flat.findFirst.mockResolvedValue(null);
@@ -1091,7 +1165,13 @@ describe('AdminService', () => {
     });
 
     it('creates user and resident on happy path', async () => {
-      const createdUser = { id: 'u-new', phone: '9999999999', name: 'Test User', email: 'test@example.com', status: 'PENDING' };
+      const createdUser = {
+        id: 'u-new',
+        phone: '9999999999',
+        name: 'Test User',
+        email: 'test@example.com',
+        status: 'PENDING',
+      };
       const createdResident = {
         id: 'res-new',
         userId: 'u-new',
@@ -1109,7 +1189,11 @@ describe('AdminService', () => {
 
       expect(result).toMatchObject({ userId: 'u-new', type: 'OWNER' });
       expect(mockPrisma.user.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({ phone: '9999999999', role: UserRole.RESIDENT, societyId: 'soc-1' }),
+        data: expect.objectContaining({
+          phone: '9999999999',
+          role: UserRole.RESIDENT,
+          societyId: 'soc-1',
+        }),
       });
     });
   });
@@ -1118,9 +1202,9 @@ describe('AdminService', () => {
 
   describe('importResidentsCsv', () => {
     it('throws BadRequestException for empty CSV', async () => {
-      await expect(service.importResidentsCsv('soc-1', 'name,email,phone,flatNumber')).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(
+        service.importResidentsCsv('soc-1', 'name,email,phone,flatNumber'),
+      ).rejects.toThrow(BadRequestException);
     });
 
     it('returns created=1 skipped=0 for a fresh row', async () => {
@@ -1276,7 +1360,8 @@ describe('AdminService', () => {
       mockPrisma.user.create.mockResolvedValue({ id: 'u-staff' });
       mockPrisma.staffMember.create.mockResolvedValue({ id: 'sm-1' });
 
-      const csv = 'name,phone,designation,department,categories,salary\nJohn,+919876543210,Guard,SECURITY,SECURITY,18000';
+      const csv =
+        'name,phone,designation,department,categories,salary\nJohn,+919876543210,Guard,SECURITY,SECURITY,18000';
       const result = await service.importStaffCsv('soc-1', csv);
 
       expect(result.created).toBe(1);
@@ -1380,18 +1465,24 @@ describe('AdminService', () => {
 
       it('rejects double-suspend', async () => {
         mockPrisma.society.findUnique.mockResolvedValue({ id: 'soc-1', status: 'SUSPENDED' });
-        await expect(service.suspendSociety('soc-1', 'super-1')).rejects.toThrow(BadRequestException);
+        await expect(service.suspendSociety('soc-1', 'super-1')).rejects.toThrow(
+          BadRequestException,
+        );
         expect(mockPrisma.society.update).not.toHaveBeenCalled();
       });
 
       it('refuses to suspend an ARCHIVED society — must be restored first', async () => {
         mockPrisma.society.findUnique.mockResolvedValue({ id: 'soc-1', status: 'ARCHIVED' });
-        await expect(service.suspendSociety('soc-1', 'super-1')).rejects.toThrow(BadRequestException);
+        await expect(service.suspendSociety('soc-1', 'super-1')).rejects.toThrow(
+          BadRequestException,
+        );
       });
 
       it('NotFoundException on missing society', async () => {
         mockPrisma.society.findUnique.mockResolvedValue(null);
-        await expect(service.suspendSociety('soc-missing', 'super-1')).rejects.toThrow(NotFoundException);
+        await expect(service.suspendSociety('soc-missing', 'super-1')).rejects.toThrow(
+          NotFoundException,
+        );
       });
     });
 
@@ -1526,7 +1617,14 @@ describe('AdminService', () => {
         mockPrisma.user.count.mockResolvedValue(42);
         mockPrisma.flat.count.mockResolvedValue(118);
         mockPrisma.society.findMany.mockResolvedValue([
-          { id: 's1', name: 'Alpha', city: 'BLR', status: 'ACTIVE', createdAt: new Date(), _count: { users: 7 } },
+          {
+            id: 's1',
+            name: 'Alpha',
+            city: 'BLR',
+            status: 'ACTIVE',
+            createdAt: new Date(),
+            _count: { users: 7 },
+          },
         ]);
 
         const stats = await service.getPlatformStats();
@@ -1535,7 +1633,11 @@ describe('AdminService', () => {
         expect(stats.users.total).toBe(42);
         expect(stats.flats.total).toBe(118);
         expect(stats.recentSocieties).toHaveLength(1);
-        expect(stats.recentSocieties[0]).toMatchObject({ id: 's1', userCount: 7, status: 'ACTIVE' });
+        expect(stats.recentSocieties[0]).toMatchObject({
+          id: 's1',
+          userCount: 7,
+          status: 'ACTIVE',
+        });
       });
 
       it('returns zeros when no societies exist', async () => {
@@ -1611,12 +1713,15 @@ describe('AdminService', () => {
 
     it('rejects when staff belongs to a different society', async () => {
       mockPrisma.complaint.findUnique.mockResolvedValue({
-        id: 'c1', societyId: 'soc-a', status: ComplaintStatus.OPEN,
+        id: 'c1',
+        societyId: 'soc-a',
+        status: ComplaintStatus.OPEN,
       });
       mockPrisma.staffMember.findFirst.mockResolvedValue(null);
 
-      await expect(service.assignComplaint('c1', 'soc-a', 'st-foreign'))
-        .rejects.toBeInstanceOf(NotFoundException);
+      await expect(service.assignComplaint('c1', 'soc-a', 'st-foreign')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
     });
   });
 
@@ -1626,7 +1731,9 @@ describe('AdminService', () => {
 
     beforeEach(() => {
       mockPrisma.staffMember.findUnique.mockResolvedValue({
-        id: 'st-1', userId: 'u-1', societyId: 'soc-a',
+        id: 'st-1',
+        userId: 'u-1',
+        societyId: 'soc-a',
       });
       mockPrisma.society.findUnique.mockResolvedValue({ id: 'soc-b', status: 'ACTIVE' });
       mockPrisma.staffMember.update.mockResolvedValue({});
@@ -1654,28 +1761,26 @@ describe('AdminService', () => {
 
     it('rejects when staff is not in the source society', async () => {
       mockPrisma.staffMember.findUnique.mockResolvedValue({
-        id: 'st-1', userId: 'u-1', societyId: 'soc-other',
+        id: 'st-1',
+        userId: 'u-1',
+        societyId: 'soc-other',
       });
-      await expect(
-        service.transferStaff('st-1', 'soc-a', 'soc-b', actor),
-      ).rejects.toMatchObject({
+      await expect(service.transferStaff('st-1', 'soc-a', 'soc-b', actor)).rejects.toMatchObject({
         response: expect.objectContaining({ code: 'STAFF_SOCIETY_MISMATCH' }),
       });
     });
 
     it('rejects when target society is SUSPENDED', async () => {
       mockPrisma.society.findUnique.mockResolvedValue({ id: 'soc-b', status: 'SUSPENDED' });
-      await expect(
-        service.transferStaff('st-1', 'soc-a', 'soc-b', actor),
-      ).rejects.toMatchObject({
+      await expect(service.transferStaff('st-1', 'soc-a', 'soc-b', actor)).rejects.toMatchObject({
         response: expect.objectContaining({ code: 'TARGET_SOCIETY_INACTIVE' }),
       });
     });
 
     it('rejects no-op transfers (source === destination)', async () => {
-      await expect(
-        service.transferStaff('st-1', 'soc-a', 'soc-a', actor),
-      ).rejects.toBeInstanceOf(BadRequestException);
+      await expect(service.transferStaff('st-1', 'soc-a', 'soc-a', actor)).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
     });
   });
 
@@ -1691,18 +1796,26 @@ describe('AdminService', () => {
 
     it('rejects SUCCESS → PENDING for a regular ADMIN', async () => {
       mockPrisma.maintenanceBill.findUnique.mockResolvedValue({
-        id: 'b1', status: 'SUCCESS', flat: { societyId: 'soc-a' },
+        id: 'b1',
+        status: 'SUCCESS',
+        flat: { societyId: 'soc-a' },
       });
       await expect(
         service.updateBillStatus('b1', 'soc-a', 'PENDING', adminActor),
       ).rejects.toMatchObject({
-        response: expect.objectContaining({ code: 'INVALID_BILL_TRANSITION', requiresSuperAdmin: true }),
+        response: expect.objectContaining({
+          code: 'INVALID_BILL_TRANSITION',
+          requiresSuperAdmin: true,
+        }),
       });
     });
 
     it('allows SUCCESS → PENDING for SUPER_ADMIN and audits with before/after', async () => {
       mockPrisma.maintenanceBill.findUnique.mockResolvedValue({
-        id: 'b1', status: 'SUCCESS', flat: { societyId: 'soc-a' }, paymentMethod: 'card',
+        id: 'b1',
+        status: 'SUCCESS',
+        flat: { societyId: 'soc-a' },
+        paymentMethod: 'card',
       });
       await service.updateBillStatus('b1', 'soc-a', 'PENDING', superActor);
       expect(auditWriteSpy).toHaveBeenCalledWith(
@@ -1716,7 +1829,9 @@ describe('AdminService', () => {
 
     it('allows the normal PENDING → SUCCESS path and writes audit', async () => {
       mockPrisma.maintenanceBill.findUnique.mockResolvedValue({
-        id: 'b1', status: 'PENDING', flat: { societyId: 'soc-a' },
+        id: 'b1',
+        status: 'PENDING',
+        flat: { societyId: 'soc-a' },
       });
       await service.updateBillStatus('b1', 'soc-a', 'SUCCESS', adminActor, 'upi');
       expect(mockPrisma.maintenanceBill.update).toHaveBeenCalled();
@@ -1809,7 +1924,10 @@ describe('AdminService', () => {
 
   describe('createInfrastructureItem', () => {
     it('creates an item, uppercasing type and defaulting status to OPERATIONAL', async () => {
-      mockPrisma.infrastructureItem.create.mockImplementation(({ data }: any) => ({ id: 'i1', ...data }));
+      mockPrisma.infrastructureItem.create.mockImplementation(({ data }: any) => ({
+        id: 'i1',
+        ...data,
+      }));
 
       await service.createInfrastructureItem('soc-1', { name: 'Main Lift', type: 'lift' });
 
@@ -1848,10 +1966,15 @@ describe('AdminService', () => {
       mockPrisma.infrastructureItem.findFirst.mockResolvedValue(null);
       mockPrisma.infrastructureItem.create.mockResolvedValue({ id: 'i1' });
 
-      const csv =
-        'name,type,status\n' +
-        'Lift A,LIFT,OPERATIONAL\n' +
-        'Bad One,ELEVATOR,OPERATIONAL\n';
+      // One CSV row per source line. Prettier will happily collapse a `+`
+      // chain that fits on one line, which then trips no-useless-concat, so
+      // the rows are an array joined on the newline instead.
+      const csv = [
+        'name,type,status',
+        'Lift A,LIFT,OPERATIONAL',
+        'Bad One,ELEVATOR,OPERATIONAL',
+        '',
+      ].join('\n');
       const result = await service.importInfrastructureCsv('soc-1', csv);
 
       expect(result.created).toBe(1);
@@ -1962,14 +2085,26 @@ describe('AdminService', () => {
     it('refuses to schedule when the queue is unavailable', async () => {
       mockPush.scheduleAt.mockResolvedValueOnce(null);
       await expect(
-        service.sendPushNotification('soc-a', { title: 't', body: 'b', targetType: 'ALL', scheduledAt: inAnHour() }),
-      ).rejects.toMatchObject({ response: expect.objectContaining({ code: 'SCHEDULING_UNAVAILABLE' }) });
+        service.sendPushNotification('soc-a', {
+          title: 't',
+          body: 'b',
+          targetType: 'ALL',
+          scheduledAt: inAnHour(),
+        }),
+      ).rejects.toMatchObject({
+        response: expect.objectContaining({ code: 'SCHEDULING_UNAVAILABLE' }),
+      });
     });
 
     it('rejects a schedule more than 30 days ahead', async () => {
       const far = new Date(Date.now() + 31 * 24 * 60 * 60 * 1000).toISOString();
       await expect(
-        service.sendPushNotification('soc-a', { title: 't', body: 'b', targetType: 'ALL', scheduledAt: far }),
+        service.sendPushNotification('soc-a', {
+          title: 't',
+          body: 'b',
+          targetType: 'ALL',
+          scheduledAt: far,
+        }),
       ).rejects.toBeInstanceOf(BadRequestException);
     });
 
@@ -1985,18 +2120,28 @@ describe('AdminService', () => {
 
       expect(mockPrisma.user.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({ id: { in: ['u-mine', 'u-other-society'] }, societyId: 'soc-a' }),
+          where: expect.objectContaining({
+            id: { in: ['u-mine', 'u-other-society'] },
+            societyId: 'soc-a',
+          }),
         }),
       );
       expect(mockPush.send).toHaveBeenCalledTimes(1);
-      expect(mockPush.send).toHaveBeenCalledWith('u-mine', expect.anything(), { type: 'ADMIN_PUSH' });
+      expect(mockPush.send).toHaveBeenCalledWith('u-mine', expect.anything(), {
+        type: 'ADMIN_PUSH',
+      });
       expect(res).toMatchObject({ scheduled: false, sent: 1 });
     });
 
     it('matches "A-101" as block A flat 101, or a flat numbered "A-101"', async () => {
       mockPrisma.resident.findMany.mockResolvedValueOnce([{ userId: 'u1' }]);
 
-      await service.sendPushNotification('soc-a', { title: 't', body: 'b', targetType: 'FLAT', targetIds: ['A-101'] });
+      await service.sendPushNotification('soc-a', {
+        title: 't',
+        body: 'b',
+        targetType: 'FLAT',
+        targetIds: ['A-101'],
+      });
 
       expect(mockPrisma.resident.findMany).toHaveBeenCalledWith(
         expect.objectContaining({

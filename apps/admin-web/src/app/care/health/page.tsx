@@ -38,9 +38,27 @@ interface TodaySummary {
 }
 
 const QUICK_LINKS = [
-  { href: '/care/health/vitals', label: 'Vitals', desc: 'Track & log', Icon: Activity, tile: 'bg-red-50 text-red-600' },
-  { href: '/care/health/medications', label: 'Medications', desc: "Today's reminders", Icon: Pill, tile: 'bg-amber-50 text-amber-700' },
-  { href: '/care/health/records', label: 'Records', desc: 'Reports & documents', Icon: FolderOpen, tile: 'bg-sky-50 text-sky-700' },
+  {
+    href: '/care/health/vitals',
+    label: 'Vitals',
+    desc: 'Track & log',
+    Icon: Activity,
+    tile: 'bg-red-50 text-red-600',
+  },
+  {
+    href: '/care/health/medications',
+    label: 'Medications',
+    desc: "Today's reminders",
+    Icon: Pill,
+    tile: 'bg-amber-50 text-amber-700',
+  },
+  {
+    href: '/care/health/records',
+    label: 'Records',
+    desc: 'Reports & documents',
+    Icon: FolderOpen,
+    tile: 'bg-sky-50 text-sky-700',
+  },
 ] as const;
 
 function vitalDisplay(type: VitalType, v: VitalsSummary): string {
@@ -62,29 +80,34 @@ export default function HealthHubPage() {
 
       <CareBody>
         {/* Quick links */}
-        <div className="grid grid-cols-3 gap-3 mb-6">
+        <div className="mb-6 grid grid-cols-3 gap-3">
           {QUICK_LINKS.map((q) => (
             <Link
               key={q.href}
               href={q.href}
-              className={cn(cardClass, 'p-3 flex flex-col items-center text-center active:bg-gray-50 transition-colors')}
+              className={cn(
+                cardClass,
+                'flex flex-col items-center p-3 text-center transition-colors active:bg-gray-50',
+              )}
             >
-              <div className={cn('w-10 h-10 rounded-xl flex items-center justify-center', q.tile)}>
-                <q.Icon className="w-5 h-5" />
+              <div className={cn('flex h-10 w-10 items-center justify-center rounded-xl', q.tile)}>
+                <q.Icon className="h-5 w-5" />
               </div>
-              <p className="text-[12px] font-semibold text-gray-900 mt-2 leading-tight">{q.label}</p>
+              <p className="mt-2 text-[12px] font-semibold leading-tight text-gray-900">
+                {q.label}
+              </p>
             </Link>
           ))}
         </div>
 
         {/* Today's vitals */}
-        <div className="flex items-center justify-between mb-3">
+        <div className="mb-3 flex items-center justify-between">
           <h2 className="text-[15px] font-semibold text-gray-950">Today&apos;s vitals</h2>
           <Link
             href="/care/health/vitals/log"
             className="inline-flex items-center gap-1 text-[13px] font-medium text-primary-600"
           >
-            <Plus className="w-3.5 h-3.5" /> Log
+            <Plus className="h-3.5 w-3.5" /> Log
           </Link>
         </div>
 
@@ -93,63 +116,73 @@ export default function HealthHubPage() {
 
         {data && (
           <>
-            <div className="grid grid-cols-2 gap-3 mb-6">
+            <div className="mb-6 grid grid-cols-2 gap-3">
               {VITAL_TYPES.map((type) => {
                 const meta = VITAL_META[type];
                 return (
                   <Link
                     key={type}
                     href={`/care/health/vitals?tab=${type}`}
-                    className={cn(cardClass, 'p-4 active:bg-gray-50 transition-colors')}
+                    className={cn(cardClass, 'p-4 transition-colors active:bg-gray-50')}
                   >
-                    <div className={cn('w-9 h-9 rounded-xl flex items-center justify-center', meta.tile)}>
-                      <meta.Icon className="w-5 h-5" />
+                    <div
+                      className={cn(
+                        'flex h-9 w-9 items-center justify-center rounded-xl',
+                        meta.tile,
+                      )}
+                    >
+                      <meta.Icon className="h-5 w-5" />
                     </div>
-                    <p className="text-[20px] font-bold text-gray-950 mt-2 leading-none">
+                    <p className="mt-2 text-[20px] font-bold leading-none text-gray-950">
                       {vitalDisplay(type, data.vitals)}
                     </p>
-                    <p className="text-[11px] text-gray-400 mt-1">{meta.unit}</p>
-                    <p className="text-[12px] text-gray-500 mt-0.5">{meta.label}</p>
+                    <p className="mt-1 text-[11px] text-gray-400">{meta.unit}</p>
+                    <p className="mt-0.5 text-[12px] text-gray-500">{meta.label}</p>
                   </Link>
                 );
               })}
             </div>
 
             {/* Medications today */}
-            <div className="flex items-center justify-between mb-3">
+            <div className="mb-3 flex items-center justify-between">
               <h2 className="text-[15px] font-semibold text-gray-950">Medications today</h2>
-              <Link href="/care/health/medications" className="text-[13px] font-medium text-primary-600">
+              <Link
+                href="/care/health/medications"
+                className="text-[13px] font-medium text-primary-600"
+              >
                 See all
               </Link>
             </div>
 
             {data.medications.length === 0 ? (
-              <div className={cn(cardClass, 'p-6 flex flex-col items-center text-center')}>
-                <div className="w-12 h-12 rounded-2xl bg-primary-50 text-primary-600 flex items-center justify-center mb-3">
-                  <CheckCircle2 className="w-6 h-6" />
+              <div className={cn(cardClass, 'flex flex-col items-center p-6 text-center')}>
+                <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-50 text-primary-600">
+                  <CheckCircle2 className="h-6 w-6" />
                 </div>
                 <p className="text-[13px] text-gray-500">No medications scheduled</p>
               </div>
             ) : (
               <ul className="space-y-3">
                 {data.medications.map((med) => (
-                  <li key={med.id} className={cn(cardClass, 'px-4 py-3.5 flex items-center gap-3')}>
+                  <li key={med.id} className={cn(cardClass, 'flex items-center gap-3 px-4 py-3.5')}>
                     <span
                       className={cn(
-                        'w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0',
+                        'flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2',
                         med.taken ? 'border-primary-500 bg-primary-50' : 'border-gray-300',
                       )}
                     >
-                      {med.taken && <Check className="w-3.5 h-3.5 text-primary-600" />}
+                      {med.taken && <Check className="h-3.5 w-3.5 text-primary-600" />}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="text-[14px] font-semibold text-gray-950 truncate">{med.name}</p>
+                      <p className="truncate text-[14px] font-semibold text-gray-950">{med.name}</p>
                       <p className="text-[12px] text-gray-500">
                         {med.dosage} · {med.time}
                       </p>
                     </div>
-                    {med.taken && <span className="text-[12px] font-medium text-primary-600">Taken</span>}
-                    {!med.taken && <ChevronRight className="w-4 h-4 text-gray-300" />}
+                    {med.taken && (
+                      <span className="text-[12px] font-medium text-primary-600">Taken</span>
+                    )}
+                    {!med.taken && <ChevronRight className="h-4 w-4 text-gray-300" />}
                   </li>
                 ))}
               </ul>

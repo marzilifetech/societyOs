@@ -23,12 +23,12 @@ type ConciergeRequest = {
 };
 
 const STATUS_META: Record<string, { bgClass: string; textClass: string; label: string }> = {
-  PENDING:     { bgClass: 'bg-amber-100', textClass: 'text-amber-700', label: 'Pending' },
-  ASSIGNED:    { bgClass: 'bg-orange-100', textClass: 'text-orange-700', label: 'Assigned' },
-  ACCEPTED:    { bgClass: 'bg-orange-100', textClass: 'text-orange-700', label: 'Accepted' },
+  PENDING: { bgClass: 'bg-amber-100', textClass: 'text-amber-700', label: 'Pending' },
+  ASSIGNED: { bgClass: 'bg-orange-100', textClass: 'text-orange-700', label: 'Assigned' },
+  ACCEPTED: { bgClass: 'bg-orange-100', textClass: 'text-orange-700', label: 'Accepted' },
   IN_PROGRESS: { bgClass: 'bg-orange-100', textClass: 'text-orange-700', label: 'In Progress' },
-  COMPLETED:   { bgClass: 'bg-green-100', textClass: 'text-green-700', label: 'Completed' },
-  CANCELLED:   { bgClass: 'bg-red-100', textClass: 'text-red-700', label: 'Cancelled' },
+  COMPLETED: { bgClass: 'bg-green-100', textClass: 'text-green-700', label: 'Completed' },
+  CANCELLED: { bgClass: 'bg-red-100', textClass: 'text-red-700', label: 'Cancelled' },
 };
 
 // Keyed by ConciergeRequestType.
@@ -61,7 +61,10 @@ export default function ConciergeScreen() {
   return (
     <SafeAreaView className="flex-1 bg-white">
       <View className="px-6 pt-4 pb-2 flex-row items-center">
-        <TouchableOpacity onPress={() => router.back()} className="min-h-[52px] justify-center mr-3">
+        <TouchableOpacity
+          onPress={() => router.back()}
+          className="min-h-[52px] justify-center mr-3"
+        >
           <Ionicons name="chevron-back" size={24} color="#111827" />
         </TouchableOpacity>
         <View className="flex-1">
@@ -78,12 +81,15 @@ export default function ConciergeScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />
+        }
         contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 48 }}
       >
-        {isLoading && [1, 2, 3].map((i: any) => (
-          <View key={i} className="bg-gray-50 rounded-2xl h-[100px] mb-3" />
-        ))}
+        {isLoading &&
+          [1, 2, 3].map((i: any) => (
+            <View key={i} className="bg-gray-50 rounded-2xl h-[100px] mb-3" />
+          ))}
 
         {isError && (
           <ErrorCard
@@ -98,21 +104,27 @@ export default function ConciergeScreen() {
               <Ionicons name="notifications" size={32} color="#821A52" />
             </View>
             <Text className="text-gray-900 font-semibold text-lg">No requests yet</Text>
-            <Text className="text-gray-400 text-sm text-center mt-2">Tap + New to request concierge assistance</Text>
+            <Text className="text-gray-400 text-sm text-center mt-2">
+              Tap + New to request concierge assistance
+            </Text>
           </View>
         )}
 
         {active.length > 0 && (
           <>
             <Text className="text-gray-500 text-xs font-semibold mb-2.5 mt-2">ACTIVE REQUESTS</Text>
-            {active.map((r: any) => <RequestCard key={r.id} request={r} icons={SERVICE_ICONS} />)}
+            {active.map((r: any) => (
+              <RequestCard key={r.id} request={r} icons={SERVICE_ICONS} />
+            ))}
           </>
         )}
 
         {history.length > 0 && (
           <>
             <Text className="text-gray-500 text-xs font-semibold mb-2.5 mt-4">HISTORY</Text>
-            {history.map((r: any) => <RequestCard key={r.id} request={r} icons={SERVICE_ICONS} />)}
+            {history.map((r: any) => (
+              <RequestCard key={r.id} request={r} icons={SERVICE_ICONS} />
+            ))}
           </>
         )}
       </ScrollView>
@@ -120,7 +132,13 @@ export default function ConciergeScreen() {
   );
 }
 
-function RequestCard({ request, icons }: { request: ConciergeRequest; icons: Record<string, IoniconName> }) {
+function RequestCard({
+  request,
+  icons,
+}: {
+  request: ConciergeRequest;
+  icons: Record<string, IoniconName>;
+}) {
   const meta = STATUS_META[request.status] ?? STATUS_META.PENDING;
   const iconName = icons[String(request.type ?? '').toUpperCase()] ?? 'notifications';
   const rating = Math.round(Number(request.rating ?? 0));
@@ -132,22 +150,34 @@ function RequestCard({ request, icons }: { request: ConciergeRequest; icons: Rec
         </View>
         <View className="flex-1">
           <View className="flex-row justify-between items-start">
-            <Text className="text-gray-900 text-base font-bold flex-1 mr-2">{conciergeTypeLabel(request.type)}</Text>
+            <Text className="text-gray-900 text-base font-bold flex-1 mr-2">
+              {conciergeTypeLabel(request.type)}
+            </Text>
             <View className={`${meta.bgClass} rounded-lg px-2.5 py-1`}>
               <Text className={`${meta.textClass} text-xs font-bold`}>{meta.label}</Text>
             </View>
           </View>
-          <Text className="text-gray-500 text-sm mt-1" numberOfLines={2}>{request.description}</Text>
+          <Text className="text-gray-500 text-sm mt-1" numberOfLines={2}>
+            {request.description}
+          </Text>
           {request.scheduledTime && (
             <View className="flex-row items-center mt-1.5">
               <Ionicons name="time" size={13} color="#9CA3AF" />
               <Text className="text-gray-400 text-xs ml-1">
-                {new Date(request.scheduledTime).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                {new Date(request.scheduledTime).toLocaleDateString('en-IN', {
+                  day: 'numeric',
+                  month: 'short',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}
               </Text>
             </View>
           )}
           {rating > 0 && rating <= 5 && (
-            <Text className="text-amber-500 text-sm mt-1">{'★'.repeat(rating)}{'☆'.repeat(5 - rating)}</Text>
+            <Text className="text-amber-500 text-sm mt-1">
+              {'★'.repeat(rating)}
+              {'☆'.repeat(5 - rating)}
+            </Text>
           )}
         </View>
       </View>

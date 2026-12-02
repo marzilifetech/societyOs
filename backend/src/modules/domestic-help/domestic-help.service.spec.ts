@@ -25,7 +25,11 @@ describe('domestic help request formats the shipped app sends', () => {
   });
 
   it('files "Security" under OTHER', async () => {
-    const { dto, errors } = await errorsFor(CreateDomesticHelpDto, { name: 'Raju', role: 'Security', phone: '1' });
+    const { dto, errors } = await errorsFor(CreateDomesticHelpDto, {
+      name: 'Raju',
+      role: 'Security',
+      phone: '1',
+    });
     expect(errors).toEqual([]);
     expect(dto.role).toBe('OTHER');
   });
@@ -40,7 +44,12 @@ describe('DomesticHelpService', () => {
   const resident = { id: 'r1', userId: 'u1', flat: {}, user: {} };
   const prisma: any = {
     resident: { findUnique: jest.fn().mockResolvedValue(resident) },
-    domesticHelp: { findUnique: jest.fn(), findMany: jest.fn(), create: jest.fn(), delete: jest.fn() },
+    domesticHelp: {
+      findUnique: jest.fn(),
+      findMany: jest.fn(),
+      create: jest.fn(),
+      delete: jest.fn(),
+    },
     domesticAttendance: { upsert: jest.fn(), deleteMany: jest.fn() },
     domesticHelpPayment: { create: jest.fn(), deleteMany: jest.fn() },
     $transaction: jest.fn((ops: unknown[]) => Promise.all(ops)),
@@ -51,7 +60,10 @@ describe('DomesticHelpService', () => {
 
   it('marks present=true as PRESENT for that calendar day', async () => {
     prisma.domesticHelp.findUnique.mockResolvedValue({ id: 'h1', residentId: 'r1' });
-    await service.markAttendance('h1', 'u1', { present: true, date: '2026-10-11T03:00:00.000Z' } as any);
+    await service.markAttendance('h1', 'u1', {
+      present: true,
+      date: '2026-10-11T03:00:00.000Z',
+    } as any);
     expect(prisma.domesticAttendance.upsert).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { id: 'h1_2026-10-11' },
@@ -64,7 +76,9 @@ describe('DomesticHelpService', () => {
     prisma.domesticHelp.findUnique.mockResolvedValue({
       id: 'h1',
       residentId: 'r1',
-      attendance: [{ date: new Date('2026-10-10T00:00:00.000Z'), status: DomesticAttendanceStatus.ABSENT }],
+      attendance: [
+        { date: new Date('2026-10-10T00:00:00.000Z'), status: DomesticAttendanceStatus.ABSENT },
+      ],
       payments: [{ amount: '4500.00', paidAt: new Date('2026-10-01T00:00:00.000Z') }],
     });
     const out: any = await service.findOne('h1', 'u1');
@@ -75,21 +89,30 @@ describe('DomesticHelpService', () => {
 
   it('stores a salary payment', async () => {
     prisma.domesticHelp.findUnique.mockResolvedValue({ id: 'h1', residentId: 'r1', salary: null });
-    prisma.domesticHelpPayment.create.mockResolvedValue({ amount: '3000', paidAt: new Date('2026-10-11T00:00:00.000Z') });
+    prisma.domesticHelpPayment.create.mockResolvedValue({
+      amount: '3000',
+      paidAt: new Date('2026-10-11T00:00:00.000Z'),
+    });
     const out = await service.logSalaryPayment('h1', 'u1', { amount: 3000 });
-    expect(prisma.domesticHelpPayment.create).toHaveBeenCalledWith({ data: { domesticHelpId: 'h1', amount: 3000 } });
+    expect(prisma.domesticHelpPayment.create).toHaveBeenCalledWith({
+      data: { domesticHelpId: 'h1', amount: 3000 },
+    });
     expect(out.lastPayment.amount).toBe(3000);
   });
 
   it('removes attendance and payments with the helper', async () => {
     prisma.domesticHelp.findUnique.mockResolvedValue({ id: 'h1', residentId: 'r1' });
     await service.remove('h1', 'u1');
-    expect(prisma.domesticAttendance.deleteMany).toHaveBeenCalledWith({ where: { domesticHelpId: 'h1' } });
+    expect(prisma.domesticAttendance.deleteMany).toHaveBeenCalledWith({
+      where: { domesticHelpId: 'h1' },
+    });
     expect(prisma.domesticHelp.delete).toHaveBeenCalledWith({ where: { id: 'h1' } });
   });
 
   it("won't touch another resident's helper", async () => {
     prisma.domesticHelp.findUnique.mockResolvedValue({ id: 'h1', residentId: 'someone-else' });
-    await expect(service.logSalaryPayment('h1', 'u1', { amount: 1 })).rejects.toThrow('Domestic help not found');
+    await expect(service.logSalaryPayment('h1', 'u1', { amount: 1 })).rejects.toThrow(
+      'Domestic help not found',
+    );
   });
 });

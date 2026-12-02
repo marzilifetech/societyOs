@@ -2,14 +2,7 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  TextInput,
-  Image,
-} from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, TextInput, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ErrorCard } from '../../src/components/ErrorCard';
@@ -92,16 +85,20 @@ export default function ServicesScreen() {
   const t = useTheme();
   const [search, setSearch] = useState('');
 
-  const { data: requests, isError, refetch } = useQuery<ServiceRequestSummary[]>({
+  const {
+    data: requests,
+    isError,
+    refetch,
+  } = useQuery<ServiceRequestSummary[]>({
     queryKey: ['my-service-requests'],
     queryFn: () => api.get<ServiceRequestSummary[]>('/service-requests/my'),
   });
 
   const { confirmCancel: handleCancel } = useCancelServiceRequest();
 
-  const active = requests?.filter(
-    (r) => !['COMPLETED', 'CLOSED', 'REJECTED', 'CANCELLED'].includes(r.status),
-  ) ?? [];
+  const active =
+    requests?.filter((r) => !['COMPLETED', 'CLOSED', 'REJECTED', 'CANCELLED'].includes(r.status)) ??
+    [];
 
   const historyBtn = (
     <TouchableOpacity
@@ -164,7 +161,10 @@ export default function ServicesScreen() {
             accessibilityLabel="Search service categories"
           />
           {search.length > 0 && (
-            <TouchableOpacity onPress={() => setSearch('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <TouchableOpacity
+              onPress={() => setSearch('')}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
               <Ionicons name="close-circle" size={18} color={t.textMuted} />
             </TouchableOpacity>
           )}
@@ -231,13 +231,7 @@ export default function ServicesScreen() {
   );
 }
 
-function CategoryCard({
-  cat,
-  onPress,
-}: {
-  cat: (typeof CATEGORIES)[number];
-  onPress: () => void;
-}) {
+function CategoryCard({ cat, onPress }: { cat: (typeof CATEGORIES)[number]; onPress: () => void }) {
   const t = useTheme();
   // Two columns with gap=12 and horizontal padding = screenPadding*2
   // We approximate 50% minus gap. Use flex instead.
@@ -259,7 +253,7 @@ function CategoryCard({
             justifyContent: 'center',
           }}
         >
-          <IconCircle size={56} bg={`${cat.iconColor  }22`}>
+          <IconCircle size={56} bg={`${cat.iconColor}22`}>
             <Ionicons name={cat.icon} size={28} color={cat.iconColor} />
           </IconCircle>
         </View>
@@ -280,14 +274,17 @@ function CategoryCard({
   );
 }
 
-function ActiveRequestCard({ req, onCancel }: { req: ServiceRequestSummary; onCancel: (id: string) => void }) {
+function ActiveRequestCard({
+  req,
+  onCancel,
+}: {
+  req: ServiceRequestSummary;
+  onCancel: (id: string) => void;
+}) {
   const t = useTheme();
   const { tone, label } = mapStatus(req.status);
-  const providerName =
-    req.assignedTo?.user?.name ?? req.assignedTo?.name ?? null;
-  const dateStr = req.scheduledTime
-    ? fmtDateTime(req.scheduledTime)
-    : fmtDateTime(req.createdAt);
+  const providerName = req.assignedTo?.user?.name ?? req.assignedTo?.name ?? null;
+  const dateStr = req.scheduledTime ? fmtDateTime(req.scheduledTime) : fmtDateTime(req.createdAt);
 
   return (
     <RoundCard tone="white" padding={t.cardPaddingLg}>
@@ -319,15 +316,11 @@ function ActiveRequestCard({ req, onCancel }: { req: ServiceRequestSummary; onCa
             }}
           >
             <Ionicons name="calendar-outline" size={13} color={t.textMuted} />
-            <Text style={{ fontSize: t.fontXs, color: t.textMuted }}>
-              {dateStr}
-            </Text>
+            <Text style={{ fontSize: t.fontXs, color: t.textMuted }}>{dateStr}</Text>
             {providerName ? (
               <>
                 <Text style={{ color: t.textMuted }}>•</Text>
-                <Text style={{ fontSize: t.fontXs, color: t.textMuted }}>
-                  {providerName}
-                </Text>
+                <Text style={{ fontSize: t.fontXs, color: t.textMuted }}>{providerName}</Text>
               </>
             ) : null}
           </View>
@@ -363,9 +356,7 @@ function ActiveRequestCard({ req, onCancel }: { req: ServiceRequestSummary; onCa
             justifyContent: 'center',
           }}
         >
-          <Text style={{ color: rd.crimson, fontSize: t.fontSm, fontWeight: '600' }}>
-            Cancel
-          </Text>
+          <Text style={{ color: rd.crimson, fontSize: t.fontSm, fontWeight: '600' }}>Cancel</Text>
         </TouchableOpacity>
 
         <TouchableOpacity

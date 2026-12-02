@@ -85,7 +85,10 @@ export default function VitalTypeScreen() {
   return (
     <SafeAreaView className="flex-1 bg-white">
       <View className="px-6 pt-4 pb-2 flex-row items-center">
-        <TouchableOpacity onPress={() => router.back()} style={{ minHeight: 48, justifyContent: 'center', marginRight: 12 }}>
+        <TouchableOpacity
+          onPress={() => router.back()}
+          style={{ minHeight: 48, justifyContent: 'center', marginRight: 12 }}
+        >
           <Ionicons name="chevron-back" size={24} color="#821A52" />
         </TouchableOpacity>
         <View
@@ -99,7 +102,9 @@ export default function VitalTypeScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />
+        }
         contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 48 }}
       >
         {isLoading && (
@@ -112,7 +117,10 @@ export default function VitalTypeScreen() {
         {isError && (
           <View className="bg-gray-50 border border-gray-200 rounded-2xl p-6 items-center">
             <Text className="text-gray-500 text-base mb-3">Could not load history</Text>
-            <TouchableOpacity onPress={() => refetch()} className="bg-primary-500 rounded-xl px-6 py-3">
+            <TouchableOpacity
+              onPress={() => refetch()}
+              className="bg-primary-500 rounded-xl px-6 py-3"
+            >
               <Text className="text-white font-semibold">Retry</Text>
             </TouchableOpacity>
           </View>
@@ -129,7 +137,10 @@ export default function VitalTypeScreen() {
                 { label: 'Average', value: data.stats.avg },
                 { label: 'Maximum', value: data.stats.max },
               ].map((s) => (
-                <View key={s.label} className="flex-1 bg-gray-50 border border-gray-200 rounded-2xl p-4 items-center">
+                <View
+                  key={s.label}
+                  className="flex-1 bg-gray-50 border border-gray-200 rounded-2xl p-4 items-center"
+                >
                   <Text className="text-gray-900 text-xl font-bold">{s.value}</Text>
                   <Text className="text-gray-400 text-xs mt-1">{data.unit}</Text>
                   <Text className="text-gray-500 text-xs mt-0.5">{s.label}</Text>
@@ -148,15 +159,24 @@ export default function VitalTypeScreen() {
               </View>
             ) : (
               data.readings.map((r) => (
-                <View key={r.id} className="bg-gray-50 border border-gray-200 rounded-2xl px-4 py-4 mb-3">
+                <View
+                  key={r.id}
+                  className="bg-gray-50 border border-gray-200 rounded-2xl px-4 py-4 mb-3"
+                >
                   <View className="flex-row justify-between items-center">
                     <Text className="text-gray-900 text-xl font-bold">
                       {r.value} <Text className="text-gray-400 text-sm font-normal">{r.unit}</Text>
                     </Text>
-                    <Text className="text-gray-500 text-sm">{new Date(r.recordedAt).toLocaleDateString()}</Text>
+                    <Text className="text-gray-500 text-sm">
+                      {new Date(r.recordedAt).toLocaleDateString()}
+                    </Text>
                   </View>
-                  <Text className="text-gray-500 text-sm mt-1">{new Date(r.recordedAt).toLocaleTimeString()}</Text>
-                  {r.notes && <Text className="text-gray-500 text-sm mt-2 italic">"{r.notes}"</Text>}
+                  <Text className="text-gray-500 text-sm mt-1">
+                    {new Date(r.recordedAt).toLocaleTimeString()}
+                  </Text>
+                  {r.notes && (
+                    <Text className="text-gray-500 text-sm mt-2 italic">"{r.notes}"</Text>
+                  )}
                 </View>
               ))
             )}

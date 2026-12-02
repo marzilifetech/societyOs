@@ -23,7 +23,6 @@ import { ONBOARDING_LOCATION_PROMPT } from '../../src/lib/features';
 import { PRIVACY_POLICY_URL, openWebPage } from '../../src/lib/links';
 import { useAuthStore } from '../../src/store/auth.store';
 
-
 type Flat = {
   id: string;
   block: string;
@@ -130,7 +129,8 @@ export default function ProfileSetupScreen() {
       });
       router.replace('/(auth)/documents');
     },
-    onError: (err: Error) => Alert.alert('Error', err.message ?? 'Could not save your details. Please try again.'),
+    onError: (err: Error) =>
+      Alert.alert('Error', err.message ?? 'Could not save your details. Please try again.'),
   });
 
   if (!societyId) {
@@ -142,7 +142,10 @@ export default function ProfileSetupScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-white">
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
+      >
         <View className="pt-4 mb-2">
           <TouchableOpacity onPress={() => router.back()} className="py-2 flex-row items-center">
             <Ionicons name="chevron-back" size={20} color="#821A52" />
@@ -157,7 +160,9 @@ export default function ProfileSetupScreen() {
 
         {/* Name */}
         <View className="bg-white rounded-2xl p-5 mb-4 border border-gray-100" style={cardShadow}>
-          <Text className="text-gray-900 text-xs font-bold tracking-widest uppercase mb-1">Your name</Text>
+          <Text className="text-gray-900 text-xs font-bold tracking-widest uppercase mb-1">
+            Your name
+          </Text>
           <TextInput
             className="bg-gray-100 rounded-xl p-4 text-gray-900 text-base border border-gray-200 mt-2"
             value={name}
@@ -174,7 +179,9 @@ export default function ProfileSetupScreen() {
 
         {/* Email */}
         <View className="bg-white rounded-2xl p-5 mb-4 border border-gray-100" style={cardShadow}>
-          <Text className="text-gray-900 text-xs font-bold tracking-widest uppercase mb-1">Email (optional)</Text>
+          <Text className="text-gray-900 text-xs font-bold tracking-widest uppercase mb-1">
+            Email (optional)
+          </Text>
           <TextInput
             className="bg-gray-100 rounded-xl p-4 text-gray-900 text-base border border-gray-200 mt-2"
             value={email}
@@ -194,7 +201,9 @@ export default function ProfileSetupScreen() {
 
         {/* Resident type */}
         <View className="bg-white rounded-2xl p-5 mb-4 border border-gray-100" style={cardShadow}>
-          <Text className="text-gray-900 text-xs font-bold tracking-widest uppercase mb-1">Resident type</Text>
+          <Text className="text-gray-900 text-xs font-bold tracking-widest uppercase mb-1">
+            Resident type
+          </Text>
           <View className="flex-row mt-3" style={{ gap: 10 }}>
             {(['OWNER', 'TENANT'] as const).map((option) => {
               const selected = residentType === option;
@@ -343,7 +352,9 @@ export default function ProfileSetupScreen() {
               windowSize={7}
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 20 }}
-              ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: '#F3F4F6' }} />}
+              ItemSeparatorComponent={() => (
+                <View style={{ height: 1, backgroundColor: '#F3F4F6' }} />
+              )}
               ListEmptyComponent={
                 <View style={{ paddingVertical: 32, alignItems: 'center' }}>
                   <Text className="text-gray-400 text-base">No flats match "{flatSearch}"</Text>
@@ -390,7 +401,9 @@ export default function ProfileSetupScreen() {
 
         {/* Emergency contact */}
         <View className="bg-white rounded-2xl p-5 mb-4 border border-gray-100" style={cardShadow}>
-          <Text className="text-gray-900 text-xs font-bold tracking-widest uppercase mb-1">Emergency contact</Text>
+          <Text className="text-gray-900 text-xs font-bold tracking-widest uppercase mb-1">
+            Emergency contact
+          </Text>
           <TextInput
             className="bg-gray-100 rounded-xl p-4 text-gray-900 text-base border border-gray-200 mt-2"
             value={emergencyContactName}
@@ -423,7 +436,8 @@ export default function ProfileSetupScreen() {
                 Consent to use my details
               </Text>
               <Text className="text-gray-500 text-sm leading-5">
-                Marzi uses this information only for resident verification, notices, billing, and emergency support.
+                Marzi uses this information only for resident verification, notices, billing, and
+                emergency support.
               </Text>
               <Pressable
                 onPress={() => openWebPage(PRIVACY_POLICY_URL)}
@@ -456,8 +470,8 @@ export default function ProfileSetupScreen() {
               </Text>
             </View>
             <Text className="text-gray-700 text-base leading-5">
-              {name || 'Resident'} will be linked to Flat {selectedFlat.block}-{selectedFlat.number} as an{' '}
-              {residentType === 'OWNER' ? 'owner' : 'tenant'}.
+              {name || 'Resident'} will be linked to Flat {selectedFlat.block}-{selectedFlat.number}{' '}
+              as an {residentType === 'OWNER' ? 'owner' : 'tenant'}.
             </Text>
           </View>
         )}

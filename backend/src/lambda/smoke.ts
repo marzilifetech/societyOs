@@ -19,9 +19,7 @@ async function main() {
   const tokenArg = process.env.SMOKE_BEARER; // optional bearer token
 
   if (!(name in MODULE_GROUPS)) {
-    console.error(
-      `Unknown handler "${name}". Valid: ${Object.keys(MODULE_GROUPS).join(', ')}`,
-    );
+    console.error(`Unknown handler "${name}". Valid: ${Object.keys(MODULE_GROUPS).join(', ')}`);
     process.exit(1);
   }
 

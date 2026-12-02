@@ -72,7 +72,9 @@ export default function AmenityBookingsScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />
+        }
         contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 48, paddingTop: 8 }}
       >
         {isLoading && (
@@ -92,7 +94,9 @@ export default function AmenityBookingsScreen() {
               <Ionicons name="calendar" size={32} color="#821A52" />
             </View>
             <Text className="text-lg font-semibold text-gray-900">No bookings yet</Text>
-            <Text className="text-sm text-gray-500 text-center mt-1">Book an amenity to see your reservations here</Text>
+            <Text className="text-sm text-gray-500 text-center mt-1">
+              Book an amenity to see your reservations here
+            </Text>
           </View>
         )}
 
@@ -114,7 +118,9 @@ export default function AmenityBookingsScreen() {
         {past.length > 0 && (
           <>
             <Text className="text-xs font-semibold text-gray-500 mb-2.5 mt-4">PAST</Text>
-            {past.map((b: any) => <BookingCard key={b.id} booking={b} />)}
+            {past.map((b: any) => (
+              <BookingCard key={b.id} booking={b} />
+            ))}
           </>
         )}
       </ScrollView>
@@ -144,11 +150,19 @@ function BookingCard({
           <View className="flex-1">
             <Text className="text-base font-bold text-gray-900">{booking.amenity.name}</Text>
             <Text className="text-sm text-gray-500 mt-1">
-              {new Date(booking.date).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}
+              {new Date(booking.date).toLocaleDateString('en-IN', {
+                weekday: 'short',
+                day: 'numeric',
+                month: 'short',
+              })}
             </Text>
-            <Text className="text-sm text-gray-500 mt-0.5">{booking.startSlot} – {booking.endSlot}</Text>
+            <Text className="text-sm text-gray-500 mt-0.5">
+              {booking.startSlot} – {booking.endSlot}
+            </Text>
             {booking.totalPrice > 0 && (
-              <Text className="text-sm text-primary-500 font-semibold mt-1">₹{booking.totalPrice}</Text>
+              <Text className="text-sm text-primary-500 font-semibold mt-1">
+                ₹{booking.totalPrice}
+              </Text>
             )}
           </View>
         </View>
@@ -162,7 +176,9 @@ function BookingCard({
           disabled={disabled}
           className="mt-3 rounded-xl py-2.5 items-center border border-red-200 bg-red-50"
         >
-          <Text className="text-red-700 font-semibold text-sm">{cancelling ? 'Cancelling…' : 'Cancel Booking'}</Text>
+          <Text className="text-red-700 font-semibold text-sm">
+            {cancelling ? 'Cancelling…' : 'Cancel Booking'}
+          </Text>
         </TouchableOpacity>
       )}
     </View>

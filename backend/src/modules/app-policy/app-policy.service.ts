@@ -58,7 +58,11 @@ export class AppPolicyService {
 
   constructor(private readonly config: ConfigService) {}
 
-  async getPolicy(app: AppKey, platform: string, currentVersionCode: number): Promise<VersionPolicy> {
+  async getPolicy(
+    app: AppKey,
+    platform: string,
+    currentVersionCode: number,
+  ): Promise<VersionPolicy> {
     const platformKey = platform === 'ios' ? 'ios' : 'android';
     const cacheKey = `${app}:${platformKey}`;
     const now = Date.now();
@@ -69,7 +73,10 @@ export class AppPolicyService {
       raw = cached.policy;
     } else {
       raw = await this.fetchPolicy(app, platformKey);
-      this.cache.set(cacheKey, { policy: { ...raw, level: 'none' }, expiresAt: now + this.cacheTtlMs });
+      this.cache.set(cacheKey, {
+        policy: { ...raw, level: 'none' },
+        expiresAt: now + this.cacheTtlMs,
+      });
     }
 
     // level is derived from the CURRENT app — never cached.
@@ -86,7 +93,10 @@ export class AppPolicyService {
     return 'none';
   }
 
-  private async fetchPolicy(app: AppKey, platform: 'android' | 'ios'): Promise<Omit<VersionPolicy, 'level'>> {
+  private async fetchPolicy(
+    app: AppKey,
+    platform: 'android' | 'ios',
+  ): Promise<Omit<VersionPolicy, 'level'>> {
     // 1. Firebase Remote Config — only attempt if firebase-admin has been
     //    initialized by another module (push.service.ts). Calling getTemplate()
     //    without an initialized app would throw "Default app does not exist".
@@ -109,15 +119,25 @@ export class AppPolicyService {
       } catch (err) {
         // Includes: template doesn't exist, no permission, transient HTTP error.
         // Fall through to env / hard defaults.
-        this.logger.warn(`Remote Config read failed for ${app}/${platform}: ${(err as Error).message}`);
+        this.logger.warn(
+          `Remote Config read failed for ${app}/${platform}: ${(err as Error).message}`,
+        );
       }
     }
 
     // 2. Env fallback. Useful for dev where Firebase Remote Config isn't
     //    configured yet but we still want to test the gate UX.
-    const envMin = this.parseInt(this.config.get<string>(`APP_VERSION_MIN_${app.toUpperCase()}_${platform.toUpperCase()}`));
-    const envRec = this.parseInt(this.config.get<string>(`APP_VERSION_RECOMMENDED_${app.toUpperCase()}_${platform.toUpperCase()}`));
-    const envUrl = this.config.get<string>(`APP_VERSION_URL_${app.toUpperCase()}_${platform.toUpperCase()}`);
+    const envMin = this.parseInt(
+      this.config.get<string>(`APP_VERSION_MIN_${app.toUpperCase()}_${platform.toUpperCase()}`),
+    );
+    const envRec = this.parseInt(
+      this.config.get<string>(
+        `APP_VERSION_RECOMMENDED_${app.toUpperCase()}_${platform.toUpperCase()}`,
+      ),
+    );
+    const envUrl = this.config.get<string>(
+      `APP_VERSION_URL_${app.toUpperCase()}_${platform.toUpperCase()}`,
+    );
 
     return {
       minVersionCode: envMin ?? 0,
@@ -129,20 +149,30 @@ export class AppPolicyService {
 
   // ─── Remote Config helpers ────────────────────────────────────────────────
 
-  private key(app: AppKey, platform: 'android' | 'ios', kind: 'min' | 'recommended' | 'update_url' | 'update_message'): string {
+  private key(
+    app: AppKey,
+    platform: 'android' | 'ios',
+    kind: 'min' | 'recommended' | 'update_url' | 'update_message',
+  ): string {
     if (kind === 'min' || kind === 'recommended') {
       return `${kind}_version_code_${app}_${platform}`;
     }
     return `${kind}_${app}_${platform}`;
   }
 
-  private readNumberParam(params: Record<string, admin.remoteConfig.RemoteConfigParameter>, key: string): number | null {
+  private readNumberParam(
+    params: Record<string, admin.remoteConfig.RemoteConfigParameter>,
+    key: string,
+  ): number | null {
     const v = params[key]?.defaultValue;
     if (!v || !('value' in v) || typeof v.value !== 'string') return null;
     return this.parseInt(v.value);
   }
 
-  private readStringParam(params: Record<string, admin.remoteConfig.RemoteConfigParameter>, key: string): string | null {
+  private readStringParam(
+    params: Record<string, admin.remoteConfig.RemoteConfigParameter>,
+    key: string,
+  ): string | null {
     const v = params[key]?.defaultValue;
     if (!v || !('value' in v) || typeof v.value !== 'string') return null;
     const trimmed = v.value.trim();
@@ -159,7 +189,9 @@ export class AppPolicyService {
     if (platform === 'ios') {
       // One Community by Marzi's App Store listing (App Store Connect app id
       // 6816896667). The staff app has no iOS listing yet.
-      return app === 'resident' ? 'https://apps.apple.com/in/app/id6816896667' : 'https://apps.apple.com/';
+      return app === 'resident'
+        ? 'https://apps.apple.com/in/app/id6816896667'
+        : 'https://apps.apple.com/';
     }
     // The Android application IDs, NOT the iOS bundle IDs (com.societyos.*).
     // The old com.societyos.* listing is a Play 404, so a forced update sent

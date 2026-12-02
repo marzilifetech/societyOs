@@ -7,8 +7,7 @@ import { api } from './api';
  * deployed admin-web origin that serves /care. (Referenced via process.env so
  * babel-preset-expo inlines it into the release bundle.)
  */
-const CARE_WEB_URL =
-  process.env.EXPO_PUBLIC_CARE_URL ?? 'https://society-admin-dev.marzitech.in';
+const CARE_WEB_URL = process.env.EXPO_PUBLIC_CARE_URL ?? 'https://society-admin-dev.marzitech.in';
 
 /**
  * Open the Care portal in the full-screen in-app WebView (app/plus.tsx).

@@ -1,7 +1,16 @@
 'use client';
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, CalendarDays, ArrowLeftRight, Ban, UserX, Plus, Trash2, Clock } from 'lucide-react';
+import {
+  ArrowLeft,
+  CalendarDays,
+  ArrowLeftRight,
+  Ban,
+  UserX,
+  Plus,
+  Trash2,
+  Clock,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useParams } from 'next/navigation';
 import { useState, useEffect } from 'react';
@@ -81,7 +90,12 @@ export default function StaffDetailPage() {
   const [transferForm, setTransferForm] = useState({ toSocietyId: '', reason: '' });
   const [showDeactivate, setShowDeactivate] = useState(false);
   const [showDismiss, setShowDismiss] = useState(false);
-  const [salaryForm, setSalaryForm] = useState<Record<SalaryKey, string>>({ base: '', hra: '', da: '', allowances: '' });
+  const [salaryForm, setSalaryForm] = useState<Record<SalaryKey, string>>({
+    base: '',
+    hra: '',
+    da: '',
+    allowances: '',
+  });
   const [salaryEdited, setSalaryEdited] = useState(false);
 
   // Profile edit state
@@ -110,7 +124,12 @@ export default function StaffDetailPage() {
   const [emergencyContact, setEmergencyContact] = useState({ name: '', phone: '', relation: '' });
   const [ecEdited, setEcEdited] = useState(false);
 
-  const { data: staff, isLoading, isError, refetch } = useQuery({
+  const {
+    data: staff,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ['staff-detail', staffId],
     queryFn: () => api.get<any>(`/admin/staff/${staffId}`),
     enabled: !!staffId,
@@ -156,7 +175,12 @@ export default function StaffDetailPage() {
   // Shift Timings page lets a save there invalidate this list too.
   const { data: society } = useQuery({
     queryKey: ['admin-society-shift-templates'],
-    queryFn: () => api.get<{ config?: { shiftTemplates?: Array<{ id: string; name: string; startTime: string; endTime: string }> } }>('/admin/society'),
+    queryFn: () =>
+      api.get<{
+        config?: {
+          shiftTemplates?: Array<{ id: string; name: string; startTime: string; endTime: string }>;
+        };
+      }>('/admin/society'),
     staleTime: 5 * 60_000,
   });
   const shiftTemplates = society?.config?.shiftTemplates ?? [];
@@ -174,23 +198,32 @@ export default function StaffDetailPage() {
     onError: (err: Error) => toast.error(err.message ?? 'Could not update shift'),
   });
 
-  const { data: documents, isError: documentsFailed, refetch: refetchDocuments } = useQuery({
+  const {
+    data: documents,
+    isError: documentsFailed,
+    refetch: refetchDocuments,
+  } = useQuery({
     queryKey: ['staff-documents', staffId],
     queryFn: () => api.get<any[]>(`/admin/staff/${staffId}/documents`),
     enabled: tab === 'documents' && !!staffId,
   });
 
-  const { data: salarySlips, isError: salarySlipsFailed, refetch: refetchSalarySlips } = useQuery({
+  const {
+    data: salarySlips,
+    isError: salarySlipsFailed,
+    refetch: refetchSalarySlips,
+  } = useQuery({
     queryKey: ['staff-salary-slips', staffId],
     queryFn: () => api.get<any[]>(`/admin/staff/${staffId}/salary-slips`),
     enabled: tab === 'salary' && !!staffId && canSeePay,
   });
 
   const transferMutation = useMutation({
-    mutationFn: () => api.patch(`/admin/staff/${staffId}/transfer`, {
-      toSocietyId: transferForm.toSocietyId,
-      reason: transferForm.reason,
-    }),
+    mutationFn: () =>
+      api.patch(`/admin/staff/${staffId}/transfer`, {
+        toSocietyId: transferForm.toSocietyId,
+        reason: transferForm.reason,
+      }),
     onSuccess: () => {
       setShowTransfer(false);
       qc.invalidateQueries({ queryKey: ['staff-detail', staffId] });
@@ -200,7 +233,8 @@ export default function StaffDetailPage() {
   });
 
   const deactivateMutation = useMutation({
-    mutationFn: () => api.patch<{ alreadyInactive?: boolean }>(`/admin/staff/${staffId}/deactivate`, {}),
+    mutationFn: () =>
+      api.patch<{ alreadyInactive?: boolean }>(`/admin/staff/${staffId}/deactivate`, {}),
     onSuccess: (data) => {
       setShowDeactivate(false);
       toast.success(
@@ -243,7 +277,10 @@ export default function StaffDetailPage() {
       const salaryStructure: Record<string, number | null> = {};
       for (const f of SALARY_FIELDS) {
         const raw = salaryForm[f.key];
-        if (raw === '') { salaryStructure[f.key] = null; continue; }
+        if (raw === '') {
+          salaryStructure[f.key] = null;
+          continue;
+        }
         const n = Number(raw);
         if (!Number.isFinite(n) || n < 0) throw new Error(`Invalid value for ${f.label}`);
         salaryStructure[f.key] = n;
@@ -259,13 +296,14 @@ export default function StaffDetailPage() {
   });
 
   const updateProfileMutation = useMutation({
-    mutationFn: () => api.patch(`/admin/staff/${staffId}`, {
-      gender: editForm.gender || undefined,
-      dateOfBirth: editForm.dateOfBirth || null,
-      department: editForm.department || undefined,
-      designation: editForm.designation || undefined,
-      leavingDate: editForm.leavingDate || null,
-    }),
+    mutationFn: () =>
+      api.patch(`/admin/staff/${staffId}`, {
+        gender: editForm.gender || undefined,
+        dateOfBirth: editForm.dateOfBirth || null,
+        department: editForm.department || undefined,
+        designation: editForm.designation || undefined,
+        leavingDate: editForm.leavingDate || null,
+      }),
     onSuccess: () => {
       setProfileEdited(false);
       qc.invalidateQueries({ queryKey: ['staff-detail', staffId] });
@@ -285,13 +323,10 @@ export default function StaffDetailPage() {
     onError: (err: Error) => toast.error(err.message),
   });
 
-
   const updateEmergencyContactMutation = useMutation({
     mutationFn: () =>
       api.patch(`/admin/staff/${staffId}`, {
-        emergencyContact: emergencyContact.name || emergencyContact.phone
-          ? emergencyContact
-          : null,
+        emergencyContact: emergencyContact.name || emergencyContact.phone ? emergencyContact : null,
       }),
     onSuccess: () => {
       setEcEdited(false);
@@ -313,14 +348,14 @@ export default function StaffDetailPage() {
   const verifyDocMutation = useMutation({
     // Use /review (alias of /verify) — see backend admin.controller.ts comment.
     // Brave + EasyList block URLs with "verify" as a tracking-pixel false-positive.
-    mutationFn: (docId: string) => api.patch(`/admin/staff/${staffId}/documents/${docId}/review`, {}),
+    mutationFn: (docId: string) =>
+      api.patch(`/admin/staff/${staffId}/documents/${docId}/review`, {}),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['staff-documents', staffId] });
       toast.success('Document verified');
     },
     onError: (err: Error) => toast.error(err.message),
   });
-
 
   const uploadDocMutation = useMutation({
     mutationFn: async () => {
@@ -360,15 +395,24 @@ export default function StaffDetailPage() {
     return <div className="p-8 text-center text-gray-400">Loading…</div>;
   }
 
-  if (isError) return <ErrorState onRetry={refetch} message="Staff information couldn't be loaded. Your data is safe — please try again." />;
+  if (isError)
+    return (
+      <ErrorState
+        onRetry={refetch}
+        message="Staff information couldn't be loaded. Your data is safe — please try again."
+      />
+    );
 
   if (!staff) {
     return (
       <div className="p-6 lg:p-8">
-        <button onClick={() => router.back()} className="text-primary-500 hover:text-primary-600 mb-4 inline-flex items-center gap-1.5 text-sm">
-          <ArrowLeft className="w-4 h-4" /> Back to Staff
+        <button
+          onClick={() => router.back()}
+          className="mb-4 inline-flex items-center gap-1.5 text-sm text-primary-500 hover:text-primary-600"
+        >
+          <ArrowLeft className="h-4 w-4" /> Back to Staff
         </button>
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-12 text-center text-gray-400">
+        <div className="rounded-2xl border border-gray-100 bg-white p-12 text-center text-gray-400 shadow-sm">
           Staff member not found.
         </div>
       </div>
@@ -380,32 +424,54 @@ export default function StaffDetailPage() {
 
   return (
     <div className="p-6 lg:p-8">
-      <button onClick={() => router.back()} className="text-primary-500 hover:text-primary-600 mb-4 inline-flex items-center gap-1.5 text-sm">
-        <ArrowLeft className="w-4 h-4" /> Back to Staff
+      <button
+        onClick={() => router.back()}
+        className="mb-4 inline-flex items-center gap-1.5 text-sm text-primary-500 hover:text-primary-600"
+      >
+        <ArrowLeft className="h-4 w-4" /> Back to Staff
       </button>
 
-      <div className={cn('bg-white rounded-2xl border border-gray-100 p-6 mb-4', isExStaff && 'opacity-75')}>
-        <div className="flex items-center gap-4 mb-4">
-          <div className={cn('w-16 h-16 rounded-full flex items-center justify-center', isExStaff ? 'bg-gray-100' : 'bg-primary-50')}>
-            <span className={cn('text-2xl font-bold', isExStaff ? 'text-gray-400' : 'text-primary-600')}>
+      <div
+        className={cn(
+          'mb-4 rounded-2xl border border-gray-100 bg-white p-6',
+          isExStaff && 'opacity-75',
+        )}
+      >
+        <div className="mb-4 flex items-center gap-4">
+          <div
+            className={cn(
+              'flex h-16 w-16 items-center justify-center rounded-full',
+              isExStaff ? 'bg-gray-100' : 'bg-primary-50',
+            )}
+          >
+            <span
+              className={cn('text-2xl font-bold', isExStaff ? 'text-gray-400' : 'text-primary-600')}
+            >
               {staff?.name?.charAt(0) || '?'}
             </span>
           </div>
           <div>
-            <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-xl font-bold text-gray-900">{staff?.name || 'Unknown'}</h1>
               {isExStaff && (
-                <span className="text-xs bg-gray-200 text-gray-500 px-2 py-0.5 rounded-full font-medium">Ex-Staff</span>
+                <span className="rounded-full bg-gray-200 px-2 py-0.5 text-xs font-medium text-gray-500">
+                  Ex-Staff
+                </span>
               )}
             </div>
-            <p className="text-gray-500 text-sm">{staff?.designation || staff?.role}</p>
+            <p className="text-sm text-gray-500">{staff?.designation || staff?.role}</p>
             {staff?.department && (
-              <span className={cn('text-xs px-2 py-0.5 rounded-full font-medium mt-1 inline-block', DEPT_COLORS[staff.department] ?? 'bg-gray-100 text-gray-600')}>
+              <span
+                className={cn(
+                  'mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-medium',
+                  DEPT_COLORS[staff.department] ?? 'bg-gray-100 text-gray-600',
+                )}
+              >
                 {DEPT_LABELS[staff.department] ?? staff.department}
               </span>
             )}
             {(staff?.pendingLoansCount ?? 0) > 0 && (
-              <span className="text-xs px-2 py-0.5 rounded-full font-medium mt-1 inline-block bg-amber-100 text-amber-700">
+              <span className="mt-1 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">
                 {staff.pendingLoansCount} pending loan{staff.pendingLoansCount === 1 ? '' : 's'}
               </span>
             )}
@@ -420,13 +486,18 @@ export default function StaffDetailPage() {
           {staff?.gender && (
             <div className="flex justify-between">
               <span className="text-gray-500">Gender</span>
-              <span className="text-gray-900 capitalize">{staff.gender.toLowerCase()}</span>
+              <span className="capitalize text-gray-900">{staff.gender.toLowerCase()}</span>
             </div>
           )}
           {age !== null && (
             <div className="flex justify-between">
               <span className="text-gray-500">Age</span>
-              <span className="text-gray-900">{age} yrs {staff.dateOfBirth ? `(${new Date(staff.dateOfBirth).toLocaleDateString('en-IN')})` : ''}</span>
+              <span className="text-gray-900">
+                {age} yrs{' '}
+                {staff.dateOfBirth
+                  ? `(${new Date(staff.dateOfBirth).toLocaleDateString('en-IN')})`
+                  : ''}
+              </span>
             </div>
           )}
           <div className="flex justify-between">
@@ -442,7 +513,9 @@ export default function StaffDetailPage() {
           {staff?.leavingDate && (
             <div className="flex justify-between">
               <span className="text-gray-500">Leaving Date</span>
-              <span className="text-red-600">{new Date(staff.leavingDate).toLocaleDateString('en-IN')}</span>
+              <span className="text-red-600">
+                {new Date(staff.leavingDate).toLocaleDateString('en-IN')}
+              </span>
             </div>
           )}
           {staff?.salary && (
@@ -455,16 +528,16 @@ export default function StaffDetailPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-2 mb-4 flex-wrap">
+      <div className="mb-4 flex flex-wrap gap-2">
         {(['overview', 'documents', 'salary', 'family'] as const).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
             className={cn(
-              'px-4 py-1.5 rounded-full text-sm font-medium border transition-colors capitalize',
+              'rounded-full border px-4 py-1.5 text-sm font-medium capitalize transition-colors',
               tab === t
-                ? 'bg-primary-500 border-primary-500 text-white'
-                : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300',
+                ? 'border-primary-500 bg-primary-500 text-white'
+                : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300',
             )}
           >
             {t}
@@ -475,15 +548,18 @@ export default function StaffDetailPage() {
       {tab === 'overview' && (
         <div className="space-y-4">
           {/* Edit profile fields */}
-          <div className="bg-white rounded-2xl border border-gray-100 p-5">
-            <h2 className="font-semibold text-gray-900 mb-4">Edit Profile</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="rounded-2xl border border-gray-100 bg-white p-5">
+            <h2 className="mb-4 font-semibold text-gray-900">Edit Profile</h2>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="text-xs text-gray-500 mb-1 block">Gender</label>
+                <label className="mb-1 block text-xs text-gray-500">Gender</label>
                 <select
                   value={editForm.gender}
-                  onChange={(e) => { setEditForm(f => ({ ...f, gender: e.target.value })); setProfileEdited(true); }}
-                  className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-800 outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-50"
+                  onChange={(e) => {
+                    setEditForm((f) => ({ ...f, gender: e.target.value }));
+                    setProfileEdited(true);
+                  }}
+                  className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm text-gray-800 outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-50"
                 >
                   <option value="">Not specified</option>
                   <option value="MALE">Male</option>
@@ -492,51 +568,65 @@ export default function StaffDetailPage() {
                 </select>
               </div>
               <div>
-                <label className="text-xs text-gray-500 mb-1 block">Date of Birth</label>
+                <label className="mb-1 block text-xs text-gray-500">Date of Birth</label>
                 <input
                   type="date"
                   value={editForm.dateOfBirth}
-                  onChange={(e) => { setEditForm(f => ({ ...f, dateOfBirth: e.target.value })); setProfileEdited(true); }}
-                  className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-800 outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-50"
+                  onChange={(e) => {
+                    setEditForm((f) => ({ ...f, dateOfBirth: e.target.value }));
+                    setProfileEdited(true);
+                  }}
+                  className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm text-gray-800 outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-50"
                 />
               </div>
               <div>
-                <label className="text-xs text-gray-500 mb-1 block">Department</label>
+                <label className="mb-1 block text-xs text-gray-500">Department</label>
                 <select
                   value={editForm.department}
-                  onChange={(e) => { setEditForm(f => ({ ...f, department: e.target.value })); setProfileEdited(true); }}
-                  className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-800 outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-50"
+                  onChange={(e) => {
+                    setEditForm((f) => ({ ...f, department: e.target.value }));
+                    setProfileEdited(true);
+                  }}
+                  className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm text-gray-800 outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-50"
                 >
                   <option value="">Not assigned</option>
                   {Object.entries(DEPT_LABELS).map(([k, v]) => (
-                    <option key={k} value={k}>{v}</option>
+                    <option key={k} value={k}>
+                      {v}
+                    </option>
                   ))}
                 </select>
               </div>
               <div>
-                <label className="text-xs text-gray-500 mb-1 block">Designation</label>
+                <label className="mb-1 block text-xs text-gray-500">Designation</label>
                 <input
                   type="text"
                   value={editForm.designation}
-                  onChange={(e) => { setEditForm(f => ({ ...f, designation: e.target.value })); setProfileEdited(true); }}
-                  className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-800 outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-50"
+                  onChange={(e) => {
+                    setEditForm((f) => ({ ...f, designation: e.target.value }));
+                    setProfileEdited(true);
+                  }}
+                  className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm text-gray-800 outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-50"
                   placeholder="e.g. Senior Electrician"
                 />
               </div>
               <div>
-                <label className="text-xs text-gray-500 mb-1 block">Leaving Date</label>
+                <label className="mb-1 block text-xs text-gray-500">Leaving Date</label>
                 <input
                   type="date"
                   value={editForm.leavingDate}
-                  onChange={(e) => { setEditForm(f => ({ ...f, leavingDate: e.target.value })); setProfileEdited(true); }}
-                  className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-800 outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-50"
+                  onChange={(e) => {
+                    setEditForm((f) => ({ ...f, leavingDate: e.target.value }));
+                    setProfileEdited(true);
+                  }}
+                  className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm text-gray-800 outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-50"
                 />
               </div>
             </div>
             <button
               onClick={() => updateProfileMutation.mutate()}
               disabled={!canWrite || !profileEdited || updateProfileMutation.isPending}
-              className="mt-4 px-4 py-2 bg-primary-500 text-white rounded-xl text-sm font-semibold disabled:opacity-50"
+              className="mt-4 rounded-xl bg-primary-500 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
             >
               {updateProfileMutation.isPending ? 'Saving…' : 'Save Changes'}
             </button>
@@ -545,9 +635,9 @@ export default function StaffDetailPage() {
           {/* Shift assignment. Dropdown is populated from the society's
               templates (Staff -> Shift Timings). If none exist yet, the
               select is disabled and a one-line nudge sends the admin there. */}
-          <div className="bg-white rounded-2xl border border-gray-100 p-5">
-            <div className="flex items-center gap-2 mb-3">
-              <Clock className="w-4 h-4 text-primary-600" />
+          <div className="rounded-2xl border border-gray-100 bg-white p-5">
+            <div className="mb-3 flex items-center gap-2">
+              <Clock className="h-4 w-4 text-primary-600" />
               <h2 className="font-semibold text-gray-900">Shift</h2>
             </div>
             {shiftTemplates.length === 0 ? (
@@ -555,7 +645,7 @@ export default function StaffDetailPage() {
                 No shift timings defined yet.{' '}
                 <Link
                   href="/staff/shift-timings"
-                  className="text-primary-600 font-medium underline"
+                  className="font-medium text-primary-600 underline"
                 >
                   Define them here
                 </Link>{' '}
@@ -563,16 +653,14 @@ export default function StaffDetailPage() {
               </p>
             ) : (
               <>
-                <label className="text-xs text-gray-500 mb-1 block">
-                  Assigned shift
-                </label>
+                <label className="mb-1 block text-xs text-gray-500">Assigned shift</label>
                 <select
                   value={shiftTemplateId}
                   onChange={(e) => {
                     setShiftTemplateId(e.target.value);
                     setShiftEdited(true);
                   }}
-                  className="w-full sm:w-auto min-w-[260px] border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-800 outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-50"
+                  className="w-full min-w-[260px] rounded-xl border border-gray-200 px-3 py-2.5 text-sm text-gray-800 outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-50 sm:w-auto"
                 >
                   <option value="">No shift assigned</option>
                   {shiftTemplates.map((t) => (
@@ -585,7 +673,7 @@ export default function StaffDetailPage() {
                   <button
                     onClick={() => updateShiftMutation.mutate()}
                     disabled={!canWrite || !shiftEdited || updateShiftMutation.isPending}
-                    className="px-4 py-2 bg-primary-500 text-white rounded-xl text-sm font-semibold disabled:opacity-50"
+                    className="rounded-xl bg-primary-500 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
                   >
                     {updateShiftMutation.isPending ? 'Saving…' : 'Save shift'}
                   </button>
@@ -600,61 +688,68 @@ export default function StaffDetailPage() {
             )}
           </div>
 
-
-          <div className="bg-white rounded-2xl border border-gray-100 p-5 mb-4">
-            <h2 className="font-semibold text-gray-900 mb-3">Emergency Contact</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="mb-4 rounded-2xl border border-gray-100 bg-white p-5">
+            <h2 className="mb-3 font-semibold text-gray-900">Emergency Contact</h2>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <input
                 placeholder="Name"
                 value={emergencyContact.name}
-                onChange={(e) => { setEmergencyContact((c) => ({ ...c, name: e.target.value })); setEcEdited(true); }}
-                className="border border-gray-200 rounded-xl px-3 py-2 text-sm"
+                onChange={(e) => {
+                  setEmergencyContact((c) => ({ ...c, name: e.target.value }));
+                  setEcEdited(true);
+                }}
+                className="rounded-xl border border-gray-200 px-3 py-2 text-sm"
               />
               <input
                 placeholder="Phone"
                 value={emergencyContact.phone}
-                onChange={(e) => { setEmergencyContact((c) => ({ ...c, phone: e.target.value })); setEcEdited(true); }}
-                className="border border-gray-200 rounded-xl px-3 py-2 text-sm"
+                onChange={(e) => {
+                  setEmergencyContact((c) => ({ ...c, phone: e.target.value }));
+                  setEcEdited(true);
+                }}
+                className="rounded-xl border border-gray-200 px-3 py-2 text-sm"
               />
               <input
                 placeholder="Relation"
                 value={emergencyContact.relation}
-                onChange={(e) => { setEmergencyContact((c) => ({ ...c, relation: e.target.value })); setEcEdited(true); }}
-                className="border border-gray-200 rounded-xl px-3 py-2 text-sm"
+                onChange={(e) => {
+                  setEmergencyContact((c) => ({ ...c, relation: e.target.value }));
+                  setEcEdited(true);
+                }}
+                className="rounded-xl border border-gray-200 px-3 py-2 text-sm"
               />
             </div>
             <button
               onClick={() => updateEmergencyContactMutation.mutate()}
               disabled={!canWrite || !ecEdited || updateEmergencyContactMutation.isPending}
-              className="mt-3 px-4 py-2 bg-primary-500 text-white rounded-xl text-sm font-semibold disabled:opacity-50"
+              className="mt-3 rounded-xl bg-primary-500 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
             >
               Save Emergency Contact
             </button>
           </div>
 
-
           <Link
             href={`/staff/${staffId}/attendance`}
-            className="w-full py-3 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-left px-4 flex items-center gap-2.5 text-sm text-gray-700 transition-colors"
+            className="flex w-full items-center gap-2.5 rounded-xl border border-gray-200 bg-white px-4 py-3 text-left text-sm text-gray-700 transition-colors hover:bg-gray-50"
           >
-            <CalendarDays className="w-4 h-4 text-gray-500" /> Attendance
+            <CalendarDays className="h-4 w-4 text-gray-500" /> Attendance
           </Link>
 
           {isSuperAdmin && (
-          <button
-            onClick={() => setShowTransfer(true)}
-            className="w-full py-3 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-left px-4 flex items-center gap-2.5 text-sm text-gray-700 transition-colors"
-          >
-            <ArrowLeftRight className="w-4 h-4 text-gray-500" /> Transfer to Another Society
-          </button>
+            <button
+              onClick={() => setShowTransfer(true)}
+              className="flex w-full items-center gap-2.5 rounded-xl border border-gray-200 bg-white px-4 py-3 text-left text-sm text-gray-700 transition-colors hover:bg-gray-50"
+            >
+              <ArrowLeftRight className="h-4 w-4 text-gray-500" /> Transfer to Another Society
+            </button>
           )}
 
           {canDeactivate && !isExStaff && (
             <button
               onClick={() => setShowDismiss(true)}
-              className="w-full py-3 rounded-xl border border-orange-200 bg-white hover:bg-orange-50 text-left px-4 text-orange-600 flex items-center gap-2.5 text-sm transition-colors"
+              className="flex w-full items-center gap-2.5 rounded-xl border border-orange-200 bg-white px-4 py-3 text-left text-sm text-orange-600 transition-colors hover:bg-orange-50"
             >
-              <UserX className="w-4 h-4" /> Mark as Left Society
+              <UserX className="h-4 w-4" /> Mark as Left Society
             </button>
           )}
 
@@ -662,70 +757,72 @@ export default function StaffDetailPage() {
             <button
               onClick={() => reactivateMutation.mutate()}
               disabled={reactivateMutation.isPending}
-              className="w-full py-3 rounded-xl border border-green-200 bg-white hover:bg-green-50 text-left px-4 text-green-700 flex items-center gap-2.5 text-sm transition-colors disabled:opacity-50"
+              className="flex w-full items-center gap-2.5 rounded-xl border border-green-200 bg-white px-4 py-3 text-left text-sm text-green-700 transition-colors hover:bg-green-50 disabled:opacity-50"
             >
-              <Ban className="w-4 h-4" />
+              <Ban className="h-4 w-4" />
               {reactivateMutation.isPending ? 'Reactivating…' : 'Reactivate Staff'}
             </button>
           ) : (
             <button
               onClick={() => setShowDeactivate(true)}
-              className="w-full py-3 rounded-xl border border-red-200 bg-white hover:bg-red-50 text-left px-4 text-red-600 flex items-center gap-2.5 text-sm transition-colors"
+              className="flex w-full items-center gap-2.5 rounded-xl border border-red-200 bg-white px-4 py-3 text-left text-sm text-red-600 transition-colors hover:bg-red-50"
             >
-              <Ban className="w-4 h-4" /> Deactivate Staff
+              <Ban className="h-4 w-4" /> Deactivate Staff
             </button>
           )}
         </div>
       )}
 
       {tab === 'documents' && (
-        <div className="bg-white rounded-2xl border border-gray-100 p-5">
-          <div className="flex items-center justify-between mb-4">
+        <div className="rounded-2xl border border-gray-100 bg-white p-5">
+          <div className="mb-4 flex items-center justify-between">
             <h2 className="font-semibold text-gray-900">Documents</h2>
             {canWrite && (
               <button
-                onClick={() => setShowDocUpload(v => !v)}
-                className="flex items-center gap-1.5 text-sm text-primary-500 hover:text-primary-600 font-medium"
+                onClick={() => setShowDocUpload((v) => !v)}
+                className="flex items-center gap-1.5 text-sm font-medium text-primary-500 hover:text-primary-600"
               >
-                <Plus className="w-4 h-4" /> Upload
+                <Plus className="h-4 w-4" /> Upload
               </button>
             )}
           </div>
 
           {canWrite && showDocUpload && (
-            <div className="mb-5 p-4 bg-gray-50 rounded-xl border border-gray-200 space-y-3">
+            <div className="mb-5 space-y-3 rounded-xl border border-gray-200 bg-gray-50 p-4">
               <div>
-                <label className="text-xs text-gray-500 mb-1 block">Document Type</label>
+                <label className="mb-1 block text-xs text-gray-500">Document Type</label>
                 <select
                   value={docForm.documentType}
-                  onChange={e => setDocForm(f => ({ ...f, documentType: e.target.value }))}
-                  className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-primary-400"
+                  onChange={(e) => setDocForm((f) => ({ ...f, documentType: e.target.value }))}
+                  className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-primary-400"
                 >
-                  {DOCUMENT_TYPES.map(dt => (
-                    <option key={dt} value={dt}>{dt.replace('_', ' ')}</option>
+                  {DOCUMENT_TYPES.map((dt) => (
+                    <option key={dt} value={dt}>
+                      {dt.replace('_', ' ')}
+                    </option>
                   ))}
                 </select>
               </div>
               <div>
-                <label className="text-xs text-gray-500 mb-1 block">File</label>
+                <label className="mb-1 block text-xs text-gray-500">File</label>
                 <input
                   type="file"
                   accept=".pdf,.jpg,.jpeg,.png,.webp"
-                  onChange={e => setDocForm(f => ({ ...f, file: e.target.files?.[0] ?? null }))}
-                  className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-primary-400"
+                  onChange={(e) => setDocForm((f) => ({ ...f, file: e.target.files?.[0] ?? null }))}
+                  className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400"
                 />
               </div>
               <div className="flex gap-2">
                 <button
                   onClick={() => setShowDocUpload(false)}
-                  className="flex-1 py-2 border border-gray-200 rounded-xl text-sm"
+                  className="flex-1 rounded-xl border border-gray-200 py-2 text-sm"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={() => uploadDocMutation.mutate()}
                   disabled={!docForm.file || uploadDocMutation.isPending}
-                  className="flex-1 py-2 bg-primary-500 text-white rounded-xl text-sm disabled:opacity-50"
+                  className="flex-1 rounded-xl bg-primary-500 py-2 text-sm text-white disabled:opacity-50"
                 >
                   {uploadDocMutation.isPending ? 'Uploading…' : 'Upload'}
                 </button>
@@ -734,7 +831,10 @@ export default function StaffDetailPage() {
           )}
 
           {documentsFailed ? (
-            <ErrorState onRetry={() => refetchDocuments()} message="Documents couldn't be loaded." />
+            <ErrorState
+              onRetry={() => refetchDocuments()}
+              message="Documents couldn't be loaded."
+            />
           ) : !documents ? (
             <p className="text-sm text-gray-400">Loading…</p>
           ) : documents.length === 0 ? (
@@ -742,16 +842,23 @@ export default function StaffDetailPage() {
           ) : (
             <div className="space-y-3">
               {documents.map((doc: any, i: number) => (
-                <div key={doc.id ?? i} className="flex items-center justify-between py-2.5 border-b border-gray-50 last:border-0">
-                  <div className="flex items-center gap-3 flex-wrap">
-                    <span className="text-xs bg-indigo-100 text-indigo-700 px-2.5 py-1 rounded-full font-medium">
+                <div
+                  key={doc.id ?? i}
+                  className="flex items-center justify-between border-b border-gray-50 py-2.5 last:border-0"
+                >
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="rounded-full bg-indigo-100 px-2.5 py-1 text-xs font-medium text-indigo-700">
                       {(doc.documentType ?? doc.type ?? '').replace('_', ' ')}
                     </span>
                     {doc.verifiedAt && (
-                      <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full">Verified</span>
+                      <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs text-green-700">
+                        Verified
+                      </span>
                     )}
                     {doc.uploadedAt && (
-                      <span className="text-xs text-gray-400">{new Date(doc.uploadedAt).toLocaleDateString('en-IN')}</span>
+                      <span className="text-xs text-gray-400">
+                        {new Date(doc.uploadedAt).toLocaleDateString('en-IN')}
+                      </span>
                     )}
                   </div>
                   <div className="flex items-center gap-2">
@@ -769,7 +876,12 @@ export default function StaffDetailPage() {
                       <span className="text-xs text-gray-400">Stored securely</span>
                     ) : null}
                     {canWrite && doc.id && !doc.verifiedAt && (
-                      <button onClick={() => verifyDocMutation.mutate(doc.id)} className="text-xs text-green-600">Verify</button>
+                      <button
+                        onClick={() => verifyDocMutation.mutate(doc.id)}
+                        className="text-xs text-green-600"
+                      >
+                        Verify
+                      </button>
                     )}
                     {canWrite && doc.id && (
                       <button
@@ -792,17 +904,17 @@ export default function StaffDetailPage() {
       )}
 
       {tab === 'family' && (
-        <div className="bg-white rounded-2xl border border-gray-100 p-5">
-          <div className="flex items-center justify-between mb-4">
+        <div className="rounded-2xl border border-gray-100 bg-white p-5">
+          <div className="mb-4 flex items-center justify-between">
             <h2 className="font-semibold text-gray-900">Family Details</h2>
             <button
               onClick={() => {
-                setFamilyMembers(m => [...m, { name: '', relation: '', phone: '' }]);
+                setFamilyMembers((m) => [...m, { name: '', relation: '', phone: '' }]);
                 setFamilyEdited(true);
               }}
-              className="flex items-center gap-1.5 text-sm text-primary-500 hover:text-primary-600 font-medium"
+              className="flex items-center gap-1.5 text-sm font-medium text-primary-500 hover:text-primary-600"
             >
-              <Plus className="w-4 h-4" /> Add Member
+              <Plus className="h-4 w-4" /> Add Member
             </button>
           </div>
 
@@ -811,57 +923,65 @@ export default function StaffDetailPage() {
           ) : (
             <div className="space-y-4">
               {familyMembers.map((member, i) => (
-                <div key={i} className="p-4 border border-gray-100 rounded-xl bg-gray-50 space-y-3">
+                <div key={i} className="space-y-3 rounded-xl border border-gray-100 bg-gray-50 p-4">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Member {i + 1}</span>
+                    <span className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                      Member {i + 1}
+                    </span>
                     <button
                       onClick={() => {
-                        setFamilyMembers(m => m.filter((_, idx) => idx !== i));
+                        setFamilyMembers((m) => m.filter((_, idx) => idx !== i));
                         setFamilyEdited(true);
                       }}
                       className="text-red-400 hover:text-red-600"
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <Trash2 className="h-4 w-4" />
                     </button>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <div>
-                      <label className="text-xs text-gray-500 mb-1 block">Name</label>
+                      <label className="mb-1 block text-xs text-gray-500">Name</label>
                       <input
                         type="text"
                         value={member.name}
-                        onChange={e => {
-                          setFamilyMembers(m => m.map((x, idx) => idx === i ? { ...x, name: e.target.value } : x));
+                        onChange={(e) => {
+                          setFamilyMembers((m) =>
+                            m.map((x, idx) => (idx === i ? { ...x, name: e.target.value } : x)),
+                          );
                           setFamilyEdited(true);
                         }}
                         placeholder="Full name"
-                        className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-primary-400"
+                        className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400"
                       />
                     </div>
                     <div>
-                      <label className="text-xs text-gray-500 mb-1 block">Relation</label>
+                      <label className="mb-1 block text-xs text-gray-500">Relation</label>
                       <input
                         type="text"
                         value={member.relation}
-                        onChange={e => {
-                          setFamilyMembers(m => m.map((x, idx) => idx === i ? { ...x, relation: e.target.value } : x));
+                        onChange={(e) => {
+                          setFamilyMembers((m) =>
+                            m.map((x, idx) => (idx === i ? { ...x, relation: e.target.value } : x)),
+                          );
                           setFamilyEdited(true);
                         }}
                         placeholder="e.g. Spouse"
-                        className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-primary-400"
+                        className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400"
                       />
                     </div>
                     <div>
-                      <label className="text-xs text-gray-500 mb-1 block">Phone</label>
+                      <label className="mb-1 block text-xs text-gray-500">Phone</label>
                       <input
                         type="tel"
                         value={member.phone}
-                        onChange={e => {
-                          setFamilyMembers(m => m.map((x, idx) => idx === i ? { ...x, phone: e.target.value } : x));
+                        onChange={(e) => {
+                          setFamilyMembers((m) =>
+                            m.map((x, idx) => (idx === i ? { ...x, phone: e.target.value } : x)),
+                          );
                           setFamilyEdited(true);
                         }}
                         placeholder="+91..."
-                        className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-primary-400"
+                        className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400"
                       />
                     </div>
                   </div>
@@ -874,7 +994,7 @@ export default function StaffDetailPage() {
             <button
               onClick={() => updateFamilyMutation.mutate()}
               disabled={!canWrite || updateFamilyMutation.isPending}
-              className="mt-4 px-4 py-2 bg-primary-500 text-white rounded-xl text-sm font-semibold disabled:opacity-50"
+              className="mt-4 rounded-xl bg-primary-500 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
             >
               {updateFamilyMutation.isPending ? 'Saving…' : 'Save Family Details'}
             </button>
@@ -884,12 +1004,12 @@ export default function StaffDetailPage() {
 
       {tab === 'salary' && (
         <div className="space-y-4">
-          <div className="bg-white rounded-2xl border border-gray-100 p-5">
-            <h2 className="font-semibold text-gray-900 mb-4">Salary Structure</h2>
-            <div className="grid grid-cols-2 gap-4 mb-4">
+          <div className="rounded-2xl border border-gray-100 bg-white p-5">
+            <h2 className="mb-4 font-semibold text-gray-900">Salary Structure</h2>
+            <div className="mb-4 grid grid-cols-2 gap-4">
               {SALARY_FIELDS.map(({ key, label }) => (
                 <div key={key}>
-                  <label className="text-xs text-gray-400 mb-1 block">{label}</label>
+                  <label className="mb-1 block text-xs text-gray-400">{label}</label>
                   <input
                     type="number"
                     min={0}
@@ -900,7 +1020,7 @@ export default function StaffDetailPage() {
                       setSalaryEdited(true);
                     }}
                     placeholder="0"
-                    className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-800 outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-50 transition-colors"
+                    className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm text-gray-800 outline-none transition-colors focus:border-primary-400 focus:ring-2 focus:ring-primary-50"
                   />
                 </div>
               ))}
@@ -911,26 +1031,31 @@ export default function StaffDetailPage() {
                 return sum + (Number.isFinite(n) ? n : 0);
               }, 0);
               return total > 0 ? (
-                <p className="text-sm text-gray-500 mb-4">Gross: ₹{total.toLocaleString('en-IN')}</p>
+                <p className="mb-4 text-sm text-gray-500">
+                  Gross: ₹{total.toLocaleString('en-IN')}
+                </p>
               ) : null;
             })()}
             {canWrite && (
-            <button
-              onClick={() => updateSalaryMutation.mutate()}
-              disabled={!salaryEdited || updateSalaryMutation.isPending}
-              className="px-4 py-2 bg-primary-500 text-white rounded-xl text-sm font-semibold disabled:opacity-50"
-            >
-              {updateSalaryMutation.isPending ? 'Saving…' : 'Save Salary Structure'}
-            </button>
+              <button
+                onClick={() => updateSalaryMutation.mutate()}
+                disabled={!salaryEdited || updateSalaryMutation.isPending}
+                className="rounded-xl bg-primary-500 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+              >
+                {updateSalaryMutation.isPending ? 'Saving…' : 'Save Salary Structure'}
+              </button>
             )}
           </div>
 
-          <div className="bg-white rounded-2xl border border-gray-100 p-5">
-            <h2 className="font-semibold text-gray-900 mb-4">Salary Slips</h2>
+          <div className="rounded-2xl border border-gray-100 bg-white p-5">
+            <h2 className="mb-4 font-semibold text-gray-900">Salary Slips</h2>
             {!canSeePay ? (
               <p className="text-sm text-gray-400">Your role can&apos;t view salary slips.</p>
             ) : salarySlipsFailed ? (
-              <ErrorState onRetry={() => refetchSalarySlips()} message="Salary slips couldn't be loaded." />
+              <ErrorState
+                onRetry={() => refetchSalarySlips()}
+                message="Salary slips couldn't be loaded."
+              />
             ) : !salarySlips ? (
               <p className="text-sm text-gray-400">Loading…</p>
             ) : salarySlips.length === 0 ? (
@@ -938,13 +1063,20 @@ export default function StaffDetailPage() {
             ) : (
               <div className="space-y-2">
                 {salarySlips.map((slip: any) => (
-                  <div key={slip.id} className="flex items-center justify-between py-2 border-b border-gray-50 last:border-0">
+                  <div
+                    key={slip.id}
+                    className="flex items-center justify-between border-b border-gray-50 py-2 last:border-0"
+                  >
                     <div>
                       <p className="text-sm font-medium text-gray-900">{slip.period}</p>
-                      <p className="text-xs text-gray-400">Net: ₹{Number(slip.netPay).toLocaleString('en-IN')}</p>
+                      <p className="text-xs text-gray-400">
+                        Net: ₹{Number(slip.netPay).toLocaleString('en-IN')}
+                      </p>
                     </div>
                     <div className="text-right">
-                      <p className="text-xs text-gray-500">Gross: ₹{Number(slip.grossPay).toLocaleString('en-IN')}</p>
+                      <p className="text-xs text-gray-500">
+                        Gross: ₹{Number(slip.grossPay).toLocaleString('en-IN')}
+                      </p>
                       {slip.fileUrl && (
                         <a
                           href={slip.fileUrl}
@@ -965,32 +1097,40 @@ export default function StaffDetailPage() {
       )}
 
       {showTransfer && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4" onClick={() => setShowTransfer(false)}>
-          <div className="bg-white rounded-2xl p-6 w-full max-w-md" onClick={(e) => e.stopPropagation()}>
-            <h2 className="text-lg font-bold mb-4">Transfer Staff</h2>
+        <div
+          className="fixed inset-0 flex items-center justify-center bg-black/50 p-4"
+          onClick={() => setShowTransfer(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl bg-white p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 className="mb-4 text-lg font-bold">Transfer Staff</h2>
 
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="mb-1 block text-sm font-medium text-gray-700">
                   Target Society ID
                 </label>
                 <input
                   type="text"
                   value={transferForm.toSocietyId}
-                  onChange={e => setTransferForm(prev => ({ ...prev, toSocietyId: e.target.value }))}
-                  className="w-full border border-gray-200 rounded-xl px-4 py-2"
+                  onChange={(e) =>
+                    setTransferForm((prev) => ({ ...prev, toSocietyId: e.target.value }))
+                  }
+                  className="w-full rounded-xl border border-gray-200 px-4 py-2"
                   placeholder="Enter society ID"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="mb-1 block text-sm font-medium text-gray-700">
                   Reason (optional)
                 </label>
                 <textarea
                   value={transferForm.reason}
-                  onChange={e => setTransferForm(prev => ({ ...prev, reason: e.target.value }))}
-                  className="w-full border border-gray-200 rounded-xl px-4 py-2"
+                  onChange={(e) => setTransferForm((prev) => ({ ...prev, reason: e.target.value }))}
+                  className="w-full rounded-xl border border-gray-200 px-4 py-2"
                   rows={2}
                 />
               </div>
@@ -998,14 +1138,14 @@ export default function StaffDetailPage() {
               <div className="flex gap-2">
                 <button
                   onClick={() => setShowTransfer(false)}
-                  className="flex-1 py-2 border border-gray-200 rounded-xl"
+                  className="flex-1 rounded-xl border border-gray-200 py-2"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={() => transferMutation.mutate()}
                   disabled={!transferForm.toSocietyId || transferMutation.isPending}
-                  className="flex-1 py-2 bg-primary-500 text-white rounded-xl"
+                  className="flex-1 rounded-xl bg-primary-500 py-2 text-white"
                 >
                   {transferMutation.isPending ? 'Transferring...' : 'Confirm'}
                 </button>
@@ -1016,24 +1156,31 @@ export default function StaffDetailPage() {
       )}
 
       {showDeactivate && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4" onClick={() => setShowDeactivate(false)}>
-          <div className="bg-white rounded-2xl p-6 w-full max-w-md" onClick={(e) => e.stopPropagation()}>
-            <h2 className="text-lg font-bold mb-2">Deactivate Staff?</h2>
-            <p className="text-gray-500 mb-4 text-sm">
-              This will deactivate {staff?.name}&apos;s account. They will no longer be able to login.
+        <div
+          className="fixed inset-0 flex items-center justify-center bg-black/50 p-4"
+          onClick={() => setShowDeactivate(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl bg-white p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 className="mb-2 text-lg font-bold">Deactivate Staff?</h2>
+            <p className="mb-4 text-sm text-gray-500">
+              This will deactivate {staff?.name}&apos;s account. They will no longer be able to
+              login.
             </p>
 
             <div className="flex gap-2">
               <button
                 onClick={() => setShowDeactivate(false)}
-                className="flex-1 py-2 border border-gray-200 rounded-xl"
+                className="flex-1 rounded-xl border border-gray-200 py-2"
               >
                 Cancel
               </button>
               <button
                 onClick={() => deactivateMutation.mutate()}
                 disabled={deactivateMutation.isPending}
-                className="flex-1 py-2 bg-red-500 text-white rounded-xl disabled:opacity-50"
+                className="flex-1 rounded-xl bg-red-500 py-2 text-white disabled:opacity-50"
               >
                 {deactivateMutation.isPending ? 'Deactivating…' : 'Deactivate'}
               </button>
@@ -1043,24 +1190,31 @@ export default function StaffDetailPage() {
       )}
 
       {showDismiss && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4" onClick={() => setShowDismiss(false)}>
-          <div className="bg-white rounded-2xl p-6 w-full max-w-md" onClick={(e) => e.stopPropagation()}>
-            <h2 className="text-lg font-bold mb-2">Mark as Left Society?</h2>
-            <p className="text-gray-500 mb-4 text-sm">
-              This will set today as {staff?.name}&apos;s leaving date and suspend their account. This action marks them as ex-staff.
+        <div
+          className="fixed inset-0 flex items-center justify-center bg-black/50 p-4"
+          onClick={() => setShowDismiss(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl bg-white p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 className="mb-2 text-lg font-bold">Mark as Left Society?</h2>
+            <p className="mb-4 text-sm text-gray-500">
+              This will set today as {staff?.name}&apos;s leaving date and suspend their account.
+              This action marks them as ex-staff.
             </p>
 
             <div className="flex gap-2">
               <button
                 onClick={() => setShowDismiss(false)}
-                className="flex-1 py-2 border border-gray-200 rounded-xl"
+                className="flex-1 rounded-xl border border-gray-200 py-2"
               >
                 Cancel
               </button>
               <button
                 onClick={() => dismissMutation.mutate()}
                 disabled={dismissMutation.isPending}
-                className="flex-1 py-2 bg-orange-500 text-white rounded-xl disabled:opacity-50"
+                className="flex-1 rounded-xl bg-orange-500 py-2 text-white disabled:opacity-50"
               >
                 {dismissMutation.isPending ? 'Processing…' : 'Confirm'}
               </button>

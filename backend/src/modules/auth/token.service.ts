@@ -138,12 +138,15 @@ export class TokenService {
    * eviction, which are otherwise indistinguishable from genuine revocation
    * and would force every active user to re-authenticate.
    */
-  async rotateRefresh(refreshToken: string, basePayload: {
-    phone: string;
-    role: string;
-    societyId: string;
-    managedBlocks?: string[];
-  }) {
+  async rotateRefresh(
+    refreshToken: string,
+    basePayload: {
+      phone: string;
+      role: string;
+      societyId: string;
+      managedBlocks?: string[];
+    },
+  ) {
     let payload: any;
     try {
       payload = this.jwt.verify(refreshToken, {

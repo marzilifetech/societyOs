@@ -47,8 +47,14 @@ export default function NewConciergeScreen() {
   });
 
   const handleSubmit = () => {
-    if (!service) { Alert.alert('Required', 'Please select a service type.'); return; }
-    if (!description.trim()) { Alert.alert('Required', 'Please describe your request.'); return; }
+    if (!service) {
+      Alert.alert('Required', 'Please select a service type.');
+      return;
+    }
+    if (!description.trim()) {
+      Alert.alert('Required', 'Please describe your request.');
+      return;
+    }
     const picked = SERVICE_TYPES.find((s) => s.label === service);
     mutation.mutate({
       type: picked?.value ?? 'OTHER',
@@ -62,13 +68,19 @@ export default function NewConciergeScreen() {
   return (
     <SafeAreaView className="flex-1 bg-white">
       <View className="px-6 pt-4 pb-2 flex-row items-center">
-        <TouchableOpacity onPress={() => router.back()} className="min-h-[52px] justify-center mr-3">
+        <TouchableOpacity
+          onPress={() => router.back()}
+          className="min-h-[52px] justify-center mr-3"
+        >
           <Ionicons name="chevron-back" size={24} color="#111827" />
         </TouchableOpacity>
         <Text className="text-2xl font-bold text-gray-900 flex-1">New Request</Text>
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 48 }}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 48 }}
+      >
         <Text className="text-gray-500 text-xs font-semibold mb-2.5">SERVICE TYPE *</Text>
         <View className="flex-row flex-wrap gap-2.5 mb-6">
           {SERVICE_TYPES.map((s) => (
@@ -77,7 +89,11 @@ export default function NewConciergeScreen() {
               onPress={() => setService(s.label)}
               className={`rounded-xl px-3.5 py-2.5 min-h-[52px] justify-center border ${service === s.label ? 'bg-primary-500 border-primary-500' : 'bg-gray-100 border-gray-200'}`}
             >
-              <Text className={`font-semibold text-sm ${service === s.label ? 'text-white' : 'text-gray-700'}`}>{s.label}</Text>
+              <Text
+                className={`font-semibold text-sm ${service === s.label ? 'text-white' : 'text-gray-700'}`}
+              >
+                {s.label}
+              </Text>
             </TouchableOpacity>
           ))}
         </View>
@@ -95,7 +111,13 @@ export default function NewConciergeScreen() {
         />
 
         <View className="mb-8">
-          <DateField label="Preferred Date & Time" value={scheduledAt} onChange={setScheduledAt} mode="datetime" minimumDate={new Date()} />
+          <DateField
+            label="Preferred Date & Time"
+            value={scheduledAt}
+            onChange={setScheduledAt}
+            mode="datetime"
+            minimumDate={new Date()}
+          />
         </View>
 
         <TouchableOpacity

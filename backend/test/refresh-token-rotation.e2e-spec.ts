@@ -38,7 +38,10 @@ describe('Refresh token rotation (A7)', () => {
     return { ok: true, next };
   };
 
-  beforeEach(() => { store.clear(); family.clear(); });
+  beforeEach(() => {
+    store.clear();
+    family.clear();
+  });
 
   it('A7: replaying an old refresh token revokes the family', () => {
     const t1 = issue();

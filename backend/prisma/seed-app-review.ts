@@ -87,14 +87,27 @@ async function main(): Promise<void> {
   const flat = await prisma.flat.upsert({
     where: { id: FLAT_ID },
     update: {},
-    create: { id: FLAT_ID, societyId: society.id, block: 'A', floor: 1, number: '101', areaSqft: 1150 },
+    create: {
+      id: FLAT_ID,
+      societyId: society.id,
+      block: 'A',
+      floor: 1,
+      number: '101',
+      areaSqft: 1150,
+    },
   });
 
   const phone = normalizeIndianPhone(REVIEWER_PHONE);
   const user = await prisma.user.upsert({
     where: { phone_societyId: { phone, societyId: society.id } },
     update: { status: 'ACTIVE', role: 'RESIDENT' },
-    create: { phone, name: 'App Reviewer', role: 'RESIDENT', status: 'ACTIVE', societyId: society.id },
+    create: {
+      phone,
+      name: 'App Reviewer',
+      role: 'RESIDENT',
+      status: 'ACTIVE',
+      societyId: society.id,
+    },
   });
 
   const resident = await prisma.resident.upsert({
@@ -111,38 +124,97 @@ async function main(): Promise<void> {
 
   // ─── Notices ────────────────────────────────────────────────────────────
   const notices = [
-    { n: 10, title: 'Water Supply Interruption', category: 'MAINTENANCE', isPinned: true, ago: 2 * 60 * 60 * 1000,
-      body: 'Water supply will be interrupted on Saturday from 10am to 2pm for overhead tank cleaning.' },
-    { n: 11, title: 'Lift Maintenance – Block B', category: 'MAINTENANCE', isPinned: false, ago: 6 * 60 * 60 * 1000,
-      body: 'Lift 2 in Block B will be under scheduled maintenance on Tuesday from 11am to 1pm. Please use Lift 1.' },
-    { n: 12, title: 'Yoga in the Garden', category: 'EVENT', isPinned: false, ago: 1 * DAY,
-      body: 'Free morning yoga every Saturday and Sunday at 6:30am on the central lawn. All residents welcome.' },
-    { n: 13, title: 'Visitor Parking Reminder', category: 'GENERAL', isPinned: false, ago: 3 * DAY,
-      body: 'Visitor vehicles must be parked in the marked bays near Gate 2. Please share this with your guests.' },
+    {
+      n: 10,
+      title: 'Water Supply Interruption',
+      category: 'MAINTENANCE',
+      isPinned: true,
+      ago: 2 * 60 * 60 * 1000,
+      body: 'Water supply will be interrupted on Saturday from 10am to 2pm for overhead tank cleaning.',
+    },
+    {
+      n: 11,
+      title: 'Lift Maintenance – Block B',
+      category: 'MAINTENANCE',
+      isPinned: false,
+      ago: 6 * 60 * 60 * 1000,
+      body: 'Lift 2 in Block B will be under scheduled maintenance on Tuesday from 11am to 1pm. Please use Lift 1.',
+    },
+    {
+      n: 12,
+      title: 'Yoga in the Garden',
+      category: 'EVENT',
+      isPinned: false,
+      ago: 1 * DAY,
+      body: 'Free morning yoga every Saturday and Sunday at 6:30am on the central lawn. All residents welcome.',
+    },
+    {
+      n: 13,
+      title: 'Visitor Parking Reminder',
+      category: 'GENERAL',
+      isPinned: false,
+      ago: 3 * DAY,
+      body: 'Visitor vehicles must be parked in the marked bays near Gate 2. Please share this with your guests.',
+    },
   ];
   for (const x of notices) {
     const data = {
-      societyId: society.id, title: x.title, body: x.body, category: x.category, isPinned: x.isPinned,
-      publishedAt: fromNow(-x.ago), createdAt: fromNow(-x.ago), expiresAt: fromNow(60 * DAY),
+      societyId: society.id,
+      title: x.title,
+      body: x.body,
+      category: x.category,
+      isPinned: x.isPinned,
+      publishedAt: fromNow(-x.ago),
+      createdAt: fromNow(-x.ago),
+      expiresAt: fromNow(60 * DAY),
     };
-    await prisma.notice.upsert({ where: { id: id(x.n) }, update: data, create: { id: id(x.n), ...data } });
+    await prisma.notice.upsert({
+      where: { id: id(x.n) },
+      update: data,
+      create: { id: id(x.n), ...data },
+    });
   }
 
   // ─── Events ─────────────────────────────────────────────────────────────
   const events = [
-    { n: 20, title: 'Weekend Yoga Camp', category: 'SPORTS', days: 12, istHour: 7, venue: 'Terrace Garden', capacity: 30,
-      description: 'Start your weekend with energy. All levels welcome — mats provided.' },
-    { n: 21, title: 'Kids Painting Workshop', category: 'WORKSHOP', days: 20, istHour: 16, venue: 'Community Hall', capacity: 20,
-      description: 'A creative painting afternoon for children aged 5 to 12.' },
+    {
+      n: 20,
+      title: 'Weekend Yoga Camp',
+      category: 'SPORTS',
+      days: 12,
+      istHour: 7,
+      venue: 'Terrace Garden',
+      capacity: 30,
+      description: 'Start your weekend with energy. All levels welcome — mats provided.',
+    },
+    {
+      n: 21,
+      title: 'Kids Painting Workshop',
+      category: 'WORKSHOP',
+      days: 20,
+      istHour: 16,
+      venue: 'Community Hall',
+      capacity: 20,
+      description: 'A creative painting afternoon for children aged 5 to 12.',
+    },
   ];
   for (const x of events) {
     const data = {
-      societyId: society.id, title: x.title, description: x.description, category: x.category,
+      societyId: society.id,
+      title: x.title,
+      description: x.description,
+      category: x.category,
       // A sensible clock time (IST = UTC+5:30) rather than whenever the script ran.
       date: new Date(istDay(x.days).getTime() + (x.istHour * 60 - 330) * 60 * 1000),
-      venue: x.venue, capacity: x.capacity, status: 'PUBLISHED' as const,
+      venue: x.venue,
+      capacity: x.capacity,
+      status: 'PUBLISHED' as const,
     };
-    await prisma.event.upsert({ where: { id: id(x.n) }, update: data, create: { id: id(x.n), ...data } });
+    await prisma.event.upsert({
+      where: { id: id(x.n) },
+      update: data,
+      create: { id: id(x.n), ...data },
+    });
   }
 
   // ─── Poll ───────────────────────────────────────────────────────────────
@@ -153,14 +225,21 @@ async function main(): Promise<void> {
     deadline: fromNow(30 * DAY),
     isAnonymous: false,
   };
-  await prisma.poll.upsert({ where: { id: id(30) }, update: poll, create: { id: id(30), ...poll } });
+  await prisma.poll.upsert({
+    where: { id: id(30) },
+    update: poll,
+    create: { id: id(30), ...poll },
+  });
 
   // ─── Maintenance bills: last month paid, this month due ──────────────────
   const period = (offsetMonths: number) => {
     const d = istDay(0);
     d.setUTCDate(1);
     d.setUTCMonth(d.getUTCMonth() + offsetMonths);
-    return { key: `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`, due: new Date(d.getTime() + 9 * DAY) };
+    return {
+      key: `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`,
+      due: new Date(d.getTime() + 9 * DAY),
+    };
   };
   const breakdown = { maintenance: 3600, water: 500, parking: 400 };
   const bills = [
@@ -172,13 +251,26 @@ async function main(): Promise<void> {
     // overdue while the submission waits in the review queue.
     const due = b.status === 'PENDING' ? fromNow(25 * DAY) : b.p.due;
     const data = {
-      flatId: flat.id, residentId: resident.id, period: b.p.key, breakdown, total: 4500, dueDate: due, status: b.status,
+      flatId: flat.id,
+      residentId: resident.id,
+      period: b.p.key,
+      breakdown,
+      total: 4500,
+      dueDate: due,
+      status: b.status,
     };
-    await prisma.maintenanceBill.upsert({ where: { id: id(b.n) }, update: data, create: { id: id(b.n), ...data } });
+    await prisma.maintenanceBill.upsert({
+      where: { id: id(b.n) },
+      update: data,
+      create: { id: id(b.n), ...data },
+    });
   }
 
   // ─── Canteen: breakfast + lunch for the next 45 days ─────────────────────
-  const dishes: Record<string, { name: string; calories: number; price: number; allergens?: string[] }[]> = {
+  const dishes: Record<
+    string,
+    { name: string; calories: number; price: number; allergens?: string[] }[]
+  > = {
     BREAKFAST: [
       { name: 'Idli Sambar', calories: 250, price: 50 },
       { name: 'Masala Dosa', calories: 390, price: 65 },
@@ -202,8 +294,13 @@ async function main(): Promise<void> {
       if (existing === 0) {
         await prisma.canteenDish.createMany({
           data: dishes[mealType].map((d) => ({
-            menuId: menu.id, name: d.name, calories: d.calories, price: d.price,
-            allergens: d.allergens ?? [], isVeg: true, isAvailable: true,
+            menuId: menu.id,
+            name: d.name,
+            calories: d.calories,
+            price: d.price,
+            allergens: d.allergens ?? [],
+            isVeg: true,
+            isAvailable: true,
           })),
         });
       }
@@ -220,39 +317,87 @@ async function main(): Promise<void> {
   const guard = await prisma.user.upsert({
     where: { phone_societyId: { phone: guardPhone, societyId: society.id } },
     update: { role: 'STAFF', status: 'ACTIVE' },
-    create: { phone: guardPhone, name: 'Demo Gate Security', role: 'STAFF', status: 'ACTIVE', societyId: society.id },
+    create: {
+      phone: guardPhone,
+      name: 'Demo Gate Security',
+      role: 'STAFF',
+      status: 'ACTIVE',
+      societyId: society.id,
+    },
   });
 
   // ─── Visitors: history, an expected guest, and one waiting at the gate ───
   const visitors = [
-    { n: 50, name: 'Courier Delivery', phone: '+910000000051', purpose: 'Package delivery', status: 'CHECKED_OUT' as const,
-      approvalStatus: 'APPROVED', entry: -26 * 60 * 60 * 1000, exit: -25.5 * 60 * 60 * 1000 },
-    { n: 51, name: 'Guest – Family Visit', phone: '+910000000052', purpose: 'Family visit', status: 'EXPECTED' as const,
-      approvalStatus: 'APPROVED' },
+    {
+      n: 50,
+      name: 'Courier Delivery',
+      phone: '+910000000051',
+      purpose: 'Package delivery',
+      status: 'CHECKED_OUT' as const,
+      approvalStatus: 'APPROVED',
+      entry: -26 * 60 * 60 * 1000,
+      exit: -25.5 * 60 * 60 * 1000,
+    },
+    {
+      n: 51,
+      name: 'Guest – Family Visit',
+      phone: '+910000000052',
+      purpose: 'Family visit',
+      status: 'EXPECTED' as const,
+      approvalStatus: 'APPROVED',
+    },
     // Logged by the demo guard, so it shows the approve / reject card on
     // launch — the app's core feature. Each run resets it to pending.
-    { n: 52, name: 'Demo Visitor at Gate', phone: '+910000000053', purpose: 'Guest', status: 'EXPECTED' as const,
-      approvalStatus: 'PENDING', loggedByGuard: true },
+    {
+      n: 52,
+      name: 'Demo Visitor at Gate',
+      phone: '+910000000053',
+      purpose: 'Guest',
+      status: 'EXPECTED' as const,
+      approvalStatus: 'PENDING',
+      loggedByGuard: true,
+    },
   ];
   for (const v of visitors) {
     const data = {
-      residentId: resident.id, name: v.name, phone: v.phone, purpose: v.purpose, status: v.status,
-      approvalStatus: v.approvalStatus, approvedById: null, approvedAt: null,
-      createdByStaffId: v.loggedByGuard ? guard.id : null, qrToken: id(v.n),
-      validFrom: fromNow(-DAY * 2), validUntil: fromNow(DAY * 30),
+      residentId: resident.id,
+      name: v.name,
+      phone: v.phone,
+      purpose: v.purpose,
+      status: v.status,
+      approvalStatus: v.approvalStatus,
+      approvedById: null,
+      approvedAt: null,
+      createdByStaffId: v.loggedByGuard ? guard.id : null,
+      qrToken: id(v.n),
+      validFrom: fromNow(-DAY * 2),
+      validUntil: fromNow(DAY * 30),
       entryAt: v.entry !== undefined ? fromNow(v.entry) : null,
       exitAt: v.exit !== undefined ? fromNow(v.exit) : null,
     };
-    await prisma.visitor.upsert({ where: { id: id(v.n) }, update: data, create: { id: id(v.n), ...data } });
+    await prisma.visitor.upsert({
+      where: { id: id(v.n) },
+      update: data,
+      create: { id: id(v.n), ...data },
+    });
   }
 
   // ─── A service request in progress ──────────────────────────────────────
   const request = {
-    societyId: society.id, residentId: resident.id, category: 'PLUMBING',
-    description: 'Kitchen sink tap is dripping continuously.', status: 'IN_PROGRESS' as const,
-    slaDeadline: fromNow(DAY), acceptedAt: fromNow(-2 * 60 * 60 * 1000), createdAt: fromNow(-5 * 60 * 60 * 1000),
+    societyId: society.id,
+    residentId: resident.id,
+    category: 'PLUMBING',
+    description: 'Kitchen sink tap is dripping continuously.',
+    status: 'IN_PROGRESS' as const,
+    slaDeadline: fromNow(DAY),
+    acceptedAt: fromNow(-2 * 60 * 60 * 1000),
+    createdAt: fromNow(-5 * 60 * 60 * 1000),
   };
-  await prisma.serviceRequest.upsert({ where: { id: id(60) }, update: request, create: { id: id(60), ...request } });
+  await prisma.serviceRequest.upsert({
+    where: { id: id(60) },
+    update: request,
+    create: { id: id(60), ...request },
+  });
 
   console.log(`Ready: "${society.name}" — sign in with ${REVIEWER_PHONE}, OTP 0000.`);
 }

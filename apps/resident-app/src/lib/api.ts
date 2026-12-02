@@ -37,12 +37,22 @@ const TIMEOUT_MS = 15_000;
 function withTimeout<T>(promise: Promise<T>): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => {
-      reject(new Error('The request is taking longer than expected. Please check your connection and try again.'));
+      reject(
+        new Error(
+          'The request is taking longer than expected. Please check your connection and try again.',
+        ),
+      );
     }, TIMEOUT_MS);
 
     promise.then(
-      (val) => { clearTimeout(timer); resolve(val); },
-      (err) => { clearTimeout(timer); reject(err); },
+      (val) => {
+        clearTimeout(timer);
+        resolve(val);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      },
     );
   });
 }
@@ -53,7 +63,11 @@ function mapError(err: unknown): never {
     if (err.message.startsWith('The request is taking longer')) throw err;
 
     // Network errors (fetch throws TypeError when no response)
-    if (err.name === 'TypeError' || err.message === 'Network request failed' || err.message === 'Failed to fetch') {
+    if (
+      err.name === 'TypeError' ||
+      err.message === 'Network request failed' ||
+      err.message === 'Failed to fetch'
+    ) {
       throw new Error('Could not reach the server. Please check your internet connection.');
     }
 
@@ -73,8 +87,7 @@ function mapError(err: unknown): never {
  * store module initialises). By the time anything here runs, both modules
  * are fully loaded.
  */
-function authStore(): typeof import('../store/auth.store')['useAuthStore'] {
-   
+function authStore(): (typeof import('../store/auth.store'))['useAuthStore'] {
   return require('../store/auth.store').useAuthStore;
 }
 

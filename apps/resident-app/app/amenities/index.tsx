@@ -61,7 +61,12 @@ export default function AmenitiesScreen() {
   return (
     <SafeAreaView className="flex-1 bg-white">
       <View className="px-6 pt-4 pb-2 flex-row items-center">
-        <TouchableOpacity onPress={() => router.back()} className="p-2 -ml-2 mr-2" accessibilityRole="button" accessibilityLabel="Go back">
+        <TouchableOpacity
+          onPress={() => router.back()}
+          className="p-2 -ml-2 mr-2"
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+        >
           <Ionicons name="chevron-back" size={24} color="#111827" />
         </TouchableOpacity>
         <View className="flex-1">
@@ -81,7 +86,9 @@ export default function AmenitiesScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />
+        }
         contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 48, paddingTop: 8 }}
       >
         {isLoading && (
@@ -101,25 +108,34 @@ export default function AmenitiesScreen() {
               <Ionicons name="business" size={32} color="#821A52" />
             </View>
             <Text className="text-lg font-semibold text-gray-900">No amenities listed</Text>
-            <Text className="text-sm text-gray-500 text-center mt-1">Your society hasn't listed any amenities yet</Text>
+            <Text className="text-sm text-gray-500 text-center mt-1">
+              Your society hasn't listed any amenities yet
+            </Text>
           </View>
         )}
 
         {data?.map((amenity: any) => (
-          <View
-            key={amenity.id}
-            className="bg-gray-50 border border-gray-200 rounded-2xl p-4 mb-3"
-          >
+          <View key={amenity.id} className="bg-gray-50 border border-gray-200 rounded-2xl p-4 mb-3">
             <View className="flex-row items-center">
               <View className="w-12 h-12 rounded-xl bg-primary-50 items-center justify-center mr-3.5">
-                <Ionicons name={getIcon(amenity.name, amenity.category)} size={24} color="#821A52" />
+                <Ionicons
+                  name={getIcon(amenity.name, amenity.category)}
+                  size={24}
+                  color="#821A52"
+                />
               </View>
               <View className="flex-1">
                 <Text className="text-base font-bold text-gray-900">{amenity.name}</Text>
-                <Text className="text-xs text-gray-500 mt-0.5">{amenity.availableFrom} – {amenity.availableTo}</Text>
+                <Text className="text-xs text-gray-500 mt-0.5">
+                  {amenity.availableFrom} – {amenity.availableTo}
+                </Text>
                 <View className="flex-row items-center mt-1">
-                  <View className={`rounded-full px-2 py-0.5 ${amenity.status === 'AVAILABLE' ? 'bg-green-100' : 'bg-red-100'}`}>
-                    <Text className={`text-xs font-semibold ${amenity.status === 'AVAILABLE' ? 'text-green-700' : 'text-red-700'}`}>
+                  <View
+                    className={`rounded-full px-2 py-0.5 ${amenity.status === 'AVAILABLE' ? 'bg-green-100' : 'bg-red-100'}`}
+                  >
+                    <Text
+                      className={`text-xs font-semibold ${amenity.status === 'AVAILABLE' ? 'text-green-700' : 'text-red-700'}`}
+                    >
                       {amenity.status === 'AVAILABLE' ? 'Available' : 'Unavailable'}
                     </Text>
                   </View>
@@ -136,12 +152,20 @@ export default function AmenitiesScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={`Book ${amenity.name}`}
               >
-                <Text className={`font-bold text-sm ${amenity.status === 'AVAILABLE' ? 'text-white' : 'text-gray-400'}`}>Book</Text>
-                {amenity.status === 'AVAILABLE' && <Ionicons name="chevron-forward" size={14} color="#fff" />}
+                <Text
+                  className={`font-bold text-sm ${amenity.status === 'AVAILABLE' ? 'text-white' : 'text-gray-400'}`}
+                >
+                  Book
+                </Text>
+                {amenity.status === 'AVAILABLE' && (
+                  <Ionicons name="chevron-forward" size={14} color="#fff" />
+                )}
               </TouchableOpacity>
             </View>
             {amenity.description ? (
-              <Text className="text-xs text-gray-500 mt-2.5" numberOfLines={2}>{amenity.description}</Text>
+              <Text className="text-xs text-gray-500 mt-2.5" numberOfLines={2}>
+                {amenity.description}
+              </Text>
             ) : null}
           </View>
         ))}

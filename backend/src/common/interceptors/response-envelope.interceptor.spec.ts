@@ -12,7 +12,7 @@ function ctx(path = '/v1/admin/residents/export') {
     }),
   } as any;
 }
-const handlerOf = (payload: unknown) => ({ handle: () => of(payload) } as any);
+const handlerOf = (payload: unknown) => ({ handle: () => of(payload) }) as any;
 
 describe('ResponseEnvelopeInterceptor', () => {
   const interceptor = new ResponseEnvelopeInterceptor();
@@ -34,7 +34,10 @@ describe('ResponseEnvelopeInterceptor', () => {
   });
 
   it('strips secrets from every response, wrapped or already enveloped', async () => {
-    const leaky = { id: 'sr-1', resident: { user: { name: 'Asha', totpSecret: 'x', fcmToken: 'y' } } };
+    const leaky = {
+      id: 'sr-1',
+      resident: { user: { name: 'Asha', totpSecret: 'x', fcmToken: 'y' } },
+    };
     const wrapped: any = await lastValueFrom(
       interceptor.intercept(ctx('/v1/service-requests/sr-1'), handlerOf(leaky)),
     );
@@ -50,9 +53,7 @@ describe('ResponseEnvelopeInterceptor', () => {
   });
 
   it('skips the envelope for health/probe paths', async () => {
-    const out = await lastValueFrom(
-      interceptor.intercept(ctx('/health'), handlerOf({ ok: true })),
-    );
+    const out = await lastValueFrom(interceptor.intercept(ctx('/health'), handlerOf({ ok: true })));
     expect(out).toEqual({ ok: true });
   });
 });

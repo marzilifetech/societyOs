@@ -1,11 +1,7 @@
 import { useState, useRef } from 'react';
 
 import { api } from '../lib/api';
-import {
-  enqueueOffline,
-  drainOfflineQueue,
-  type PendingPhoto,
-} from '../lib/offline-photo-queue';
+import { enqueueOffline, drainOfflineQueue, type PendingPhoto } from '../lib/offline-photo-queue';
 import { uploadViaMedia } from '../lib/photo-upload';
 import { savePhotoLocally } from '../lib/upload';
 

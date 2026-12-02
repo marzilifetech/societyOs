@@ -51,7 +51,7 @@ export function Modal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="modal-title"
-      className="fixed inset-0 z-50 flex items-start justify-center pt-[10vh] px-4"
+      className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[10vh]"
     >
       <div
         className="absolute inset-0 bg-gray-950/40 backdrop-blur-[2px]"
@@ -60,22 +60,20 @@ export function Modal({
       />
       <div
         className={cn(
-          'relative w-full bg-white rounded-xl border border-gray-200 shadow-xl',
+          'relative w-full rounded-xl border border-gray-200 bg-white shadow-xl',
           'animate-fade-up',
           sizeMap[size],
         )}
       >
-        <div className="px-5 pt-5 pb-3 border-b border-gray-100">
+        <div className="border-b border-gray-100 px-5 pb-3 pt-5">
           <h2 id="modal-title" className="text-[15px] font-semibold text-gray-950">
             {title}
           </h2>
-          {description && (
-            <p className="text-[13px] text-gray-500 mt-1">{description}</p>
-          )}
+          {description && <p className="mt-1 text-[13px] text-gray-500">{description}</p>}
         </div>
         <div className="px-5 py-4">{children}</div>
         {footer && (
-          <div className="px-5 py-3 border-t border-gray-100 flex items-center justify-end gap-2 bg-gray-50/50 rounded-b-xl">
+          <div className="flex items-center justify-end gap-2 rounded-b-xl border-t border-gray-100 bg-gray-50/50 px-5 py-3">
             {footer}
           </div>
         )}

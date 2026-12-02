@@ -7,12 +7,7 @@ import { getTenantContext, isSuperAdminBypass } from './tenant.context';
  * Models that exist outside the per-tenant boundary and should NOT have
  * `societyId` injected automatically.
  */
-const CROSS_TENANT_MODELS = new Set<string>([
-  'Society',
-  'User',
-  'AuditLog',
-  'ConsentLog',
-]);
+const CROSS_TENANT_MODELS = new Set<string>(['Society', 'User', 'AuditLog', 'ConsentLog']);
 
 /**
  * Models that are tenant-scoped via a direct `societyId` column. For models
@@ -78,13 +73,7 @@ const READ_OPS = new Set([
   'groupBy',
 ]);
 
-const WRITE_OPS = new Set([
-  'update',
-  'updateMany',
-  'delete',
-  'deleteMany',
-  'upsert',
-]);
+const WRITE_OPS = new Set(['update', 'updateMany', 'delete', 'deleteMany', 'upsert']);
 
 const CREATE_OPS = new Set(['create', 'createMany']);
 
@@ -163,7 +152,13 @@ export const tenantExtension = Prisma.defineExtension({
                 message: 'Cross-tenant access is not permitted',
               });
             }
-          } else if (operation !== 'findUnique' && operation !== 'findUniqueOrThrow' && operation !== 'delete' && operation !== 'update' && operation !== 'upsert') {
+          } else if (
+            operation !== 'findUnique' &&
+            operation !== 'findUniqueOrThrow' &&
+            operation !== 'delete' &&
+            operation !== 'update' &&
+            operation !== 'upsert'
+          ) {
             a.where.societyId = societyId;
           }
           return query(a);

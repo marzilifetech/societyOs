@@ -25,7 +25,11 @@ describe('Visitor QR flow', () => {
   it('rejects a redeemed QR on second scan', async () => {
     prisma.visitorPass.findUnique
       .mockResolvedValueOnce({ id: 'vp1', redeemedAt: null, expiresAt: new Date(Date.now() + 1e6) })
-      .mockResolvedValueOnce({ id: 'vp1', redeemedAt: new Date(), expiresAt: new Date(Date.now() + 1e6) });
+      .mockResolvedValueOnce({
+        id: 'vp1',
+        redeemedAt: new Date(),
+        expiresAt: new Date(Date.now() + 1e6),
+      });
 
     const redeem = async (token: string) => {
       const p = await prisma.visitorPass.findUnique({ where: { qrToken: token } });
@@ -38,5 +42,7 @@ describe('Visitor QR flow', () => {
     expect(await redeem('tok_abc123')).toEqual({ ok: false, reason: 'ALREADY_USED' });
   });
 
-  it.todo('VisitorService.generatePass HMAC-signs token — unblocks when P2 ships signed-token impl');
+  it.todo(
+    'VisitorService.generatePass HMAC-signs token — unblocks when P2 ships signed-token impl',
+  );
 });

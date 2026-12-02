@@ -78,64 +78,80 @@ export default function TabsLayout() {
   useEffect(() => settleWindowBackground(), []);
   return (
     <>
-    <ResidentProfileGuard />
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarShowLabel: false,
-        tabBarStyle: {
-          backgroundColor: '#FFFFFF',
-          borderTopColor: t.borderSubtle,
-          height: 66 + bottomPad,
-          paddingBottom: bottomPad,
-          paddingTop: 6,
-        },
-      }}
-    >
-      <Tabs.Screen
-        name="index"
-        options={{
-          tabBarIcon: ({ focused }: { focused: boolean }) => (
-            <TabIcon focused={focused} name={focused ? 'home' : 'home-outline'} label="Home" />
-          ),
+      <ResidentProfileGuard />
+      <Tabs
+        screenOptions={{
+          headerShown: false,
+          tabBarShowLabel: false,
+          tabBarStyle: {
+            backgroundColor: '#FFFFFF',
+            borderTopColor: t.borderSubtle,
+            height: 66 + bottomPad,
+            paddingBottom: bottomPad,
+            paddingTop: 6,
+          },
         }}
-      />
-      <Tabs.Screen
-        name="services"
-        options={{
-          tabBarIcon: ({ focused }: { focused: boolean }) => (
-            <TabIcon focused={focused} name={focused ? 'construct' : 'construct-outline'} label="Services" />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="events"
-        options={{
-          tabBarIcon: ({ focused }: { focused: boolean }) => (
-            <TabIcon focused={focused} name={focused ? 'calendar' : 'calendar-outline'} label="Events" />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="notices"
-        options={{
-          tabBarIcon: ({ focused }: { focused: boolean }) => (
-            <TabIcon focused={focused} name={focused ? 'megaphone' : 'megaphone-outline'} label="Notices" />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          tabBarIcon: ({ focused }: { focused: boolean }) => (
-            <TabIcon focused={focused} name={focused ? 'person' : 'person-outline'} label="Profile" />
-          ),
-        }}
-      />
-      {/* Visitors moved out of the tab bar per the Figma nav (still routable at /visitors). */}
-      <Tabs.Screen name="visitors" options={{ href: null }} />
-    </Tabs>
-    {/*
+      >
+        <Tabs.Screen
+          name="index"
+          options={{
+            tabBarIcon: ({ focused }: { focused: boolean }) => (
+              <TabIcon focused={focused} name={focused ? 'home' : 'home-outline'} label="Home" />
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="services"
+          options={{
+            tabBarIcon: ({ focused }: { focused: boolean }) => (
+              <TabIcon
+                focused={focused}
+                name={focused ? 'construct' : 'construct-outline'}
+                label="Services"
+              />
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="events"
+          options={{
+            tabBarIcon: ({ focused }: { focused: boolean }) => (
+              <TabIcon
+                focused={focused}
+                name={focused ? 'calendar' : 'calendar-outline'}
+                label="Events"
+              />
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="notices"
+          options={{
+            tabBarIcon: ({ focused }: { focused: boolean }) => (
+              <TabIcon
+                focused={focused}
+                name={focused ? 'megaphone' : 'megaphone-outline'}
+                label="Notices"
+              />
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="profile"
+          options={{
+            tabBarIcon: ({ focused }: { focused: boolean }) => (
+              <TabIcon
+                focused={focused}
+                name={focused ? 'person' : 'person-outline'}
+                label="Profile"
+              />
+            ),
+          }}
+        />
+        {/* Visitors moved out of the tab bar per the Figma nav (still routable at /visitors). */}
+        <Tabs.Screen name="visitors" options={{ href: null }} />
+      </Tabs>
+      {/*
       Guard-logged entry requests need an in-app surface.
 
       When security logs a visitor at the gate the row is created PENDING and a
@@ -149,7 +165,7 @@ export default function TabsLayout() {
       top, but iOS hit-testing went to the full-screen Tabs sibling mounted later
       — the card was visible and Approve/Reject silently did nothing.
     */}
-    <PendingVisitorsPill />
+      <PendingVisitorsPill />
     </>
   );
 }

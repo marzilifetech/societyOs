@@ -12,7 +12,6 @@ import { TotpService } from './totp.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ComplianceService } from '../compliance/compliance.service';
 
-
 const mockPrisma = {
   society: { findUnique: jest.fn() },
   user: { findUnique: jest.fn(), create: jest.fn(), update: jest.fn() },
@@ -43,7 +42,10 @@ describe('AuthService app activation', () => {
           provide: TotpService,
           useValue: { isAdminRole: jest.fn().mockReturnValue(false), verifyForLogin: jest.fn() },
         },
-        { provide: AuthRedis, useValue: { set: jest.fn().mockResolvedValue(undefined), get: jest.fn(), del: jest.fn() } },
+        {
+          provide: AuthRedis,
+          useValue: { set: jest.fn().mockResolvedValue(undefined), get: jest.fn(), del: jest.fn() },
+        },
         { provide: ComplianceService, useValue: {} },
         { provide: ConfigService, useValue: { get: jest.fn().mockReturnValue('test-secret') } },
         // Marzi client: tests use the LOCAL OTP+token path (marzi.enabled=false)
@@ -206,7 +208,7 @@ describe('AuthService app activation', () => {
         phone: '+91999',
         society: null,
       });
-      const fakeRefresh = `tok.${  Buffer.from(
+      const fakeRefresh = `tok.${Buffer.from(
         JSON.stringify({ sub: 'u1', fid: 'fam-1', tid: 'tid-1', typ: 'refresh' }),
       ).toString('base64')}`;
       // JwtService.decode is mocked in the harness to return undefined; replace
@@ -265,18 +267,14 @@ describe('AuthService app activation', () => {
       const result = await service.issueReauthToken('sa-1', { totpCode: '123456' });
       expect(result).toEqual({ reauthToken: 'signed-reauth-token', expiresInSeconds: 5 * 60 });
       const redis = (service as any).redis as { set: jest.Mock };
-      expect(redis.set).toHaveBeenCalledWith(
-        expect.stringMatching(/^reauth:/),
-        'sa-1',
-        5 * 60,
-      );
+      expect(redis.set).toHaveBeenCalledWith(expect.stringMatching(/^reauth:/), 'sa-1', 5 * 60);
     });
 
     it('rejects non-SUPER_ADMIN callers', async () => {
       mockPrisma.user.findUnique.mockResolvedValue({ ...reauthUser, role: UserRole.ADMIN });
-      await expect(
-        service.issueReauthToken('sa-1', { totpCode: '123456' }),
-      ).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(service.issueReauthToken('sa-1', { totpCode: '123456' })).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
     });
 
     it('rejects when TOTP enabled but code missing', async () => {
@@ -288,9 +286,7 @@ describe('AuthService app activation', () => {
     it('rejects on invalid TOTP code', async () => {
       const totpSvc = (service as any).totp as { verifyForLogin: jest.Mock };
       totpSvc.verifyForLogin = jest.fn().mockResolvedValue(false);
-      await expect(
-        service.issueReauthToken('sa-1', { totpCode: '000000' }),
-      ).rejects.toMatchObject({
+      await expect(service.issueReauthToken('sa-1', { totpCode: '000000' })).rejects.toMatchObject({
         response: expect.objectContaining({ code: '2FA_INVALID_CODE' }),
       });
     });

@@ -10,13 +10,19 @@ import { CommunityService } from '../src/modules/community/community.service';
 
 describe('Community moderation', () => {
   const prisma = makePrismaMock(['communityPost', 'resident']);
-  const service = new CommunityService(prisma as any, { send: jest.fn().mockResolvedValue({ ok: true }) } as any);
+  const service = new CommunityService(
+    prisma as any,
+    { send: jest.fn().mockResolvedValue({ ok: true }) } as any,
+  );
 
   beforeEach(() => jest.clearAllMocks());
 
   it('admin deletes any post without needing a resident profile', async () => {
     prisma.communityPost.findUnique.mockResolvedValue({ id: 'p1', residentId: 'someone-else' });
-    prisma.communityPost.update.mockResolvedValue({ id: 'p1', status: CommunityPostStatus.REMOVED });
+    prisma.communityPost.update.mockResolvedValue({
+      id: 'p1',
+      status: CommunityPostStatus.REMOVED,
+    });
 
     await service.deletePost('p1', 'admin-user', UserRole.ADMIN);
 

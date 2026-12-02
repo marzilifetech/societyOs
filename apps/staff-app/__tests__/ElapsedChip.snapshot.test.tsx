@@ -69,7 +69,9 @@ describe('ElapsedChip', () => {
     const before = toJSON();
 
     // Advance 5 seconds — the setInterval fires, tick() increments local state
-    act(() => { jest.advanceTimersByTime(5000); });
+    act(() => {
+      jest.advanceTimersByTime(5000);
+    });
 
     const after = toJSON();
     // Both renders should produce the chip structure (not null)

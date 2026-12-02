@@ -158,7 +158,11 @@ export function checkGeofence(
 
   if (polygon?.length) {
     const inside = pointInPolygon(position, polygon);
-    return { configured: true, inside, distance: inside ? 0 : distanceToPolygon(position, polygon) };
+    return {
+      configured: true,
+      inside,
+      distance: inside ? 0 : distanceToPolygon(position, polygon),
+    };
   }
   const fromCenter = distanceMeters(position, center!);
   return {

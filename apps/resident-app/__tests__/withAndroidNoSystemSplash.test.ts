@@ -3,7 +3,7 @@
  * first frame. It must put the same logo in the same place as the OS splash
  * and the in-app BootScreen, or the logo jumps (or vanishes) during launch.
  */
- 
+
 import { ANDROID_SPLASH_ICON_DP } from '../src/components/BootScreen';
 
 const { WINDOW_BACKGROUND_XML } = require('../plugins/withAndroidNoSystemSplash');

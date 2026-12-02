@@ -79,8 +79,12 @@ describe('NetworkBanner', () => {
 
   it('hides banner when back online', () => {
     const { toJSON } = render(<NetworkBanner />);
-    act(() => { capturedCallback!({ isConnected: false }); });
-    act(() => { capturedCallback!({ isConnected: true }); });
+    act(() => {
+      capturedCallback!({ isConnected: false });
+    });
+    act(() => {
+      capturedCallback!({ isConnected: true });
+    });
     expect(toJSON()).toBeNull();
   });
 

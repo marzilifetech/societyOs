@@ -32,7 +32,12 @@ describe('MaintenanceService — push notifications', () => {
   });
 
   it('verifyPayment fires a PAYMENT_RECEIVED push to the paying user', async () => {
-    mockPrisma.resident.findUnique.mockResolvedValue({ id: 'r1', userId: 'u1', user: {}, flat: {} });
+    mockPrisma.resident.findUnique.mockResolvedValue({
+      id: 'r1',
+      userId: 'u1',
+      user: {},
+      flat: {},
+    });
     mockPrisma.payment.findUnique.mockResolvedValue({
       id: 'pay-1',
       residentId: 'r1',

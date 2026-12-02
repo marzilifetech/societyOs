@@ -78,7 +78,9 @@ export default function HelpRequestHistoryScreen() {
         />
       ) : items.length === 0 ? (
         /* Empty state */
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 }}>
+        <View
+          style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 }}
+        >
           <IconCircle size={72} bg={rd.inkSoft}>
             <Ionicons name="reader-outline" size={36} color={t.textMuted} />
           </IconCircle>
@@ -99,7 +101,11 @@ export default function HelpRequestHistoryScreen() {
       ) : (
         <ScrollView
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingHorizontal: t.screenPadding, paddingTop: 16, paddingBottom: 24 }}
+          contentContainerStyle={{
+            paddingHorizontal: t.screenPadding,
+            paddingTop: 16,
+            paddingBottom: 24,
+          }}
         >
           <SegmentedTabs
             value={tab}
@@ -145,7 +151,14 @@ export default function HelpRequestHistoryScreen() {
                         >
                           {item.category ?? conciergeTypeLabel(item.type)}
                         </Text>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4, gap: 4 }}>
+                        <View
+                          style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            marginTop: 4,
+                            gap: 4,
+                          }}
+                        >
                           <Ionicons name="calendar-outline" size={13} color={t.textMuted} />
                           <Text style={{ fontSize: t.fontSm, color: t.textMuted }}>
                             {fmtDate(item.createdAt)}
@@ -169,7 +182,9 @@ export default function HelpRequestHistoryScreen() {
                         onPress={() => router.push(`/help-requests/${item.id}` as any)}
                         style={{ marginTop: 12, alignSelf: 'flex-start' }}
                       >
-                        <Text style={{ fontSize: t.fontSm, fontWeight: '700', color: t.textPrimary }}>
+                        <Text
+                          style={{ fontSize: t.fontSm, fontWeight: '700', color: t.textPrimary }}
+                        >
                           Track →
                         </Text>
                       </TouchableOpacity>
@@ -186,7 +201,9 @@ export default function HelpRequestHistoryScreen() {
         edges={['bottom']}
         style={{ backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: rd.cardBorder }}
       >
-        <View style={{ paddingHorizontal: t.screenPadding, paddingTop: 12, paddingBottom: 6, gap: 10 }}>
+        <View
+          style={{ paddingHorizontal: t.screenPadding, paddingTop: 12, paddingBottom: 6, gap: 10 }}
+        >
           <PillButton
             label="Request Help"
             tone="dark"

@@ -1,14 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  ScrollView,
-  Alert,
-  ActivityIndicator,
-} from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, Alert, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { DayDetailSheet } from '../../src/components/attendance/DayDetailSheet';
@@ -63,10 +56,13 @@ export default function AttendanceScreen() {
     } else setMonth((m) => m + 1);
   };
 
-  const monthLabel = new Date(year, month - 1).toLocaleDateString(localeTag(i18nInstance.language), {
-    month: 'long',
-    year: 'numeric',
-  });
+  const monthLabel = new Date(year, month - 1).toLocaleDateString(
+    localeTag(i18nInstance.language),
+    {
+      month: 'long',
+      year: 'numeric',
+    },
+  );
 
   const onTapDay = (date: string, record?: any) => {
     setSheetDay(date);
@@ -75,19 +71,27 @@ export default function AttendanceScreen() {
   };
 
   const loc = localeTag(i18nInstance.language);
-  const todayDateStr = today.toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' });
+  const todayDateStr = today.toLocaleDateString(loc, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
 
   return (
     <SafeAreaView className="flex-1 bg-gray-50 dark:bg-gray-950">
       <ScrollView showsVerticalScrollIndicator={false}>
         <View className="px-6 pt-6 pb-4">
           <View className="flex-row items-center justify-between mb-6">
-            <Text className="text-2xl font-bold text-gray-900 dark:text-gray-100">{t('tabs.duty')}</Text>
+            <Text className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+              {t('tabs.duty')}
+            </Text>
             <TouchableOpacity
               onPress={() => router.push('/attendance/shifts' as any)}
               className="bg-white dark:bg-gray-900 rounded-full px-3 py-1.5 border border-transparent dark:border-gray-800"
             >
-              <Text className="text-xs font-semibold text-gray-700 dark:text-gray-200">{t('duty.shifts')}</Text>
+              <Text className="text-xs font-semibold text-gray-700 dark:text-gray-200">
+                {t('duty.shifts')}
+              </Text>
             </TouchableOpacity>
           </View>
 
@@ -168,7 +172,9 @@ export default function AttendanceScreen() {
                     {isCheckingIn ? (
                       <ActivityIndicator color="#fff" />
                     ) : (
-                      <Text className="text-white font-bold text-base">{t('duty.markCheckIn')}</Text>
+                      <Text className="text-white font-bold text-base">
+                        {t('duty.markCheckIn')}
+                      </Text>
                     )}
                   </TouchableOpacity>
                   {todayRecord?.isLate && (
@@ -209,7 +215,9 @@ export default function AttendanceScreen() {
 
               {checkedIn && checkedOut && (
                 <View className="bg-green-50 dark:bg-green-950/50 rounded-2xl py-4 items-center border border-green-100 dark:border-green-900">
-                  <Text className="text-green-600 dark:text-green-400 font-bold text-base">{t('duty.attendanceMarked')}</Text>
+                  <Text className="text-green-600 dark:text-green-400 font-bold text-base">
+                    {t('duty.attendanceMarked')}
+                  </Text>
                 </View>
               )}
             </View>
@@ -222,8 +230,12 @@ export default function AttendanceScreen() {
             accessibilityRole="button"
             accessibilityState={{ expanded: monthCalendarOpen }}
           >
-            <Text className="text-sm font-semibold text-gray-800 dark:text-gray-200">{t('duty.monthlyCalendar')}</Text>
-            <Text className="text-gray-400 dark:text-gray-500 text-lg">{monthCalendarOpen ? '▲' : '▼'}</Text>
+            <Text className="text-sm font-semibold text-gray-800 dark:text-gray-200">
+              {t('duty.monthlyCalendar')}
+            </Text>
+            <Text className="text-gray-400 dark:text-gray-500 text-lg">
+              {monthCalendarOpen ? '▲' : '▼'}
+            </Text>
           </TouchableOpacity>
 
           {monthCalendarOpen && (
@@ -232,7 +244,9 @@ export default function AttendanceScreen() {
                 <TouchableOpacity onPress={prevMonth} className="p-2">
                   <Text className="text-gray-400 dark:text-gray-500 text-xl">‹</Text>
                 </TouchableOpacity>
-                <Text className="text-sm font-semibold text-gray-700 dark:text-gray-300">{monthLabel}</Text>
+                <Text className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+                  {monthLabel}
+                </Text>
                 <TouchableOpacity onPress={nextMonth} className="p-2">
                   <Text className="text-gray-400 dark:text-gray-500 text-xl">›</Text>
                 </TouchableOpacity>
@@ -242,12 +256,7 @@ export default function AttendanceScreen() {
                 <SkeletonCard height={260} />
               ) : (
                 <View className="bg-white dark:bg-gray-900 rounded-2xl p-4 shadow-sm border border-transparent dark:border-gray-800">
-                  <MonthGrid
-                    month={month}
-                    year={year}
-                    records={history}
-                    onTapDay={onTapDay}
-                  />
+                  <MonthGrid month={month} year={year} records={history} onTapDay={onTapDay} />
                 </View>
               )}
 
@@ -285,8 +294,14 @@ function TimeBlock({
     <View className="flex-1 bg-gray-50 dark:bg-gray-800/80 rounded-xl p-3">
       <Text className="text-xs text-gray-400 dark:text-gray-500 mb-1">{label}</Text>
       <Text className="text-lg font-bold text-gray-900 dark:text-gray-100">{time}</Text>
-      {late && <Text className="text-xs text-amber-600 dark:text-amber-400 mt-0.5">{t('duty.late')}</Text>}
-      {early && <Text className="text-xs text-amber-600 dark:text-amber-400 mt-0.5">{t('duty.earlyDeparture')}</Text>}
+      {late && (
+        <Text className="text-xs text-amber-600 dark:text-amber-400 mt-0.5">{t('duty.late')}</Text>
+      )}
+      {early && (
+        <Text className="text-xs text-amber-600 dark:text-amber-400 mt-0.5">
+          {t('duty.earlyDeparture')}
+        </Text>
+      )}
     </View>
   );
 }

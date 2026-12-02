@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
-import { router , useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, View, Text, TouchableOpacity, RefreshControl, Animated } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -47,7 +47,13 @@ function Sparkline({ values }: { values: number[] }) {
             return (
               <View
                 key={i}
-                style={{ height: barHeight, width: 24, backgroundColor: '#821A52', borderRadius: 4, opacity: 0.7 + 0.3 * (i / values.length) }}
+                style={{
+                  height: barHeight,
+                  width: 24,
+                  backgroundColor: '#821A52',
+                  borderRadius: 4,
+                  opacity: 0.7 + 0.3 * (i / values.length),
+                }}
               />
             );
           })}
@@ -74,7 +80,8 @@ export default function VitalsScreen() {
 
   useEffect(() => {
     fadeAnim.setValue(0);
-    if (data) Animated.timing(fadeAnim, { toValue: 1, duration: 300, useNativeDriver: true }).start();
+    if (data)
+      Animated.timing(fadeAnim, { toValue: 1, duration: 300, useNativeDriver: true }).start();
   }, [data]);
 
   const handleRefresh = async () => {
@@ -87,7 +94,11 @@ export default function VitalsScreen() {
     <SafeAreaView className="flex-1 bg-white">
       {/* Header */}
       <View className="px-6 pt-4 pb-2 flex-row items-center justify-between">
-        <TouchableOpacity onPress={() => router.back()} className="mr-3" style={{ minHeight: 48, justifyContent: 'center' }}>
+        <TouchableOpacity
+          onPress={() => router.back()}
+          className="mr-3"
+          style={{ minHeight: 48, justifyContent: 'center' }}
+        >
           <Ionicons name="chevron-back" size={24} color="#821A52" />
         </TouchableOpacity>
         <Text className="text-2xl font-bold text-gray-900 flex-1">Vitals Log</Text>
@@ -118,7 +129,10 @@ export default function VitalsScreen() {
               }}
             >
               <Ionicons name={tab.icon} size={16} color={isActive ? '#fff' : tab.tint} />
-              <Text className="text-xs font-semibold mt-0.5" style={{ color: isActive ? '#fff' : '#6B7280' }}>
+              <Text
+                className="text-xs font-semibold mt-0.5"
+                style={{ color: isActive ? '#fff' : '#6B7280' }}
+              >
                 {tab.label}
               </Text>
             </TouchableOpacity>
@@ -128,7 +142,9 @@ export default function VitalsScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />
+        }
         contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 48 }}
       >
         {isLoading && (
@@ -142,7 +158,10 @@ export default function VitalsScreen() {
         {isError && (
           <View className="bg-gray-50 border border-gray-200 rounded-2xl p-6 items-center">
             <Text className="text-gray-500 text-base mb-3">Could not load vitals</Text>
-            <TouchableOpacity onPress={() => refetch()} className="bg-primary-500 rounded-xl px-6 py-3">
+            <TouchableOpacity
+              onPress={() => refetch()}
+              className="bg-primary-500 rounded-xl px-6 py-3"
+            >
               <Text className="text-white font-semibold">Retry</Text>
             </TouchableOpacity>
           </View>
@@ -167,16 +186,25 @@ export default function VitalsScreen() {
                   <Ionicons name="pulse" size={32} color="#821A52" />
                 </View>
                 <Text className="text-gray-900 text-base font-semibold mb-2">No readings yet</Text>
-                <Text className="text-gray-500 text-sm text-center">Tap + Log to add your first reading</Text>
+                <Text className="text-gray-500 text-sm text-center">
+                  Tap + Log to add your first reading
+                </Text>
               </View>
             ) : (
               data.readings.map((r) => (
-                <View key={r.id} className="bg-gray-50 border border-gray-200 rounded-2xl px-4 py-4 mb-3">
+                <View
+                  key={r.id}
+                  className="bg-gray-50 border border-gray-200 rounded-2xl px-4 py-4 mb-3"
+                >
                   <View className="flex-row justify-between items-center">
                     <Text className="text-gray-900 text-xl font-bold">{r.value}</Text>
-                    <Text className="text-gray-500 text-sm">{TABS.find(t => t.key === activeTab)?.unit}</Text>
+                    <Text className="text-gray-500 text-sm">
+                      {TABS.find((t) => t.key === activeTab)?.unit}
+                    </Text>
                   </View>
-                  <Text className="text-gray-500 text-sm mt-1">{new Date(r.recordedAt).toLocaleString()}</Text>
+                  <Text className="text-gray-500 text-sm mt-1">
+                    {new Date(r.recordedAt).toLocaleString()}
+                  </Text>
                   {r.notes && <Text className="text-gray-500 text-sm mt-1 italic">{r.notes}</Text>}
                 </View>
               ))

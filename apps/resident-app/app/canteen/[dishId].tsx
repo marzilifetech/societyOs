@@ -116,7 +116,12 @@ export default function DishDetailScreen() {
   const t = useTheme();
   const { dishId } = useLocalSearchParams<{ dishId: string }>();
 
-  const { data: dish, isLoading, isError, refetch } = useQuery<DishDetail>({
+  const {
+    data: dish,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery<DishDetail>({
     queryKey: ['dish', dishId],
     queryFn: () => api.get<DishDetail>(`/canteen/dishes/${dishId}`),
     enabled: !!dishId,
@@ -133,25 +138,58 @@ export default function DishDetailScreen() {
           <ActivityIndicator color={t.accentPrimary} size="large" />
         </View>
       ) : isError ? (
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 }}>
-          <IconCircle icon="alert-circle-outline" size={64} bg={rd.crimsonSoft} color={rd.crimson} style={{ marginBottom: 16 }} />
-          <Display size="sm" align="center">Failed to load</Display>
-          <Text style={{ color: t.textMuted, fontSize: t.fontSm, marginTop: 8, marginBottom: 20, textAlign: 'center' }}>
+        <View
+          style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 }}
+        >
+          <IconCircle
+            icon="alert-circle-outline"
+            size={64}
+            bg={rd.crimsonSoft}
+            color={rd.crimson}
+            style={{ marginBottom: 16 }}
+          />
+          <Display size="sm" align="center">
+            Failed to load
+          </Display>
+          <Text
+            style={{
+              color: t.textMuted,
+              fontSize: t.fontSm,
+              marginTop: 8,
+              marginBottom: 20,
+              textAlign: 'center',
+            }}
+          >
             Could not fetch dish details.
           </Text>
-          <PillButton label="Retry" tone="dark" fullWidth={false} onPress={() => refetch()} style={{ paddingHorizontal: 32 }} />
+          <PillButton
+            label="Retry"
+            tone="dark"
+            fullWidth={false}
+            onPress={() => refetch()}
+            style={{ paddingHorizontal: 32 }}
+          />
         </View>
       ) : dish ? (
         <>
           <ScrollView
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ paddingHorizontal: t.screenPadding, paddingTop: 16, paddingBottom: 32 }}
+            contentContainerStyle={{
+              paddingHorizontal: t.screenPadding,
+              paddingTop: 16,
+              paddingBottom: 32,
+            }}
           >
             {/* Hero image or placeholder */}
             {dish.imageUrl ? (
               <Image
                 source={{ uri: dish.imageUrl }}
-                style={{ width: '100%', height: 220, borderRadius: rd.radiusCard, marginBottom: 20 }}
+                style={{
+                  width: '100%',
+                  height: 220,
+                  borderRadius: rd.radiusCard,
+                  marginBottom: 20,
+                }}
                 resizeMode="cover"
               />
             ) : (
@@ -171,7 +209,9 @@ export default function DishDetailScreen() {
             )}
 
             {/* Dish name + diet tag */}
-            <Display size="md" style={{ marginBottom: 6 }}>{dish.name}</Display>
+            <Display size="md" style={{ marginBottom: 6 }}>
+              {dish.name}
+            </Display>
 
             {/* Kcal + diet tag row */}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 }}>
@@ -206,7 +246,13 @@ export default function DishDetailScreen() {
 
             {/* Price */}
             <RoundCard tone="gray" padding={t.cardPaddingLg} style={{ marginBottom: 16 }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                }}
+              >
                 <Text style={{ fontSize: t.fontBase, color: t.textSecondary }}>Price</Text>
                 <Text style={{ fontSize: t.fontLg, fontWeight: '700', color: t.textPrimary }}>
                   ₹{dish.price}
@@ -217,7 +263,14 @@ export default function DishDetailScreen() {
             {/* Rating */}
             {dish.avgRating != null ? (
               <RoundCard tone="white" padding={t.cardPaddingLg} style={{ marginBottom: 16 }}>
-                <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary, marginBottom: 12 }}>
+                <Text
+                  style={{
+                    fontSize: t.fontBase,
+                    fontWeight: '700',
+                    color: t.textPrimary,
+                    marginBottom: 12,
+                  }}
+                >
                   Rating
                 </Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
@@ -247,25 +300,52 @@ export default function DishDetailScreen() {
             {/* Reviews */}
             {dish.reviews?.length ? (
               <View style={{ marginBottom: 8 }}>
-                <Display size="sm" style={{ marginBottom: 12 }}>Recent Reviews</Display>
+                <Display size="sm" style={{ marginBottom: 12 }}>
+                  Recent Reviews
+                </Display>
                 {dish.reviews.map((r) => (
-                  <RoundCard key={r.id} tone="white" padding={t.cardPadding} style={{ marginBottom: 10 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-                      <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary }}>
+                  <RoundCard
+                    key={r.id}
+                    tone="white"
+                    padding={t.cardPadding}
+                    style={{ marginBottom: 10 }}
+                  >
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        marginBottom: 6,
+                      }}
+                    >
+                      <Text
+                        style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary }}
+                      >
                         {r.residentName}
                       </Text>
                       <StarRow rating={r.rating} size={14} />
                     </View>
                     {/* Other residents' free text is UGC — hidden where UGC_ENABLED is off. */}
                     {UGC_ENABLED && r.comment ? (
-                      <Text style={{ fontSize: t.fontSm, color: t.textSecondary, lineHeight: t.fontSm * 1.5 }}>
+                      <Text
+                        style={{
+                          fontSize: t.fontSm,
+                          color: t.textSecondary,
+                          lineHeight: t.fontSm * 1.5,
+                        }}
+                      >
                         {r.comment}
                       </Text>
                     ) : null}
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 8 }}>
+                    <View
+                      style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 8 }}
+                    >
                       <Ionicons name="calendar-outline" size={11} color={t.textMuted} />
                       <Text style={{ fontSize: t.fontXs, color: t.textMuted }}>
-                        {new Date(r.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                        {new Date(r.createdAt).toLocaleDateString('en-IN', {
+                          day: 'numeric',
+                          month: 'short',
+                        })}
                       </Text>
                     </View>
                   </RoundCard>
@@ -279,12 +359,24 @@ export default function DishDetailScreen() {
             edges={['bottom']}
             style={{ backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: rd.cardBorder }}
           >
-            <View style={{ paddingHorizontal: t.screenPadding, paddingTop: 12, paddingBottom: 6, gap: 10 }}>
+            <View
+              style={{
+                paddingHorizontal: t.screenPadding,
+                paddingTop: 12,
+                paddingBottom: 6,
+                gap: 10,
+              }}
+            >
               <PillButton
                 label="Pre-Order This Dish"
                 tone="dark"
                 icon="bag-handle-outline"
-                onPress={() => router.push({ pathname: '/canteen/pre-order', params: { dishId: dish.id } } as any)}
+                onPress={() =>
+                  router.push({
+                    pathname: '/canteen/pre-order',
+                    params: { dishId: dish.id },
+                  } as any)
+                }
               />
               {canRate ? (
                 <PillButton
@@ -292,7 +384,9 @@ export default function DishDetailScreen() {
                   tone="ghost"
                   icon="star-outline"
                   textColor={t.accentPrimary}
-                  onPress={() => router.push({ pathname: '/canteen/rate', params: { dishId } } as any)}
+                  onPress={() =>
+                    router.push({ pathname: '/canteen/rate', params: { dishId } } as any)
+                  }
                 />
               ) : null}
             </View>

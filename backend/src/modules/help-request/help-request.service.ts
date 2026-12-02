@@ -62,7 +62,13 @@ export class HelpRequestService {
     return this.prisma.helpRequest.update({ where: { id }, data: { status: 'CANCELLED' } });
   }
 
-  async rateHelpRequest(id: string, userId: string, societyId: string, rating: number, comment?: string) {
+  async rateHelpRequest(
+    id: string,
+    userId: string,
+    societyId: string,
+    rating: number,
+    comment?: string,
+  ) {
     const resident = await requireResidentByUserId(this.prisma, userId);
     const req = await requireOwnedById(
       () => this.prisma.helpRequest.findUnique({ where: { id } }),

@@ -63,7 +63,7 @@ export default function AuditLogPage() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+      <div className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-3">
         <input
           aria-label="Filter by actor"
           placeholder="Actor (user id)"
@@ -72,7 +72,7 @@ export default function AuditLogPage() {
             setActor(e.target.value);
             resetPaging();
           }}
-          className="px-3 py-2 border border-gray-200 rounded-lg text-sm"
+          className="rounded-lg border border-gray-200 px-3 py-2 text-sm"
         />
         <input
           aria-label="Filter by action"
@@ -82,7 +82,7 @@ export default function AuditLogPage() {
             setAction(e.target.value);
             resetPaging();
           }}
-          className="px-3 py-2 border border-gray-200 rounded-lg text-sm"
+          className="rounded-lg border border-gray-200 px-3 py-2 text-sm"
         />
         <input
           aria-label="Filter by resource"
@@ -92,59 +92,65 @@ export default function AuditLogPage() {
             setResource(e.target.value);
             resetPaging();
           }}
-          className="px-3 py-2 border border-gray-200 rounded-lg text-sm"
+          className="rounded-lg border border-gray-200 px-3 py-2 text-sm"
         />
       </div>
 
       {isLoading ? (
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-8 text-center text-gray-400">
+        <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center text-gray-400 shadow-sm">
           Loading…
         </div>
       ) : isError ? (
         <ErrorState onRetry={refetch} message="Audit log couldn't be loaded. Please try again." />
       ) : !data?.items?.length ? (
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm py-16 flex flex-col items-center text-center">
-          <ScrollText className="w-10 h-10 text-gray-300 mb-3" />
+        <div className="flex flex-col items-center rounded-2xl border border-gray-200 bg-white py-16 text-center shadow-sm">
+          <ScrollText className="mb-3 h-10 w-10 text-gray-300" />
           <p className="text-sm font-medium text-gray-700">No audit events</p>
-          <p className="text-xs text-gray-400 mt-1">
-            {actor || action || resource ? 'Try clearing filters to see more results' : 'Administrative actions will be recorded here'}
+          <p className="mt-1 text-xs text-gray-400">
+            {actor || action || resource
+              ? 'Try clearing filters to see more results'
+              : 'Administrative actions will be recorded here'}
           </p>
         </div>
       ) : (
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+        <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
           <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-gray-50 text-gray-500 uppercase text-xs">
-              <tr>
-                <th className="text-left px-4 py-3">When</th>
-                <th className="text-left px-4 py-3">Actor</th>
-                <th className="text-left px-4 py-3">Action</th>
-                <th className="text-left px-4 py-3">Resource</th>
-                <th className="text-left px-4 py-3">IP</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.items.map((e) => (
-                <tr key={e.id} className="border-t border-gray-100 hover:bg-gray-50">
-                  <td className="px-4 py-3 text-gray-700 whitespace-nowrap">
-                    {new Date(e.createdAt).toLocaleString('en-IN')}
-                  </td>
-                  <td className="px-4 py-3 text-gray-900 font-medium">
-                    {e.actorId ?? 'system'}
-                    {e.actorRole ? <span className="text-gray-400 text-xs"> · {e.actorRole}</span> : null}
-                  </td>
-                  <td className="px-4 py-3">
-                    <code className="bg-gray-100 rounded px-2 py-0.5 text-xs">{e.action}</code>
-                  </td>
-                  <td className="px-4 py-3 text-gray-700">
-                    {e.entityType}
-                    {e.entityId ? <span className="text-gray-400"> / {e.entityId}</span> : null}
-                  </td>
-                  <td className="px-4 py-3 text-gray-500 font-mono text-xs">{e.ipAddress ?? '—'}</td>
+            <table className="w-full text-sm">
+              <thead className="bg-gray-50 text-xs uppercase text-gray-500">
+                <tr>
+                  <th className="px-4 py-3 text-left">When</th>
+                  <th className="px-4 py-3 text-left">Actor</th>
+                  <th className="px-4 py-3 text-left">Action</th>
+                  <th className="px-4 py-3 text-left">Resource</th>
+                  <th className="px-4 py-3 text-left">IP</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {data.items.map((e) => (
+                  <tr key={e.id} className="border-t border-gray-100 hover:bg-gray-50">
+                    <td className="whitespace-nowrap px-4 py-3 text-gray-700">
+                      {new Date(e.createdAt).toLocaleString('en-IN')}
+                    </td>
+                    <td className="px-4 py-3 font-medium text-gray-900">
+                      {e.actorId ?? 'system'}
+                      {e.actorRole ? (
+                        <span className="text-xs text-gray-400"> · {e.actorRole}</span>
+                      ) : null}
+                    </td>
+                    <td className="px-4 py-3">
+                      <code className="rounded bg-gray-100 px-2 py-0.5 text-xs">{e.action}</code>
+                    </td>
+                    <td className="px-4 py-3 text-gray-700">
+                      {e.entityType}
+                      {e.entityId ? <span className="text-gray-400"> / {e.entityId}</span> : null}
+                    </td>
+                    <td className="px-4 py-3 font-mono text-xs text-gray-500">
+                      {e.ipAddress ?? '—'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       )}
@@ -153,7 +159,7 @@ export default function AuditLogPage() {
         <button
           disabled={page === 1}
           onClick={() => setCursors((c) => (c.length > 1 ? c.slice(0, -1) : c))}
-          className="px-4 py-2 rounded-lg border border-gray-200 text-sm disabled:opacity-40"
+          className="rounded-lg border border-gray-200 px-4 py-2 text-sm disabled:opacity-40"
         >
           Previous
         </button>
@@ -161,7 +167,7 @@ export default function AuditLogPage() {
         <button
           disabled={!data?.nextCursor}
           onClick={() => data?.nextCursor && setCursors((c) => [...c, data.nextCursor])}
-          className="px-4 py-2 rounded-lg border border-gray-200 text-sm disabled:opacity-40"
+          className="rounded-lg border border-gray-200 px-4 py-2 text-sm disabled:opacity-40"
         >
           Next
         </button>

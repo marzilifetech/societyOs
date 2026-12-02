@@ -67,8 +67,10 @@ function fmtDateShort(iso?: string): string {
   if (!iso) return '';
   const d = new Date(iso);
   if (isNaN(d.getTime())) return '';
-  return `${d.toLocaleDateString('en-US', { day: 'numeric', month: 'short' }) 
-    }, ${  d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
+  return `${d.toLocaleDateString('en-US', {
+    day: 'numeric',
+    month: 'short',
+  })}, ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
 }
 
 export default function NewComplaintScreen() {
@@ -85,7 +87,11 @@ export default function NewComplaintScreen() {
   const [uploading, setUploading] = useState(false);
 
   // Success sheet state
-  const [successData, setSuccessData] = useState<{ id: string; createdAt: string; category: string } | null>(null);
+  const [successData, setSuccessData] = useState<{
+    id: string;
+    createdAt: string;
+    category: string;
+  } | null>(null);
 
   const pickImage = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -166,14 +172,25 @@ export default function NewComplaintScreen() {
         keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}
       >
         <ScrollView
-          contentContainerStyle={{ paddingHorizontal: t.screenPadding, paddingTop: 16, paddingBottom: 24 }}
+          contentContainerStyle={{
+            paddingHorizontal: t.screenPadding,
+            paddingTop: 16,
+            paddingBottom: 24,
+          }}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
           {/* Category selector — only shown if no category was passed via params */}
           {!params.category && (
             <>
-              <Text style={{ fontSize: t.fontSm, fontWeight: '600', color: t.textPrimary, marginBottom: 12 }}>
+              <Text
+                style={{
+                  fontSize: t.fontSm,
+                  fontWeight: '600',
+                  color: t.textPrimary,
+                  marginBottom: 12,
+                }}
+              >
                 Select Category
               </Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 24 }}>
@@ -198,8 +215,18 @@ export default function NewComplaintScreen() {
                         backgroundColor: sel ? rd.ink : '#FFFFFF',
                       }}
                     >
-                      <Ionicons name={cat.icon} size={15} color={sel ? '#FFFFFF' : t.textSecondary} />
-                      <Text style={{ fontSize: t.fontSm, color: sel ? '#FFFFFF' : t.textPrimary, fontWeight: '600' }}>
+                      <Ionicons
+                        name={cat.icon}
+                        size={15}
+                        color={sel ? '#FFFFFF' : t.textSecondary}
+                      />
+                      <Text
+                        style={{
+                          fontSize: t.fontSm,
+                          color: sel ? '#FFFFFF' : t.textPrimary,
+                          fontWeight: '600',
+                        }}
+                      >
                         {cat.label}
                       </Text>
                     </TouchableOpacity>
@@ -210,7 +237,14 @@ export default function NewComplaintScreen() {
           )}
 
           {/* Description */}
-          <Text style={{ fontSize: t.fontSm, fontWeight: '600', color: t.textPrimary, marginBottom: 10 }}>
+          <Text
+            style={{
+              fontSize: t.fontSm,
+              fontWeight: '600',
+              color: t.textPrimary,
+              marginBottom: 10,
+            }}
+          >
             Description
           </Text>
           <TextInput
@@ -236,7 +270,14 @@ export default function NewComplaintScreen() {
           />
 
           {/* Photo */}
-          <Text style={{ fontSize: t.fontSm, fontWeight: '600', color: t.textPrimary, marginBottom: 10 }}>
+          <Text
+            style={{
+              fontSize: t.fontSm,
+              fontWeight: '600',
+              color: t.textPrimary,
+              marginBottom: 10,
+            }}
+          >
             Photo (optional)
           </Text>
           {photoUri ? (
@@ -289,7 +330,13 @@ export default function NewComplaintScreen() {
 
           {/* Submit Anonymously toggle */}
           <RoundCard tone="white" padding={t.cardPaddingLg} style={{ marginBottom: 8 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+              }}
+            >
               <View style={{ flex: 1, marginRight: 16 }}>
                 <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary }}>
                   Submit Anonymously
@@ -317,11 +364,7 @@ export default function NewComplaintScreen() {
           <View style={{ paddingHorizontal: t.screenPadding, paddingTop: 12, paddingBottom: 6 }}>
             <PillButton
               label={
-                mutation.isPending
-                  ? uploading
-                    ? 'Uploading…'
-                    : 'Submitting…'
-                  : 'Submit Complaint'
+                mutation.isPending ? (uploading ? 'Uploading…' : 'Submitting…') : 'Submit Complaint'
               }
               tone={isValid ? 'dark' : 'light'}
               onPress={() => mutation.mutate()}
@@ -354,7 +397,12 @@ export default function NewComplaintScreen() {
           />
           <SafeAreaView
             edges={['bottom']}
-            style={{ backgroundColor: '#FFFFFF', borderTopLeftRadius: 28, borderTopRightRadius: 28, overflow: 'hidden' }}
+            style={{
+              backgroundColor: '#FFFFFF',
+              borderTopLeftRadius: 28,
+              borderTopRightRadius: 28,
+              overflow: 'hidden',
+            }}
           >
             {/* Green gradient beacon area */}
             <LinearGradient
@@ -432,7 +480,9 @@ export default function NewComplaintScreen() {
                 {successData?.category ? (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                     <Ionicons name="checkmark-circle-outline" size={16} color={t.textMuted} />
-                    <Text style={{ fontSize: t.fontSm, color: t.textSecondary }}>{complaintCategoryLabel(successData.category)}</Text>
+                    <Text style={{ fontSize: t.fontSm, color: t.textSecondary }}>
+                      {complaintCategoryLabel(successData.category)}
+                    </Text>
                   </View>
                 ) : null}
               </View>

@@ -83,7 +83,12 @@ export default function AppointmentDetailScreen() {
   // Toast-style banner (Appointment Rescheduled, Rating Submitted, Appointment Cancelled)
   const [banner, setBanner] = useState<string | null>(null);
 
-  const { data: apt, isLoading, isError, refetch } = useQuery<AppointmentDetail>({
+  const {
+    data: apt,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery<AppointmentDetail>({
     queryKey: ['appointment', id],
     queryFn: () => api.get<AppointmentDetail>(`/medical/appointments/${id}`),
     enabled: !!id,
@@ -130,7 +135,12 @@ export default function AppointmentDetailScreen() {
     <TouchableOpacity
       onPress={() => router.push('/medical/appointments' as any)}
       hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-      style={{ width: t.touchTargetSm, height: t.touchTargetSm, alignItems: 'center', justifyContent: 'center' }}
+      style={{
+        width: t.touchTargetSm,
+        height: t.touchTargetSm,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
       accessibilityRole="button"
       accessibilityLabel="View appointment history"
     >
@@ -144,13 +154,41 @@ export default function AppointmentDetailScreen() {
     const mid = tone === 'green' ? 'rgba(46,158,91,0.20)' : 'rgba(196,40,71,0.18)';
     return (
       <View style={{ alignItems: 'center', marginTop: 20, marginBottom: 16 }}>
-        <View style={{ width: 160, height: 160, borderRadius: 80, backgroundColor: soft, alignItems: 'center', justifyContent: 'center' }}>
-          <View style={{ width: 120, height: 120, borderRadius: 60, backgroundColor: mid, alignItems: 'center', justifyContent: 'center' }}>
-            <View style={{ width: 90, height: 90, borderRadius: 45, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
-              {tone === 'green'
-                ? <Ionicons name="checkmark" size={44} color="#FFFFFF" />
-                : <Ionicons name="close" size={44} color="#FFFFFF" />
-              }
+        <View
+          style={{
+            width: 160,
+            height: 160,
+            borderRadius: 80,
+            backgroundColor: soft,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <View
+            style={{
+              width: 120,
+              height: 120,
+              borderRadius: 60,
+              backgroundColor: mid,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <View
+              style={{
+                width: 90,
+                height: 90,
+                borderRadius: 45,
+                backgroundColor: bg,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              {tone === 'green' ? (
+                <Ionicons name="checkmark" size={44} color="#FFFFFF" />
+              ) : (
+                <Ionicons name="close" size={44} color="#FFFFFF" />
+              )}
             </View>
           </View>
         </View>
@@ -173,11 +211,23 @@ export default function AppointmentDetailScreen() {
     return (
       <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
         <ScreenHeader title="Appointment Details" trailing={historyBtn} />
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 }}>
+        <View
+          style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 }}
+        >
           <IconCircle size={64} bg={rd.amberSoft}>
             <Ionicons name="warning" size={32} color="#B45309" />
           </IconCircle>
-          <Text style={{ color: t.textPrimary, fontSize: t.fontLg, fontWeight: '700', marginTop: 16, marginBottom: 16 }}>Failed to load</Text>
+          <Text
+            style={{
+              color: t.textPrimary,
+              fontSize: t.fontLg,
+              fontWeight: '700',
+              marginTop: 16,
+              marginBottom: 16,
+            }}
+          >
+            Failed to load
+          </Text>
           <PillButton label="Retry" tone="dark" onPress={() => refetch()} fullWidth={false} />
         </View>
       </View>
@@ -197,14 +247,14 @@ export default function AppointmentDetailScreen() {
   const titleText = isCancelled
     ? 'Appointment Cancelled'
     : isDone
-    ? 'Appointment Done'
-    : 'Appointment Booked';
+      ? 'Appointment Done'
+      : 'Appointment Booked';
 
   const subtitleText = isCancelled
     ? 'Doctor has been notified.'
     : isDone
-    ? 'Your appointment has been completed.'
-    : 'Your appointment has been booked.';
+      ? 'Your appointment has been completed.'
+      : 'Your appointment has been booked.';
 
   return (
     <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
@@ -232,25 +282,62 @@ export default function AppointmentDetailScreen() {
       ) : null}
 
       <ScrollView
-        contentContainerStyle={{ paddingHorizontal: t.screenPadding, paddingTop: 4, paddingBottom: 24 }}
+        contentContainerStyle={{
+          paddingHorizontal: t.screenPadding,
+          paddingTop: 4,
+          paddingBottom: 24,
+        }}
         showsVerticalScrollIndicator={false}
       >
         {renderBeacon(isCancelled ? 'red' : 'green')}
 
-        <Display size="md" align="center" style={{ marginBottom: 6 }}>{titleText}</Display>
-        <Text style={{ textAlign: 'center', fontSize: t.fontSm, color: t.textMuted, marginBottom: 24 }}>{subtitleText}</Text>
+        <Display size="md" align="center" style={{ marginBottom: 6 }}>
+          {titleText}
+        </Display>
+        <Text
+          style={{ textAlign: 'center', fontSize: t.fontSm, color: t.textMuted, marginBottom: 24 }}
+        >
+          {subtitleText}
+        </Text>
 
         {/* Booking Details card */}
         <RoundCard tone="gray" padding={t.cardPaddingLg} style={{ marginBottom: 12 }}>
-          <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary, marginBottom: 14 }}>Booking Details</Text>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+          <Text
+            style={{
+              fontSize: t.fontBase,
+              fontWeight: '700',
+              color: t.textPrimary,
+              marginBottom: 14,
+            }}
+          >
+            Booking Details
+          </Text>
+          <View
+            style={{
+              flexDirection: 'row',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              marginBottom: 12,
+            }}
+          >
             <Text style={{ fontSize: t.fontBase, color: t.textSecondary }}>Date & Time:</Text>
-            <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary }}>{fmtFull(apt.date, apt.timeSlot)}</Text>
+            <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary }}>
+              {fmtFull(apt.date, apt.timeSlot)}
+            </Text>
           </View>
           {apt.reason ? (
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: 12,
+              }}
+            >
               <Text style={{ fontSize: t.fontBase, color: t.textSecondary }}>Reason</Text>
-              <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary }}>{apt.reason}</Text>
+              <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary }}>
+                {apt.reason}
+              </Text>
             </View>
           ) : null}
           {apt.notes ? (
@@ -258,21 +345,35 @@ export default function AppointmentDetailScreen() {
               <Text style={{ fontSize: t.fontBase, color: t.textSecondary, marginBottom: 6 }}>
                 {isCancelled || isDone ? 'Description:' : 'Notes for Doctor:'}
               </Text>
-              <Text style={{ fontSize: t.fontBase, color: t.textPrimary, lineHeight: t.fontBase * 1.5 }}>{apt.notes}</Text>
+              <Text
+                style={{ fontSize: t.fontBase, color: t.textPrimary, lineHeight: t.fontBase * 1.5 }}
+              >
+                {apt.notes}
+              </Text>
             </View>
           ) : null}
         </RoundCard>
       </ScrollView>
 
       {/* Footer */}
-      <SafeAreaView edges={['bottom']} style={{ backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: rd.cardBorder }}>
-        <View style={{ paddingHorizontal: t.screenPadding, paddingTop: 12, paddingBottom: 6, gap: 10 }}>
+      <SafeAreaView
+        edges={['bottom']}
+        style={{ backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: rd.cardBorder }}
+      >
+        <View
+          style={{ paddingHorizontal: t.screenPadding, paddingTop: 12, paddingBottom: 6, gap: 10 }}
+        >
           {isBooked ? (
             <>
               <PillButton
                 label="Reschedule Appointment"
                 tone="dark"
-                onPress={() => router.push({ pathname: '/medical/appointments/reschedule', params: { id } } as any)}
+                onPress={() =>
+                  router.push({
+                    pathname: '/medical/appointments/reschedule',
+                    params: { id },
+                  } as any)
+                }
               />
               <PillButton
                 label="Cancel Appointment"
@@ -283,28 +384,64 @@ export default function AppointmentDetailScreen() {
             </>
           ) : isDone ? (
             ratingSubmitted ? (
-              <PillButton label="Back to Home" tone="dark" onPress={() => router.replace('/(tabs)' as any)} />
+              <PillButton
+                label="Back to Home"
+                tone="dark"
+                onPress={() => router.replace('/(tabs)' as any)}
+              />
             ) : (
               <>
-                <PillButton label="Book Again" tone="dark" onPress={() => router.push('/medical/book' as any)} />
-                <PillButton label="Rate Experience" tone="light" onPress={() => setShowRate(true)} />
+                <PillButton
+                  label="Book Again"
+                  tone="dark"
+                  onPress={() => router.push('/medical/book' as any)}
+                />
+                <PillButton
+                  label="Rate Experience"
+                  tone="light"
+                  onPress={() => setShowRate(true)}
+                />
               </>
             )
           ) : isCancelled ? (
-            <PillButton label="Back to Home" tone="dark" onPress={() => router.replace('/(tabs)' as any)} />
+            <PillButton
+              label="Back to Home"
+              tone="dark"
+              onPress={() => router.replace('/(tabs)' as any)}
+            />
           ) : null}
         </View>
       </SafeAreaView>
 
       {/* Cancel bottom sheet */}
-      <Modal visible={showCancel} transparent animationType="slide" onRequestClose={() => setShowCancel(false)}>
+      <Modal
+        visible={showCancel}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowCancel(false)}
+      >
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' }}>
-          <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={() => setShowCancel(false)} />
+          <TouchableOpacity
+            style={{ flex: 1 }}
+            activeOpacity={1}
+            onPress={() => setShowCancel(false)}
+          />
           <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-            <SafeAreaView edges={['bottom']} style={{ backgroundColor: '#FFFFFF', borderTopLeftRadius: 24, borderTopRightRadius: 24 }}>
-              <View style={{ paddingHorizontal: t.screenPadding, paddingTop: 24, paddingBottom: 8 }}>
+            <SafeAreaView
+              edges={['bottom']}
+              style={{
+                backgroundColor: '#FFFFFF',
+                borderTopLeftRadius: 24,
+                borderTopRightRadius: 24,
+              }}
+            >
+              <View
+                style={{ paddingHorizontal: t.screenPadding, paddingTop: 24, paddingBottom: 8 }}
+              >
                 <Display size="md">Cancelling Appointment?</Display>
-                <Text style={{ color: t.textMuted, fontSize: t.fontSm, marginTop: 6, marginBottom: 18 }}>
+                <Text
+                  style={{ color: t.textMuted, fontSize: t.fontSm, marginTop: 6, marginBottom: 18 }}
+                >
                   Please select a reason for cancellation
                 </Text>
                 <View style={{ gap: 10 }}>
@@ -329,17 +466,34 @@ export default function AppointmentDetailScreen() {
                           borderColor: rd.ink,
                         }}
                       >
-                        <Text style={{ fontSize: t.fontBase, color: t.textPrimary, fontWeight: selected ? '700' : '400' }}>
+                        <Text
+                          style={{
+                            fontSize: t.fontBase,
+                            color: t.textPrimary,
+                            fontWeight: selected ? '700' : '400',
+                          }}
+                        >
                           {reason}
                         </Text>
-                        {selected ? <Ionicons name="checkmark" size={20} color={t.textPrimary} /> : null}
+                        {selected ? (
+                          <Ionicons name="checkmark" size={20} color={t.textPrimary} />
+                        ) : null}
                       </TouchableOpacity>
                     );
                   })}
                 </View>
 
-                <Text style={{ fontSize: t.fontSm, fontWeight: '700', color: t.textPrimary, marginTop: 20, marginBottom: 8 }}>
-                  Additional Comments <Text style={{ color: t.textMuted, fontWeight: '400' }}>(optional)</Text>
+                <Text
+                  style={{
+                    fontSize: t.fontSm,
+                    fontWeight: '700',
+                    color: t.textPrimary,
+                    marginTop: 20,
+                    marginBottom: 8,
+                  }}
+                >
+                  Additional Comments{' '}
+                  <Text style={{ color: t.textMuted, fontWeight: '400' }}>(optional)</Text>
                 </Text>
                 <TextInput
                   value={cancelComments}
@@ -382,16 +536,50 @@ export default function AppointmentDetailScreen() {
       </Modal>
 
       {/* Rate experience bottom sheet */}
-      <Modal visible={showRate} transparent animationType="slide" onRequestClose={() => setShowRate(false)}>
+      <Modal
+        visible={showRate}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowRate(false)}
+      >
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' }}>
-          <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={() => setShowRate(false)} />
+          <TouchableOpacity
+            style={{ flex: 1 }}
+            activeOpacity={1}
+            onPress={() => setShowRate(false)}
+          />
           <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-            <SafeAreaView edges={['bottom']} style={{ backgroundColor: '#FFFFFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, overflow: 'hidden' }}>
+            <SafeAreaView
+              edges={['bottom']}
+              style={{
+                backgroundColor: '#FFFFFF',
+                borderTopLeftRadius: 24,
+                borderTopRightRadius: 24,
+                overflow: 'hidden',
+              }}
+            >
               {/* Image-like header band */}
-              <View style={{ backgroundColor: '#E8E8F0', height: 160, alignItems: 'center', justifyContent: 'center' }}>
+              <View
+                style={{
+                  backgroundColor: '#E8E8F0',
+                  height: 160,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
                 <TouchableOpacity
                   onPress={() => setShowRate(false)}
-                  style={{ position: 'absolute', top: 12, right: 16, width: 32, height: 32, borderRadius: 16, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}
+                  style={{
+                    position: 'absolute',
+                    top: 12,
+                    right: 16,
+                    width: 32,
+                    height: 32,
+                    borderRadius: 16,
+                    backgroundColor: '#FFFFFF',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
                 >
                   <Ionicons name="close" size={18} color={t.textPrimary} />
                 </TouchableOpacity>
@@ -400,9 +588,13 @@ export default function AppointmentDetailScreen() {
                 </IconCircle>
               </View>
 
-              <View style={{ paddingHorizontal: t.screenPadding, paddingTop: 20, paddingBottom: 8 }}>
+              <View
+                style={{ paddingHorizontal: t.screenPadding, paddingTop: 20, paddingBottom: 8 }}
+              >
                 <Display size="md">Rate your experience</Display>
-                <Text style={{ fontSize: t.fontSm, color: t.textMuted, marginTop: 4, marginBottom: 20 }}>
+                <Text
+                  style={{ fontSize: t.fontSm, color: t.textMuted, marginTop: 4, marginBottom: 20 }}
+                >
                   Your feedback is very valuable to us.
                 </Text>
 
@@ -424,12 +616,26 @@ export default function AppointmentDetailScreen() {
                           justifyContent: 'center',
                         }}
                       >
-                        <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: active ? '#FFFFFF' : t.textPrimary }}>{n}</Text>
+                        <Text
+                          style={{
+                            fontSize: t.fontBase,
+                            fontWeight: '700',
+                            color: active ? '#FFFFFF' : t.textPrimary,
+                          }}
+                        >
+                          {n}
+                        </Text>
                       </TouchableOpacity>
                     );
                   })}
                 </View>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 20 }}>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    justifyContent: 'space-between',
+                    marginBottom: 20,
+                  }}
+                >
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                     <Ionicons name="sad-outline" size={14} color={t.textMuted} />
                     <Text style={{ fontSize: t.fontXs, color: t.textMuted }}>Not good</Text>
@@ -440,8 +646,16 @@ export default function AppointmentDetailScreen() {
                   </View>
                 </View>
 
-                <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary, marginBottom: 8 }}>
-                  Write a review <Text style={{ color: t.textMuted, fontWeight: '400' }}>(optional)</Text>
+                <Text
+                  style={{
+                    fontSize: t.fontBase,
+                    fontWeight: '700',
+                    color: t.textPrimary,
+                    marginBottom: 8,
+                  }}
+                >
+                  Write a review{' '}
+                  <Text style={{ color: t.textMuted, fontWeight: '400' }}>(optional)</Text>
                 </Text>
                 <TextInput
                   value={ratingComment}

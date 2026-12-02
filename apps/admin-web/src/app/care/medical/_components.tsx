@@ -9,12 +9,7 @@ import { cn } from '@/components/primitives';
 /* the endpoints — kept permissive where the payload is uncertain).     */
 /* ------------------------------------------------------------------ */
 
-export type AppointmentStatus =
-  | 'BOOKED'
-  | 'CONFIRMED'
-  | 'COMPLETED'
-  | 'CANCELLED'
-  | 'NO_SHOW';
+export type AppointmentStatus = 'BOOKED' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW';
 
 export interface Doctor {
   id: string;
@@ -198,7 +193,7 @@ export function Stars({
         <Star
           key={s}
           className={cn(
-            'w-4 h-4',
+            'h-4 w-4',
             s <= Math.round(value)
               ? 'fill-amber-400 text-amber-400'
               : 'fill-gray-200 text-gray-200',
@@ -211,13 +206,7 @@ export function Stars({
 }
 
 /** Interactive 1–5 star picker. */
-export function StarRating({
-  value,
-  onChange,
-}: {
-  value: number;
-  onChange: (v: number) => void;
-}) {
+export function StarRating({ value, onChange }: { value: number; onChange: (v: number) => void }) {
   return (
     <div className="flex items-center gap-1.5">
       {[1, 2, 3, 4, 5].map((n) => {
@@ -229,11 +218,11 @@ export function StarRating({
             onClick={() => onChange(n)}
             aria-label={`${n} star${n > 1 ? 's' : ''}`}
             className={cn(
-              'w-11 h-11 rounded-full flex items-center justify-center transition-colors',
+              'flex h-11 w-11 items-center justify-center rounded-full transition-colors',
               active ? 'bg-primary-500 text-white' : 'bg-gray-100 text-gray-400 hover:bg-gray-200',
             )}
           >
-            <Star className={cn('w-5 h-5', active && 'fill-white')} />
+            <Star className={cn('h-5 w-5', active && 'fill-white')} />
           </button>
         );
       })}

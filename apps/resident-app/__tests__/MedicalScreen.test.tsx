@@ -29,17 +29,19 @@ jest.mock('../src/lib/api', () => ({
 
 jest.mock('@tanstack/react-query', () => ({
   useQuery: ({ queryKey }: { queryKey: any[] }) => {
-    if (queryKey[0] === 'doctors') return { data: [], isLoading: false, isError: false, refetch: jest.fn() };
+    if (queryKey[0] === 'doctors')
+      return { data: [], isLoading: false, isError: false, refetch: jest.fn() };
     if (queryKey[0] === 'emergency-contacts') return { data: [], refetch: jest.fn() };
-    if (queryKey[0] === 'my-appointments') return { data: [], isLoading: false, isError: false, refetch: jest.fn() };
+    if (queryKey[0] === 'my-appointments')
+      return { data: [], isLoading: false, isError: false, refetch: jest.fn() };
     return { data: null, isLoading: false, isError: false, refetch: jest.fn() };
   },
   useMutation: () => ({ mutate: jest.fn(), isPending: false }),
   useQueryClient: () => ({ invalidateQueries: jest.fn() }),
 }));
 
-import MedicalScreen from "../app/medical";
-import AppointmentHistoryScreen from "../app/medical/appointments";
+import MedicalScreen from '../app/medical';
+import AppointmentHistoryScreen from '../app/medical/appointments';
 
 describe('MedicalScreen (redesigned)', () => {
   beforeEach(() => {

@@ -61,7 +61,10 @@ describe('NewHelpRequestScreen', () => {
   it('posts the chosen category and description to the concierge desk', async () => {
     const { getByText, getByLabelText, getByPlaceholderText } = render(<NewHelpRequestScreen />);
     fireEvent.press(getByLabelText('Heavy Lifting, Move furniture or appliances'));
-    fireEvent.changeText(getByPlaceholderText('Any details the staff member should know...'), 'Sofa to 3rd floor');
+    fireEvent.changeText(
+      getByPlaceholderText('Any details the staff member should know...'),
+      'Sofa to 3rd floor',
+    );
     fireEvent.press(getByText('Submit Request'));
     await Promise.resolve();
     expect(mockApiPost).toHaveBeenCalledWith('/concierge', {

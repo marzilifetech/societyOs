@@ -57,7 +57,7 @@ function VitalsInner() {
         right={
           <Button
             size="sm"
-            leadingIcon={<Plus className="w-4 h-4" />}
+            leadingIcon={<Plus className="h-4 w-4" />}
             onClick={() => router.push('/care/health/vitals/log')}
           >
             Log
@@ -67,7 +67,7 @@ function VitalsInner() {
 
       <CareBody>
         {/* Type tabs */}
-        <div className="grid grid-cols-4 gap-2 mb-4">
+        <div className="mb-4 grid grid-cols-4 gap-2">
           {VITAL_TYPES.map((type) => {
             const m = VITAL_META[type];
             const active = activeTab === type;
@@ -76,13 +76,13 @@ function VitalsInner() {
                 key={type}
                 onClick={() => setActiveTab(type)}
                 className={cn(
-                  'h-14 rounded-xl border flex flex-col items-center justify-center gap-0.5 transition-colors',
+                  'flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl border transition-colors',
                   active
-                    ? 'bg-primary-600 border-primary-600 text-white'
-                    : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300',
+                    ? 'border-primary-600 bg-primary-600 text-white'
+                    : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300',
                 )}
               >
-                <m.Icon className="w-4 h-4" />
+                <m.Icon className="h-4 w-4" />
                 <span className="text-[11px] font-semibold">{m.short}</span>
               </button>
             );
@@ -95,11 +95,11 @@ function VitalsInner() {
         {data && (
           <>
             {/* 7-day trend */}
-            <div className={cn(cardClass, 'p-4 mb-4')}>
-              <p className="text-[13px] text-gray-500 mb-3">Last 7 days · {meta.label}</p>
+            <div className={cn(cardClass, 'mb-4 p-4')}>
+              <p className="mb-3 text-[13px] text-gray-500">Last 7 days · {meta.label}</p>
               <MiniChart values={data.sparkline} />
               {min !== undefined && max !== undefined && (
-                <div className="flex justify-between mt-2">
+                <div className="mt-2 flex justify-between">
                   <span className="text-[11px] text-gray-400">Low: {min}</span>
                   <span className="text-[11px] text-gray-400">High: {max}</span>
                 </div>
@@ -109,20 +109,32 @@ function VitalsInner() {
             {/* 30-day history link */}
             <Link
               href={`/care/health/vitals/${activeTab}`}
-              className={cn(cardClass, 'px-4 py-3.5 mb-4 flex items-center justify-between active:bg-gray-50 transition-colors')}
+              className={cn(
+                cardClass,
+                'mb-4 flex items-center justify-between px-4 py-3.5 transition-colors active:bg-gray-50',
+              )}
             >
-              <span className="text-[13px] text-gray-900">View 30-day history &amp; statistics</span>
-              <ChevronRight className="w-4 h-4 text-primary-600" />
+              <span className="text-[13px] text-gray-900">
+                View 30-day history &amp; statistics
+              </span>
+              <ChevronRight className="h-4 w-4 text-primary-600" />
             </Link>
 
             {/* Readings */}
             {data.readings.length === 0 ? (
-              <div className={cn(cardClass, 'p-8 flex flex-col items-center text-center')}>
-                <div className={cn('w-14 h-14 rounded-2xl flex items-center justify-center mb-3', meta.tile)}>
-                  <meta.Icon className="w-7 h-7" />
+              <div className={cn(cardClass, 'flex flex-col items-center p-8 text-center')}>
+                <div
+                  className={cn(
+                    'mb-3 flex h-14 w-14 items-center justify-center rounded-2xl',
+                    meta.tile,
+                  )}
+                >
+                  <meta.Icon className="h-7 w-7" />
                 </div>
-                <p className="text-[14px] font-semibold text-gray-900 mb-1">No readings yet</p>
-                <p className="text-[13px] text-gray-500">Tap Log to add your first {meta.label.toLowerCase()} reading.</p>
+                <p className="mb-1 text-[14px] font-semibold text-gray-900">No readings yet</p>
+                <p className="text-[13px] text-gray-500">
+                  Tap Log to add your first {meta.label.toLowerCase()} reading.
+                </p>
               </div>
             ) : (
               <ul className="space-y-3">
@@ -130,11 +142,16 @@ function VitalsInner() {
                   <li key={r.id} className={cn(cardClass, 'px-4 py-3.5')}>
                     <div className="flex items-baseline justify-between">
                       <span className="text-[18px] font-bold text-gray-950">
-                        {r.value} <span className="text-[12px] font-normal text-gray-400">{r.unit || meta.unit}</span>
+                        {r.value}{' '}
+                        <span className="text-[12px] font-normal text-gray-400">
+                          {r.unit || meta.unit}
+                        </span>
                       </span>
-                      <span className="text-[12px] text-gray-500">{new Date(r.recordedAt).toLocaleString()}</span>
+                      <span className="text-[12px] text-gray-500">
+                        {new Date(r.recordedAt).toLocaleString()}
+                      </span>
                     </div>
-                    {r.notes && <p className="text-[12px] text-gray-500 mt-1 italic">{r.notes}</p>}
+                    {r.notes && <p className="mt-1 text-[12px] italic text-gray-500">{r.notes}</p>}
                   </li>
                 ))}
               </ul>

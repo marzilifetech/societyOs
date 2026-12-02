@@ -53,11 +53,18 @@ export default function MenuEditorPage() {
   const [showAdd, setShowAdd] = useState(false);
   const [form, setForm] = useState(defaultForm);
 
-  const { data: menu, isLoading, isError, refetch } = useQuery({
+  const {
+    data: menu,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ['canteen-menu', date, meal],
     // Returns an ARRAY of menus for the date (one per meal type); pick ours.
     queryFn: () =>
-      api.get<Menu[] | Menu>(`/canteen/menu?date=${date}&mealType=${meal}`).then((res) => pickMenu(res, meal)),
+      api
+        .get<Menu[] | Menu>(`/canteen/menu?date=${date}&mealType=${meal}`)
+        .then((res) => pickMenu(res, meal)),
   });
 
   const addMutation = useMutation({
@@ -72,7 +79,10 @@ export default function MenuEditorPage() {
         name: form.name.trim(),
         price: Number(form.price),
         calories: Number(form.calories),
-        allergens: form.allergens.split(',').map((s) => s.trim()).filter(Boolean),
+        allergens: form.allergens
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
       });
     },
     onSuccess: () => {
@@ -99,15 +109,15 @@ export default function MenuEditorPage() {
     <div className="p-6 lg:p-8">
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-gray-900">Menu Editor</h1>
-        <p className="text-gray-500 text-sm mt-1">Configure meals by date</p>
+        <p className="mt-1 text-sm text-gray-500">Configure meals by date</p>
       </div>
 
-      <div className="flex gap-4 mb-6 flex-wrap">
+      <div className="mb-6 flex flex-wrap gap-4">
         <input
           type="date"
           value={date}
           onChange={(e) => setDate(e.target.value)}
-          className="border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none"
+          className="rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none"
         />
         <div className="flex gap-2">
           {MEAL_TYPES.map((mt) => (
@@ -115,10 +125,10 @@ export default function MenuEditorPage() {
               key={mt}
               onClick={() => setMeal(mt)}
               className={cn(
-                'px-4 py-2 rounded-xl text-sm font-medium transition-colors',
+                'rounded-xl px-4 py-2 text-sm font-medium transition-colors',
                 meal === mt
                   ? 'bg-primary-500 text-white'
-                  : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50',
+                  : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50',
               )}
             >
               {mt.charAt(0) + mt.slice(1).toLowerCase()}
@@ -127,21 +137,26 @@ export default function MenuEditorPage() {
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-x-auto mb-4">
+      <div className="mb-4 overflow-x-auto rounded-2xl border border-gray-100 bg-white shadow-sm">
         {isLoading ? (
           <div className="py-16 text-center text-gray-400">Loading…</div>
         ) : isError ? (
-          <ErrorState onRetry={refetch} message="Menu information couldn't be loaded. Your data is safe — please try again." />
+          <ErrorState
+            onRetry={refetch}
+            message="Menu information couldn't be loaded. Your data is safe — please try again."
+          />
         ) : dishes.length === 0 ? (
           <div className="py-16 text-center">
-            <UtensilsCrossed className="w-10 h-10 text-gray-300 mx-auto mb-3" />
+            <UtensilsCrossed className="mx-auto mb-3 h-10 w-10 text-gray-300" />
             <p className="font-medium text-gray-700">No dishes for this meal</p>
-            <p className="text-sm text-gray-400 mt-1 mb-4">Add a dish to start building this menu.</p>
+            <p className="mb-4 mt-1 text-sm text-gray-400">
+              Add a dish to start building this menu.
+            </p>
             <button
               onClick={() => setShowAdd(true)}
-              className="inline-flex items-center gap-2 bg-primary-500 text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-primary-600 transition-colors"
+              className="inline-flex items-center gap-2 rounded-xl bg-primary-500 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-600"
             >
-              <Plus className="w-5 h-5" />
+              <Plus className="h-5 w-5" />
               Add Dish
             </button>
           </div>
@@ -150,7 +165,12 @@ export default function MenuEditorPage() {
             <thead>
               <tr className="border-b border-gray-100">
                 {['Name', 'Type', 'Price', 'Calories', 'Allergens', ''].map((h) => (
-                  <th key={h} className="text-left px-5 py-3 font-medium text-gray-500 text-xs uppercase tracking-wide">{h}</th>
+                  <th
+                    key={h}
+                    className="px-5 py-3 text-left text-xs font-medium uppercase tracking-wide text-gray-500"
+                  >
+                    {h}
+                  </th>
                 ))}
               </tr>
             </thead>
@@ -159,18 +179,27 @@ export default function MenuEditorPage() {
                 <tr key={dish.id} className="hover:bg-gray-50">
                   <td className="px-5 py-3 font-medium text-gray-900">{dish.name}</td>
                   <td className="px-5 py-3">
-                    <span className={cn('text-xs font-medium px-2 py-0.5 rounded-full', dish.isVeg ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700')}>
+                    <span
+                      className={cn(
+                        'rounded-full px-2 py-0.5 text-xs font-medium',
+                        dish.isVeg ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700',
+                      )}
+                    >
                       {dish.isVeg ? 'Veg' : 'Non-Veg'}
                     </span>
                   </td>
                   <td className="px-5 py-3 text-gray-700">₹{dish.price}</td>
                   <td className="px-5 py-3 text-gray-700">{dish.calories} kcal</td>
-                  <td className="px-5 py-3 text-gray-500 text-xs">{dish.allergens.join(', ') || '—'}</td>
+                  <td className="px-5 py-3 text-xs text-gray-500">
+                    {dish.allergens.join(', ') || '—'}
+                  </td>
                   <td className="px-5 py-3">
                     <button
-                      onClick={() => { if (window.confirm('Delete this dish?')) deleteMutation.mutate(dish.id); }}
+                      onClick={() => {
+                        if (window.confirm('Delete this dish?')) deleteMutation.mutate(dish.id);
+                      }}
                       disabled={deleteMutation.isPending}
-                      className="text-xs px-3 py-1 rounded-lg border border-red-200 text-red-500 hover:bg-red-50 disabled:opacity-40"
+                      className="rounded-lg border border-red-200 px-3 py-1 text-xs text-red-500 hover:bg-red-50 disabled:opacity-40"
                     >
                       Delete
                     </button>
@@ -184,19 +213,19 @@ export default function MenuEditorPage() {
 
       <button
         onClick={() => setShowAdd((v) => !v)}
-        className="text-sm font-medium text-primary-500 hover:underline mb-4 inline-flex items-center gap-1"
+        className="mb-4 inline-flex items-center gap-1 text-sm font-medium text-primary-500 hover:underline"
       >
-        {showAdd ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+        {showAdd ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
         {showAdd ? 'Cancel' : 'Add Dish'}
       </button>
 
       {showAdd && (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-          <h3 className="font-semibold text-gray-900 mb-4">Add Dish</h3>
+        <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+          <h3 className="mb-4 font-semibold text-gray-900">Add Dish</h3>
           <div className="grid grid-cols-2 gap-4">
             <div className="col-span-2">
               <input
-                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none"
+                className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none"
                 placeholder="Dish name *"
                 value={form.name}
                 onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
@@ -204,27 +233,27 @@ export default function MenuEditorPage() {
             </div>
             <input
               type="number"
-              className="border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none"
+              className="rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none"
               placeholder="Price (₹)"
               value={form.price || ''}
               onChange={(e) => setForm((f) => ({ ...f, price: Number(e.target.value) }))}
             />
             <input
               type="number"
-              className="border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none"
+              className="rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none"
               placeholder="Calories (kcal)"
               value={form.calories || ''}
               onChange={(e) => setForm((f) => ({ ...f, calories: Number(e.target.value) }))}
             />
             <div className="col-span-2">
               <input
-                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none"
+                className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none"
                 placeholder="Allergens (comma-separated)"
                 value={form.allergens}
                 onChange={(e) => setForm((f) => ({ ...f, allergens: e.target.value }))}
               />
             </div>
-            <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer col-span-2">
+            <label className="col-span-2 flex cursor-pointer items-center gap-2 text-sm text-gray-700">
               <input
                 type="checkbox"
                 checked={form.isVeg}
@@ -236,7 +265,7 @@ export default function MenuEditorPage() {
           <button
             onClick={() => addMutation.mutate()}
             disabled={!form.name || addMutation.isPending}
-            className="mt-4 bg-primary-500 text-white px-6 py-2.5 rounded-xl text-sm font-semibold disabled:opacity-40"
+            className="mt-4 rounded-xl bg-primary-500 px-6 py-2.5 text-sm font-semibold text-white disabled:opacity-40"
           >
             {addMutation.isPending ? 'Adding…' : 'Add Dish'}
           </button>

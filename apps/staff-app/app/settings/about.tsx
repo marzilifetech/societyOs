@@ -6,7 +6,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import i18nInstance from '../../src/lib/i18n';
 
-
 export default function AboutScreen() {
   const { t } = useTranslation(undefined, { i18n: i18nInstance });
   const version = Constants.expoConfig?.version ?? '1.0.0';
@@ -16,7 +15,10 @@ export default function AboutScreen() {
     <SafeAreaView className="flex-1 bg-gray-50" edges={['top']}>
       <Stack.Screen options={{ headerShown: false }} />
       <View className="bg-primary-500 px-5 py-4 flex-row items-center">
-        <TouchableOpacity onPress={() => router.back()} className="w-10 h-10 items-center justify-center">
+        <TouchableOpacity
+          onPress={() => router.back()}
+          className="w-10 h-10 items-center justify-center"
+        >
           <Text className="text-white text-2xl">‹</Text>
         </TouchableOpacity>
         <Text className="text-white text-lg font-bold ml-2">{t('settings.about')}</Text>
@@ -25,7 +27,9 @@ export default function AboutScreen() {
         <View className="bg-white rounded-2xl p-6 items-center">
           <Text className="text-5xl mb-2">🏢</Text>
           <Text className="text-lg font-bold text-gray-900">SocietyOS Staff</Text>
-          <Text className="text-sm text-gray-500 mt-1">Version {version} ({String(build)})</Text>
+          <Text className="text-sm text-gray-500 mt-1">
+            Version {version} ({String(build)})
+          </Text>
         </View>
         <View className="bg-white rounded-2xl overflow-hidden">
           <Link label="Terms of Service" url="https://societyos.app/terms" />

@@ -13,7 +13,12 @@
 // forbidNonWhitelisted, so all three extra keys made it a hard 400.
 describe('leave request payload', () => {
   /** Mirrors what app/leave/new.tsx now sends. */
-  function buildLeaveBody(form: { leaveType: string; fromDate: string; toDate: string; reason: string }) {
+  function buildLeaveBody(form: {
+    leaveType: string;
+    fromDate: string;
+    toDate: string;
+    reason: string;
+  }) {
     return {
       type: form.leaveType,
       startDate: form.fromDate,
@@ -22,7 +27,12 @@ describe('leave request payload', () => {
     };
   }
 
-  const form = { leaveType: 'CASUAL', fromDate: '2026-09-10', toDate: '2026-09-11', reason: 'Family' };
+  const form = {
+    leaveType: 'CASUAL',
+    fromDate: '2026-09-10',
+    toDate: '2026-09-11',
+    reason: 'Family',
+  };
 
   it('sends the canonical field names the API declares', () => {
     expect(buildLeaveBody(form)).toEqual({
@@ -35,7 +45,15 @@ describe('leave request payload', () => {
 
   it('sends no key the DTO would reject', () => {
     // forbidNonWhitelisted turns any stray key into a 400 for the whole request.
-    const ALLOWED = new Set(['type', 'startDate', 'endDate', 'reason', 'leaveType', 'fromDate', 'toDate']);
+    const ALLOWED = new Set([
+      'type',
+      'startDate',
+      'endDate',
+      'reason',
+      'leaveType',
+      'fromDate',
+      'toDate',
+    ]);
     for (const key of Object.keys(buildLeaveBody(form))) {
       expect(ALLOWED.has(key)).toBe(true);
     }
@@ -64,8 +82,12 @@ describe('photo upload flow', () => {
     (global as any).fetch = mockFetch;
     (global as any).FormData = class {
       private entries: Array<[string, unknown]> = [];
-      append(k: string, v: unknown) { this.entries.push([k, v]); }
-      getAll() { return this.entries; }
+      append(k: string, v: unknown) {
+        this.entries.push([k, v]);
+      }
+      getAll() {
+        return this.entries;
+      }
     };
   });
 
@@ -73,7 +95,7 @@ describe('photo upload flow', () => {
   // ESM `import()` needs --experimental-vm-modules.
   function loadUploader() {
     jest.doMock('../src/lib/api', () => ({ api: { post: mockPost, get: jest.fn() } }));
-     
+
     return require('../src/lib/photo-upload') as typeof import('../src/lib/photo-upload');
   }
 
@@ -83,7 +105,11 @@ describe('photo upload flow', () => {
         asset_id: 'asset-1',
         s3_key: 'uploads/x.jpg',
         public_url: 'https://cdn.example/x.jpg',
-        upload: { method: 'POST', url: 'https://s3.example/bucket', fields: { key: 'uploads/x.jpg', policy: 'p' } },
+        upload: {
+          method: 'POST',
+          url: 'https://s3.example/bucket',
+          fields: { key: 'uploads/x.jpg', policy: 'p' },
+        },
       })
       .mockResolvedValueOnce({});
     mockFetch.mockResolvedValue({ ok: true, status: 204 });
@@ -92,7 +118,11 @@ describe('photo upload flow', () => {
     const key = await uploadMediaAndGetKey('file:///tmp/a.jpg', { contentType: 'image/jpeg' });
 
     // 1. mint the asset, 3. confirm it
-    expect(mockPost).toHaveBeenNthCalledWith(1, '/media', expect.objectContaining({ content_type: 'image/jpeg' }));
+    expect(mockPost).toHaveBeenNthCalledWith(
+      1,
+      '/media',
+      expect.objectContaining({ content_type: 'image/jpeg' }),
+    );
     expect(mockPost).toHaveBeenNthCalledWith(2, '/media/asset-1/confirm', {});
 
     // 2. the bytes go to S3 as a multipart POST — a PUT is the broken path.
@@ -152,17 +182,17 @@ describe('notification action endpoints', () => {
     if (actionGroup === 'help_request') {
       return {
         method: 'POST',
-        path: actionId === 'ACCEPT'
-          ? '/staff/help-requests/:id/accept'
-          : '/staff/help-requests/:id/decline',
+        path:
+          actionId === 'ACCEPT'
+            ? '/staff/help-requests/:id/accept'
+            : '/staff/help-requests/:id/decline',
       };
     }
     if (actionGroup === 'task_assignment') {
       return {
         method: 'POST',
-        path: actionId === 'ACCEPT'
-          ? '/service-requests/:id/accept'
-          : '/service-requests/:id/reject',
+        path:
+          actionId === 'ACCEPT' ? '/service-requests/:id/accept' : '/service-requests/:id/reject',
       };
     }
     return null;
@@ -228,7 +258,11 @@ describe('check-in geofence', () => {
     // This used to fall into the same branch as "no geofence" and return true,
     // so denying location let a staff member check in from anywhere while the
     // geofence silently never ran.
-    const r = evaluate(null, [{ lat: 0, lng: 0 }, { lat: 1, lng: 0 }, { lat: 1, lng: 1 }]);
+    const r = evaluate(null, [
+      { lat: 0, lng: 0 },
+      { lat: 1, lng: 0 },
+      { lat: 1, lng: 1 },
+    ]);
     expect(r.insideGeofence).toBe(false);
     expect(r.reason).toBe('no-position');
   });

@@ -39,7 +39,8 @@ export function useServiceRequest(
   });
 
   const rate = useMutation({
-    mutationFn: () => api.post(`/service-requests/${id}/rate`, { rating: opts.rating, note: opts.ratingNote }),
+    mutationFn: () =>
+      api.post(`/service-requests/${id}/rate`, { rating: opts.rating, note: opts.ratingNote }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['service-request', id] });
       qc.invalidateQueries({ queryKey: ['my-service-requests'] });

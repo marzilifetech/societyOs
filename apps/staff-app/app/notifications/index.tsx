@@ -173,7 +173,10 @@ function buildSections(items: InboxItem[]): InboxSection[] {
     if (list) list.push(item);
     else buckets.set(key, [item]);
   }
-  return SECTION_ORDER.filter((k) => buckets.has(k)).map((k) => ({ key: k, data: buckets.get(k)! }));
+  return SECTION_ORDER.filter((k) => buckets.has(k)).map((k) => ({
+    key: k,
+    data: buckets.get(k)!,
+  }));
 }
 
 export default function StaffNotificationsInbox() {
@@ -360,7 +363,11 @@ export default function StaffNotificationsInbox() {
               : { paddingBottom: 24 }
           }
           refreshControl={
-            <RefreshControl refreshing={isRefetching} onRefresh={() => refetch()} tintColor={BRAND} />
+            <RefreshControl
+              refreshing={isRefetching}
+              onRefresh={() => refetch()}
+              tintColor={BRAND}
+            />
           }
           ListEmptyComponent={
             <View className="items-center">
@@ -380,7 +387,9 @@ export default function StaffNotificationsInbox() {
           onEndReached={() => hasNextPage && fetchNextPage()}
           onEndReachedThreshold={0.4}
           ListFooterComponent={
-            isFetchingNextPage ? <ActivityIndicator color={BRAND} style={{ paddingVertical: 14 }} /> : null
+            isFetchingNextPage ? (
+              <ActivityIndicator color={BRAND} style={{ paddingVertical: 14 }} />
+            ) : null
           }
           renderSectionHeader={({ section }) => (
             <Text className="px-5 pb-2 pt-4 text-xs font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400">
@@ -397,12 +406,19 @@ export default function StaffNotificationsInbox() {
                 onPress={() => handlePress(item)}
                 activeOpacity={0.85}
                 className="mx-4 mb-2.5 flex-row items-center gap-3 rounded-2xl border border-gray-200 bg-white p-3.5 dark:border-gray-800 dark:bg-gray-900"
-                style={unread ? { backgroundColor: '#EFF4FB', borderColor: 'rgba(30,58,95,0.18)' } : undefined}
+                style={
+                  unread
+                    ? { backgroundColor: '#EFF4FB', borderColor: 'rgba(30,58,95,0.18)' }
+                    : undefined
+                }
                 accessibilityRole="button"
                 accessibilityLabel={`${item.title}. ${item.body}. ${timeAgo(item.createdAt)}.`}
               >
                 {imageUrl ? (
-                  <Image source={{ uri: imageUrl }} className="h-11 w-11 rounded-full bg-gray-200" />
+                  <Image
+                    source={{ uri: imageUrl }}
+                    className="h-11 w-11 rounded-full bg-gray-200"
+                  />
                 ) : (
                   <View
                     className="h-11 w-11 items-center justify-center rounded-full"

@@ -8,7 +8,6 @@ import { JwtPayload } from '../../../common/decorators/current-user.decorator';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { AuthRedis } from '../redis.client';
 
-
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(
@@ -69,7 +68,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     // SUPER_ADMIN is exempted only because their home society is the Platform
     // society which is enforced to be ACTIVE — they never get here otherwise.
     if (user.role !== UserRole.SUPER_ADMIN && user.society.status !== SocietyStatus.ACTIVE) {
-      const code = user.society.status === SocietyStatus.SUSPENDED ? 'SOCIETY_SUSPENDED' : 'SOCIETY_ARCHIVED';
+      const code =
+        user.society.status === SocietyStatus.SUSPENDED ? 'SOCIETY_SUSPENDED' : 'SOCIETY_ARCHIVED';
       throw new UnauthorizedException({ code });
     }
     // Authorise against the CURRENT database role, not the one minted into the

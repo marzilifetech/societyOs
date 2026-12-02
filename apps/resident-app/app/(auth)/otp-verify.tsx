@@ -165,15 +165,19 @@ export default function OtpVerifyScreen() {
           const isEnrolled = await LocalAuthentication.isEnrolledAsync();
           const alreadyEnabled = await SecureStore.getItemAsync('biometricEnabled');
           if (hasHardware && isEnrolled && alreadyEnabled !== 'true') {
-            Alert.alert('Enable biometric login', 'Use Face ID / fingerprint to sign in next time?', [
-              { text: 'Not now', style: 'cancel' },
-              {
-                text: 'Enable',
-                onPress: async () => {
-                  await SecureStore.setItemAsync('biometricEnabled', 'true');
+            Alert.alert(
+              'Enable biometric login',
+              'Use Face ID / fingerprint to sign in next time?',
+              [
+                { text: 'Not now', style: 'cancel' },
+                {
+                  text: 'Enable',
+                  onPress: async () => {
+                    await SecureStore.setItemAsync('biometricEnabled', 'true');
+                  },
                 },
-              },
-            ]);
+              ],
+            );
           }
         }
       } catch {
@@ -323,7 +327,7 @@ export default function OtpVerifyScreen() {
             caretHidden
             style={styles.hiddenInput}
             accessibilityLabel={`Enter the ${OTP_LENGTH} digit code`}
-           accessibilityHint="The code fills in automatically when the SMS arrives"
+            accessibilityHint="The code fills in automatically when the SMS arrives"
           />
 
           {error ? (
@@ -363,9 +367,7 @@ export default function OtpVerifyScreen() {
                 accessibilityLabel="Resend code"
               >
                 <Ionicons name="refresh" size={15} color="#821A52" />
-                <Text style={styles.resendText}>
-                  {resending ? 'Sending…' : 'Resend code'}
-                </Text>
+                <Text style={styles.resendText}>{resending ? 'Sending…' : 'Resend code'}</Text>
               </Tappable>
             )}
           </View>
@@ -398,7 +400,13 @@ const styles = StyleSheet.create({
   },
   sub: { fontSize: 15, color: '#6B7280', marginTop: 10, lineHeight: 22 },
   phone: { color: '#141414', fontWeight: '700' },
-  changeBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 10, paddingVertical: 4 },
+  changeBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginTop: 10,
+    paddingVertical: 4,
+  },
   changeText: { color: '#821A52', fontWeight: '600', fontSize: 13 },
 
   boxRow: { flexDirection: 'row', gap: 12, marginTop: 30 },

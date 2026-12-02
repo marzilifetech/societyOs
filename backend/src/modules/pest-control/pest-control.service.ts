@@ -23,8 +23,13 @@ export class PestControlService {
       this.prisma.pestControlSchedule.findMany({
         where,
         select: {
-          id: true, type: true, scheduledAt: true, areas: true,
-          notes: true, status: true, createdAt: true,
+          id: true,
+          type: true,
+          scheduledAt: true,
+          areas: true,
+          notes: true,
+          status: true,
+          createdAt: true,
         },
         orderBy: { scheduledAt: 'asc' },
         skip,

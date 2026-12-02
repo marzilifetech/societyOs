@@ -57,7 +57,10 @@ function sortDeep(value: unknown): unknown {
 }
 
 const joinPath = (...parts: string[]) =>
-  `/${parts.flatMap((p) => String(p ?? '').split('/')).filter((p) => p && p !== '/').join('/')}`;
+  `/${parts
+    .flatMap((p) => String(p ?? '').split('/'))
+    .filter((p) => p && p !== '/')
+    .join('/')}`;
 
 async function main() {
   // Importing AppModule runs its module-level `tryAdd` block, so import it after env is set.
@@ -101,7 +104,7 @@ async function main() {
   // ---- routes.snapshot.txt ------------------------------------------------
   // Read straight off the decorators rather than the Express router: it keeps guard
   // metadata (which the router does not carry) next to the path it protects.
-  const {container} = (app as unknown as { container: NestContainer });
+  const { container } = app as unknown as { container: NestContainer };
   const modules: ModulesContainer = container.getModules();
 
   const lines = new Set<string>();
@@ -133,7 +136,11 @@ async function main() {
         // JwtAuthGuard at all is reachable unauthenticated, and `roles=-` looks identical to
         // a deliberately public route. GET /v1/societies/:id was exactly that.
         const guardNames = [...classGuards, ...(Reflect.getMetadata('__guards__', handler) ?? [])]
-          .map((g) => (typeof g === 'function' ? g.name : (g as { constructor?: { name?: string } })?.constructor?.name))
+          .map((g) =>
+            typeof g === 'function'
+              ? g.name
+              : (g as { constructor?: { name?: string } })?.constructor?.name,
+          )
           .filter((n): n is string => !!n);
 
         const path = joinPath(`v${version}`, String(basePath), String(sub));

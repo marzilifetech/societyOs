@@ -17,12 +17,10 @@ export default function MessagesScreen() {
   const { data, isLoading } = useQuery({
     queryKey: ['msg-groups'],
     queryFn: () =>
-      api
-        .get<Group[]>('/staff/community/groups')
-        .catch((e) => {
-          console.warn('[groups] fetch failed', e?.message);
-          return [] as Group[];
-        }),
+      api.get<Group[]>('/staff/community/groups').catch((e) => {
+        console.warn('[groups] fetch failed', e?.message);
+        return [] as Group[];
+      }),
   });
 
   return (
@@ -61,7 +59,10 @@ export default function MessagesScreen() {
                   <Text className="text-sm font-semibold text-gray-900">{item.name}</Text>
                   {item.lastMessage && (
                     <Text className="text-[10px] text-gray-400">
-                      {new Date(item.lastMessage.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
+                      {new Date(item.lastMessage.createdAt).toLocaleTimeString('en-IN', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
                     </Text>
                   )}
                 </View>

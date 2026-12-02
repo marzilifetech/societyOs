@@ -66,7 +66,11 @@ const SLA_DEFAULTS: Record<SlaKey, string> = {
   Other: '12',
 };
 
-function readConfig<T>(config: Record<string, unknown> | null | undefined, key: string, fallback: T): T {
+function readConfig<T>(
+  config: Record<string, unknown> | null | undefined,
+  key: string,
+  fallback: T,
+): T {
   if (!config || typeof config !== 'object') return fallback;
   const v = (config as Record<string, unknown>)[key];
   return (v ?? fallback) as T;
@@ -82,7 +86,13 @@ export default function SettingsPage() {
     Object.fromEntries(BILLING_FIELDS.map((f) => [f.key, ''])) as Record<BillingKey, string>,
   );
   const [contact, setContact] = useState<ContactForm>({ contactEmail: '', contactPhone: '' });
-  const [profile, setProfile] = useState({ name: '', address: '', city: '', pincode: '', showInDirectory: false });
+  const [profile, setProfile] = useState({
+    name: '',
+    address: '',
+    city: '',
+    pincode: '',
+    showInDirectory: false,
+  });
   const [profileSaved, setProfileSaved] = useState(false);
   const [sla, setSla] = useState<Record<SlaKey, string>>({ ...SLA_DEFAULTS });
   const [contactSaved, setContactSaved] = useState(false);
@@ -205,7 +215,10 @@ export default function SettingsPage() {
     mutationFn: (data: Record<SlaKey, string>) => {
       const numericData: Record<string, number | null> = {};
       for (const [key, raw] of Object.entries(data)) {
-        if (raw === '') { numericData[key] = null; continue; }
+        if (raw === '') {
+          numericData[key] = null;
+          continue;
+        }
         const n = Number(raw);
         if (!Number.isFinite(n) || n < 0) throw new Error(`Invalid SLA value for ${key}`);
         numericData[key] = n;
@@ -233,31 +246,31 @@ export default function SettingsPage() {
   ];
 
   return (
-    <div className="p-6 lg:p-8 max-w-3xl">
+    <div className="max-w-3xl p-6 lg:p-8">
       <div className="mb-8">
         <h1 className="text-2xl font-bold text-gray-900">Settings</h1>
       </div>
 
       {/* Society Info */}
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-5 mb-5">
-        <h2 className="font-semibold text-gray-900 mb-4">Society Info</h2>
+      <div className="mb-5 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+        <h2 className="mb-4 font-semibold text-gray-900">Society Info</h2>
         {isLoading ? (
           <p className="text-sm text-gray-400">Loading…</p>
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-4 mb-4">
+            <div className="mb-4 grid grid-cols-2 gap-4">
               {infoRows.map(({ key, label }) => (
                 <div key={key} className={key === 'address' ? 'col-span-2' : ''}>
-                  <label className="text-xs text-gray-400 mb-1 block">{label}</label>
+                  <label className="mb-1 block text-xs text-gray-400">{label}</label>
                   <input
                     value={profile[key]}
                     onChange={(e) => setProfile((p) => ({ ...p, [key]: e.target.value }))}
-                    className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-800 outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-100"
+                    className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm text-gray-800 outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-100"
                   />
                 </div>
               ))}
             </div>
-            <label className="inline-flex items-center gap-2 text-sm text-gray-700 mb-4">
+            <label className="mb-4 inline-flex items-center gap-2 text-sm text-gray-700">
               <input
                 type="checkbox"
                 checked={profile.showInDirectory}
@@ -269,8 +282,10 @@ export default function SettingsPage() {
               onClick={() => profileMutation.mutate()}
               disabled={profileMutation.isPending}
               className={cn(
-                'px-4 py-2 rounded-xl text-sm font-semibold transition-colors disabled:opacity-50',
-                profileSaved ? 'bg-green-50 text-green-700 border border-green-200' : 'bg-primary-500 text-white hover:bg-primary-600',
+                'rounded-xl px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-50',
+                profileSaved
+                  ? 'border border-green-200 bg-green-50 text-green-700'
+                  : 'bg-primary-500 text-white hover:bg-primary-600',
               )}
             >
               {profileMutation.isPending ? 'Saving…' : profileSaved ? 'Saved' : 'Save Profile'}
@@ -280,27 +295,27 @@ export default function SettingsPage() {
       </div>
 
       {/* Contact Details */}
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-5 mb-5">
-        <h2 className="font-semibold text-gray-900 mb-4">Contact Details</h2>
-        <div className="grid grid-cols-2 gap-4 mb-4">
+      <div className="mb-5 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+        <h2 className="mb-4 font-semibold text-gray-900">Contact Details</h2>
+        <div className="mb-4 grid grid-cols-2 gap-4">
           <div>
-            <label className="text-xs text-gray-400 mb-1 block">Contact Email</label>
+            <label className="mb-1 block text-xs text-gray-400">Contact Email</label>
             <input
               type="email"
               value={contact.contactEmail}
               onChange={(e) => setContact((c) => ({ ...c, contactEmail: e.target.value }))}
               placeholder="admin@society.com"
-              className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-800 outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-100 transition-colors"
+              className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm text-gray-800 outline-none transition-colors focus:border-primary-400 focus:ring-2 focus:ring-primary-100"
             />
           </div>
           <div>
-            <label className="text-xs text-gray-400 mb-1 block">Contact Phone</label>
+            <label className="mb-1 block text-xs text-gray-400">Contact Phone</label>
             <input
               type="tel"
               value={contact.contactPhone}
               onChange={(e) => setContact((c) => ({ ...c, contactPhone: e.target.value }))}
               placeholder="+91 98765 43210"
-              className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-800 outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-100 transition-colors"
+              className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm text-gray-800 outline-none transition-colors focus:border-primary-400 focus:ring-2 focus:ring-primary-100"
             />
           </div>
         </div>
@@ -309,9 +324,9 @@ export default function SettingsPage() {
             onClick={() => contactMutation.mutate(contact)}
             disabled={contactMutation.isPending}
             className={cn(
-              'px-4 py-2 rounded-xl text-sm font-semibold transition-colors disabled:opacity-50',
+              'rounded-xl px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-50',
               contactSaved
-                ? 'bg-green-50 text-green-700 border border-green-200'
+                ? 'border border-green-200 bg-green-50 text-green-700'
                 : 'bg-primary-500 text-white hover:bg-primary-600',
             )}
           >
@@ -321,29 +336,26 @@ export default function SettingsPage() {
       </div>
 
       {/* Feature Flags */}
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-5 mb-5">
-        <div className="flex items-center justify-between mb-4">
+      <div className="mb-5 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+        <div className="mb-4 flex items-center justify-between">
           <h2 className="font-semibold text-gray-900">Feature Flags</h2>
         </div>
-        <div className="space-y-3 mb-4">
+        <div className="mb-4 space-y-3">
           {FEATURE_FLAGS.map((feature) => (
-            <label
-              key={feature.key}
-              className="flex items-center justify-between cursor-pointer"
-            >
+            <label key={feature.key} className="flex cursor-pointer items-center justify-between">
               <span className="text-sm text-gray-700">{feature.label}</span>
               <button
                 type="button"
                 onClick={() => toggleFeature(feature.key)}
                 aria-pressed={features[feature.key]}
                 className={cn(
-                  'relative w-10 h-6 rounded-full transition-colors',
+                  'relative h-6 w-10 rounded-full transition-colors',
                   features[feature.key] ? 'bg-primary-500' : 'bg-gray-200',
                 )}
               >
                 <span
                   className={cn(
-                    'absolute top-1 w-4 h-4 rounded-full bg-white shadow transition-transform',
+                    'absolute top-1 h-4 w-4 rounded-full bg-white shadow transition-transform',
                     features[feature.key] ? 'translate-x-5' : 'translate-x-1',
                   )}
                 />
@@ -355,9 +367,9 @@ export default function SettingsPage() {
           onClick={() => featuresMutation.mutate(features)}
           disabled={featuresMutation.isPending}
           className={cn(
-            'px-4 py-2 rounded-xl text-sm font-semibold transition-colors disabled:opacity-50',
+            'rounded-xl px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-50',
             featuresSaved
-              ? 'bg-green-50 text-green-700 border border-green-200'
+              ? 'border border-green-200 bg-green-50 text-green-700'
               : 'bg-primary-500 text-white hover:bg-primary-600',
           )}
         >
@@ -366,14 +378,14 @@ export default function SettingsPage() {
       </div>
 
       {/* Billing Config */}
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-5 mb-5">
-        <div className="flex items-center justify-between mb-4">
+      <div className="mb-5 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+        <div className="mb-4 flex items-center justify-between">
           <h2 className="font-semibold text-gray-900">Billing Config</h2>
         </div>
-        <div className="grid grid-cols-2 gap-4 mb-4">
+        <div className="mb-4 grid grid-cols-2 gap-4">
           {BILLING_FIELDS.map(({ key, label }) => (
             <div key={key}>
-              <label className="text-xs text-gray-400 mb-1 block">{label}</label>
+              <label className="mb-1 block text-xs text-gray-400">{label}</label>
               <input
                 type="number"
                 min={0}
@@ -381,7 +393,7 @@ export default function SettingsPage() {
                 value={billing[key]}
                 onChange={(e) => setBilling((b) => ({ ...b, [key]: e.target.value }))}
                 placeholder="0"
-                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-800 outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-100 transition-colors"
+                className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm text-gray-800 outline-none transition-colors focus:border-primary-400 focus:ring-2 focus:ring-primary-100"
               />
             </div>
           ))}
@@ -390,9 +402,9 @@ export default function SettingsPage() {
           onClick={() => billingMutation.mutate(billing)}
           disabled={billingMutation.isPending}
           className={cn(
-            'px-4 py-2 rounded-xl text-sm font-semibold transition-colors disabled:opacity-50',
+            'rounded-xl px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-50',
             billingSaved
-              ? 'bg-green-50 text-green-700 border border-green-200'
+              ? 'border border-green-200 bg-green-50 text-green-700'
               : 'bg-primary-500 text-white hover:bg-primary-600',
           )}
         >
@@ -401,15 +413,15 @@ export default function SettingsPage() {
       </div>
 
       {/* SLA Configuration */}
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-5 mb-5">
-        <div className="flex items-center justify-between mb-4">
+      <div className="mb-5 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+        <div className="mb-4 flex items-center justify-between">
           <h2 className="font-semibold text-gray-900">SLA Configuration</h2>
           <span className="text-xs text-gray-400">Response time per complaint category</span>
         </div>
-        <div className="grid grid-cols-2 gap-4 mb-4">
+        <div className="mb-4 grid grid-cols-2 gap-4">
           {SLA_FIELDS.map(({ key, label }) => (
             <div key={key}>
-              <label className="text-xs text-gray-400 mb-1 block">{label}</label>
+              <label className="mb-1 block text-xs text-gray-400">{label}</label>
               <input
                 type="number"
                 min={1}
@@ -417,7 +429,7 @@ export default function SettingsPage() {
                 value={sla[key]}
                 onChange={(e) => setSla((s) => ({ ...s, [key]: e.target.value }))}
                 placeholder="Hours"
-                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-800 outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-100 transition-colors"
+                className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm text-gray-800 outline-none transition-colors focus:border-primary-400 focus:ring-2 focus:ring-primary-100"
               />
             </div>
           ))}
@@ -426,9 +438,9 @@ export default function SettingsPage() {
           onClick={() => slaMutation.mutate(sla)}
           disabled={slaMutation.isPending}
           className={cn(
-            'px-4 py-2 rounded-xl text-sm font-semibold transition-colors disabled:opacity-50',
+            'rounded-xl px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-50',
             slaSaved
-              ? 'bg-green-50 text-green-700 border border-green-200'
+              ? 'border border-green-200 bg-green-50 text-green-700'
               : 'bg-primary-500 text-white hover:bg-primary-600',
           )}
         >
@@ -437,8 +449,8 @@ export default function SettingsPage() {
       </div>
 
       {/* Admin Info */}
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-5">
-        <h2 className="font-semibold text-gray-900 mb-4">Admin Info</h2>
+      <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+        <h2 className="mb-4 font-semibold text-gray-900">Admin Info</h2>
         <div className="grid grid-cols-2 gap-4">
           {[
             { label: 'Name', value: user?.name },
@@ -446,7 +458,7 @@ export default function SettingsPage() {
             { label: 'Role', value: user?.role?.replace('_', ' ') },
           ].map(({ label, value }) => (
             <div key={label}>
-              <p className="text-xs text-gray-400 mb-1">{label}</p>
+              <p className="mb-1 text-xs text-gray-400">{label}</p>
               <p className="text-sm font-medium text-gray-800">{value ?? '—'}</p>
             </div>
           ))}

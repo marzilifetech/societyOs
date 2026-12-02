@@ -41,7 +41,12 @@ export default function AmenitiesPage() {
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
 
-  const { data: amenities, isLoading, isError, refetch } = useQuery<Amenity[]>({
+  const {
+    data: amenities,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery<Amenity[]>({
     queryKey: ['admin-amenities'],
     queryFn: () => api.get<Amenity[]>('/admin/amenities'),
   });
@@ -81,94 +86,115 @@ export default function AmenitiesPage() {
       <div className="mb-6 flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Amenities</h1>
-          <p className="text-gray-500 text-sm mt-1">{amenities?.length ?? 0} amenities configured</p>
+          <p className="mt-1 text-sm text-gray-500">
+            {amenities?.length ?? 0} amenities configured
+          </p>
         </div>
         <button
           onClick={() => setShowForm(!showForm)}
-          className="px-4 py-2 bg-primary-500 hover:bg-primary-600 text-white rounded-lg text-sm font-medium transition-colors inline-flex items-center gap-2"
+          className="inline-flex items-center gap-2 rounded-lg bg-primary-500 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-600"
         >
-          {showForm ? <><X className="w-4 h-4" />Cancel</> : <><Plus className="w-4 h-4" />Add Amenity</>}
+          {showForm ? (
+            <>
+              <X className="h-4 w-4" />
+              Cancel
+            </>
+          ) : (
+            <>
+              <Plus className="h-4 w-4" />
+              Add Amenity
+            </>
+          )}
         </button>
       </div>
 
       {showForm && (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 mb-6">
-          <h2 className="font-semibold text-gray-900 mb-4">New Amenity</h2>
+        <div className="mb-6 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+          <h2 className="mb-4 font-semibold text-gray-900">New Amenity</h2>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-gray-500 mb-1">Name</label>
+              <label className="mb-1 block text-xs font-medium text-gray-500">Name</label>
               <input
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 placeholder="e.g. Swimming Pool"
-                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-primary-400"
+                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-500 mb-1">Booking slot (minutes)</label>
+              <label className="mb-1 block text-xs font-medium text-gray-500">
+                Booking slot (minutes)
+              </label>
               <input
                 type="number"
                 min={5}
                 max={720}
                 value={form.slotDurationMin}
                 onChange={(e) => setForm({ ...form, slotDurationMin: Number(e.target.value) })}
-                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-primary-400"
+                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400"
               />
             </div>
             <div className="col-span-2">
-              <label className="block text-xs font-medium text-gray-500 mb-1">Description</label>
+              <label className="mb-1 block text-xs font-medium text-gray-500">Description</label>
               <textarea
                 value={form.description}
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
-                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-primary-400 resize-none"
+                className="w-full resize-none rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400"
                 rows={2}
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-500 mb-1">Opens at</label>
+              <label className="mb-1 block text-xs font-medium text-gray-500">Opens at</label>
               <input
                 type="time"
                 value={form.openTime}
                 onChange={(e) => setForm({ ...form, openTime: e.target.value })}
-                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-primary-400"
+                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-500 mb-1">Closes at</label>
+              <label className="mb-1 block text-xs font-medium text-gray-500">Closes at</label>
               <input
                 type="time"
                 value={form.closeTime}
                 onChange={(e) => setForm({ ...form, closeTime: e.target.value })}
-                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-primary-400"
+                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-500 mb-1">Max Capacity</label>
+              <label className="mb-1 block text-xs font-medium text-gray-500">Max Capacity</label>
               <input
                 type="number"
                 min={0}
                 value={form.capacity}
                 onChange={(e) => setForm({ ...form, capacity: Number(e.target.value) })}
-                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-primary-400"
+                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-500 mb-1">Price per slot (₹)</label>
+              <label className="mb-1 block text-xs font-medium text-gray-500">
+                Price per slot (₹)
+              </label>
               <input
                 type="number"
                 min={0}
                 value={form.pricePerSlot}
                 onChange={(e) => setForm({ ...form, pricePerSlot: Number(e.target.value) })}
-                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-primary-400"
+                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400"
               />
             </div>
           </div>
           <div className="mt-4 flex justify-end gap-2">
-            <button onClick={() => setShowForm(false)} className="px-4 py-2 text-sm text-gray-600 hover:text-gray-800">Cancel</button>
+            <button
+              onClick={() => setShowForm(false)}
+              className="px-4 py-2 text-sm text-gray-600 hover:text-gray-800"
+            >
+              Cancel
+            </button>
             <button
               onClick={() => createMutation.mutate(form)}
               disabled={createMutation.isPending || !form.name.trim()}
-              className="px-4 py-2 bg-primary-500 hover:bg-primary-600 text-white rounded-lg text-sm font-medium disabled:opacity-50 transition-colors"
+              className="rounded-lg bg-primary-500 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-600 disabled:opacity-50"
             >
               {createMutation.isPending ? 'Creating…' : 'Create Amenity'}
             </button>
@@ -176,53 +202,82 @@ export default function AmenitiesPage() {
         </div>
       )}
 
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden overflow-x-auto">
+      <div className="overflow-hidden overflow-x-auto rounded-2xl border border-gray-100 bg-white shadow-sm">
         <table className="w-full">
           <thead>
             <tr className="border-b border-gray-100">
-              <th className="text-left text-xs font-semibold text-gray-500 px-6 py-3">Name</th>
-              <th className="text-left text-xs font-semibold text-gray-500 px-6 py-3">Hours</th>
-              <th className="text-left text-xs font-semibold text-gray-500 px-6 py-3">Capacity</th>
-              <th className="text-left text-xs font-semibold text-gray-500 px-6 py-3">Price / slot</th>
-              <th className="text-left text-xs font-semibold text-gray-500 px-6 py-3">Status</th>
-              <th className="text-left text-xs font-semibold text-gray-500 px-6 py-3">Actions</th>
+              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500">Name</th>
+              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500">Hours</th>
+              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500">Capacity</th>
+              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500">
+                Price / slot
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500">Status</th>
+              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500">Actions</th>
             </tr>
           </thead>
           <tbody>
             {isLoading ? (
-              <tr><td colSpan={6} className="px-6 py-12 text-center text-gray-400 text-sm">Loading…</td></tr>
+              <tr>
+                <td colSpan={6} className="px-6 py-12 text-center text-sm text-gray-400">
+                  Loading…
+                </td>
+              </tr>
             ) : isError ? (
-              <tr><td colSpan={6} className="px-6 py-12"><ErrorState onRetry={refetch} message="Amenities couldn't be loaded. Your data is safe — please try again." /></td></tr>
+              <tr>
+                <td colSpan={6} className="px-6 py-12">
+                  <ErrorState
+                    onRetry={refetch}
+                    message="Amenities couldn't be loaded. Your data is safe — please try again."
+                  />
+                </td>
+              </tr>
             ) : !amenities?.length ? (
-              <tr><td colSpan={6} className="px-6 py-12">
-                <div className="flex flex-col items-center justify-center text-center">
-                  <Dumbbell className="w-10 h-10 text-gray-300 mb-3" />
-                  <p className="font-medium text-gray-700">No amenities yet</p>
-                  <p className="text-sm text-gray-400 mt-1 mb-4">Add the gym, pool, clubhouse and more so residents can book them.</p>
-                  <button
-                    onClick={() => setShowForm(true)}
-                    className="px-4 py-2 bg-primary-500 hover:bg-primary-600 text-white rounded-lg text-sm font-medium transition-colors inline-flex items-center gap-2"
-                  >
-                    <Plus className="w-4 h-4" />Add Amenity
-                  </button>
-                </div>
-              </td></tr>
+              <tr>
+                <td colSpan={6} className="px-6 py-12">
+                  <div className="flex flex-col items-center justify-center text-center">
+                    <Dumbbell className="mb-3 h-10 w-10 text-gray-300" />
+                    <p className="font-medium text-gray-700">No amenities yet</p>
+                    <p className="mb-4 mt-1 text-sm text-gray-400">
+                      Add the gym, pool, clubhouse and more so residents can book them.
+                    </p>
+                    <button
+                      onClick={() => setShowForm(true)}
+                      className="inline-flex items-center gap-2 rounded-lg bg-primary-500 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-600"
+                    >
+                      <Plus className="h-4 w-4" />
+                      Add Amenity
+                    </button>
+                  </div>
+                </td>
+              </tr>
             ) : (
               amenities.map((amenity) => (
-                <tr key={amenity.id} className="border-b border-gray-50 hover:bg-gray-50/50 transition-colors">
+                <tr
+                  key={amenity.id}
+                  className="border-b border-gray-50 transition-colors hover:bg-gray-50/50"
+                >
                   <td className="px-6 py-4">
-                    <div className="font-medium text-gray-900 text-sm">{amenity.name}</div>
-                    {amenity.description && <div className="text-xs text-gray-400 mt-0.5 line-clamp-1">{amenity.description}</div>}
+                    <div className="text-sm font-medium text-gray-900">{amenity.name}</div>
+                    {amenity.description && (
+                      <div className="mt-0.5 line-clamp-1 text-xs text-gray-400">
+                        {amenity.description}
+                      </div>
+                    )}
                   </td>
                   <td className="px-6 py-4 text-sm text-gray-600">
-                    {amenity.openTime && amenity.closeTime ? `${amenity.openTime}–${amenity.closeTime}` : '—'}
+                    {amenity.openTime && amenity.closeTime
+                      ? `${amenity.openTime}–${amenity.closeTime}`
+                      : '—'}
                   </td>
                   <td className="px-6 py-4 text-sm text-gray-600">{amenity.capacity}</td>
                   <td className="px-6 py-4 text-sm text-gray-600">
                     {Number(amenity.pricePerSlot ?? 0) > 0 ? `₹${amenity.pricePerSlot}` : 'Free'}
                   </td>
                   <td className="px-6 py-4">
-                    <span className={`text-xs font-medium px-2.5 py-1 rounded-full ${amenity.isActive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                    <span
+                      className={`rounded-full px-2.5 py-1 text-xs font-medium ${amenity.isActive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}
+                    >
                       {amenity.isActive ? 'Available' : 'Unavailable'}
                     </span>
                   </td>
@@ -230,11 +285,17 @@ export default function AmenitiesPage() {
                     <button
                       onClick={() => {
                         const next = !amenity.isActive;
-                        if (!next && !window.confirm(`Disable ${amenity.name}? Residents won't be able to book this amenity.`)) return;
+                        if (
+                          !next &&
+                          !window.confirm(
+                            `Disable ${amenity.name}? Residents won't be able to book this amenity.`,
+                          )
+                        )
+                          return;
                         toggleMutation.mutate({ id: amenity.id, isActive: next });
                       }}
                       disabled={toggleMutation.isPending}
-                      className="text-xs text-primary-600 hover:text-primary-800 font-medium disabled:opacity-50"
+                      className="text-xs font-medium text-primary-600 hover:text-primary-800 disabled:opacity-50"
                     >
                       {amenity.isActive ? 'Disable' : 'Enable'}
                     </button>

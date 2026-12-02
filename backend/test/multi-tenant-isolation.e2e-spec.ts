@@ -26,7 +26,10 @@ describe('Multi-tenant isolation (MT1)', () => {
   });
 
   it('listing scoped: queries always include societyId filter', () => {
-    const buildWhere = (extra: Record<string, any>) => ({ societyId: requestScope.societyId, ...extra });
+    const buildWhere = (extra: Record<string, any>) => ({
+      societyId: requestScope.societyId,
+      ...extra,
+    });
     expect(buildWhere({ status: 'OPEN' })).toEqual({ societyId: 'socA', status: 'OPEN' });
   });
 });

@@ -37,7 +37,7 @@ export default function CareLayout({ children }: { children: React.ReactNode }) 
 
   return (
     <div className="min-h-screen bg-gray-100">
-      <div className="mx-auto max-w-md min-h-screen bg-gray-50 shadow-sm relative">
+      <div className="relative mx-auto min-h-screen max-w-md bg-gray-50 shadow-sm">
         {gateReady ? children : <div className="min-h-screen bg-gray-50" />}
       </div>
       <Toaster position="top-center" richColors closeButton />

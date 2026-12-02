@@ -15,14 +15,26 @@ import { RadioCard } from '../src/components/ui/RadioCard';
 describe('RadioCard', () => {
   it('unselected snapshot', () => {
     const tree = render(
-      <RadioCard title="Plumbing" subtitle="Tap, leak, fitting" selected={false} onPress={jest.fn()} icon="water" />,
+      <RadioCard
+        title="Plumbing"
+        subtitle="Tap, leak, fitting"
+        selected={false}
+        onPress={jest.fn()}
+        icon="water"
+      />,
     ).toJSON();
     expect(tree).toMatchSnapshot();
   });
 
   it('selected snapshot', () => {
     const tree = render(
-      <RadioCard title="Plumbing" subtitle="Tap, leak, fitting" selected onPress={jest.fn()} icon="water" />,
+      <RadioCard
+        title="Plumbing"
+        subtitle="Tap, leak, fitting"
+        selected
+        onPress={jest.fn()}
+        icon="water"
+      />,
     ).toJSON();
     expect(tree).toMatchSnapshot();
   });
@@ -43,7 +55,9 @@ describe('RadioCard', () => {
 
   it('does not call onPress when disabled', () => {
     const onPress = jest.fn();
-    const { getByRole } = render(<RadioCard title="Pick" selected={false} onPress={onPress} disabled />);
+    const { getByRole } = render(
+      <RadioCard title="Pick" selected={false} onPress={onPress} disabled />,
+    );
     fireEvent.press(getByRole('radio'));
     expect(onPress).not.toHaveBeenCalled();
   });

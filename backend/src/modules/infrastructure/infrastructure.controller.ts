@@ -10,7 +10,6 @@ import { SocietyId } from '../../common/decorators/society.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 
-
 @ApiTags('infrastructure')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -40,7 +39,11 @@ export class InfrastructureController {
 
   @Patch(':id/status')
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN, UserRole.STAFF)
-  updateStatus(@Param('id') id: string, @CurrentUser() user: JwtPayload, @Body() dto: UpdateStatusDto) {
+  updateStatus(
+    @Param('id') id: string,
+    @CurrentUser() user: JwtPayload,
+    @Body() dto: UpdateStatusDto,
+  ) {
     return this.infrastructureService.updateStatus(id, user.sub, dto);
   }
 

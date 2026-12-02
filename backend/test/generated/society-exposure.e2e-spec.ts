@@ -62,7 +62,7 @@ describe('TENANCY-GAP: society routes', () => {
     expect(res.status).toBe(401);
   });
 
-  it("GET /v1/societies/:id/flats does at least scope cross-tenant (it does \u2014 pinned so a regression shows)", async () => {
+  it('GET /v1/societies/:id/flats does at least scope cross-tenant (it does \u2014 pinned so a regression shows)', async () => {
     const res = await request(app.getHttpServer())
       .get(`/v1/societies/${seed.b.societyId}/flats`)
       .set('Authorization', `Bearer ${seed.a.admin.token}`);

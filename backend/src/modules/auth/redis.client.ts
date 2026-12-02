@@ -19,7 +19,6 @@ export class AuthRedis implements OnModuleDestroy {
       return;
     }
     try {
-       
       const Redis = require('ioredis');
       this.client = new Redis(url, { lazyConnect: false, maxRetriesPerRequest: 2 });
       this.client.on('error', (e: Error) => this.logger.warn(`redis err: ${e.message}`));

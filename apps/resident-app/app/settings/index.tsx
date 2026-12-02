@@ -170,8 +170,10 @@ const ALL_SECTIONS: Section[] = [
 ];
 // Placeholder / developer rows are gated by UNFINISHED_SCREENS_ENABLED (off on iOS).
 const SECTIONS = ALL_SECTIONS.map((section) => ({
-    ...section,
-  items: section.items.filter((item) => UNFINISHED_SCREENS_ENABLED || !UNFINISHED_ROUTES.has(item.route)),
+  ...section,
+  items: section.items.filter(
+    (item) => UNFINISHED_SCREENS_ENABLED || !UNFINISHED_ROUTES.has(item.route),
+  ),
 })).filter((section) => section.items.length > 0);
 
 export default function SettingsScreen() {
@@ -257,10 +259,7 @@ export default function SettingsScreen() {
         </Pressable>
       </View>
 
-      <ScrollView
-        contentContainerStyle={styles.scroll}
-        showsVerticalScrollIndicator={false}
-      >
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <View style={styles.headerBlock}>
           <Display size="lg">Settings</Display>
         </View>
@@ -300,10 +299,7 @@ export default function SettingsScreen() {
                 <Pressable
                   key={item.route}
                   onPress={() => go(item.route)}
-                  style={[
-                    styles.row,
-                    i < section.items.length - 1 && styles.rowDivider,
-                  ]}
+                  style={[styles.row, i < section.items.length - 1 && styles.rowDivider]}
                   accessibilityRole="button"
                   accessibilityLabel={item.label}
                   accessibilityHint={item.description}
@@ -331,7 +327,8 @@ export default function SettingsScreen() {
           <View style={styles.card}>
             <Tappable
               onPress={handleLogout}
-              style={[styles.row, styles.rowDivider]} pressedStyle={styles.rowPressed}
+              style={[styles.row, styles.rowDivider]}
+              pressedStyle={styles.rowPressed}
               accessibilityRole="button"
               accessibilityLabel="Sign out"
             >
@@ -345,7 +342,8 @@ export default function SettingsScreen() {
             </Tappable>
             <Tappable
               onPress={handleDeleteAccount}
-              style={styles.row} pressedStyle={styles.rowPressed}
+              style={styles.row}
+              pressedStyle={styles.rowPressed}
               accessibilityRole="button"
               accessibilityLabel="Delete account"
             >
@@ -440,7 +438,13 @@ const styles = StyleSheet.create({
   },
   rowDivider: { borderBottomWidth: 1, borderBottomColor: 'rgba(0,0,0,0.05)' },
   rowPressed: { backgroundColor: '#F4F4F6' },
-  iconWrap: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  iconWrap: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   rowBody: { flex: 1 },
   rowLabel: { fontSize: 15, fontWeight: '600', color: '#141414' },
   rowDesc: { fontSize: 12, color: '#6B7280', marginTop: 2, lineHeight: 16 },

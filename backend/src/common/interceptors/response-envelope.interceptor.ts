@@ -16,7 +16,7 @@ const SKIP_ENVELOPE_PATHS = ['/health', '/readyz', '/api/docs', '/metrics'];
 export function shouldSkipEnvelope(path: string | undefined): boolean {
   if (!path) return false;
   return SKIP_ENVELOPE_PATHS.some(
-    (p) => path === p || path.startsWith(`${p}/`) || path.startsWith(`${p  }?`),
+    (p) => path === p || path.startsWith(`${p}/`) || path.startsWith(`${p}?`),
   );
 }
 
@@ -31,8 +31,7 @@ export class ResponseEnvelopeInterceptor implements NestInterceptor {
       return next.handle();
     }
 
-    const requestId =
-      (req as any).id ?? (req.headers['x-request-id'] as string | undefined);
+    const requestId = (req as any).id ?? (req.headers['x-request-id'] as string | undefined);
 
     return next.handle().pipe(
       map((raw: any) => {

@@ -4,8 +4,13 @@ import * as path from 'path';
 
 const hasAuth = (() => {
   try {
-    return JSON.parse(fs.readFileSync(path.join(__dirname, '.auth/admin.json'), 'utf-8')).cookies?.length > 0;
-  } catch { return false; }
+    return (
+      JSON.parse(fs.readFileSync(path.join(__dirname, '.auth/admin.json'), 'utf-8')).cookies
+        ?.length > 0
+    );
+  } catch {
+    return false;
+  }
 })();
 
 test('/service-requests loads', async ({ page }) => {
@@ -72,7 +77,8 @@ test('service request detail page route loads', async ({ page }) => {
 test('trash/delete icon button visible if data present', async ({ page }) => {
   test.skip(!hasAuth, 'no auth');
   await page.goto('/service-requests');
-  const del = page.getByRole('button', { name: /delete|remove/i })
+  const del = page
+    .getByRole('button', { name: /delete|remove/i })
     .or(page.locator('button[aria-label*="delete" i], button[aria-label*="remove" i]'));
   if (await del.count()) await expect(del.first()).toBeVisible();
 });

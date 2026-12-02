@@ -58,29 +58,38 @@ export interface PermissionResult {
 }
 
 /** Human copy per permission, used for the rationale and the blocked prompt. */
-const COPY: Record<
-  PermissionKind,
-  { label: string; why: string; settingsPath: string }
-> = {
+const COPY: Record<PermissionKind, { label: string; why: string; settingsPath: string }> = {
   camera: {
     label: 'Camera',
     why: 'Photos are proof that work was done and that a visitor was who they said they were. Without the camera you cannot start or complete a task.',
-    settingsPath: Platform.OS === 'ios' ? 'Settings → One Community Staff → Camera' : 'Settings → Apps → Permissions → Camera',
+    settingsPath:
+      Platform.OS === 'ios'
+        ? 'Settings → One Community Staff → Camera'
+        : 'Settings → Apps → Permissions → Camera',
   },
   location: {
     label: 'Location',
     why: 'Your location confirms you are on society premises when you check in, and is attached to an SOS so help can find you.',
-    settingsPath: Platform.OS === 'ios' ? 'Settings → One Community Staff → Location' : 'Settings → Apps → Permissions → Location',
+    settingsPath:
+      Platform.OS === 'ios'
+        ? 'Settings → One Community Staff → Location'
+        : 'Settings → Apps → Permissions → Location',
   },
   photos: {
     label: 'Photos',
     why: 'Needed to attach an existing photo or document to a task or upload.',
-    settingsPath: Platform.OS === 'ios' ? 'Settings → One Community Staff → Photos' : 'Settings → Apps → Permissions → Photos',
+    settingsPath:
+      Platform.OS === 'ios'
+        ? 'Settings → One Community Staff → Photos'
+        : 'Settings → Apps → Permissions → Photos',
   },
   notifications: {
     label: 'Notifications',
     why: 'New tasks, gate entries and emergencies reach you as notifications. With them off you will only find out by opening the app.',
-    settingsPath: Platform.OS === 'ios' ? 'Settings → One Community Staff → Notifications' : 'Settings → Apps → Notifications',
+    settingsPath:
+      Platform.OS === 'ios'
+        ? 'Settings → One Community Staff → Notifications'
+        : 'Settings → Apps → Notifications',
   },
 };
 

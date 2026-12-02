@@ -71,12 +71,22 @@ export default function MedicalPage() {
   const [apptDateFilter, setApptDateFilter] = useState('');
   const [apptDoctorFilter, setApptDoctorFilter] = useState('');
 
-  const { data: doctors, isLoading: doctorsLoading, isError: doctorsError, refetch: refetchDoctors } = useQuery({
+  const {
+    data: doctors,
+    isLoading: doctorsLoading,
+    isError: doctorsError,
+    refetch: refetchDoctors,
+  } = useQuery({
     queryKey: ['medical-staff'],
     queryFn: () => api.get<Doctor[]>('/medical/staff'),
   });
 
-  const { data: appointments, isLoading: apptLoading, isError: apptError, refetch: refetchAppt } = useQuery({
+  const {
+    data: appointments,
+    isLoading: apptLoading,
+    isError: apptError,
+    refetch: refetchAppt,
+  } = useQuery({
     queryKey: ['medical-appointments', apptDateFilter, apptDoctorFilter],
     queryFn: () => {
       const params = new URLSearchParams();
@@ -96,7 +106,12 @@ export default function MedicalPage() {
    * alertTime) — so a failure rendered as blank rows rather than an error. And
    * with no polling, an alert raised while the tab was open never appeared.
    */
-  const { data: sosLog, isLoading: sosLoading, isError: sosError, refetch: refetchSos } = useQuery({
+  const {
+    data: sosLog,
+    isLoading: sosLoading,
+    isError: sosError,
+    refetch: refetchSos,
+  } = useQuery({
     queryKey: ['sos-log'],
     queryFn: () => api.get<SosLog[]>('/medical/admin/sos/log'),
     enabled: activeTab === 'sos',
@@ -107,7 +122,10 @@ export default function MedicalPage() {
   /** Active alerts drive the banner, so they surface on every Medical tab. */
   const { data: activeSos = [] } = useQuery({
     queryKey: ['sos-log-active'],
-    queryFn: () => api.get<SosLog[]>('/medical/admin/sos/log').then((rows) => rows.filter((r) => r.status === 'ACTIVE')),
+    queryFn: () =>
+      api
+        .get<SosLog[]>('/medical/admin/sos/log')
+        .then((rows) => rows.filter((r) => r.status === 'ACTIVE')),
     refetchInterval: 20_000,
     staleTime: 10_000,
   });
@@ -165,7 +183,11 @@ export default function MedicalPage() {
 
   function openEditModal(doc: Doctor) {
     setEditingDoctor(doc);
-    setDoctorForm({ name: doc.name, designation: doc.designation, availableDays: doc.availableDays });
+    setDoctorForm({
+      name: doc.name,
+      designation: doc.designation,
+      availableDays: doc.availableDays,
+    });
     setShowDoctorModal(true);
   }
 
@@ -189,22 +211,25 @@ export default function MedicalPage() {
       {/* An active medical SOS is the most urgent thing on this screen; it must
           not be hidden behind a tab the operator has to know to open. */}
       {activeSos.length > 0 && (
-        <div className="bg-red-500 text-white rounded-2xl px-5 py-4 mb-5 flex items-center justify-between">
+        <div className="mb-5 flex items-center justify-between rounded-2xl bg-red-500 px-5 py-4 text-white">
           <div className="flex items-center gap-3">
-            <Siren className="w-6 h-6 animate-pulse" />
+            <Siren className="h-6 w-6 animate-pulse" />
             <div>
               <p className="font-bold">
                 {activeSos.length} active SOS alert{activeSos.length > 1 ? 's' : ''}
               </p>
-              <p className="text-red-100 text-sm">
-                {activeSos.slice(0, 2).map((a) => `${a.residentName} (${a.flat})`).join(', ')}
+              <p className="text-sm text-red-100">
+                {activeSos
+                  .slice(0, 2)
+                  .map((a) => `${a.residentName} (${a.flat})`)
+                  .join(', ')}
                 {activeSos.length > 2 ? ` +${activeSos.length - 2} more` : ''}
               </p>
             </div>
           </div>
           <button
             onClick={() => setActiveTab('sos')}
-            className="bg-white text-red-600 font-semibold text-sm px-4 py-2 rounded-xl hover:bg-red-50 transition-colors"
+            className="rounded-xl bg-white px-4 py-2 text-sm font-semibold text-red-600 transition-colors hover:bg-red-50"
           >
             View log
           </button>
@@ -216,25 +241,25 @@ export default function MedicalPage() {
         {activeTab === 'doctors' && (
           <button
             onClick={openAddModal}
-            className="bg-primary-500 text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-primary-600 transition-colors inline-flex items-center gap-2"
+            className="inline-flex items-center gap-2 rounded-xl bg-primary-500 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-600"
           >
-            <Plus className="w-5 h-5" />
+            <Plus className="h-5 w-5" />
             Add Doctor
           </button>
         )}
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-2 mb-6">
+      <div className="mb-6 flex gap-2">
         {TABS.map((tab) => (
           <button
             key={tab.key}
             onClick={() => setActiveTab(tab.key)}
             className={cn(
-              'px-4 py-2 rounded-xl text-sm font-medium transition-colors',
+              'rounded-xl px-4 py-2 text-sm font-medium transition-colors',
               activeTab === tab.key
                 ? 'bg-primary-500 text-white'
-                : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50',
+                : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50',
             )}
           >
             {tab.label}
@@ -244,21 +269,24 @@ export default function MedicalPage() {
 
       {/* Doctors tab */}
       {activeTab === 'doctors' && (
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-x-auto">
+        <div className="overflow-x-auto rounded-2xl border border-gray-100 bg-white shadow-sm">
           {doctorsLoading ? (
             <div className="py-16 text-center text-gray-400">Loading…</div>
           ) : doctorsError ? (
-            <ErrorState onRetry={refetchDoctors} message="Doctors couldn't be loaded. Your data is safe — please try again." />
+            <ErrorState
+              onRetry={refetchDoctors}
+              message="Doctors couldn't be loaded. Your data is safe — please try again."
+            />
           ) : !doctors?.length ? (
             <div className="py-16 text-center">
-              <Stethoscope className="w-10 h-10 text-gray-300 mx-auto mb-3" />
+              <Stethoscope className="mx-auto mb-3 h-10 w-10 text-gray-300" />
               <p className="font-medium text-gray-700">No doctors yet</p>
-              <p className="text-sm text-gray-400 mt-1 mb-4">Add the first doctor to your panel.</p>
+              <p className="mb-4 mt-1 text-sm text-gray-400">Add the first doctor to your panel.</p>
               <button
                 onClick={openAddModal}
-                className="inline-flex items-center gap-2 bg-primary-500 text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-primary-600 transition-colors"
+                className="inline-flex items-center gap-2 rounded-xl bg-primary-500 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-600"
               >
-                <Plus className="w-5 h-5" />
+                <Plus className="h-5 w-5" />
                 Add Doctor
               </button>
             </div>
@@ -266,11 +294,11 @@ export default function MedicalPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-gray-100 text-gray-500">
-                  <th className="text-left px-5 py-3 font-medium">Name</th>
-                  <th className="text-left px-5 py-3 font-medium">Designation</th>
-                  <th className="text-left px-5 py-3 font-medium">Available Days</th>
-                  <th className="text-left px-5 py-3 font-medium">Status</th>
-                  <th className="text-left px-5 py-3 font-medium">Actions</th>
+                  <th className="px-5 py-3 text-left font-medium">Name</th>
+                  <th className="px-5 py-3 text-left font-medium">Designation</th>
+                  <th className="px-5 py-3 text-left font-medium">Available Days</th>
+                  <th className="px-5 py-3 text-left font-medium">Status</th>
+                  <th className="px-5 py-3 text-left font-medium">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-50">
@@ -280,21 +308,31 @@ export default function MedicalPage() {
                     <td className="px-5 py-3 text-gray-600">{doc.designation}</td>
                     <td className="px-5 py-3 text-gray-600">{doc.availableDays.join(', ')}</td>
                     <td className="px-5 py-3">
-                      <span className={cn('text-xs font-medium px-2.5 py-1 rounded-full', doc.isAvailable ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500')}>
+                      <span
+                        className={cn(
+                          'rounded-full px-2.5 py-1 text-xs font-medium',
+                          doc.isAvailable
+                            ? 'bg-green-100 text-green-700'
+                            : 'bg-gray-100 text-gray-500',
+                        )}
+                      >
                         {doc.isAvailable ? 'Available' : 'Unavailable'}
                       </span>
                     </td>
-                    <td className="px-5 py-3 flex gap-2">
+                    <td className="flex gap-2 px-5 py-3">
                       <button
                         onClick={() => openEditModal(doc)}
-                        className="text-xs px-3 py-1 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-100"
+                        className="rounded-lg border border-gray-200 px-3 py-1 text-xs text-gray-600 hover:bg-gray-100"
                       >
                         Edit
                       </button>
                       <button
-                        onClick={() => { if (window.confirm('Deactivate this doctor?')) toggleAvailabilityMutation.mutate(doc.id); }}
+                        onClick={() => {
+                          if (window.confirm('Deactivate this doctor?'))
+                            toggleAvailabilityMutation.mutate(doc.id);
+                        }}
                         disabled={toggleAvailabilityMutation.isPending}
-                        className="text-xs px-3 py-1 rounded-lg border border-amber-200 text-amber-600 hover:bg-amber-50 disabled:opacity-40"
+                        className="rounded-lg border border-amber-200 px-3 py-1 text-xs text-amber-600 hover:bg-amber-50 disabled:opacity-40"
                       >
                         Deactivate
                       </button>
@@ -311,58 +349,81 @@ export default function MedicalPage() {
       {activeTab === 'appointments' && (
         <div>
           {appointments && appointments.length > 0 && (
-            <div className="flex gap-3 mb-5">
+            <div className="mb-5 flex gap-3">
               {[
-                { label: 'Total Today', value: appointments.length, color: 'bg-primary-50 text-primary-700' },
-                { label: 'Completed', value: appointments.filter((a) => a.status === 'COMPLETED').length, color: 'bg-green-50 text-green-700' },
-                { label: 'Pending', value: appointments.filter((a) => a.status === 'SCHEDULED').length, color: 'bg-blue-50 text-blue-700' },
+                {
+                  label: 'Total Today',
+                  value: appointments.length,
+                  color: 'bg-primary-50 text-primary-700',
+                },
+                {
+                  label: 'Completed',
+                  value: appointments.filter((a) => a.status === 'COMPLETED').length,
+                  color: 'bg-green-50 text-green-700',
+                },
+                {
+                  label: 'Pending',
+                  value: appointments.filter((a) => a.status === 'SCHEDULED').length,
+                  color: 'bg-blue-50 text-blue-700',
+                },
               ].map((badge) => (
-                <div key={badge.label} className={cn('rounded-2xl px-5 py-3 flex flex-col items-center min-w-[100px]', badge.color)}>
+                <div
+                  key={badge.label}
+                  className={cn(
+                    'flex min-w-[100px] flex-col items-center rounded-2xl px-5 py-3',
+                    badge.color,
+                  )}
+                >
                   <span className="text-2xl font-bold">{badge.value}</span>
-                  <span className="text-xs font-medium mt-0.5">{badge.label}</span>
+                  <span className="mt-0.5 text-xs font-medium">{badge.label}</span>
                 </div>
               ))}
             </div>
           )}
-          <div className="flex gap-3 mb-4">
+          <div className="mb-4 flex gap-3">
             <input
               type="date"
-              className="border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-primary-400"
+              className="rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-primary-400"
               value={apptDateFilter}
               onChange={(e) => setApptDateFilter(e.target.value)}
             />
             <select
-              className="border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none"
+              className="rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none"
               value={apptDoctorFilter}
               onChange={(e) => setApptDoctorFilter(e.target.value)}
             >
               <option value="">All Doctors</option>
               {doctors?.map((doc) => (
-                <option key={doc.id} value={doc.id}>{doc.name}</option>
+                <option key={doc.id} value={doc.id}>
+                  {doc.name}
+                </option>
               ))}
             </select>
           </div>
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-x-auto">
+          <div className="overflow-x-auto rounded-2xl border border-gray-100 bg-white shadow-sm">
             {apptLoading ? (
               <div className="py-16 text-center text-gray-400">Loading…</div>
             ) : apptError ? (
-              <ErrorState onRetry={refetchAppt} message="Appointments couldn't be loaded. Your data is safe — please try again." />
+              <ErrorState
+                onRetry={refetchAppt}
+                message="Appointments couldn't be loaded. Your data is safe — please try again."
+              />
             ) : !appointments?.length ? (
               <div className="py-16 text-center">
-                <Calendar className="w-10 h-10 text-gray-300 mx-auto mb-3" />
+                <Calendar className="mx-auto mb-3 h-10 w-10 text-gray-300" />
                 <p className="font-medium text-gray-700">No appointments yet</p>
-                <p className="text-sm text-gray-400 mt-1">Try a different date or doctor filter.</p>
+                <p className="mt-1 text-sm text-gray-400">Try a different date or doctor filter.</p>
               </div>
             ) : (
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-gray-100 text-gray-500">
-                    <th className="text-left px-5 py-3 font-medium">Resident</th>
-                    <th className="text-left px-5 py-3 font-medium">Flat</th>
-                    <th className="text-left px-5 py-3 font-medium">Doctor</th>
-                    <th className="text-left px-5 py-3 font-medium">Date</th>
-                    <th className="text-left px-5 py-3 font-medium">Slot</th>
-                    <th className="text-left px-5 py-3 font-medium">Status</th>
+                    <th className="px-5 py-3 text-left font-medium">Resident</th>
+                    <th className="px-5 py-3 text-left font-medium">Flat</th>
+                    <th className="px-5 py-3 text-left font-medium">Doctor</th>
+                    <th className="px-5 py-3 text-left font-medium">Date</th>
+                    <th className="px-5 py-3 text-left font-medium">Slot</th>
+                    <th className="px-5 py-3 text-left font-medium">Status</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50">
@@ -372,11 +433,19 @@ export default function MedicalPage() {
                       <td className="px-5 py-3 text-gray-600">{appt.flat}</td>
                       <td className="px-5 py-3 text-gray-600">{appt.doctorName}</td>
                       <td className="px-5 py-3 text-gray-600">
-                        {new Date(appt.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                        {new Date(appt.date).toLocaleDateString('en-IN', {
+                          day: 'numeric',
+                          month: 'short',
+                        })}
                       </td>
                       <td className="px-5 py-3 text-gray-600">{appt.slot}</td>
                       <td className="px-5 py-3">
-                        <span className={cn('text-xs font-medium px-2.5 py-1 rounded-full', APPT_STATUS_BADGE[appt.status] ?? 'bg-gray-100 text-gray-500')}>
+                        <span
+                          className={cn(
+                            'rounded-full px-2.5 py-1 text-xs font-medium',
+                            APPT_STATUS_BADGE[appt.status] ?? 'bg-gray-100 text-gray-500',
+                          )}
+                        >
                           {appt.status}
                         </span>
                       </td>
@@ -391,27 +460,32 @@ export default function MedicalPage() {
 
       {/* SOS Log tab */}
       {activeTab === 'sos' && (
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-x-auto">
+        <div className="overflow-x-auto rounded-2xl border border-gray-100 bg-white shadow-sm">
           {sosLoading ? (
             <div className="py-16 text-center text-gray-400">Loading…</div>
           ) : sosError ? (
-            <ErrorState onRetry={refetchSos} message="SOS alerts couldn't be loaded. Your data is safe — please try again." />
+            <ErrorState
+              onRetry={refetchSos}
+              message="SOS alerts couldn't be loaded. Your data is safe — please try again."
+            />
           ) : !sosLog?.length ? (
             <div className="py-16 text-center">
-              <Siren className="w-10 h-10 text-gray-300 mx-auto mb-3" />
+              <Siren className="mx-auto mb-3 h-10 w-10 text-gray-300" />
               <p className="font-medium text-gray-700">No SOS alerts</p>
-              <p className="text-sm text-gray-400 mt-1">Recent emergency alerts will appear here.</p>
+              <p className="mt-1 text-sm text-gray-400">
+                Recent emergency alerts will appear here.
+              </p>
             </div>
           ) : (
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-gray-100 text-gray-500">
-                  <th className="text-left px-5 py-3 font-medium">Resident</th>
-                  <th className="text-left px-5 py-3 font-medium">Flat</th>
-                  <th className="text-left px-5 py-3 font-medium">Alert Time</th>
-                  <th className="text-left px-5 py-3 font-medium">Acknowledged</th>
-                  <th className="text-left px-5 py-3 font-medium">Resolved</th>
-                  <th className="text-left px-5 py-3 font-medium">Status</th>
+                  <th className="px-5 py-3 text-left font-medium">Resident</th>
+                  <th className="px-5 py-3 text-left font-medium">Flat</th>
+                  <th className="px-5 py-3 text-left font-medium">Alert Time</th>
+                  <th className="px-5 py-3 text-left font-medium">Acknowledged</th>
+                  <th className="px-5 py-3 text-left font-medium">Resolved</th>
+                  <th className="px-5 py-3 text-left font-medium">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-50">
@@ -420,20 +494,44 @@ export default function MedicalPage() {
                     <td className="px-5 py-3 font-medium text-gray-900">{log.residentName}</td>
                     <td className="px-5 py-3 text-gray-600">{log.flat}</td>
                     <td className="px-5 py-3 text-gray-600">
-                      {new Date(log.alertTime).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                      {new Date(log.alertTime).toLocaleString('en-IN', {
+                        day: 'numeric',
+                        month: 'short',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
                     </td>
                     <td className="px-5 py-3">
-                      <span className={cn('text-xs font-medium px-2 py-0.5 rounded-full', log.acknowledged ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500')}>
+                      <span
+                        className={cn(
+                          'rounded-full px-2 py-0.5 text-xs font-medium',
+                          log.acknowledged
+                            ? 'bg-green-100 text-green-700'
+                            : 'bg-gray-100 text-gray-500',
+                        )}
+                      >
                         {log.acknowledged ? 'Yes' : 'No'}
                       </span>
                     </td>
                     <td className="px-5 py-3">
-                      <span className={cn('text-xs font-medium px-2 py-0.5 rounded-full', log.resolved ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500')}>
+                      <span
+                        className={cn(
+                          'rounded-full px-2 py-0.5 text-xs font-medium',
+                          log.resolved
+                            ? 'bg-green-100 text-green-700'
+                            : 'bg-gray-100 text-gray-500',
+                        )}
+                      >
                         {log.resolved ? 'Yes' : 'No'}
                       </span>
                     </td>
                     <td className="px-5 py-3">
-                      <span className={cn('text-xs font-medium px-2.5 py-1 rounded-full', STATUS_BADGE[log.status] ?? 'bg-gray-100 text-gray-500')}>
+                      <span
+                        className={cn(
+                          'rounded-full px-2.5 py-1 text-xs font-medium',
+                          STATUS_BADGE[log.status] ?? 'bg-gray-100 text-gray-500',
+                        )}
+                      >
                         {log.status}
                       </span>
                     </td>
@@ -447,26 +545,26 @@ export default function MedicalPage() {
 
       {/* Doctor modal */}
       {showDoctorModal && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-          <div className="bg-white rounded-2xl shadow-xl p-6 w-full max-w-md">
-            <h2 className="font-semibold text-gray-900 mb-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+            <h2 className="mb-4 font-semibold text-gray-900">
               {editingDoctor ? 'Edit Doctor' : 'Add Doctor'}
             </h2>
             <div className="space-y-4">
               <input
-                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-primary-400"
+                className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-primary-400"
                 placeholder="Name *"
                 value={doctorForm.name}
                 onChange={(e) => setDoctorForm((f) => ({ ...f, name: e.target.value }))}
               />
               <input
-                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-primary-400"
+                className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-primary-400"
                 placeholder="Designation *"
                 value={doctorForm.designation}
                 onChange={(e) => setDoctorForm((f) => ({ ...f, designation: e.target.value }))}
               />
               <div>
-                <p className="text-sm text-gray-700 mb-2">Available Days</p>
+                <p className="mb-2 text-sm text-gray-700">Available Days</p>
                 <div className="flex flex-wrap gap-2">
                   {DAYS.map((day) => (
                     <button
@@ -474,9 +572,9 @@ export default function MedicalPage() {
                       type="button"
                       onClick={() => toggleDay(day)}
                       className={cn(
-                        'px-3 py-1 rounded-lg text-sm font-medium border transition-colors',
+                        'rounded-lg border px-3 py-1 text-sm font-medium transition-colors',
                         doctorForm.availableDays.includes(day)
-                          ? 'bg-primary-500 text-white border-primary-500'
+                          ? 'border-primary-500 bg-primary-500 text-white'
                           : 'border-gray-200 text-gray-600 hover:bg-gray-50',
                       )}
                     >
@@ -486,7 +584,7 @@ export default function MedicalPage() {
                 </div>
               </div>
             </div>
-            <div className="flex gap-3 mt-5">
+            <div className="mt-5 flex gap-3">
               <button
                 onClick={() => {
                   if (editingDoctor) {
@@ -495,8 +593,13 @@ export default function MedicalPage() {
                     addDoctorMutation.mutate();
                   }
                 }}
-                disabled={!doctorForm.name || !doctorForm.designation || addDoctorMutation.isPending || updateDoctorMutation.isPending}
-                className="flex-1 bg-primary-500 text-white py-2.5 rounded-xl text-sm font-semibold disabled:opacity-40"
+                disabled={
+                  !doctorForm.name ||
+                  !doctorForm.designation ||
+                  addDoctorMutation.isPending ||
+                  updateDoctorMutation.isPending
+                }
+                className="flex-1 rounded-xl bg-primary-500 py-2.5 text-sm font-semibold text-white disabled:opacity-40"
               >
                 {addDoctorMutation.isPending || updateDoctorMutation.isPending ? 'Saving…' : 'Save'}
               </button>
@@ -506,7 +609,7 @@ export default function MedicalPage() {
                   setEditingDoctor(null);
                   setDoctorForm(defaultDoctorForm);
                 }}
-                className="flex-1 border border-gray-200 text-gray-600 py-2.5 rounded-xl text-sm font-medium"
+                className="flex-1 rounded-xl border border-gray-200 py-2.5 text-sm font-medium text-gray-600"
               >
                 Cancel
               </button>

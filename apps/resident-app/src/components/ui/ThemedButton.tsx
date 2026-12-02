@@ -1,5 +1,11 @@
 import React from 'react';
-import { TouchableOpacity, Text, ActivityIndicator, type ViewStyle, type TextStyle } from 'react-native';
+import {
+  TouchableOpacity,
+  Text,
+  ActivityIndicator,
+  type ViewStyle,
+  type TextStyle,
+} from 'react-native';
 
 import { useTheme } from '../../hooks/useTheme';
 
@@ -21,9 +27,17 @@ interface ThemedButtonProps {
 }
 
 export function ThemedButton({
-  label, onPress, variant = 'primary', size = 'md',
-  loading, disabled, accessibilityLabel, accessibilityHint,
-  style, textStyle, fullWidth = true,
+  label,
+  onPress,
+  variant = 'primary',
+  size = 'md',
+  loading,
+  disabled,
+  accessibilityLabel,
+  accessibilityHint,
+  style,
+  textStyle,
+  fullWidth = true,
 }: ThemedButtonProps) {
   const t = useTheme();
 
@@ -72,7 +86,7 @@ export function ThemedButton({
           alignItems: 'center',
           paddingHorizontal: t.cardPadding,
           width: fullWidth ? '100%' : undefined,
-          opacity: (disabled && !loading) ? 0.5 : 1,
+          opacity: disabled && !loading ? 0.5 : 1,
         },
         style,
       ]}
@@ -80,12 +94,17 @@ export function ThemedButton({
       {loading ? (
         <ActivityIndicator color={textColors[variant]} size="small" />
       ) : (
-        <Text style={[{
-          color: textColors[variant],
-          fontSize: fontSizes[size],
-          fontWeight: '700',
-          letterSpacing: size === 'sm' ? 0.2 : 0.3,
-        }, textStyle]}>
+        <Text
+          style={[
+            {
+              color: textColors[variant],
+              fontSize: fontSizes[size],
+              fontWeight: '700',
+              letterSpacing: size === 'sm' ? 0.2 : 0.3,
+            },
+            textStyle,
+          ]}
+        >
           {label}
         </Text>
       )}

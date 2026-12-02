@@ -148,7 +148,10 @@ export class ComplianceService {
     const helpers = await tx.domesticHelp.findMany({ where: { residentId }, select: { id: true } });
     const helperIds = helpers.map((h) => h.id);
     const meds = await tx.medication.findMany({ where: { residentId }, select: { id: true } });
-    const listings = await tx.propertyListing.findMany({ where: { residentId }, select: { id: true } });
+    const listings = await tx.propertyListing.findMany({
+      where: { residentId },
+      select: { id: true },
+    });
 
     await tx.familyMember.deleteMany({ where: { residentId } });
     await tx.vehicle.deleteMany({ where: { residentId } });
@@ -162,7 +165,9 @@ export class ComplianceService {
     await tx.subscription.deleteMany({ where: { residentId } });
     await tx.documentRequest.deleteMany({ where: { residentId } });
     await tx.feedback.deleteMany({ where: { residentId } });
-    await tx.propertyInterest.deleteMany({ where: { OR: [{ residentId }, { listingId: { in: listings.map((l) => l.id) } }] } });
+    await tx.propertyInterest.deleteMany({
+      where: { OR: [{ residentId }, { listingId: { in: listings.map((l) => l.id) } }] },
+    });
     await tx.propertyListing.deleteMany({ where: { residentId } });
     // Posts others replied to are withdrawn and emptied rather than deleted.
     await tx.postLike.deleteMany({ where: { residentId } });

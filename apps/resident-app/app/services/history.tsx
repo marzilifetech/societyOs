@@ -78,7 +78,12 @@ export default function ServiceHistoryScreen() {
   const t = useTheme();
   const [tab, setTab] = useState<Tab>('all');
 
-  const { data: requests, isLoading, isError, refetch } = useQuery<ServiceRequestSummary[]>({
+  const {
+    data: requests,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery<ServiceRequestSummary[]>({
     queryKey: ['my-service-requests'],
     queryFn: () => api.get<ServiceRequestSummary[]>('/service-requests/my'),
   });
@@ -163,9 +168,7 @@ export default function ServiceHistoryScreen() {
 
           {isEmpty ? (
             // Empty state for filtered tab
-            <View
-              style={{ alignItems: 'center', paddingVertical: 48, paddingHorizontal: 24 }}
-            >
+            <View style={{ alignItems: 'center', paddingVertical: 48, paddingHorizontal: 24 }}>
               <Text
                 style={{
                   fontSize: t.fontBase,
@@ -193,8 +196,7 @@ function HistoryCard({ req }: { req: ServiceRequestSummary }) {
   const t = useTheme();
   const { tone, label } = mapStatus(req.status);
   const active = isActive(req.status);
-  const providerName =
-    req.assignedTo?.user?.name ?? req.assignedTo?.name ?? null;
+  const providerName = req.assignedTo?.user?.name ?? req.assignedTo?.name ?? null;
   const dateStr = fmtDateTime(req.scheduledTime ?? req.createdAt);
   const ratingStr = req.rating ? `· ${'★'.repeat(req.rating)}${req.rating}` : '';
 
@@ -229,16 +231,11 @@ function HistoryCard({ req }: { req: ServiceRequestSummary }) {
             }}
           >
             <Ionicons name="calendar-outline" size={13} color={t.textMuted} />
-            <Text style={{ fontSize: t.fontXs, color: t.textMuted }}>
-              {dateStr}
-            </Text>
+            <Text style={{ fontSize: t.fontXs, color: t.textMuted }}>{dateStr}</Text>
             {providerName ? (
               <>
                 <Text style={{ color: t.textMuted }}>•</Text>
-                <Text
-                  style={{ fontSize: t.fontXs, color: t.textMuted }}
-                  numberOfLines={1}
-                >
+                <Text style={{ fontSize: t.fontXs, color: t.textMuted }} numberOfLines={1}>
                   {providerName}
                 </Text>
               </>
@@ -282,9 +279,7 @@ function HistoryCard({ req }: { req: ServiceRequestSummary }) {
               justifyContent: 'center',
             }}
           >
-            <Text style={{ color: rd.crimson, fontSize: t.fontSm, fontWeight: '600' }}>
-              Cancel
-            </Text>
+            <Text style={{ color: rd.crimson, fontSize: t.fontSm, fontWeight: '600' }}>Cancel</Text>
           </TouchableOpacity>
 
           <TouchableOpacity

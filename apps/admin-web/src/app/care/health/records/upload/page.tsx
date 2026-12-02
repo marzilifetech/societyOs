@@ -95,7 +95,7 @@ export default function UploadRecordPage() {
         <form onSubmit={onSubmit} className="space-y-6">
           {/* Document type */}
           <div>
-            <p className="text-[13px] font-medium text-gray-800 mb-2">Document type</p>
+            <p className="mb-2 text-[13px] font-medium text-gray-800">Document type</p>
             <div className="flex flex-wrap gap-2">
               {DOC_TYPES.map((t) => {
                 const active = docType === t.value;
@@ -105,10 +105,10 @@ export default function UploadRecordPage() {
                     type="button"
                     onClick={() => setDocType(t.value)}
                     className={cn(
-                      'h-11 px-4 rounded-xl border text-[13px] font-semibold transition-colors',
+                      'h-11 rounded-xl border px-4 text-[13px] font-semibold transition-colors',
                       active
-                        ? 'bg-primary-600 border-primary-600 text-white'
-                        : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300',
+                        ? 'border-primary-600 bg-primary-600 text-white'
+                        : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300',
                     )}
                   >
                     {t.label}
@@ -124,7 +124,7 @@ export default function UploadRecordPage() {
               type="date"
               value={docDate}
               onChange={(e) => setDocDate(e.target.value)}
-              className="w-full h-12 px-3 rounded-xl border border-gray-300 bg-white text-[14px] text-gray-900 outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-100"
+              className="h-12 w-full rounded-xl border border-gray-300 bg-white px-3 text-[14px] text-gray-900 outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-100"
             />
           </Field>
 
@@ -140,7 +140,7 @@ export default function UploadRecordPage() {
 
           {/* File picker */}
           <div>
-            <p className="text-[13px] font-medium text-gray-800 mb-2">File</p>
+            <p className="mb-2 text-[13px] font-medium text-gray-800">File</p>
             <input
               ref={fileInputRef}
               type="file"
@@ -155,26 +155,30 @@ export default function UploadRecordPage() {
                 onClick={() => fileInputRef.current?.click()}
                 className={cn(
                   cardClass,
-                  'w-full py-8 flex flex-col items-center justify-center border-dashed border-gray-300 active:bg-gray-50 transition-colors',
+                  'flex w-full flex-col items-center justify-center border-dashed border-gray-300 py-8 transition-colors active:bg-gray-50',
                 )}
               >
-                <UploadCloud className="w-7 h-7 text-primary-600 mb-2" />
+                <UploadCloud className="mb-2 h-7 w-7 text-primary-600" />
                 <span className="text-[13px] font-semibold text-gray-700">Choose a file</span>
-                <span className="text-[11px] text-gray-400 mt-0.5">Image or PDF</span>
+                <span className="mt-0.5 text-[11px] text-gray-400">Image or PDF</span>
               </button>
             ) : (
-              <div className={cn(cardClass, 'px-4 py-3.5 flex items-center gap-3')}>
-                <span className="w-9 h-9 rounded-lg bg-primary-50 text-primary-600 flex items-center justify-center shrink-0">
-                  {uploading ? <UploadCloud className="w-4 h-4 animate-pulse" /> : <FileText className="w-4 h-4" />}
+              <div className={cn(cardClass, 'flex items-center gap-3 px-4 py-3.5')}>
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-600">
+                  {uploading ? (
+                    <UploadCloud className="h-4 w-4 animate-pulse" />
+                  ) : (
+                    <FileText className="h-4 w-4" />
+                  )}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[13px] font-medium text-gray-900 truncate">{fileName}</p>
-                  <p className="text-[11px] text-gray-500 flex items-center gap-1">
+                  <p className="truncate text-[13px] font-medium text-gray-900">{fileName}</p>
+                  <p className="flex items-center gap-1 text-[11px] text-gray-500">
                     {uploading ? (
                       'Uploading…'
                     ) : (
                       <>
-                        <CheckCircle2 className="w-3 h-3 text-green-600" /> Ready to save
+                        <CheckCircle2 className="h-3 w-3 text-green-600" /> Ready to save
                       </>
                     )}
                   </p>
@@ -188,9 +192,9 @@ export default function UploadRecordPage() {
                       setUploadedKey(null);
                       if (fileInputRef.current) fileInputRef.current.value = '';
                     }}
-                    className="w-8 h-8 rounded-full flex items-center justify-center text-gray-400 hover:bg-gray-100"
+                    className="flex h-8 w-8 items-center justify-center rounded-full text-gray-400 hover:bg-gray-100"
                   >
-                    <X className="w-4 h-4" />
+                    <X className="h-4 w-4" />
                   </button>
                 )}
               </div>

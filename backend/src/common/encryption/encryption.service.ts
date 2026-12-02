@@ -19,9 +19,7 @@ export class EncryptionService {
     if (raw) {
       const buf = Buffer.from(raw, 'base64');
       if (buf.length !== 32) {
-        throw new InternalServerErrorException(
-          'ENCRYPTION_KEY must be 32 bytes (base64-encoded)',
-        );
+        throw new InternalServerErrorException('ENCRYPTION_KEY must be 32 bytes (base64-encoded)');
       }
       this.key = buf;
     } else {

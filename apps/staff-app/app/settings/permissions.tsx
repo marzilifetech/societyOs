@@ -29,7 +29,12 @@ import {
  * Being able to check all four before a shift is the point.
  */
 
-const ITEMS: { kind: PermissionKind; icon: keyof typeof Ionicons.glyphMap; title: string; why: string }[] = [
+const ITEMS: {
+  kind: PermissionKind;
+  icon: keyof typeof Ionicons.glyphMap;
+  title: string;
+  why: string;
+}[] = [
   {
     kind: 'notifications',
     icon: 'notifications-outline',
@@ -121,11 +126,15 @@ export default function PermissionsScreen() {
                     <Text className="text-base font-semibold text-gray-900 dark:text-gray-100">
                       {item.title}
                     </Text>
-                    <Text className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{item.why}</Text>
+                    <Text className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                      {item.why}
+                    </Text>
                   </View>
                   {tone ? (
                     <View className="flex-row items-center gap-1.5">
-                      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: tone.dot }} />
+                      <View
+                        style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: tone.dot }}
+                      />
                       <Text className={`text-xs font-semibold ${tone.cls}`}>{tone.label}</Text>
                     </View>
                   ) : null}

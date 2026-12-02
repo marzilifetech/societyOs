@@ -4,13 +4,7 @@ import { useState } from 'react';
 import { ScrollView, View, Text, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import {
-  ScreenHeader,
-  Display,
-  RoundCard,
-  PillButton,
-  rd,
-} from '../../../src/components/ui';
+import { ScreenHeader, Display, RoundCard, PillButton, rd } from '../../../src/components/ui';
 import { useTheme } from '../../../src/hooks/useTheme';
 import { api } from '../../../src/lib/api';
 
@@ -88,7 +82,10 @@ export default function RescheduleScreen() {
         if (meridiem === 'AM' && hours === 12) hours = 0;
         d.setHours(hours, minutes, 0, 0);
       }
-      return api.patch(`/medical/appointments/${id}/reschedule`, { start: d.toISOString(), slotId: selectedSlot });
+      return api.patch(`/medical/appointments/${id}/reschedule`, {
+        start: d.toISOString(),
+        slotId: selectedSlot,
+      });
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['appointment', id] });
@@ -105,11 +102,22 @@ export default function RescheduleScreen() {
       <ScreenHeader title="Reschedule Appointment" />
 
       <ScrollView
-        contentContainerStyle={{ paddingHorizontal: t.screenPadding, paddingTop: 16, paddingBottom: 24 }}
+        contentContainerStyle={{
+          paddingHorizontal: t.screenPadding,
+          paddingTop: 16,
+          paddingBottom: 24,
+        }}
         showsVerticalScrollIndicator={false}
       >
         {/* Date picker */}
-        <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary, marginBottom: 12 }}>
+        <Text
+          style={{
+            fontSize: t.fontBase,
+            fontWeight: '700',
+            color: t.textPrimary,
+            marginBottom: 12,
+          }}
+        >
           Choose a Date
         </Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 24 }}>
@@ -119,7 +127,10 @@ export default function RescheduleScreen() {
               return (
                 <TouchableOpacity
                   key={opt.value}
-                  onPress={() => { setSelectedDate(opt.value); setSelectedSlot(null); }}
+                  onPress={() => {
+                    setSelectedDate(opt.value);
+                    setSelectedSlot(null);
+                  }}
                   activeOpacity={0.85}
                   style={{
                     width: 64,
@@ -132,10 +143,23 @@ export default function RescheduleScreen() {
                     borderColor: selected ? t.accentPrimary : 'rgba(0,0,0,0.08)',
                   }}
                 >
-                  <Text style={{ fontSize: t.fontXs, color: selected ? t.accentPrimary : t.textMuted, fontWeight: '600', marginBottom: 4 }}>
+                  <Text
+                    style={{
+                      fontSize: t.fontXs,
+                      color: selected ? t.accentPrimary : t.textMuted,
+                      fontWeight: '600',
+                      marginBottom: 4,
+                    }}
+                  >
                     {opt.label}
                   </Text>
-                  <Text style={{ fontSize: t.fontLg, fontWeight: '700', color: selected ? t.accentPrimary : t.textPrimary }}>
+                  <Text
+                    style={{
+                      fontSize: t.fontLg,
+                      fontWeight: '700',
+                      color: selected ? t.accentPrimary : t.textPrimary,
+                    }}
+                  >
                     {opt.day}
                   </Text>
                 </TouchableOpacity>
@@ -145,7 +169,14 @@ export default function RescheduleScreen() {
         </ScrollView>
 
         {/* Slots */}
-        <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary, marginBottom: 12 }}>
+        <Text
+          style={{
+            fontSize: t.fontBase,
+            fontWeight: '700',
+            color: t.textPrimary,
+            marginBottom: 12,
+          }}
+        >
           Available Slots
         </Text>
         {loadingSlots ? (
@@ -153,8 +184,14 @@ export default function RescheduleScreen() {
             <ActivityIndicator color={t.accentPrimary} />
           </View>
         ) : !slots?.length ? (
-          <RoundCard tone="gray" padding={t.cardPaddingLg} style={{ alignItems: 'center', marginBottom: 24 }}>
-            <Text style={{ color: t.textMuted, fontSize: t.fontSm }}>No slots available for this date</Text>
+          <RoundCard
+            tone="gray"
+            padding={t.cardPaddingLg}
+            style={{ alignItems: 'center', marginBottom: 24 }}
+          >
+            <Text style={{ color: t.textMuted, fontSize: t.fontSm }}>
+              No slots available for this date
+            </Text>
           </RoundCard>
         ) : (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: 24 }}>
@@ -174,13 +211,9 @@ export default function RescheduleScreen() {
                     borderColor: selected
                       ? t.accentPrimary
                       : slot.available
-                      ? 'rgba(0,0,0,0.10)'
-                      : 'rgba(0,0,0,0.06)',
-                    backgroundColor: selected
-                      ? '#FFFFFF'
-                      : slot.available
-                      ? '#F5F5F6'
-                      : '#F0F0F0',
+                        ? 'rgba(0,0,0,0.10)'
+                        : 'rgba(0,0,0,0.06)',
+                    backgroundColor: selected ? '#FFFFFF' : slot.available ? '#F5F5F6' : '#F0F0F0',
                     alignItems: 'center',
                     justifyContent: 'center',
                     opacity: slot.available ? 1 : 0.45,
@@ -190,7 +223,11 @@ export default function RescheduleScreen() {
                     style={{
                       fontSize: t.fontSm,
                       fontWeight: '600',
-                      color: selected ? t.accentPrimary : slot.available ? t.textPrimary : t.textMuted,
+                      color: selected
+                        ? t.accentPrimary
+                        : slot.available
+                          ? t.textPrimary
+                          : t.textMuted,
                     }}
                   >
                     {slot.timeSlot}
@@ -208,17 +245,43 @@ export default function RescheduleScreen() {
           </View>
         ) : apt ? (
           <RoundCard tone="gray" padding={t.cardPaddingLg}>
-            <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary, marginBottom: 14 }}>
+            <Text
+              style={{
+                fontSize: t.fontBase,
+                fontWeight: '700',
+                color: t.textPrimary,
+                marginBottom: 14,
+              }}
+            >
               Current Booking Details
             </Text>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: apt.notes ? 12 : 0 }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: apt.notes ? 12 : 0,
+              }}
+            >
               <Text style={{ fontSize: t.fontBase, color: t.textSecondary }}>Date & Time:</Text>
-              <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary }}>{fmtFull(apt.date, apt.timeSlot)}</Text>
+              <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary }}>
+                {fmtFull(apt.date, apt.timeSlot)}
+              </Text>
             </View>
             {apt.notes ? (
               <View>
-                <Text style={{ fontSize: t.fontBase, color: t.textSecondary, marginBottom: 4 }}>Description:</Text>
-                <Text style={{ fontSize: t.fontBase, color: t.textPrimary, lineHeight: t.fontBase * 1.5 }}>{apt.notes}</Text>
+                <Text style={{ fontSize: t.fontBase, color: t.textSecondary, marginBottom: 4 }}>
+                  Description:
+                </Text>
+                <Text
+                  style={{
+                    fontSize: t.fontBase,
+                    color: t.textPrimary,
+                    lineHeight: t.fontBase * 1.5,
+                  }}
+                >
+                  {apt.notes}
+                </Text>
               </View>
             ) : null}
           </RoundCard>
@@ -226,8 +289,13 @@ export default function RescheduleScreen() {
       </ScrollView>
 
       {/* Footer */}
-      <SafeAreaView edges={['bottom']} style={{ backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: rd.cardBorder }}>
-        <View style={{ paddingHorizontal: t.screenPadding, paddingTop: 12, paddingBottom: 6, gap: 10 }}>
+      <SafeAreaView
+        edges={['bottom']}
+        style={{ backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: rd.cardBorder }}
+      >
+        <View
+          style={{ paddingHorizontal: t.screenPadding, paddingTop: 12, paddingBottom: 6, gap: 10 }}
+        >
           <PillButton
             label="Confirm Reschedule"
             tone="dark"

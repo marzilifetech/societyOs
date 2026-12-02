@@ -14,18 +14,16 @@ export function Stat({ label, value, hint, trend, className }: StatProps) {
   return (
     <div
       className={cn(
-        'bg-white rounded-xl border border-gray-200 px-5 py-4 flex flex-col gap-1',
+        'flex flex-col gap-1 rounded-xl border border-gray-200 bg-white px-5 py-4',
         className,
       )}
     >
-      <span className="text-[12px] font-medium text-gray-500 uppercase tracking-wide">
-        {label}
-      </span>
-      <span className="text-[28px] font-semibold tracking-tight text-gray-950 tabular-nums leading-none mt-1">
+      <span className="text-[12px] font-medium uppercase tracking-wide text-gray-500">{label}</span>
+      <span className="mt-1 text-[28px] font-semibold tabular-nums leading-none tracking-tight text-gray-950">
         {value}
       </span>
       {(hint || trend) && (
-        <div className="flex items-center gap-2 mt-1">
+        <div className="mt-1 flex items-center gap-2">
           {trend && (
             <span
               className={cn(

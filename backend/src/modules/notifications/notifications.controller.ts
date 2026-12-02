@@ -12,7 +12,11 @@ import {
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 
 import { DevicesService } from './devices.service';
-import { InboxListQueryDto, RegisterDeviceDto, UpdatePreferencesDto } from './dto/notifications.dto';
+import {
+  InboxListQueryDto,
+  RegisterDeviceDto,
+  UpdatePreferencesDto,
+} from './dto/notifications.dto';
 import { InboxService } from './inbox.service';
 import { PreferencesService } from './preferences.service';
 import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';

@@ -2,7 +2,15 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, View, Text, TouchableOpacity, TextInput, Alert, RefreshControl } from 'react-native';
+import {
+  ScrollView,
+  View,
+  Text,
+  TouchableOpacity,
+  TextInput,
+  Alert,
+  RefreshControl,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api } from '../../src/lib/api';
@@ -15,7 +23,13 @@ type DocumentRequest = {
   url?: string;
 };
 
-const DOC_TYPES = ['NOC', 'Possession Letter', 'Maintenance Receipt', 'Society Certificate', 'Other'];
+const DOC_TYPES = [
+  'NOC',
+  'Possession Letter',
+  'Maintenance Receipt',
+  'Society Certificate',
+  'Other',
+];
 
 const STATUS_META: Record<string, { badgeClass: string; label: string }> = {
   PENDING: { badgeClass: 'bg-amber-100 text-amber-700', label: 'Pending' },
@@ -49,7 +63,10 @@ export default function DocumentsScreen() {
   });
 
   const handleSubmit = () => {
-    if (!selectedType) { Alert.alert('Required', 'Please select a document type.'); return; }
+    if (!selectedType) {
+      Alert.alert('Required', 'Please select a document type.');
+      return;
+    }
     requestMutation.mutate({ type: selectedType, notes: notes.trim() || undefined });
   };
 
@@ -62,7 +79,10 @@ export default function DocumentsScreen() {
   return (
     <SafeAreaView className="flex-1 bg-white">
       <View className="px-6 pt-4 pb-2 flex-row items-center">
-        <TouchableOpacity onPress={() => router.back()} className="min-h-[52px] justify-center mr-3 flex-row items-center">
+        <TouchableOpacity
+          onPress={() => router.back()}
+          className="min-h-[52px] justify-center mr-3 flex-row items-center"
+        >
           <Ionicons name="chevron-back" size={20} color="#821A52" />
           <Text className="text-primary-500 text-base ml-1">Back</Text>
         </TouchableOpacity>
@@ -81,7 +101,9 @@ export default function DocumentsScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />
+        }
         contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 48 }}
       >
         {showForm && (
@@ -94,10 +116,16 @@ export default function DocumentsScreen() {
                   key={t}
                   onPress={() => setSelectedType(t)}
                   className={`rounded-xl px-3 py-2.5 min-h-[44px] justify-center border ${
-                    selectedType === t ? 'bg-primary-500 border-primary-500' : 'bg-white border-gray-200'
+                    selectedType === t
+                      ? 'bg-primary-500 border-primary-500'
+                      : 'bg-white border-gray-200'
                   }`}
                 >
-                  <Text className={`font-semibold text-xs ${selectedType === t ? 'text-white' : 'text-gray-700'}`}>{t}</Text>
+                  <Text
+                    className={`font-semibold text-xs ${selectedType === t ? 'text-white' : 'text-gray-700'}`}
+                  >
+                    {t}
+                  </Text>
                 </TouchableOpacity>
               ))}
             </View>
@@ -123,14 +151,18 @@ export default function DocumentsScreen() {
           </View>
         )}
 
-        {isLoading && [1, 2, 3].map((i: any) => (
-          <View key={i} className="bg-gray-50 rounded-2xl mb-2.5" style={{ height: 80 }} />
-        ))}
+        {isLoading &&
+          [1, 2, 3].map((i: any) => (
+            <View key={i} className="bg-gray-50 rounded-2xl mb-2.5" style={{ height: 80 }} />
+          ))}
 
         {isError && (
           <View className="bg-gray-50 rounded-2xl border border-gray-200 p-6 items-center">
             <Text className="text-gray-700 text-base mb-3">Could not load requests</Text>
-            <TouchableOpacity onPress={() => refetch()} className="bg-primary-500 rounded-2xl px-6 py-3">
+            <TouchableOpacity
+              onPress={() => refetch()}
+              className="bg-primary-500 rounded-2xl px-6 py-3"
+            >
               <Text className="text-white font-semibold">Retry</Text>
             </TouchableOpacity>
           </View>
@@ -142,7 +174,9 @@ export default function DocumentsScreen() {
               <Ionicons name="document-text" size={32} color="#821A52" />
             </View>
             <Text className="text-gray-900 text-lg font-semibold">No requests yet</Text>
-            <Text className="text-gray-500 text-sm text-center mt-2">Tap + New to request a document</Text>
+            <Text className="text-gray-500 text-sm text-center mt-2">
+              Tap + New to request a document
+            </Text>
           </View>
         )}
 
@@ -163,12 +197,18 @@ export default function DocumentsScreen() {
               <View className="flex-1">
                 <Text className="text-gray-900 text-base font-bold">{req.type}</Text>
                 <Text className="text-gray-400 text-xs mt-1">
-                  {new Date(req.requestedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                  {new Date(req.requestedAt).toLocaleDateString('en-IN', {
+                    day: 'numeric',
+                    month: 'short',
+                    year: 'numeric',
+                  })}
                 </Text>
                 {req.url && (
                   <View className="flex-row items-center mt-1">
                     <Ionicons name="cloud-download-outline" size={12} color="#821A52" />
-                    <Text className="text-primary-500 text-xs font-semibold ml-1">Download Available</Text>
+                    <Text className="text-primary-500 text-xs font-semibold ml-1">
+                      Download Available
+                    </Text>
                   </View>
                 )}
               </View>

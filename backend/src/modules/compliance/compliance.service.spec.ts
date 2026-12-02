@@ -11,9 +11,22 @@ function setup(fakeUser: object) {
   };
   // The resident's own household and personal records.
   for (const model of [
-    'familyMember', 'vehicle', 'domesticAttendance', 'domesticHelpPayment', 'domesticHelp',
-    'medicationDose', 'medication', 'healthRecord', 'healthVital', 'subscription',
-    'documentRequest', 'feedback', 'propertyInterest', 'propertyListing', 'postLike', 'postComment',
+    'familyMember',
+    'vehicle',
+    'domesticAttendance',
+    'domesticHelpPayment',
+    'domesticHelp',
+    'medicationDose',
+    'medication',
+    'healthRecord',
+    'healthVital',
+    'subscription',
+    'documentRequest',
+    'feedback',
+    'propertyInterest',
+    'propertyListing',
+    'postLike',
+    'postComment',
   ]) {
     prisma[model] = { deleteMany: jest.fn(), findMany: jest.fn().mockResolvedValue([]) };
   }
@@ -63,7 +76,10 @@ describe('ComplianceService.dataDelete', () => {
     expect(prisma.vehicle.deleteMany).toHaveBeenCalledWith({ where: { residentId: 'r1' } });
     expect(prisma.documentRequest.deleteMany).toHaveBeenCalledWith({ where: { residentId: 'r1' } });
     expect(prisma.communityPost.updateMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { residentId: 'r1' }, data: expect.objectContaining({ content: '' }) }),
+      expect.objectContaining({
+        where: { residentId: 'r1' },
+        data: expect.objectContaining({ content: '' }),
+      }),
     );
     const user = prisma.user.update.mock.calls[0][0].data;
     expect(user).toEqual(
@@ -95,7 +111,13 @@ describe('ComplianceService.dataDelete', () => {
   });
 
   it('writes nothing when the transaction fails part-way', async () => {
-    const { prisma, svc } = setup({ id: 'u3', role: 'STAFF', societyId: 's1', resident: null, staffMember: { id: 'sm' } });
+    const { prisma, svc } = setup({
+      id: 'u3',
+      role: 'STAFF',
+      societyId: 's1',
+      resident: null,
+      staffMember: { id: 'sm' },
+    });
     prisma.$transaction.mockRejectedValueOnce(new Error('db down'));
     await expect(svc.dataDelete('u3')).rejects.toThrow('db down');
   });

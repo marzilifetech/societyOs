@@ -16,7 +16,11 @@ export class SecurityService {
     });
   }
 
-  async reportIncident(societyId: string, reportedBy: string, dto: { type: string; description: string; severity?: string }) {
+  async reportIncident(
+    societyId: string,
+    reportedBy: string,
+    dto: { type: string; description: string; severity?: string },
+  ) {
     return this.prisma.securityIncident.create({
       data: {
         societyId,
@@ -28,7 +32,11 @@ export class SecurityService {
     });
   }
 
-  async updateIncident(id: string, societyId: string, dto: { status?: string; resolution?: string }) {
+  async updateIncident(
+    id: string,
+    societyId: string,
+    dto: { status?: string; resolution?: string },
+  ) {
     await requireOwnedById(
       () => this.prisma.securityIncident.findUnique({ where: { id } }),
       societyId,
@@ -46,7 +54,9 @@ export class SecurityService {
   // --- Rounds ---
 
   async startRound(societyId: string, staffId: string) {
-    const staff = await this.prisma.staffMember.findFirst({ where: { userId: staffId, societyId } });
+    const staff = await this.prisma.staffMember.findFirst({
+      where: { userId: staffId, societyId },
+    });
     if (!staff) throw new NotFoundException('Staff member not found');
     return this.prisma.securityRound.create({
       data: { societyId, staffId: staff.id, status: 'IN_PROGRESS' },

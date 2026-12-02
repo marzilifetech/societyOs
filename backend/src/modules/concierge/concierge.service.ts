@@ -1,4 +1,10 @@
-import { Injectable, Logger, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  ForbiddenException,
+  BadRequestException,
+} from '@nestjs/common';
 
 import { RateConciergeDto, normaliseConciergeType } from './dto/concierge.dto';
 import { PushService } from '../../common/notification/push.service';
@@ -8,7 +14,10 @@ import { PrismaService } from '../../prisma/prisma.service';
 @Injectable()
 export class ConciergeService {
   private readonly logger = new Logger(ConciergeService.name);
-  constructor(private prisma: PrismaService, private push: PushService) {}
+  constructor(
+    private prisma: PrismaService,
+    private push: PushService,
+  ) {}
 
   async createRequest(
     userId: string,
@@ -22,7 +31,11 @@ export class ConciergeService {
     const label = typeof dto.type === 'string' ? dto.type.trim() : '';
     // Keep the original label when it did not map cleanly, so the desk still
     // knows the resident asked for e.g. "Heavy Lifting" and not just "OTHER".
-    const parts = [dto.description?.trim(), type === 'OTHER' && label && label.toUpperCase() !== 'OTHER' ? `Category: ${label}` : '', dto.preferredTime?.trim() ? `Preferred: ${dto.preferredTime.trim()}` : ''].filter(Boolean);
+    const parts = [
+      dto.description?.trim(),
+      type === 'OTHER' && label && label.toUpperCase() !== 'OTHER' ? `Category: ${label}` : '',
+      dto.preferredTime?.trim() ? `Preferred: ${dto.preferredTime.trim()}` : '',
+    ].filter(Boolean);
 
     const created = await this.prisma.conciergeRequest.create({
       data: {
@@ -54,7 +67,10 @@ export class ConciergeService {
     societyId: string;
     type: string;
     description: string;
-    resident?: { user?: { name: string | null } | null; flat?: { block: string; number: string } | null } | null;
+    resident?: {
+      user?: { name: string | null } | null;
+      flat?: { block: string; number: string } | null;
+    } | null;
   }) {
     const staff = await this.prisma.staffMember.findMany({
       where: {
@@ -65,12 +81,15 @@ export class ConciergeService {
       select: { userId: true, department: true, categories: true },
     });
     const isSecurity = (s: { department: string | null; categories: string[] }) =>
-      s.department?.toUpperCase() === 'SECURITY' || s.categories.some((c) => c.toUpperCase() === 'SECURITY');
+      s.department?.toUpperCase() === 'SECURITY' ||
+      s.categories.some((c) => c.toUpperCase() === 'SECURITY');
     const helpers = staff.filter((s) => !isSecurity(s));
     const recipients = (helpers.length ? helpers : staff).map((s) => s.userId);
     if (!recipients.length) return;
 
-    const flat = req.resident?.flat ? `${req.resident.flat.block}-${req.resident.flat.number}` : null;
+    const flat = req.resident?.flat
+      ? `${req.resident.flat.block}-${req.resident.flat.number}`
+      : null;
     const who = [req.resident?.user?.name, flat ? `Flat ${flat}` : null].filter(Boolean).join(', ');
     const notification = {
       title: 'Resident needs help',
@@ -88,7 +107,9 @@ export class ConciergeService {
       requestId: req.id,
       actionGroup: 'help_request',
     };
-    await Promise.allSettled(recipients.map((userId) => this.push.send(userId, notification, data)));
+    await Promise.allSettled(
+      recipients.map((userId) => this.push.send(userId, notification, data)),
+    );
   }
 
   async getMyRequests(userId: string) {
@@ -106,7 +127,9 @@ export class ConciergeService {
    * the preferred time, which is stored inside the description as
    * "Preferred: …". Both always read "Not specified / Not assigned" before.
    */
-  private async withStaffNames<T extends { assignedStaffId: string | null; description: string | null }>(rows: T[]) {
+  private async withStaffNames<
+    T extends { assignedStaffId: string | null; description: string | null },
+  >(rows: T[]) {
     const ids = [...new Set(rows.map((r) => r.assignedStaffId).filter((x): x is string => !!x))];
     const staff = ids.length
       ? await this.prisma.staffMember.findMany({
@@ -117,8 +140,9 @@ export class ConciergeService {
     const nameById = new Map(staff.map((s) => [s.id, s.user?.name ?? null]));
     return rows.map((r) => ({
       ...r,
-      staffName: r.assignedStaffId ? nameById.get(r.assignedStaffId) ?? null : null,
-      preferredTime: /(?:^|\n|\s)Preferred: ([^\n]+)/.exec(r.description ?? '')?.[1]?.trim() ?? null,
+      staffName: r.assignedStaffId ? (nameById.get(r.assignedStaffId) ?? null) : null,
+      preferredTime:
+        /(?:^|\n|\s)Preferred: ([^\n]+)/.exec(r.description ?? '')?.[1]?.trim() ?? null,
     }));
   }
 
@@ -164,7 +188,12 @@ export class ConciergeService {
       void this.push
         .send(
           userId,
-          { title: 'Concierge update', body, category: 'daily_help', collapseKey: `concierge:${id}` },
+          {
+            title: 'Concierge update',
+            body,
+            category: 'daily_help',
+            collapseKey: `concierge:${id}`,
+          },
           { type, entityId: id, requestId: id, status: String(status) },
         )
         .catch((e) => this.logger.warn(`concierge push failed id=${id}: ${(e as Error).message}`));

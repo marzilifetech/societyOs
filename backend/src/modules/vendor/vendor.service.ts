@@ -29,8 +29,13 @@ export class VendorService {
       this.prisma.vendor.findMany({
         where,
         select: {
-          id: true, name: true, category: true, phone: true,
-          logoUrl: true, isActive: true, createdAt: true,
+          id: true,
+          name: true,
+          category: true,
+          phone: true,
+          logoUrl: true,
+          isActive: true,
+          createdAt: true,
         },
         orderBy: { name: 'asc' },
         skip,
@@ -88,7 +93,11 @@ export class VendorService {
     await this.getVendor(vendorId);
     const resident = await requireResidentByUserId(this.prisma, userId);
 
-    const items = dto.items.map((i) => ({ name: i.name, quantity: i.quantity, unitPrice: i.unitPrice ?? i.price ?? 0 }));
+    const items = dto.items.map((i) => ({
+      name: i.name,
+      quantity: i.quantity,
+      unitPrice: i.unitPrice ?? i.price ?? 0,
+    }));
     const totalAmount = items.reduce((sum, i) => sum + i.unitPrice * i.quantity, 0);
     const deliveryAt = dto.deliveryAt ?? dto.deliveryDate;
 
@@ -121,8 +130,13 @@ export class VendorService {
       this.prisma.vendorOrder.findMany({
         where,
         select: {
-          id: true, status: true, totalAmount: true, items: true,
-          notes: true, deliveryAt: true, createdAt: true,
+          id: true,
+          status: true,
+          totalAmount: true,
+          items: true,
+          notes: true,
+          deliveryAt: true,
+          createdAt: true,
           vendor: { select: { id: true, name: true, category: true, logoUrl: true } },
         },
         orderBy: { createdAt: 'desc' },
@@ -149,8 +163,13 @@ export class VendorService {
       this.prisma.vendorOrder.findMany({
         where,
         select: {
-          id: true, status: true, totalAmount: true, items: true,
-          notes: true, deliveryAt: true, createdAt: true,
+          id: true,
+          status: true,
+          totalAmount: true,
+          items: true,
+          notes: true,
+          deliveryAt: true,
+          createdAt: true,
           vendor: { select: { id: true, name: true, category: true } },
           resident: {
             select: {

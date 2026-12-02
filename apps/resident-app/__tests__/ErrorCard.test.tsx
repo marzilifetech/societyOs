@@ -52,7 +52,9 @@ describe('ErrorCard', () => {
   });
 
   it('snapshot with retry button', () => {
-    const tree = render(<ErrorCard message="Oops" onRetry={jest.fn()} retryLabel="Retry" />).toJSON();
+    const tree = render(
+      <ErrorCard message="Oops" onRetry={jest.fn()} retryLabel="Retry" />,
+    ).toJSON();
     expect(tree).toMatchSnapshot();
   });
 });

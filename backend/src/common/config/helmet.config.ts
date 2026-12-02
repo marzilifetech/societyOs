@@ -22,9 +22,7 @@ export function buildHelmetOptions(isProd: boolean): HelmetOptions {
     crossOriginEmbedderPolicy: false, // S3 / cross-origin assets
     crossOriginOpenerPolicy: { policy: 'same-origin' },
     crossOriginResourcePolicy: { policy: 'same-site' },
-    hsts: isProd
-      ? { maxAge: 31_536_000, includeSubDomains: true, preload: true }
-      : false,
+    hsts: isProd ? { maxAge: 31_536_000, includeSubDomains: true, preload: true } : false,
     frameguard: { action: 'deny' },
     noSniff: true,
     referrerPolicy: { policy: 'strict-origin-when-cross-origin' },

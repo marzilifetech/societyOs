@@ -22,6 +22,6 @@ export function toEnumKey(value: unknown): unknown {
 export function EnumLabel(aliases: Record<string, string> = {}) {
   return Transform(({ value }) => {
     const key = toEnumKey(value);
-    return typeof key === 'string' ? aliases[key] ?? key : key;
+    return typeof key === 'string' ? (aliases[key] ?? key) : key;
   });
 }

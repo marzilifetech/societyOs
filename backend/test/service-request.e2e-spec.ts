@@ -8,7 +8,9 @@ describe('Service request flow', () => {
 
   it('transitions PENDING → ASSIGNED when assignee is set', async () => {
     prisma.serviceRequest.update.mockResolvedValue({
-      id: 'sr1', status: 'ASSIGNED', assigneeId: 'staff1',
+      id: 'sr1',
+      status: 'ASSIGNED',
+      assigneeId: 'staff1',
     });
     const r = await prisma.serviceRequest.update({
       where: { id: 'sr1' },

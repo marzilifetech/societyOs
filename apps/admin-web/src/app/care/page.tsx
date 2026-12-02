@@ -54,25 +54,27 @@ export default function CareHome() {
   return (
     <>
       {/* Slim, generic top bar — no personal name/society, just the wordmark. */}
-      <header className="sticky top-0 z-10 bg-white/95 backdrop-blur border-b border-gray-100 h-14 px-5 flex items-center justify-between">
-        <span className="text-[16px] font-semibold tracking-tight text-primary-800">Marzi Care</span>
+      <header className="sticky top-0 z-10 flex h-14 items-center justify-between border-b border-gray-100 bg-white/95 px-5 backdrop-blur">
+        <span className="text-[16px] font-semibold tracking-tight text-primary-800">
+          Marzi Care
+        </span>
         <button
           onClick={() => {
             clearAuth();
             router.replace('/care/login');
           }}
           aria-label="Sign out"
-          className="w-9 h-9 -mr-1.5 rounded-full flex items-center justify-center text-gray-500 hover:bg-gray-100 transition-colors"
+          className="-mr-1.5 flex h-9 w-9 items-center justify-center rounded-full text-gray-500 transition-colors hover:bg-gray-100"
         >
-          <LogOut className="w-4 h-4" />
+          <LogOut className="h-4 w-4" />
         </button>
       </header>
 
       <CareBody>
         {pending && (
-          <div className="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200">
+          <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3">
             <p className="text-[13px] font-medium text-amber-900">Awaiting approval</p>
-            <p className="text-[12px] text-amber-800 mt-0.5">
+            <p className="mt-0.5 text-[12px] text-amber-800">
               Your society admin needs to approve your account before you can book appointments or
               log health data.
             </p>
@@ -84,13 +86,13 @@ export default function CareHome() {
             <Link
               key={q.href}
               href={q.href}
-              className="p-4 rounded-2xl bg-white border border-gray-100 shadow-sm active:bg-gray-50 transition-colors"
+              className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm transition-colors active:bg-gray-50"
             >
-              <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${q.tint}`}>
-                <q.icon className="w-5 h-5" />
+              <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${q.tint}`}>
+                <q.icon className="h-5 w-5" />
               </div>
-              <p className="text-[14px] font-semibold text-gray-950 mt-3">{q.title}</p>
-              <p className="text-[12px] text-gray-500 mt-0.5">{q.desc}</p>
+              <p className="mt-3 text-[14px] font-semibold text-gray-950">{q.title}</p>
+              <p className="mt-0.5 text-[12px] text-gray-500">{q.desc}</p>
             </Link>
           ))}
         </div>

@@ -70,7 +70,8 @@ export class HousekeepingController {
     @CurrentUser() user: JwtPayload,
     @SocietyId() societyId: string,
   ) {
-    if (user.role === UserRole.STAFF) return this.housekeepingService.findOneAsStaff(id, user.sub, societyId);
+    if (user.role === UserRole.STAFF)
+      return this.housekeepingService.findOneAsStaff(id, user.sub, societyId);
     if (user.role === UserRole.RESIDENT) return this.housekeepingService.findOne(id, user.sub);
     return this.housekeepingService.findOneAsAdmin(id, societyId);
   }

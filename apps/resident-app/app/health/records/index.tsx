@@ -42,7 +42,10 @@ export default function HealthRecordsScreen() {
   return (
     <SafeAreaView className="flex-1 bg-white">
       <View className="px-6 pt-4 pb-2 flex-row items-center">
-        <TouchableOpacity onPress={() => router.back()} style={{ minHeight: 48, justifyContent: 'center', marginRight: 12 }}>
+        <TouchableOpacity
+          onPress={() => router.back()}
+          style={{ minHeight: 48, justifyContent: 'center', marginRight: 12 }}
+        >
           <Ionicons name="chevron-back" size={24} color="#821A52" />
         </TouchableOpacity>
         <Text className="text-2xl font-bold text-gray-900 flex-1">Health Records</Text>
@@ -58,72 +61,91 @@ export default function HealthRecordsScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />
+        }
         contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 48 }}
       >
-        {isLoading && CATEGORIES.map((c) => (
-          <View key={c.key} className="mb-6">
-            <View className="bg-gray-50 border border-gray-200 rounded-2xl h-6 w-32 mb-3" />
-            <View className="bg-gray-50 border border-gray-200 rounded-2xl h-16 mb-2" />
-          </View>
-        ))}
+        {isLoading &&
+          CATEGORIES.map((c) => (
+            <View key={c.key} className="mb-6">
+              <View className="bg-gray-50 border border-gray-200 rounded-2xl h-6 w-32 mb-3" />
+              <View className="bg-gray-50 border border-gray-200 rounded-2xl h-16 mb-2" />
+            </View>
+          ))}
 
         {isError && (
           <View className="bg-gray-50 border border-gray-200 rounded-2xl p-6 items-center mt-4">
             <Text className="text-gray-500 text-base mb-3">Could not load records</Text>
-            <TouchableOpacity onPress={() => refetch()} className="bg-primary-500 rounded-xl px-6 py-3">
+            <TouchableOpacity
+              onPress={() => refetch()}
+              className="bg-primary-500 rounded-xl px-6 py-3"
+            >
               <Text className="text-white font-semibold">Retry</Text>
             </TouchableOpacity>
           </View>
         )}
 
-        {data && CATEGORIES.map((cat) => {
-          const records = data[cat.key];
-          return (
-            <View key={cat.key} className="mb-6">
-              <View className="flex-row justify-between items-center mb-3">
-                <View className="flex-row items-center gap-2">
-                  <View
-                    className="w-8 h-8 rounded-lg items-center justify-center"
-                    style={{ backgroundColor: `${cat.tint}1A` }}
-                  >
-                    <Ionicons name={cat.icon} size={16} color={cat.tint} />
+        {data &&
+          CATEGORIES.map((cat) => {
+            const records = data[cat.key];
+            return (
+              <View key={cat.key} className="mb-6">
+                <View className="flex-row justify-between items-center mb-3">
+                  <View className="flex-row items-center gap-2">
+                    <View
+                      className="w-8 h-8 rounded-lg items-center justify-center"
+                      style={{ backgroundColor: `${cat.tint}1A` }}
+                    >
+                      <Ionicons name={cat.icon} size={16} color={cat.tint} />
+                    </View>
+                    <Text className="text-gray-900 text-base font-bold">{cat.label}</Text>
                   </View>
-                  <Text className="text-gray-900 text-base font-bold">{cat.label}</Text>
+                  {records.length > 3 && (
+                    <TouchableOpacity>
+                      <Text className="text-primary-500 text-sm font-semibold">
+                        View all ({records.length})
+                      </Text>
+                    </TouchableOpacity>
+                  )}
                 </View>
-                {records.length > 3 && (
-                  <TouchableOpacity>
-                    <Text className="text-primary-500 text-sm font-semibold">View all ({records.length})</Text>
-                  </TouchableOpacity>
+
+                {records.length === 0 ? (
+                  <View className="bg-gray-50 border border-gray-200 rounded-2xl p-4 items-center">
+                    <Text className="text-gray-400 text-sm">
+                      No {cat.label.toLowerCase()} uploaded
+                    </Text>
+                  </View>
+                ) : (
+                  records.slice(0, 3).map((rec) => (
+                    <TouchableOpacity
+                      key={rec.id}
+                      onPress={() => router.push(`/health/records/${rec.id}` as any)}
+                      className="bg-gray-50 border border-gray-200 rounded-2xl px-4 py-4 mb-2 flex-row items-center"
+                      style={{ minHeight: 64 }}
+                    >
+                      <View className="w-10 h-10 rounded-xl bg-primary-50 items-center justify-center mr-3">
+                        <Ionicons
+                          name={rec.fileType === 'pdf' ? 'document-text' : 'image'}
+                          size={20}
+                          color="#821A52"
+                        />
+                      </View>
+                      <View className="flex-1">
+                        <Text className="text-gray-900 text-sm font-semibold" numberOfLines={1}>
+                          {rec.name}
+                        </Text>
+                        <Text className="text-gray-500 text-xs mt-0.5">
+                          {new Date(rec.date).toLocaleDateString()}
+                        </Text>
+                      </View>
+                      <Ionicons name="chevron-forward" size={18} color="#9CA3AF" />
+                    </TouchableOpacity>
+                  ))
                 )}
               </View>
-
-              {records.length === 0 ? (
-                <View className="bg-gray-50 border border-gray-200 rounded-2xl p-4 items-center">
-                  <Text className="text-gray-400 text-sm">No {cat.label.toLowerCase()} uploaded</Text>
-                </View>
-              ) : (
-                records.slice(0, 3).map((rec) => (
-                  <TouchableOpacity
-                    key={rec.id}
-                    onPress={() => router.push(`/health/records/${rec.id}` as any)}
-                    className="bg-gray-50 border border-gray-200 rounded-2xl px-4 py-4 mb-2 flex-row items-center"
-                    style={{ minHeight: 64 }}
-                  >
-                    <View className="w-10 h-10 rounded-xl bg-primary-50 items-center justify-center mr-3">
-                      <Ionicons name={rec.fileType === 'pdf' ? 'document-text' : 'image'} size={20} color="#821A52" />
-                    </View>
-                    <View className="flex-1">
-                      <Text className="text-gray-900 text-sm font-semibold" numberOfLines={1}>{rec.name}</Text>
-                      <Text className="text-gray-500 text-xs mt-0.5">{new Date(rec.date).toLocaleDateString()}</Text>
-                    </View>
-                    <Ionicons name="chevron-forward" size={18} color="#9CA3AF" />
-                  </TouchableOpacity>
-                ))
-              )}
-            </View>
-          );
-        })}
+            );
+          })}
       </ScrollView>
     </SafeAreaView>
   );

@@ -78,7 +78,11 @@ describe('setAuth', () => {
     expect(setItem).toHaveBeenCalledWith('auth_token', 'tok');
     expect(setItem).toHaveBeenCalledWith('auth_user', JSON.stringify(fakeUser));
     expect(setApiTokens).toHaveBeenCalledWith('tok', 'rt');
-    expect(useAuthStore.getState()).toMatchObject({ token: 'tok', societyId: 'soc1', isHydrated: true });
+    expect(useAuthStore.getState()).toMatchObject({
+      token: 'tok',
+      societyId: 'soc1',
+      isHydrated: true,
+    });
   });
 
   it('writes the access token LAST, so a kill midway never leaves half a session', async () => {

@@ -23,14 +23,14 @@ interface StatusChipProps {
 }
 
 const TONE_COLORS: Record<StatusTone, { bg: string; fg: string; border: string }> = {
-  neutral:   { bg: 'rgba(0,0,0,0.06)',  fg: 'rgba(0,0,0,0.80)',  border: 'rgba(0,0,0,0.10)' },
-  info:      { bg: 'rgba(33,118,255,0.10)', fg: '#1565C0',       border: 'rgba(33,118,255,0.20)' },
-  pending:   { bg: 'rgba(255,179,0,0.12)',  fg: '#8A5A00',       border: 'rgba(255,179,0,0.25)' },
-  progress:  { bg: 'rgba(130,26,82,0.10)',  fg: '#821A52',       border: 'rgba(130,26,82,0.20)' },
-  success:   { bg: 'rgba(22,163,74,0.12)',  fg: '#15803d',       border: 'rgba(22,163,74,0.25)' },
-  warning:   { bg: 'rgba(234,88,12,0.12)',  fg: '#9A3412',       border: 'rgba(234,88,12,0.25)' },
-  danger:    { bg: 'rgba(220,38,38,0.10)',  fg: '#B91C1C',       border: 'rgba(220,38,38,0.25)' },
-  cancelled: { bg: 'rgba(0,0,0,0.04)',  fg: 'rgba(0,0,0,0.55)',  border: 'rgba(0,0,0,0.12)' },
+  neutral: { bg: 'rgba(0,0,0,0.06)', fg: 'rgba(0,0,0,0.80)', border: 'rgba(0,0,0,0.10)' },
+  info: { bg: 'rgba(33,118,255,0.10)', fg: '#1565C0', border: 'rgba(33,118,255,0.20)' },
+  pending: { bg: 'rgba(255,179,0,0.12)', fg: '#8A5A00', border: 'rgba(255,179,0,0.25)' },
+  progress: { bg: 'rgba(130,26,82,0.10)', fg: '#821A52', border: 'rgba(130,26,82,0.20)' },
+  success: { bg: 'rgba(22,163,74,0.12)', fg: '#15803d', border: 'rgba(22,163,74,0.25)' },
+  warning: { bg: 'rgba(234,88,12,0.12)', fg: '#9A3412', border: 'rgba(234,88,12,0.25)' },
+  danger: { bg: 'rgba(220,38,38,0.10)', fg: '#B91C1C', border: 'rgba(220,38,38,0.25)' },
+  cancelled: { bg: 'rgba(0,0,0,0.04)', fg: 'rgba(0,0,0,0.55)', border: 'rgba(0,0,0,0.12)' },
 };
 
 export function StatusChip({ label, tone = 'neutral', icon, size = 'sm' }: StatusChipProps) {

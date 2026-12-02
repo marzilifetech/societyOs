@@ -10,8 +10,9 @@ if (typeof (globalThis as any).process === 'undefined') {
 }
 
 // Components read insets; without a provider they throw in tests.
-jest.mock('react-native-safe-area-context', () =>
-  require('react-native-safe-area-context/jest/mock').default,
+jest.mock(
+  'react-native-safe-area-context',
+  () => require('react-native-safe-area-context/jest/mock').default,
 );
 
 jest.mock('expo-router', () => ({

@@ -7,7 +7,6 @@ import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { S3Service } from '../../common/storage/s3.service';
 
-
 // TODO(security): `Roles` and `UserRole` are imported and never used, and there
 // is no @Roles() on the class or the handler. RolesGuard with no @Roles metadata
 // passes every authenticated caller through, so POST /v1/upload/presign is open
@@ -24,9 +23,7 @@ export class UploadController {
   constructor(private s3: S3Service) {}
 
   @Post('presign')
-  async getPresignedUpload(
-    @Body() body: { contentType: string; folder: string },
-  ) {
+  async getPresignedUpload(@Body() body: { contentType: string; folder: string }) {
     const { contentType, folder } = body;
     const result = await this.s3.getPresignedUploadUrl(`uploads/${folder}`, contentType);
     return {

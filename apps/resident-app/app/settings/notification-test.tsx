@@ -284,7 +284,7 @@ function NotificationTestScreen() {
               opacity: busy ? 0.85 : 1,
               marginBottom: 12,
             }}
-          pressedStyle={{ opacity: 0.85 }}
+            pressedStyle={{ opacity: 0.85 }}
           >
             <Ionicons name="power" size={18} color={t.accentPrimary} />
             <ThemedText weight="semibold" color={t.accentPrimary} style={{ fontSize: t.fontBase }}>
@@ -361,9 +361,12 @@ function NotificationTestScreen() {
             >
               {smsHash}
             </ThemedText>
-            <ThemedText variant="caption" color={t.textMuted} style={{ fontSize: 11, marginTop: 6 }}>
-              The OTP SMS must end with this exact string for the code to fill in
-              automatically.
+            <ThemedText
+              variant="caption"
+              color={t.textMuted}
+              style={{ fontSize: 11, marginTop: 6 }}
+            >
+              The OTP SMS must end with this exact string for the code to fill in automatically.
             </ThemedText>
           </View>
         )}

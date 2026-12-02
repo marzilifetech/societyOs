@@ -12,7 +12,14 @@ import { uploadViaMedia } from '../../../src/lib/photo-upload';
 
 type IoniconName = keyof typeof Ionicons.glyphMap;
 
-const DOC_TYPES = ['Prescription', 'Lab Report', 'Scan / X-Ray', 'Vaccination', 'Insurance', 'Other'];
+const DOC_TYPES = [
+  'Prescription',
+  'Lab Report',
+  'Scan / X-Ray',
+  'Vaccination',
+  'Insurance',
+  'Other',
+];
 
 const PICK_BUTTONS: { label: string; src: 'camera' | 'gallery'; icon: IoniconName }[] = [
   { label: 'Camera', src: 'camera', icon: 'camera-outline' },
@@ -30,13 +37,19 @@ export default function UploadRecordScreen() {
 
   const { mutate, isPending } = useMutation({
     mutationFn: () =>
-      api.post('/health/records', { type: docType, date: docDate, name: docName, fileKey: uploadedKey }),
+      api.post('/health/records', {
+        type: docType,
+        date: docDate,
+        name: docName,
+        fileKey: uploadedKey,
+      }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['health-records'] });
       Alert.alert('Uploaded', 'Health record uploaded successfully.');
       router.back();
     },
-    onError: (err: Error) => Alert.alert('Error', err.message ?? 'Could not upload. Please try again.'),
+    onError: (err: Error) =>
+      Alert.alert('Error', err.message ?? 'Could not upload. Please try again.'),
   });
 
   const handlePickFile = async (source: 'camera' | 'gallery') => {
@@ -98,15 +111,23 @@ export default function UploadRecordScreen() {
   return (
     <SafeAreaView className="flex-1 bg-white">
       <View className="px-6 pt-4 pb-2 flex-row items-center">
-        <TouchableOpacity onPress={() => router.back()} style={{ minHeight: 48, justifyContent: 'center', marginRight: 12 }}>
+        <TouchableOpacity
+          onPress={() => router.back()}
+          style={{ minHeight: 48, justifyContent: 'center', marginRight: 12 }}
+        >
           <Ionicons name="chevron-back" size={24} color="#821A52" />
         </TouchableOpacity>
         <Text className="text-2xl font-bold text-gray-900">Upload Record</Text>
       </View>
 
-      <ScrollView contentContainerStyle={{ padding: 24, paddingBottom: 48 }} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={{ padding: 24, paddingBottom: 48 }}
+        showsVerticalScrollIndicator={false}
+      >
         {/* Document Type */}
-        <Text className="text-gray-500 text-sm font-semibold mb-3 uppercase tracking-wide">Document Type</Text>
+        <Text className="text-gray-500 text-sm font-semibold mb-3 uppercase tracking-wide">
+          Document Type
+        </Text>
         <View className="flex-row flex-wrap gap-2 mb-6">
           {DOC_TYPES.map((t) => {
             const isActive = docType === t;
@@ -122,7 +143,12 @@ export default function UploadRecordScreen() {
                   borderColor: isActive ? '#821A52' : '#E5E7EB',
                 }}
               >
-                <Text className="text-sm font-semibold" style={{ color: isActive ? '#fff' : '#6B7280' }}>{t}</Text>
+                <Text
+                  className="text-sm font-semibold"
+                  style={{ color: isActive ? '#fff' : '#6B7280' }}
+                >
+                  {t}
+                </Text>
               </TouchableOpacity>
             );
           })}
@@ -134,7 +160,9 @@ export default function UploadRecordScreen() {
         </View>
 
         {/* Name */}
-        <Text className="text-gray-500 text-sm font-semibold mb-2 uppercase tracking-wide">Document Name</Text>
+        <Text className="text-gray-500 text-sm font-semibold mb-2 uppercase tracking-wide">
+          Document Name
+        </Text>
         <TextInput
           value={docName}
           onChangeText={setDocName}
@@ -145,7 +173,9 @@ export default function UploadRecordScreen() {
         />
 
         {/* File Picker */}
-        <Text className="text-gray-500 text-sm font-semibold mb-3 uppercase tracking-wide">Choose File</Text>
+        <Text className="text-gray-500 text-sm font-semibold mb-3 uppercase tracking-wide">
+          Choose File
+        </Text>
         <View className="flex-row gap-3 mb-4">
           {PICK_BUTTONS.map((btn) => (
             <TouchableOpacity
@@ -162,25 +192,42 @@ export default function UploadRecordScreen() {
 
         {(localUri || uploading) && (
           <View className="bg-primary-50 border border-primary-500/30 rounded-2xl px-4 py-3 mb-4 flex-row items-center gap-2">
-            <Ionicons name={uploading ? 'cloud-upload-outline' : 'checkmark-circle'} size={18} color="#821A52" />
+            <Ionicons
+              name={uploading ? 'cloud-upload-outline' : 'checkmark-circle'}
+              size={18}
+              color="#821A52"
+            />
             <Text className="text-primary-500 text-sm flex-1" numberOfLines={1}>
-              {uploading ? 'Uploading file…' : `File ready (${uploadedKey?.slice(-12) ?? 'attached'})`}
+              {uploading
+                ? 'Uploading file…'
+                : `File ready (${uploadedKey?.slice(-12) ?? 'attached'})`}
             </Text>
           </View>
         )}
 
         <TouchableOpacity
           onPress={() => {
-            if (!docType) { Alert.alert('Required', 'Select document type.'); return; }
-            if (!docName.trim()) { Alert.alert('Required', 'Enter document name.'); return; }
-            if (!uploadedKey) { Alert.alert('Required', 'Please choose a file.'); return; }
+            if (!docType) {
+              Alert.alert('Required', 'Select document type.');
+              return;
+            }
+            if (!docName.trim()) {
+              Alert.alert('Required', 'Enter document name.');
+              return;
+            }
+            if (!uploadedKey) {
+              Alert.alert('Required', 'Please choose a file.');
+              return;
+            }
             mutate();
           }}
           disabled={isPending || uploading}
           className="bg-primary-500 rounded-xl py-4 mt-4 items-center"
-          style={{ minHeight: 56, opacity: (isPending || uploading) ? 0.6 : 1 }}
+          style={{ minHeight: 56, opacity: isPending || uploading ? 0.6 : 1 }}
         >
-          <Text className="text-white text-lg font-bold">{isPending ? 'Saving…' : 'Upload Record'}</Text>
+          <Text className="text-white text-lg font-bold">
+            {isPending ? 'Saving…' : 'Upload Record'}
+          </Text>
         </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>

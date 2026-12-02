@@ -31,7 +31,7 @@ export class PermissionsGuard implements CanActivate {
     if (!required || required.length === 0) return true;
 
     const req = context.switchToHttp().getRequest();
-    const {user} = req;
+    const { user } = req;
     if (!user?.sub) throw new ForbiddenException('Not authenticated');
 
     // Super admin short-circuits before any lookup — unconditional by design.

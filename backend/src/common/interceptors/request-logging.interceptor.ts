@@ -1,9 +1,4 @@
-import {
-  CallHandler,
-  ExecutionContext,
-  Injectable,
-  NestInterceptor,
-} from '@nestjs/common';
+import { CallHandler, ExecutionContext, Injectable, NestInterceptor } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { PinoLogger } from 'nestjs-pino';
 import { Observable, tap } from 'rxjs';
@@ -20,13 +15,12 @@ export class RequestLoggingInterceptor implements NestInterceptor {
     const res = http.getResponse<Response>();
     const start = process.hrtime.bigint();
 
-    const {path} = req;
+    const { path } = req;
     if (path === '/health' || path === '/readyz' || path?.startsWith('/api/docs')) {
       return next.handle();
     }
 
-    const requestId =
-      (req as any).id ?? (req.headers['x-request-id'] as string | undefined);
+    const requestId = (req as any).id ?? (req.headers['x-request-id'] as string | undefined);
 
     return next.handle().pipe(
       tap({

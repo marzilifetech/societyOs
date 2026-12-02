@@ -31,7 +31,12 @@ describe('JwtStrategy.validate', () => {
     });
 
     await expect(
-      strategy.validate({ sub: 'u1', phone: '9', role: UserRole.RESIDENT, societyId: 'soc-1' } as any),
+      strategy.validate({
+        sub: 'u1',
+        phone: '9',
+        role: UserRole.RESIDENT,
+        societyId: 'soc-1',
+      } as any),
     ).resolves.toMatchObject({ sub: 'u1' });
   });
 
@@ -53,7 +58,12 @@ describe('JwtStrategy.validate', () => {
 
     await expect(
       // Token still asserts the pre-promotion role.
-      strategy.validate({ sub: 'u1', phone: '9', role: UserRole.RESIDENT, societyId: 'soc-1' } as any),
+      strategy.validate({
+        sub: 'u1',
+        phone: '9',
+        role: UserRole.RESIDENT,
+        societyId: 'soc-1',
+      } as any),
     ).resolves.toMatchObject({ sub: 'u1', role: UserRole.STAFF });
   });
 
@@ -82,7 +92,12 @@ describe('JwtStrategy.validate', () => {
         society: { id: 'soc-1', status: 'ACTIVE' },
       });
       await expect(
-        strategy.validate({ sub: 'u1', phone: '+91', role: UserRole.STAFF, societyId: 'soc-1' } as any),
+        strategy.validate({
+          sub: 'u1',
+          phone: '+91',
+          role: UserRole.STAFF,
+          societyId: 'soc-1',
+        } as any),
       ).rejects.toMatchObject({ response: expect.objectContaining({ code: 'USER_REVOKED' }) });
     },
   );
@@ -97,7 +112,12 @@ describe('JwtStrategy.validate', () => {
     });
 
     await expect(
-      strategy.validate({ sub: 'u1', phone: '9', role: UserRole.RESIDENT, societyId: 'soc-1' } as any),
+      strategy.validate({
+        sub: 'u1',
+        phone: '9',
+        role: UserRole.RESIDENT,
+        societyId: 'soc-1',
+      } as any),
     ).rejects.toMatchObject({
       response: expect.objectContaining({ code: 'SOCIETY_SUSPENDED' }),
     });
@@ -113,7 +133,12 @@ describe('JwtStrategy.validate', () => {
     });
 
     await expect(
-      strategy.validate({ sub: 'u1', phone: '9', role: UserRole.RESIDENT, societyId: 'soc-1' } as any),
+      strategy.validate({
+        sub: 'u1',
+        phone: '9',
+        role: UserRole.RESIDENT,
+        societyId: 'soc-1',
+      } as any),
     ).rejects.toMatchObject({
       response: expect.objectContaining({ code: 'SOCIETY_ARCHIVED' }),
     });
@@ -143,9 +168,9 @@ describe('JwtStrategy.validate', () => {
 
   it('rejects USER_REVOKED when user not found', async () => {
     mockPrisma.user.findUnique.mockResolvedValue(null);
-    await expect(
-      strategy.validate({ sub: 'u-missing' } as any),
-    ).rejects.toThrow(UnauthorizedException);
+    await expect(strategy.validate({ sub: 'u-missing' } as any)).rejects.toThrow(
+      UnauthorizedException,
+    );
   });
 
   it('rejects when user account is SUSPENDED even if society is ACTIVE', async () => {
@@ -156,9 +181,7 @@ describe('JwtStrategy.validate', () => {
       societyId: 'soc-1',
       society: { id: 'soc-1', status: 'ACTIVE' },
     });
-    await expect(
-      strategy.validate({ sub: 'u1' } as any),
-    ).rejects.toThrow(UnauthorizedException);
+    await expect(strategy.validate({ sub: 'u1' } as any)).rejects.toThrow(UnauthorizedException);
   });
 
   it('rejects USER_REVOKED when society relation is null (FK-orphan user)', async () => {
@@ -172,7 +195,12 @@ describe('JwtStrategy.validate', () => {
       society: null,
     });
     await expect(
-      strategy.validate({ sub: 'u-orphan', phone: '9', role: UserRole.RESIDENT, societyId: 'soc-gone' } as any),
+      strategy.validate({
+        sub: 'u-orphan',
+        phone: '9',
+        role: UserRole.RESIDENT,
+        societyId: 'soc-gone',
+      } as any),
     ).rejects.toMatchObject({
       response: expect.objectContaining({ code: 'USER_REVOKED' }),
     });

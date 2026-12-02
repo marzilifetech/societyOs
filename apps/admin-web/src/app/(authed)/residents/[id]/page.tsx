@@ -29,7 +29,7 @@ const DOC_STATUS_META: Record<string, { label: string; color: string }> = {
 function Field({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div>
-      <p className="text-xs font-medium text-gray-400 uppercase tracking-wide mb-1">{label}</p>
+      <p className="mb-1 text-xs font-medium uppercase tracking-wide text-gray-400">{label}</p>
       <p className="text-sm text-gray-900">{value ?? '—'}</p>
     </div>
   );
@@ -55,14 +55,14 @@ function DocSlot({
     return (
       <div
         data-testid={`doc-slot-${label.toLowerCase().replace(/\s+/g, '-')}`}
-        className="rounded-xl border border-gray-100 bg-gray-50 p-3 flex items-center gap-3"
+        className="flex items-center gap-3 rounded-xl border border-gray-100 bg-gray-50 p-3"
       >
-        <div className="w-14 h-14 rounded-lg bg-gray-100 flex items-center justify-center text-gray-300 text-xs">
+        <div className="flex h-14 w-14 items-center justify-center rounded-lg bg-gray-100 text-xs text-gray-300">
           —
         </div>
-        <div className="flex-1 min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="text-sm font-medium text-gray-700">{label}</p>
-          <p className="text-xs text-gray-400 mt-0.5">Not uploaded</p>
+          <p className="mt-0.5 text-xs text-gray-400">Not uploaded</p>
         </div>
       </div>
     );
@@ -73,20 +73,20 @@ function DocSlot({
       target="_blank"
       rel="noopener noreferrer"
       data-testid={`doc-slot-${label.toLowerCase().replace(/\s+/g, '-')}`}
-      className="rounded-xl border border-blue-100 bg-blue-50 p-3 flex items-center gap-3 hover:bg-blue-100 transition-colors"
+      className="flex items-center gap-3 rounded-xl border border-blue-100 bg-blue-50 p-3 transition-colors hover:bg-blue-100"
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={href}
         alt={`${label} thumbnail`}
-        className="w-14 h-14 rounded-lg object-cover bg-white border border-blue-100"
+        className="h-14 w-14 rounded-lg border border-blue-100 bg-white object-cover"
       />
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium text-blue-800 truncate">{label}</p>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-medium text-blue-800">{label}</p>
         {captionWhenPresent ? (
-          <p className="text-xs text-blue-700 mt-0.5 truncate font-mono">{captionWhenPresent}</p>
+          <p className="mt-0.5 truncate font-mono text-xs text-blue-700">{captionWhenPresent}</p>
         ) : (
-          <p className="text-xs text-blue-600 mt-0.5">Click to open</p>
+          <p className="mt-0.5 text-xs text-blue-600">Click to open</p>
         )}
       </div>
     </a>
@@ -121,7 +121,12 @@ export default function ResidentDetailPage() {
   const [docRejectOpen, setDocRejectOpen] = useState(false);
   const [docRejectNote, setDocRejectNote] = useState('');
 
-  const { data: residents, isLoading, isError, refetch } = useQuery({
+  const {
+    data: residents,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ['residents'],
     queryFn: () => api.get<any[]>('/admin/residents'),
   });
@@ -158,7 +163,10 @@ export default function ResidentDetailPage() {
 
   const approveMutation = useMutation({
     mutationFn: () => api.patch(`/admin/residents/${id}/approve`, {}),
-    onSuccess: () => { toast.success('Resident approved'); invalidateBoth(); },
+    onSuccess: () => {
+      toast.success('Resident approved');
+      invalidateBoth();
+    },
     onError: (err: any) => toast.error(err?.message ?? 'Failed to approve resident'),
   });
 
@@ -221,7 +229,8 @@ export default function ResidentDetailPage() {
   });
 
   const exportMutation = useMutation({
-    mutationFn: () => api.post<{ url?: string; jobId?: string }>(`/admin/residents/${id}/data-export`, {}),
+    mutationFn: () =>
+      api.post<{ url?: string; jobId?: string }>(`/admin/residents/${id}/data-export`, {}),
     onSuccess: (res) => {
       if (res?.url) {
         window.open(res.url, '_blank');
@@ -237,11 +246,13 @@ export default function ResidentDetailPage() {
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setRejectOpen(false); setRejectReason('');
+        setRejectOpen(false);
+        setRejectReason('');
         setDismissOpen(false);
         setDeleteOpen(false);
         setEditOpen(false);
-        setDocRejectOpen(false); setDocRejectNote('');
+        setDocRejectOpen(false);
+        setDocRejectNote('');
       }
     };
     window.addEventListener('keydown', handler);
@@ -251,7 +262,8 @@ export default function ResidentDetailPage() {
   // Populate edit form when resident data arrives
   useEffect(() => {
     if (!r) return;
-    const ec = (r.emergencyContact && typeof r.emergencyContact === 'object') ? r.emergencyContact : {};
+    const ec =
+      r.emergencyContact && typeof r.emergencyContact === 'object' ? r.emergencyContact : {};
     setEditForm({
       name: r.name ?? '',
       phone: r.phone ?? '',
@@ -266,28 +278,34 @@ export default function ResidentDetailPage() {
   if (isLoading && !r) {
     return (
       <div className="p-8">
-        <div className="h-6 w-32 bg-gray-200 rounded animate-pulse mb-4" />
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-4">
+        <div className="mb-4 h-6 w-32 animate-pulse rounded bg-gray-200" />
+        <div className="space-y-4 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-4 bg-gray-100 rounded animate-pulse" />
+            <div key={i} className="h-4 animate-pulse rounded bg-gray-100" />
           ))}
         </div>
       </div>
     );
   }
 
-  if (isError && !r) return <ErrorState onRetry={refetch} message="Resident information couldn't be loaded. Your data is safe — please try again." />;
+  if (isError && !r)
+    return (
+      <ErrorState
+        onRetry={refetch}
+        message="Resident information couldn't be loaded. Your data is safe — please try again."
+      />
+    );
 
   if (!r) {
     return (
       <div className="p-6 lg:p-8">
         <button
           onClick={() => router.back()}
-          className="text-sm text-gray-500 hover:text-gray-700 mb-6 flex items-center gap-1.5"
+          className="mb-6 flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700"
         >
-          <ArrowLeft className="w-4 h-4" /> Back
+          <ArrowLeft className="h-4 w-4" /> Back
         </button>
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-12 text-center text-gray-400">
+        <div className="rounded-2xl border border-gray-100 bg-white p-12 text-center text-gray-400 shadow-sm">
           Resident not found.
         </div>
       </div>
@@ -298,14 +316,26 @@ export default function ResidentDetailPage() {
   const docMeta = DOC_STATUS_META[r.documentsStatus] ?? DOC_STATUS_META.PENDING;
   const flatLabel = r.flat
     ? `${r.flat.block ?? ''}${r.flat.number ?? ''}${r.flat.floor != null ? `, Floor ${r.flat.floor}` : ''}`
-    : r.unit?.flatNumber ?? '—';
+    : (r.unit?.flatNumber ?? '—');
   const towerLabel = r.flat?.block ?? r.unit?.tower ?? '—';
-  const initials = r.name?.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase();
+  const initials = r.name
+    ?.split(' ')
+    .map((n: string) => n[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
   const age = calcAge(r.dateOfBirth);
   const dobFormatted = r.dateOfBirth
-    ? new Date(r.dateOfBirth).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })
+    ? new Date(r.dateOfBirth).toLocaleDateString('en-IN', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      })
     : null;
-  const ec = (r.emergencyContact && typeof r.emergencyContact === 'object') ? r.emergencyContact as any : null;
+  const ec =
+    r.emergencyContact && typeof r.emergencyContact === 'object'
+      ? (r.emergencyContact as any)
+      : null;
 
   const handleEditSubmit = () => {
     const payload: Record<string, any> = {};
@@ -319,34 +349,36 @@ export default function ResidentDetailPage() {
   };
 
   return (
-    <div className="p-6 lg:p-8 max-w-3xl">
+    <div className="max-w-3xl p-6 lg:p-8">
       <button
         onClick={() => router.push('/residents')}
-        className="text-sm text-gray-500 hover:text-gray-700 mb-6 flex items-center gap-1.5 transition-colors"
+        className="mb-6 flex items-center gap-1.5 text-sm text-gray-500 transition-colors hover:text-gray-700"
       >
-        <ArrowLeft className="w-4 h-4" /> Back to Residents
+        <ArrowLeft className="h-4 w-4" /> Back to Residents
       </button>
 
       {/* Header card */}
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-4">
+      <div className="mb-4 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-primary-100 flex items-center justify-center shrink-0">
-              <span className="text-primary-600 text-lg font-bold">{initials}</span>
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-primary-100">
+              <span className="text-lg font-bold text-primary-600">{initials}</span>
             </div>
             <div>
               <h1 className="text-xl font-bold text-gray-900">{r.name}</h1>
-              <p className="text-sm text-gray-500 mt-0.5">{r.email ?? r.phone}</p>
-              <div className="flex items-center gap-2 mt-1.5">
-                <span className={cn('text-xs font-semibold px-2.5 py-1 rounded-full', statusMeta.color)}>
+              <p className="mt-0.5 text-sm text-gray-500">{r.email ?? r.phone}</p>
+              <div className="mt-1.5 flex items-center gap-2">
+                <span
+                  className={cn('rounded-full px-2.5 py-1 text-xs font-semibold', statusMeta.color)}
+                >
                   {statusMeta.label}
                 </span>
                 {r.appActivatedAt ? (
-                  <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700">
+                  <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-700">
                     App Activated
                   </span>
                 ) : (
-                  <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-gray-100 text-gray-500">
+                  <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-500">
                     Not Activated
                   </span>
                 )}
@@ -355,7 +387,7 @@ export default function ResidentDetailPage() {
           </div>
           <button
             onClick={() => setEditOpen(true)}
-            className="px-4 py-2 rounded-xl border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors shrink-0"
+            className="shrink-0 rounded-xl border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
           >
             Edit
           </button>
@@ -363,13 +395,16 @@ export default function ResidentDetailPage() {
       </div>
 
       {/* Details card */}
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-4">
-        <h2 className="text-sm font-semibold text-gray-700 mb-4">Profile Details</h2>
+      <div className="mb-4 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+        <h2 className="mb-4 text-sm font-semibold text-gray-700">Profile Details</h2>
         <div className="grid grid-cols-2 gap-x-8 gap-y-5">
           <Field label="Full Name" value={r.name} />
           <Field label="Phone" value={r.phone} />
           <Field label="Email" value={r.email} />
-          <Field label="Type" value={r.type ? r.type.charAt(0) + r.type.slice(1).toLowerCase() : undefined} />
+          <Field
+            label="Type"
+            value={r.type ? r.type.charAt(0) + r.type.slice(1).toLowerCase() : undefined}
+          />
           <Field label="Flat" value={flatLabel} />
           <Field label="Block / Tower" value={towerLabel} />
           <Field
@@ -378,21 +413,35 @@ export default function ResidentDetailPage() {
           />
           <Field
             label="Registered On"
-            value={r.createdAt
-              ? new Date(r.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })
-              : undefined}
+            value={
+              r.createdAt
+                ? new Date(r.createdAt).toLocaleDateString('en-IN', {
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric',
+                  })
+                : undefined
+            }
           />
           {r.moveOutDate && (
             <Field
               label="Move-out Date"
-              value={new Date(r.moveOutDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}
+              value={new Date(r.moveOutDate).toLocaleDateString('en-IN', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+              })}
             />
           )}
           {r.roleNote && <Field label="Role Note" value={r.roleNote} />}
           {r.appActivatedAt && (
             <Field
               label="App Activated On"
-              value={new Date(r.appActivatedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}
+              value={new Date(r.appActivatedAt).toLocaleDateString('en-IN', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+              })}
             />
           )}
           {r.residentId && <Field label="Resident ID" value={r.residentId} />}
@@ -400,8 +449,8 @@ export default function ResidentDetailPage() {
       </div>
 
       {/* Emergency Contact card */}
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-4">
-        <h2 className="text-sm font-semibold text-gray-700 mb-4">Emergency Contact</h2>
+      <div className="mb-4 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+        <h2 className="mb-4 text-sm font-semibold text-gray-700">Emergency Contact</h2>
         {ec && (ec.name || ec.phone) ? (
           <div className="grid grid-cols-2 gap-x-8 gap-y-5">
             <Field label="Name" value={ec.name} />
@@ -413,11 +462,11 @@ export default function ResidentDetailPage() {
       </div>
 
       {/* Documents card */}
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-4">
-        <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
+      <div className="mb-4 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-sm font-semibold text-gray-700">Documents</h2>
           <div className="flex items-center gap-2">
-            <span className={cn('text-xs font-medium px-2.5 py-1 rounded-full', docMeta.color)}>
+            <span className={cn('rounded-full px-2.5 py-1 text-xs font-medium', docMeta.color)}>
               {docMeta.label}
             </span>
             {/* F2: only show action buttons when there is something to act on
@@ -439,7 +488,10 @@ export default function ResidentDetailPage() {
               <Button
                 size="sm"
                 variant="ghost"
-                onClick={() => { setDocRejectOpen(true); setDocRejectNote(''); }}
+                onClick={() => {
+                  setDocRejectOpen(true);
+                  setDocRejectNote('');
+                }}
                 disabled={verifyDocsMutation.isPending}
               >
                 Reject
@@ -452,14 +504,12 @@ export default function ResidentDetailPage() {
             digits leave the DB); PAN is shown in full. Thumbnails are signed
             S3 URLs returned by Marzi /v1/media — open in a new tab so the
             full image is reviewable, and degrade gracefully when missing. */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <DocSlot
             label="Aadhaar photo"
             href={docs?.aadhaarUrl ?? null}
             captionWhenPresent={
-              docs?.aadhaarLast4
-                ? `XXXX-XXXX-${docs.aadhaarLast4}`
-                : 'Number not provided'
+              docs?.aadhaarLast4 ? `XXXX-XXXX-${docs.aadhaarLast4}` : 'Number not provided'
             }
           />
           <DocSlot
@@ -467,31 +517,25 @@ export default function ResidentDetailPage() {
             href={docs?.panUrl ?? null}
             captionWhenPresent={docs?.panNumber ?? 'Number not provided'}
           />
-          <DocSlot
-            label="Address proof"
-            href={docs?.addressProof ?? null}
-          />
-          {(docs?.idProof || r.idProof) ? (
-            <DocSlot
-              label="Other ID proof"
-              href={docs?.idProof ?? r.idProof ?? null}
-            />
+          <DocSlot label="Address proof" href={docs?.addressProof ?? null} />
+          {docs?.idProof || r.idProof ? (
+            <DocSlot label="Other ID proof" href={docs?.idProof ?? r.idProof ?? null} />
           ) : null}
         </div>
       </div>
 
       {/* DPDP data export */}
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 mb-4 flex items-center justify-between">
+      <div className="mb-4 flex items-center justify-between rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
         <div>
           <h2 className="text-sm font-semibold text-gray-700">Export Resident Data</h2>
-          <p className="text-xs text-gray-500 mt-0.5">
+          <p className="mt-0.5 text-xs text-gray-500">
             Generate a DPDP-compliant export of this resident&apos;s personal data.
           </p>
         </div>
         <button
           onClick={() => exportMutation.mutate()}
           disabled={exportMutation.isPending}
-          className="px-4 py-2 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 text-sm font-medium disabled:opacity-50"
+          className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-medium text-blue-700 hover:bg-blue-100 disabled:opacity-50"
           aria-label="Export resident data"
         >
           {exportMutation.isPending ? 'Generating…' : 'Export Data'}
@@ -500,27 +544,32 @@ export default function ResidentDetailPage() {
 
       {/* Admin note (if rejected) */}
       {r.adminNote && r.status === 'REJECTED' && (
-        <div className="bg-red-50 border border-red-100 rounded-2xl p-5 mb-4">
-          <p className="text-xs font-semibold text-red-500 uppercase tracking-wide mb-1">Rejection Reason</p>
+        <div className="mb-4 rounded-2xl border border-red-100 bg-red-50 p-5">
+          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-red-500">
+            Rejection Reason
+          </p>
           <p className="text-sm text-red-800">{r.adminNote}</p>
         </div>
       )}
 
       {/* Actions (only if PENDING) */}
       {r.status === 'PENDING' && (
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 mb-4">
-          <h2 className="text-sm font-semibold text-gray-700 mb-3">Approval Actions</h2>
+        <div className="mb-4 rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+          <h2 className="mb-3 text-sm font-semibold text-gray-700">Approval Actions</h2>
           <div className="flex gap-3">
             <button
-              className="px-5 py-2.5 rounded-xl bg-green-500 hover:bg-green-600 text-white text-sm font-medium transition-colors disabled:opacity-50"
+              className="rounded-xl bg-green-500 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-green-600 disabled:opacity-50"
               onClick={() => approveMutation.mutate()}
               disabled={approveMutation.isPending}
             >
               {approveMutation.isPending ? 'Approving…' : 'Approve Resident'}
             </button>
             <button
-              className="px-5 py-2.5 rounded-xl bg-red-500 hover:bg-red-600 text-white text-sm font-medium transition-colors disabled:opacity-50"
-              onClick={() => { setRejectOpen(true); setRejectReason(''); }}
+              className="rounded-xl bg-red-500 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-red-600 disabled:opacity-50"
+              onClick={() => {
+                setRejectOpen(true);
+                setRejectReason('');
+              }}
               disabled={rejectMutation.isPending}
             >
               Reject
@@ -530,13 +579,13 @@ export default function ResidentDetailPage() {
       )}
 
       {/* Danger zone */}
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 mb-4">
-        <h2 className="text-sm font-semibold text-gray-700 mb-3">Danger Zone</h2>
+      <div className="mb-4 rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+        <h2 className="mb-3 text-sm font-semibold text-gray-700">Danger Zone</h2>
         <div className="flex flex-wrap gap-3">
           {r.status !== 'INACTIVE' && (
             <button
               onClick={() => setDismissOpen(true)}
-              className="px-4 py-2 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-700 text-sm font-medium transition-colors"
+              className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-sm font-medium text-amber-700 transition-colors hover:bg-amber-100"
             >
               Mark as Left
             </button>
@@ -544,7 +593,7 @@ export default function ResidentDetailPage() {
           {userRole !== 'SUPER_ADMIN' && (
             <button
               onClick={() => setDeleteOpen(true)}
-              className="px-4 py-2 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-sm font-medium transition-colors"
+              className="rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-sm font-medium text-red-700 transition-colors hover:bg-red-100"
             >
               Delete Resident
             </button>
@@ -556,64 +605,80 @@ export default function ResidentDetailPage() {
 
       {/* Edit Modal */}
       {editOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setEditOpen(false)}>
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">Edit Resident</h2>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          onClick={() => setEditOpen(false)}
+        >
+          <div
+            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 className="mb-4 text-lg font-semibold text-gray-900">Edit Resident</h2>
             <div className="space-y-4">
               <div>
-                <label className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-1 block">Date of Birth</label>
+                <label className="mb-1 block text-xs font-medium uppercase tracking-wide text-gray-500">
+                  Date of Birth
+                </label>
                 <input
                   type="date"
-                  className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-primary-400"
+                  className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-primary-400"
                   value={editForm.dateOfBirth ?? ''}
                   onChange={(e) => setEditForm((f) => ({ ...f, dateOfBirth: e.target.value }))}
                 />
               </div>
               <div>
-                <label className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-1 block">Role Note</label>
+                <label className="mb-1 block text-xs font-medium uppercase tracking-wide text-gray-500">
+                  Role Note
+                </label>
                 <input
                   type="text"
-                  className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-primary-400"
+                  className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-primary-400"
                   placeholder="e.g. Committee member, Security in-charge…"
                   value={editForm.roleNote ?? ''}
                   onChange={(e) => setEditForm((f) => ({ ...f, roleNote: e.target.value }))}
                 />
               </div>
               <div className="border-t border-gray-100 pt-4">
-                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Emergency Contact</p>
+                <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-gray-500">
+                  Emergency Contact
+                </p>
                 <div className="space-y-3">
                   <div>
-                    <label className="text-xs text-gray-400 mb-1 block">Name</label>
+                    <label className="mb-1 block text-xs text-gray-400">Name</label>
                     <input
                       type="text"
-                      className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-primary-400"
+                      className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-primary-400"
                       placeholder="Contact name"
                       value={editForm.emergencyName ?? ''}
-                      onChange={(e) => setEditForm((f) => ({ ...f, emergencyName: e.target.value }))}
+                      onChange={(e) =>
+                        setEditForm((f) => ({ ...f, emergencyName: e.target.value }))
+                      }
                     />
                   </div>
                   <div>
-                    <label className="text-xs text-gray-400 mb-1 block">Phone</label>
+                    <label className="mb-1 block text-xs text-gray-400">Phone</label>
                     <input
                       type="tel"
-                      className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-primary-400"
+                      className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-primary-400"
                       placeholder="+91 9876543210"
                       value={editForm.emergencyPhone ?? ''}
-                      onChange={(e) => setEditForm((f) => ({ ...f, emergencyPhone: e.target.value }))}
+                      onChange={(e) =>
+                        setEditForm((f) => ({ ...f, emergencyPhone: e.target.value }))
+                      }
                     />
                   </div>
                 </div>
               </div>
             </div>
-            <div className="flex justify-end gap-3 mt-6">
+            <div className="mt-6 flex justify-end gap-3">
               <button
-                className="px-4 py-2 rounded-xl text-sm font-medium border border-gray-200 text-gray-700 hover:bg-gray-50 transition-colors"
+                className="rounded-xl border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
                 onClick={() => setEditOpen(false)}
               >
                 Cancel
               </button>
               <button
-                className="px-4 py-2 rounded-xl text-sm font-medium bg-primary-600 hover:bg-primary-700 text-white transition-colors disabled:opacity-50"
+                className="rounded-xl bg-primary-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-700 disabled:opacity-50"
                 disabled={updateMutation.isPending}
                 onClick={handleEditSubmit}
               >
@@ -626,22 +691,29 @@ export default function ResidentDetailPage() {
 
       {/* Mark as Left Modal */}
       {dismissOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => setDismissOpen(false)}>
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md mx-4 p-6" onClick={(e) => e.stopPropagation()}>
-            <h2 className="text-lg font-semibold text-gray-900 mb-2">Mark as Left</h2>
-            <p className="text-sm text-gray-500 mb-5">
-              This will set <span className="font-medium text-gray-700">{r.name}</span>&apos;s move-out date to today
-              and change their status to Inactive. This action can be reversed by re-approving the resident.
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
+          onClick={() => setDismissOpen(false)}
+        >
+          <div
+            className="mx-4 w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 className="mb-2 text-lg font-semibold text-gray-900">Mark as Left</h2>
+            <p className="mb-5 text-sm text-gray-500">
+              This will set <span className="font-medium text-gray-700">{r.name}</span>&apos;s
+              move-out date to today and change their status to Inactive. This action can be
+              reversed by re-approving the resident.
             </p>
             <div className="flex justify-end gap-3">
               <button
-                className="px-4 py-2 rounded-xl text-sm font-medium border border-gray-200 text-gray-700 hover:bg-gray-50 transition-colors"
+                className="rounded-xl border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
                 onClick={() => setDismissOpen(false)}
               >
                 Cancel
               </button>
               <button
-                className="px-4 py-2 rounded-xl text-sm font-medium bg-amber-500 hover:bg-amber-600 text-white transition-colors disabled:opacity-50"
+                className="rounded-xl bg-amber-500 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-amber-600 disabled:opacity-50"
                 disabled={dismissMutation.isPending}
                 onClick={() => dismissMutation.mutate()}
               >
@@ -654,22 +726,29 @@ export default function ResidentDetailPage() {
 
       {/* Delete Modal */}
       {deleteOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => setDeleteOpen(false)}>
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md mx-4 p-6" onClick={(e) => e.stopPropagation()}>
-            <h2 className="text-lg font-semibold text-gray-900 mb-2">Delete Resident</h2>
-            <p className="text-sm text-gray-500 mb-5">
-              Are you sure you want to delete <span className="font-medium text-gray-700">{r.name}</span>?
-              This action cannot be undone.
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
+          onClick={() => setDeleteOpen(false)}
+        >
+          <div
+            className="mx-4 w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 className="mb-2 text-lg font-semibold text-gray-900">Delete Resident</h2>
+            <p className="mb-5 text-sm text-gray-500">
+              Are you sure you want to delete{' '}
+              <span className="font-medium text-gray-700">{r.name}</span>? This action cannot be
+              undone.
             </p>
             <div className="flex justify-end gap-3">
               <button
-                className="px-4 py-2 rounded-xl text-sm font-medium border border-gray-200 text-gray-700 hover:bg-gray-50 transition-colors"
+                className="rounded-xl border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
                 onClick={() => setDeleteOpen(false)}
               >
                 Cancel
               </button>
               <button
-                className="px-4 py-2 rounded-xl text-sm font-medium bg-red-500 hover:bg-red-600 text-white transition-colors disabled:opacity-50"
+                className="rounded-xl bg-red-500 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-600 disabled:opacity-50"
                 disabled={deleteMutation.isPending}
                 onClick={() => deleteMutation.mutate()}
               >
@@ -682,32 +761,44 @@ export default function ResidentDetailPage() {
 
       {/* Reject Modal */}
       {rejectOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => { setRejectOpen(false); setRejectReason(''); }}>
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md mx-4 p-6" onClick={(e) => e.stopPropagation()}>
-            <h2 className="text-lg font-semibold text-gray-900 mb-1">Reject Resident</h2>
-            <p className="text-sm text-gray-500 mb-4">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
+          onClick={() => {
+            setRejectOpen(false);
+            setRejectReason('');
+          }}
+        >
+          <div
+            className="mx-4 w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 className="mb-1 text-lg font-semibold text-gray-900">Reject Resident</h2>
+            <p className="mb-4 text-sm text-gray-500">
               Provide a reason for rejecting{' '}
               <span className="font-medium text-gray-700">{r.name}</span>.
             </p>
             <textarea
-              className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-red-400 resize-none"
+              className="w-full resize-none rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-red-400"
               rows={4}
               placeholder="Enter rejection reason (min 10 characters)…"
               value={rejectReason}
               onChange={(e) => setRejectReason(e.target.value)}
             />
             {rejectReason.length > 0 && rejectReason.length < 10 && (
-              <p className="text-xs text-red-500 mt-1">Reason must be at least 10 characters.</p>
+              <p className="mt-1 text-xs text-red-500">Reason must be at least 10 characters.</p>
             )}
-            <div className="flex justify-end gap-3 mt-5">
+            <div className="mt-5 flex justify-end gap-3">
               <button
-                className="px-4 py-2 rounded-xl text-sm font-medium border border-gray-200 text-gray-700 hover:bg-gray-50 transition-colors"
-                onClick={() => { setRejectOpen(false); setRejectReason(''); }}
+                className="rounded-xl border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
+                onClick={() => {
+                  setRejectOpen(false);
+                  setRejectReason('');
+                }}
               >
                 Cancel
               </button>
               <button
-                className="px-4 py-2 rounded-xl text-sm font-medium bg-red-500 hover:bg-red-600 text-white transition-colors disabled:opacity-50"
+                className="rounded-xl bg-red-500 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-600 disabled:opacity-50"
                 disabled={rejectReason.length < 10 || rejectMutation.isPending}
                 onClick={() => rejectMutation.mutate(rejectReason)}
               >
@@ -721,20 +812,32 @@ export default function ResidentDetailPage() {
       {/* F2: Reject documents — optional note */}
       <Modal
         open={docRejectOpen}
-        onClose={() => { setDocRejectOpen(false); setDocRejectNote(''); }}
+        onClose={() => {
+          setDocRejectOpen(false);
+          setDocRejectNote('');
+        }}
         title="Reject documents"
         description="Add a short note explaining what needs to be corrected. The resident sees this."
         size="sm"
         footer={
           <>
-            <Button variant="secondary" onClick={() => { setDocRejectOpen(false); setDocRejectNote(''); }}>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setDocRejectOpen(false);
+                setDocRejectNote('');
+              }}
+            >
               Cancel
             </Button>
             <Button
               variant="danger"
               loading={verifyDocsMutation.isPending}
               onClick={() =>
-                verifyDocsMutation.mutate({ status: 'REJECTED', note: docRejectNote.trim() || undefined })
+                verifyDocsMutation.mutate({
+                  status: 'REJECTED',
+                  note: docRejectNote.trim() || undefined,
+                })
               }
             >
               Reject documents

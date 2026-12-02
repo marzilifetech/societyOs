@@ -10,7 +10,12 @@ describe('Onboarding flow', () => {
 
   it('creates society + admin in a single transaction with ADMIN role', async () => {
     prisma.society.create.mockResolvedValue({ id: 'soc1', name: 'Marzi Heights' });
-    prisma.user.create.mockResolvedValue({ id: 'usr1', phone: '+919999000010', role: 'ADMIN', societyId: 'soc1' });
+    prisma.user.create.mockResolvedValue({
+      id: 'usr1',
+      phone: '+919999000010',
+      role: 'ADMIN',
+      societyId: 'soc1',
+    });
 
     const onboard = async (input: { name: string; ownerPhone: string }) =>
       prisma.$transaction(async (tx: any) => {
@@ -27,5 +32,7 @@ describe('Onboarding flow', () => {
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
   });
 
-  it.todo('seeds default categories + bill heads on society create — unblocks when P1 lands SocietySeeder');
+  it.todo(
+    'seeds default categories + bill heads on society create — unblocks when P1 lands SocietySeeder',
+  );
 });

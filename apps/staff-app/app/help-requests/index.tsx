@@ -3,7 +3,14 @@ import { useQuery } from '@tanstack/react-query';
 import { router, Stack } from 'expo-router';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import {
+  ActivityIndicator,
+  RefreshControl,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { flatLabel } from '@societyos/api-client';
@@ -58,7 +65,9 @@ export default function HelpRequestsScreen() {
         <ScrollView
           className="flex-1"
           contentContainerClassName="p-5 gap-5"
-          refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} />}
+          refreshControl={
+            <RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} />
+          }
         >
           <Section title="Waiting for someone" items={groups.waiting} />
           <Section title="Yours" items={groups.mine} />
@@ -102,16 +111,27 @@ function HelpRequestCard({ request: r }: { request: HelpRequestRow }) {
     >
       <Card className="flex-row items-center gap-3">
         <View className="h-11 w-11 items-center justify-center rounded-full bg-primary-50 dark:bg-primary-900/50">
-          <Ionicons name={HELP_TYPE_ICONS[r.type] ?? 'help-buoy-outline'} size={20} color={colors.primary[500]} />
+          <Ionicons
+            name={HELP_TYPE_ICONS[r.type] ?? 'help-buoy-outline'}
+            size={20}
+            color={colors.primary[500]}
+          />
         </View>
         <View className="flex-1">
-          <Text className="text-base font-semibold text-gray-900 dark:text-gray-100">{helpTypeLabel(r.type)}</Text>
+          <Text className="text-base font-semibold text-gray-900 dark:text-gray-100">
+            {helpTypeLabel(r.type)}
+          </Text>
           <Text className="mt-0.5 text-xs text-gray-500 dark:text-gray-400" numberOfLines={1}>
             {r.resident?.user?.name ?? 'Resident'}
             {flat ? ` · Flat ${flat}` : ''}
           </Text>
           <Text className="mt-0.5 text-xs text-gray-400 dark:text-gray-500">
-            {new Date(r.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+            {new Date(r.createdAt).toLocaleString('en-IN', {
+              day: 'numeric',
+              month: 'short',
+              hour: '2-digit',
+              minute: '2-digit',
+            })}
           </Text>
         </View>
         <StatusBadge request={r} />

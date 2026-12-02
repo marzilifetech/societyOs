@@ -21,8 +21,8 @@ export function ReviewCard({ review, onLongPress }: Props) {
   const reviewerLabel = review.anonymous
     ? 'Anonymous'
     : review.reviewer?.name
-    ? `${review.reviewer.name}${review.reviewer.flat ? ` · ${review.reviewer.flat}` : ''}`
-    : 'Resident';
+      ? `${review.reviewer.name}${review.reviewer.flat ? ` · ${review.reviewer.flat}` : ''}`
+      : 'Resident';
 
   return (
     <TouchableOpacity
@@ -34,9 +34,7 @@ export function ReviewCard({ review, onLongPress }: Props) {
       <View className="flex-row items-center justify-between mb-2">
         <StarStrip value={stars} />
         <Text className="text-xs text-gray-400">
-          {date
-            ? date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
-            : '—'}
+          {date ? date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '—'}
         </Text>
       </View>
       {review.comment && (

@@ -12,25 +12,40 @@ type Performance = {
   completionRate: number;
   trend30d: number[];
   leaderboardRank?: { position: number; outOf: number };
-  monthlyGoals?: { tasksTarget: number; tasksDone: number; ratingTarget: number; ratingActual: number };
+  monthlyGoals?: {
+    tasksTarget: number;
+    tasksDone: number;
+    ratingTarget: number;
+    ratingActual: number;
+  };
 };
 
 const TIPS = [
-  { icon: '⏱️', title: 'Respond faster', body: 'Accept tasks within 5 minutes to boost your rating.' },
-  { icon: '📸', title: 'Add before/after photos', body: 'Photos build resident trust and reduce disputes.' },
-  { icon: '🗒️', title: 'Leave clear notes', body: 'A short summary of what you did improves feedback.' },
+  {
+    icon: '⏱️',
+    title: 'Respond faster',
+    body: 'Accept tasks within 5 minutes to boost your rating.',
+  },
+  {
+    icon: '📸',
+    title: 'Add before/after photos',
+    body: 'Photos build resident trust and reduce disputes.',
+  },
+  {
+    icon: '🗒️',
+    title: 'Leave clear notes',
+    body: 'A short summary of what you did improves feedback.',
+  },
 ];
 
 export default function PerformanceScreen() {
   const { data, isLoading } = useQuery({
     queryKey: ['my-performance'],
     queryFn: () =>
-      api
-        .get<Performance>('/staff/performance')
-        .catch((e) => {
-          console.warn('[performance] fetch failed', e?.message);
-          return null;
-        }),
+      api.get<Performance>('/staff/performance').catch((e) => {
+        console.warn('[performance] fetch failed', e?.message);
+        return null;
+      }),
   });
 
   return (
@@ -54,7 +69,9 @@ export default function PerformanceScreen() {
             <>
               {/* Trend chart */}
               <View className="bg-white rounded-2xl p-4 mb-4">
-                <Text className="text-sm font-semibold text-gray-700 mb-3">30-Day Rating Trend</Text>
+                <Text className="text-sm font-semibold text-gray-700 mb-3">
+                  30-Day Rating Trend
+                </Text>
                 <TrendChart data={data.trend30d ?? []} />
               </View>
 
@@ -65,17 +82,25 @@ export default function PerformanceScreen() {
                   <Text className="text-[10px] text-gray-500 mt-1">Tasks</Text>
                 </View>
                 <View className="flex-1 bg-white rounded-2xl p-3 items-center">
-                  <Text className="text-xl font-bold text-gray-900">{(data.avgRating ?? 0).toFixed(1)}</Text>
+                  <Text className="text-xl font-bold text-gray-900">
+                    {(data.avgRating ?? 0).toFixed(1)}
+                  </Text>
                   <Text className="text-[10px] text-gray-500 mt-1">Avg Rating</Text>
                 </View>
                 <View className="flex-1 bg-white rounded-2xl p-3 items-center">
-                  <Text className="text-xl font-bold text-gray-900">{Math.round((data.completionRate ?? 0) * 100)}%</Text>
+                  <Text className="text-xl font-bold text-gray-900">
+                    {Math.round((data.completionRate ?? 0) * 100)}%
+                  </Text>
                   <Text className="text-[10px] text-gray-500 mt-1">Completion</Text>
                 </View>
                 {data.leaderboardRank && (
                   <View className="flex-1 bg-white rounded-2xl p-3 items-center">
-                    <Text className="text-xl font-bold text-primary-600">#{data.leaderboardRank.position}</Text>
-                    <Text className="text-[10px] text-gray-500 mt-1">of {data.leaderboardRank.outOf}</Text>
+                    <Text className="text-xl font-bold text-primary-600">
+                      #{data.leaderboardRank.position}
+                    </Text>
+                    <Text className="text-[10px] text-gray-500 mt-1">
+                      of {data.leaderboardRank.outOf}
+                    </Text>
                   </View>
                 )}
               </View>
@@ -98,7 +123,8 @@ export default function PerformanceScreen() {
                   </View>
 
                   <Text className="text-xs text-gray-500 mb-1">
-                    Rating: {data.monthlyGoals.ratingActual.toFixed(1)} / {data.monthlyGoals.ratingTarget.toFixed(1)}
+                    Rating: {data.monthlyGoals.ratingActual.toFixed(1)} /{' '}
+                    {data.monthlyGoals.ratingTarget.toFixed(1)}
                   </Text>
                   <View className="bg-gray-100 rounded-full h-2 overflow-hidden">
                     <View

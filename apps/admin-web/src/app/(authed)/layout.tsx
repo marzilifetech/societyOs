@@ -24,21 +24,21 @@ export default function AuthedLayout({ children }: { children: React.ReactNode }
           mounting it above the guard fires a 401 on every unauthenticated
           paint. */}
       <AccessProvider>
-      <div className="flex min-h-screen bg-gray-50">
-        {/* OfflineBanner renders nothing when online; absolutely-positioned at
+        <div className="flex min-h-screen bg-gray-50">
+          {/* OfflineBanner renders nothing when online; absolutely-positioned at
             top when offline so users get honest network feedback instead of
             opaque "Something went wrong" errors. */}
-        <OfflineBanner />
-        {/* Reload this tab when another tab switches the active society —
+          <OfflineBanner />
+          {/* Reload this tab when another tab switches the active society —
             prevents stale React Query cache from leaking the previous tenant's
             data into the current tab. */}
-        <CrossTabSocietySync />
-        <Sidebar />
-        <main className="flex-1 min-w-0 overflow-x-hidden">
-          <TopBar />
-          {children}
-        </main>
-      </div>
+          <CrossTabSocietySync />
+          <Sidebar />
+          <main className="min-w-0 flex-1 overflow-x-hidden">
+            <TopBar />
+            {children}
+          </main>
+        </div>
       </AccessProvider>
     </AuthGuard>
   );

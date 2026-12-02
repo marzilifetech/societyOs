@@ -53,7 +53,9 @@ export default function AddStaffPage() {
   const mutation = useMutation({
     mutationFn: () => {
       const trimmedPhone = form.phone.trim().replace(/\s/g, '');
-      const phone = trimmedPhone.startsWith('+') ? trimmedPhone : `+91${trimmedPhone.replace(/^0+/, '')}`;
+      const phone = trimmedPhone.startsWith('+')
+        ? trimmedPhone
+        : `+91${trimmedPhone.replace(/^0+/, '')}`;
       return api.post('/admin/staff', {
         phone,
         name: form.name.trim(),
@@ -74,10 +76,10 @@ export default function AddStaffPage() {
   });
 
   const toggleCategory = (id: string) => {
-    setForm(prev => ({
+    setForm((prev) => ({
       ...prev,
       categories: prev.categories.includes(id)
-        ? prev.categories.filter(c => c !== id)
+        ? prev.categories.filter((c) => c !== id)
         : [...prev.categories, id],
     }));
   };
@@ -86,25 +88,35 @@ export default function AddStaffPage() {
 
   if (step === 'success') {
     return (
-      <div className="p-6 lg:p-8 flex flex-col items-center justify-center min-h-[60vh]">
-        <CheckCircle2 className="w-16 h-16 text-green-500 mb-4" />
-        <h1 className="text-2xl font-bold text-gray-900 mb-2">Staff Added</h1>
-        <p className="text-gray-500 mb-6 text-center">
-          {form.name} has been added to your society.<br />
+      <div className="flex min-h-[60vh] flex-col items-center justify-center p-6 lg:p-8">
+        <CheckCircle2 className="mb-4 h-16 w-16 text-green-500" />
+        <h1 className="mb-2 text-2xl font-bold text-gray-900">Staff Added</h1>
+        <p className="mb-6 text-center text-gray-500">
+          {form.name} has been added to your society.
+          <br />
           They can now login to the staff app.
         </p>
         <button
           onClick={() => router.push('/staff')}
-          className="bg-primary-500 hover:bg-primary-600 text-white px-6 py-3 rounded-xl font-medium transition-colors"
+          className="rounded-xl bg-primary-500 px-6 py-3 font-medium text-white transition-colors hover:bg-primary-600"
         >
           View All Staff
         </button>
         <button
           onClick={() => {
             setStep('form');
-            setForm({ name: '', phone: '', designation: '', categories: [], salary: '', department: '', gender: '', dateOfBirth: '' });
+            setForm({
+              name: '',
+              phone: '',
+              designation: '',
+              categories: [],
+              salary: '',
+              department: '',
+              gender: '',
+              dateOfBirth: '',
+            });
           }}
-          className="mt-4 text-gray-500 hover:text-gray-700 text-sm"
+          className="mt-4 text-sm text-gray-500 hover:text-gray-700"
         >
           Add Another
         </button>
@@ -113,62 +125,67 @@ export default function AddStaffPage() {
   }
 
   return (
-    <div className="p-6 lg:p-8 max-w-2xl">
+    <div className="max-w-2xl p-6 lg:p-8">
       <div className="mb-6">
-        <button onClick={() => router.back()} className="text-primary-500 hover:text-primary-600 inline-flex items-center gap-1.5 text-sm">
-          <ArrowLeft className="w-4 h-4" /> Back
+        <button
+          onClick={() => router.back()}
+          className="inline-flex items-center gap-1.5 text-sm text-primary-500 hover:text-primary-600"
+        >
+          <ArrowLeft className="h-4 w-4" /> Back
         </button>
-        <h1 className="text-2xl font-bold text-gray-900 mt-2">Add New Staff</h1>
-        <p className="text-gray-500 text-sm mt-1">Create staff account for your society</p>
+        <h1 className="mt-2 text-2xl font-bold text-gray-900">Add New Staff</h1>
+        <p className="mt-1 text-sm text-gray-500">Create staff account for your society</p>
       </div>
 
-      <div className="space-y-4 bg-white border border-gray-100 rounded-2xl shadow-sm p-6">
+      <div className="space-y-4 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Full Name *</label>
+          <label className="mb-1 block text-sm font-medium text-gray-700">Full Name *</label>
           <input
             type="text"
             value={form.name}
-            onChange={e => setForm(prev => ({ ...prev, name: e.target.value }))}
-            className="w-full border border-gray-200 rounded-xl px-4 py-3"
+            onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
+            className="w-full rounded-xl border border-gray-200 px-4 py-3"
             placeholder="e.g. Rajesh Kumar"
           />
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Phone Number *</label>
+          <label className="mb-1 block text-sm font-medium text-gray-700">Phone Number *</label>
           <input
             type="tel"
             value={form.phone}
-            onChange={e => setForm(prev => ({ ...prev, phone: e.target.value }))}
-            className="w-full border border-gray-200 rounded-xl px-4 py-3"
+            onChange={(e) => setForm((prev) => ({ ...prev, phone: e.target.value }))}
+            className="w-full rounded-xl border border-gray-200 px-4 py-3"
             placeholder="+91 98765 43210"
           />
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Designation *</label>
+          <label className="mb-1 block text-sm font-medium text-gray-700">Designation *</label>
           <select
             value={form.designation}
-            onChange={e => setForm(prev => ({ ...prev, designation: e.target.value }))}
-            className="w-full border border-gray-200 rounded-xl px-4 py-3"
+            onChange={(e) => setForm((prev) => ({ ...prev, designation: e.target.value }))}
+            className="w-full rounded-xl border border-gray-200 px-4 py-3"
           >
             <option value="">Select designation</option>
-            {DESIGNATIONS.map(d => (
-              <option key={d} value={d}>{d}</option>
+            {DESIGNATIONS.map((d) => (
+              <option key={d} value={d}>
+                {d}
+              </option>
             ))}
           </select>
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">Categories</label>
+          <label className="mb-2 block text-sm font-medium text-gray-700">Categories</label>
           <div className="flex flex-wrap gap-2">
-            {CATEGORIES.map(cat => (
+            {CATEGORIES.map((cat) => (
               <button
                 key={cat.id}
                 onClick={() => toggleCategory(cat.id)}
-                className={`px-3 py-1.5 rounded-full text-sm border ${
+                className={`rounded-full border px-3 py-1.5 text-sm ${
                   form.categories.includes(cat.id)
-                    ? 'bg-primary-50 border-primary-500 text-primary-600'
+                    ? 'border-primary-500 bg-primary-50 text-primary-600'
                     : 'border-gray-200 text-gray-600'
                 }`}
               >
@@ -179,36 +196,38 @@ export default function AddStaffPage() {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Monthly Salary (₹)</label>
+          <label className="mb-1 block text-sm font-medium text-gray-700">Monthly Salary (₹)</label>
           <input
             type="number"
             value={form.salary}
-            onChange={e => setForm(prev => ({ ...prev, salary: e.target.value }))}
-            className="w-full border border-gray-200 rounded-xl px-4 py-3"
+            onChange={(e) => setForm((prev) => ({ ...prev, salary: e.target.value }))}
+            className="w-full rounded-xl border border-gray-200 px-4 py-3"
             placeholder="e.g. 25000"
           />
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Department</label>
+          <label className="mb-1 block text-sm font-medium text-gray-700">Department</label>
           <select
             value={form.department}
-            onChange={e => setForm(prev => ({ ...prev, department: e.target.value }))}
-            className="w-full border border-gray-200 rounded-xl px-4 py-3"
+            onChange={(e) => setForm((prev) => ({ ...prev, department: e.target.value }))}
+            className="w-full rounded-xl border border-gray-200 px-4 py-3"
           >
             <option value="">Select department (optional)</option>
-            {DEPARTMENTS.map(d => (
-              <option key={d.id} value={d.id}>{d.label}</option>
+            {DEPARTMENTS.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.label}
+              </option>
             ))}
           </select>
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Gender</label>
+          <label className="mb-1 block text-sm font-medium text-gray-700">Gender</label>
           <select
             value={form.gender}
-            onChange={e => setForm(prev => ({ ...prev, gender: e.target.value }))}
-            className="w-full border border-gray-200 rounded-xl px-4 py-3"
+            onChange={(e) => setForm((prev) => ({ ...prev, gender: e.target.value }))}
+            className="w-full rounded-xl border border-gray-200 px-4 py-3"
           >
             <option value="">Not specified</option>
             <option value="MALE">Male</option>
@@ -218,20 +237,20 @@ export default function AddStaffPage() {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Date of Birth</label>
+          <label className="mb-1 block text-sm font-medium text-gray-700">Date of Birth</label>
           <input
             type="date"
             value={form.dateOfBirth}
-            onChange={e => setForm(prev => ({ ...prev, dateOfBirth: e.target.value }))}
-            className="w-full border border-gray-200 rounded-xl px-4 py-3"
+            onChange={(e) => setForm((prev) => ({ ...prev, dateOfBirth: e.target.value }))}
+            className="w-full rounded-xl border border-gray-200 px-4 py-3"
           />
         </div>
 
         <button
           onClick={() => mutation.mutate()}
           disabled={!isValid || mutation.isPending}
-          className={`w-full py-3.5 rounded-xl font-medium mt-2 transition-colors ${
-            isValid ? 'bg-primary-500 hover:bg-primary-600 text-white' : 'bg-gray-200 text-gray-400'
+          className={`mt-2 w-full rounded-xl py-3.5 font-medium transition-colors ${
+            isValid ? 'bg-primary-500 text-white hover:bg-primary-600' : 'bg-gray-200 text-gray-400'
           }`}
         >
           {mutation.isPending ? 'Adding…' : 'Add Staff Member'}

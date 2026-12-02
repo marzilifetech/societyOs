@@ -12,11 +12,7 @@ const config = withNativeWind(base, { input: './app/global.css' });
 
 // Watch only this app and the shared workspace packages — not sibling apps —
 // so expo-router's require.context can't pull `apps/resident-app/app/**` into this bundle.
-config.watchFolders = [
-  projectRoot,
-  path.resolve(workspaceRoot, 'packages'),
-  rootNodeModules,
-];
+config.watchFolders = [projectRoot, path.resolve(workspaceRoot, 'packages'), rootNodeModules];
 
 // .npmrc uses `node-linker=hoisted`, so dependencies are flattened into the
 // monorepo-root node_modules (this app's own node_modules holds only the

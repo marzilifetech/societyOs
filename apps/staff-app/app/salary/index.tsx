@@ -25,7 +25,20 @@ function formatINR(n: number | string) {
 
 function periodLabel(p: string) {
   const [y, m] = p.split('-');
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
   return `${months[Math.max(0, parseInt(m, 10) - 1)]} ${y}`;
 }
 
@@ -60,7 +73,11 @@ export default function SalaryScreen() {
               onPress={() => setYear(y)}
               className={`px-4 py-1.5 rounded-full border ${year === y ? 'bg-primary-500 border-primary-500' : 'bg-white border-gray-200'}`}
             >
-              <Text className={year === y ? 'text-white text-sm font-semibold' : 'text-gray-700 text-sm'}>
+              <Text
+                className={
+                  year === y ? 'text-white text-sm font-semibold' : 'text-gray-700 text-sm'
+                }
+              >
                 {y}
               </Text>
             </TouchableOpacity>
@@ -87,17 +104,23 @@ export default function SalaryScreen() {
             (data ?? []).map((s) => (
               <View key={s.id} className="bg-white rounded-2xl p-4 shadow-sm">
                 <View className="flex-row justify-between items-start mb-3">
-                  <Text className="text-base font-semibold text-gray-900">{periodLabel(s.period)}</Text>
+                  <Text className="text-base font-semibold text-gray-900">
+                    {periodLabel(s.period)}
+                  </Text>
                   <Text className="text-lg font-bold text-primary-500">{formatINR(s.netPay)}</Text>
                 </View>
                 <View className="flex-row gap-4 mb-3">
                   <View className="flex-1">
                     <Text className="text-xs text-gray-400">Gross</Text>
-                    <Text className="text-sm font-medium text-gray-700">{formatINR(s.grossPay)}</Text>
+                    <Text className="text-sm font-medium text-gray-700">
+                      {formatINR(s.grossPay)}
+                    </Text>
                   </View>
                   <View className="flex-1">
                     <Text className="text-xs text-gray-400">Deductions</Text>
-                    <Text className="text-sm font-medium text-gray-700">{formatINR(s.deductions)}</Text>
+                    <Text className="text-sm font-medium text-gray-700">
+                      {formatINR(s.deductions)}
+                    </Text>
                   </View>
                 </View>
                 {s.fileUrl ? (

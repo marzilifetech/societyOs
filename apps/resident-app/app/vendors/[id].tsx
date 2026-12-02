@@ -2,7 +2,15 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, View, Text, TouchableOpacity, TextInput, Alert, RefreshControl } from 'react-native';
+import {
+  ScrollView,
+  View,
+  Text,
+  TouchableOpacity,
+  TextInput,
+  Alert,
+  RefreshControl,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { DateField } from '../../src/components/common/DateField';
@@ -33,7 +41,11 @@ type Order = {
 const ORDER_STATUS_META: Record<string, { bgClass: string; textClass: string; label: string }> = {
   PENDING: { bgClass: 'bg-amber-100', textClass: 'text-amber-700', label: 'Pending' },
   CONFIRMED: { bgClass: 'bg-primary-100', textClass: 'text-primary-700', label: 'Confirmed' },
-  OUT_FOR_DELIVERY: { bgClass: 'bg-primary-100', textClass: 'text-primary-700', label: 'Out for delivery' },
+  OUT_FOR_DELIVERY: {
+    bgClass: 'bg-primary-100',
+    textClass: 'text-primary-700',
+    label: 'Out for delivery',
+  },
   DELIVERED: { bgClass: 'bg-green-100', textClass: 'text-green-700', label: 'Delivered' },
   CANCELLED: { bgClass: 'bg-red-100', textClass: 'text-red-700', label: 'Cancelled' },
 };
@@ -50,7 +62,11 @@ export default function VendorDetailScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const qc = useQueryClient();
 
-  const { data: vendor, isLoading: vendorLoading, isError: vendorError } = useQuery<Vendor>({
+  const {
+    data: vendor,
+    isLoading: vendorLoading,
+    isError: vendorError,
+  } = useQuery<Vendor>({
     queryKey: ['vendor', id],
     queryFn: () => api.get<Vendor>(`/vendors/${id}`),
     enabled: !!id,
@@ -58,10 +74,17 @@ export default function VendorDetailScreen() {
 
   // Filtered on the server (it pages 20 at a time, so filtering here alone
   // could miss this vendor's orders); filtered here too for older servers.
-  const { data: orders, isLoading: ordersLoading, isError: ordersError, refetch: refetchOrders } = useQuery<Order[]>({
+  const {
+    data: orders,
+    isLoading: ordersLoading,
+    isError: ordersError,
+    refetch: refetchOrders,
+  } = useQuery<Order[]>({
     queryKey: ['vendor-orders', id],
     queryFn: async () => {
-      const all = await api.get<Order[]>(`/vendors/orders/mine?vendorId=${encodeURIComponent(String(id))}&limit=50`);
+      const all = await api.get<Order[]>(
+        `/vendors/orders/mine?vendorId=${encodeURIComponent(String(id))}&limit=50`,
+      );
       return (Array.isArray(all) ? all : []).filter((o) => !o.vendor?.id || o.vendor.id === id);
     },
     enabled: !!id,
@@ -87,7 +110,7 @@ export default function VendorDetailScreen() {
   const addItem = () => setItems((prev) => [...prev, { name: '', quantity: '1', price: '' }]);
 
   const updateItem = (idx: number, field: keyof OrderItem, value: string) => {
-    setItems((prev) => prev.map((it, i) => i === idx ? { ...it, [field]: value } : it));
+    setItems((prev) => prev.map((it, i) => (i === idx ? { ...it, [field]: value } : it)));
   };
 
   const removeItem = (idx: number) => {
@@ -114,7 +137,10 @@ export default function VendorDetailScreen() {
       return;
     }
     if (validItems.some((it) => !(it.quantity >= 1) || !(it.unitPrice >= 0))) {
-      Alert.alert('Check items', 'Quantity must be a whole number of at least 1, and price a valid amount.');
+      Alert.alert(
+        'Check items',
+        'Quantity must be a whole number of at least 1, and price a valid amount.',
+      );
       return;
     }
     mutation.mutate({
@@ -132,7 +158,10 @@ export default function VendorDetailScreen() {
           <Ionicons name="alert-circle" size={32} color="#821A52" />
         </View>
         <Text className="text-gray-500 text-base mb-4">Could not load vendor</Text>
-        <TouchableOpacity onPress={() => router.back()} className="bg-primary-500 rounded-2xl px-6 py-3">
+        <TouchableOpacity
+          onPress={() => router.back()}
+          className="bg-primary-500 rounded-2xl px-6 py-3"
+        >
           <Text className="text-white font-semibold">Go Back</Text>
         </TouchableOpacity>
       </SafeAreaView>
@@ -142,17 +171,24 @@ export default function VendorDetailScreen() {
   return (
     <SafeAreaView className="flex-1 bg-white">
       <View className="px-6 pt-4 pb-2 flex-row items-center">
-        <TouchableOpacity onPress={() => router.back()} className="w-10 h-10 items-center justify-center mr-2" accessibilityRole="button" accessibilityLabel="Go back">
+        <TouchableOpacity
+          onPress={() => router.back()}
+          className="w-10 h-10 items-center justify-center mr-2"
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+        >
           <Ionicons name="chevron-back" size={24} color="#374151" />
         </TouchableOpacity>
         <Text className="text-gray-900 text-xl font-bold flex-1" numberOfLines={1}>
-          {vendorLoading ? 'Loading…' : vendor?.name ?? 'Vendor'}
+          {vendorLoading ? 'Loading…' : (vendor?.name ?? 'Vendor')}
         </Text>
       </View>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />
+        }
         contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 80 }}
       >
         {/* Vendor info card */}
@@ -237,7 +273,13 @@ export default function VendorDetailScreen() {
         />
 
         <View className="mb-4">
-          <DateField label="Delivery Date" value={deliveryDate} onChange={setDeliveryDate} mode="date" minimumDate={new Date()} />
+          <DateField
+            label="Delivery Date"
+            value={deliveryDate}
+            onChange={setDeliveryDate}
+            mode="date"
+            minimumDate={new Date()}
+          />
         </View>
 
         {/* Running total */}
@@ -259,9 +301,8 @@ export default function VendorDetailScreen() {
         {/* My Orders */}
         <Text className="text-gray-500 text-xs font-bold mb-3 tracking-wide">MY ORDERS</Text>
 
-        {ordersLoading && [1, 2].map((i) => (
-          <View key={i} className="bg-gray-50 rounded-2xl h-[70px] mb-2.5" />
-        ))}
+        {ordersLoading &&
+          [1, 2].map((i) => <View key={i} className="bg-gray-50 rounded-2xl h-[70px] mb-2.5" />)}
 
         {ordersError && (
           <View className="bg-gray-50 border border-gray-200 rounded-2xl p-4 items-center mb-4">
@@ -281,12 +322,21 @@ export default function VendorDetailScreen() {
         {orders?.map((order: Order) => {
           const meta = ORDER_STATUS_META[order.status] ?? ORDER_STATUS_META.PENDING;
           return (
-            <View key={order.id} className="bg-gray-50 border border-gray-200 rounded-2xl p-3.5 mb-2.5 flex-row justify-between items-center">
+            <View
+              key={order.id}
+              className="bg-gray-50 border border-gray-200 rounded-2xl p-3.5 mb-2.5 flex-row justify-between items-center"
+            >
               <View>
                 <Text className="text-gray-900 text-sm font-semibold">
-                  {new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                  {new Date(order.createdAt).toLocaleDateString('en-IN', {
+                    day: 'numeric',
+                    month: 'short',
+                    year: 'numeric',
+                  })}
                 </Text>
-                <Text className="text-gray-500 text-[13px] mt-0.5">{fmt(Number(order.totalAmount))}</Text>
+                <Text className="text-gray-500 text-[13px] mt-0.5">
+                  {fmt(Number(order.totalAmount))}
+                </Text>
               </View>
               <View className={`rounded-full px-2.5 py-1 ${meta.bgClass}`}>
                 <Text className={`text-xs font-bold ${meta.textClass}`}>{meta.label}</Text>

@@ -2,7 +2,15 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  ScrollView,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { flatLabel } from '@societyos/api-client';
@@ -29,7 +37,11 @@ export default function HelpRequestCompleteScreen() {
     queryFn: () => fetchHelpRequest(id),
     enabled: !!id,
   });
-  const proof = usePhotoAttachments({ draftKey: `help:${id}:done`, max: 1, filenamePrefix: `help-${id}` });
+  const proof = usePhotoAttachments({
+    draftKey: `help:${id}:done`,
+    max: 1,
+    filenamePrefix: `help-${id}`,
+  });
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
   // `busy` disables the button only after a re-render; a fast double tap got
@@ -74,19 +86,31 @@ export default function HelpRequestCompleteScreen() {
           <SafeAreaView className="flex-1 bg-gray-50 dark:bg-gray-950" edges={['top']}>
             <Stack.Screen options={{ headerShown: false }} />
             <AppHeader title="Complete help request" />
-            <ScrollView className="flex-1" contentContainerClassName="p-5 gap-4" keyboardShouldPersistTaps="handled">
+            <ScrollView
+              className="flex-1"
+              contentContainerClassName="p-5 gap-4"
+              keyboardShouldPersistTaps="handled"
+            >
               <Card padding="lg">
-                <Text className="mb-1 text-xs uppercase tracking-wider text-gray-400">{helpTypeLabel(r.type)}</Text>
+                <Text className="mb-1 text-xs uppercase tracking-wider text-gray-400">
+                  {helpTypeLabel(r.type)}
+                </Text>
                 <Text className="text-base font-semibold text-gray-900 dark:text-gray-100">
                   {r.resident?.user?.name ?? 'Resident'}
                   {flat ? ` · Flat ${flat}` : ''}
                 </Text>
-                <Text className="mt-2 text-sm text-gray-600 dark:text-gray-300">{r.description}</Text>
+                <Text className="mt-2 text-sm text-gray-600 dark:text-gray-300">
+                  {r.description}
+                </Text>
               </Card>
 
               <Card padding="lg">
-                <Text className="mb-1 font-semibold text-gray-900 dark:text-gray-100">Completion photo</Text>
-                <Text className="mb-4 text-xs text-gray-500 dark:text-gray-400">Required — show the job is done.</Text>
+                <Text className="mb-1 font-semibold text-gray-900 dark:text-gray-100">
+                  Completion photo
+                </Text>
+                <Text className="mb-4 text-xs text-gray-500 dark:text-gray-400">
+                  Required — show the job is done.
+                </Text>
                 <PhotoPicker attachments={proof} label="Tap to take a photo" disabled={busy} />
               </Card>
 

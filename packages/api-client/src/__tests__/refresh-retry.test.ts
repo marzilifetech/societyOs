@@ -52,10 +52,10 @@ describe('ApiClient.tryRefresh — transient-failure retry', () => {
   it('retries refresh on transient 5xx and succeeds on later attempt', async () => {
     const fetchImpl = sequentialFetch([
       () => jsonResponse(401, { error: { code: 'TOKEN_EXPIRED' } }), // original request
-      () => jsonResponse(503, { error: { code: 'UPSTREAM' } }),       // refresh #1
-      () => jsonResponse(503, { error: { code: 'UPSTREAM' } }),       // refresh #2
+      () => jsonResponse(503, { error: { code: 'UPSTREAM' } }), // refresh #1
+      () => jsonResponse(503, { error: { code: 'UPSTREAM' } }), // refresh #2
       () => jsonResponse(200, { data: { accessToken: 'new-at', refreshToken: 'new-rt' } }), // refresh #3
-      () => jsonResponse(200, { data: { ok: true } }),                // retried original
+      () => jsonResponse(200, { data: { ok: true } }), // retried original
     ]) as unknown as typeof fetch;
 
     const client = makeClient(fetchImpl);
@@ -73,9 +73,9 @@ describe('ApiClient.tryRefresh — transient-failure retry', () => {
   it('does NOT wipe tokens when refresh fails at the network layer', async () => {
     const fetchImpl = sequentialFetch([
       () => jsonResponse(401, { error: { code: 'TOKEN_EXPIRED' } }), // original
-      () => new TypeError('Failed to fetch'),                         // refresh #1 (network)
-      () => new TypeError('Failed to fetch'),                         // refresh #2
-      () => new TypeError('Failed to fetch'),                         // refresh #3
+      () => new TypeError('Failed to fetch'), // refresh #1 (network)
+      () => new TypeError('Failed to fetch'), // refresh #2
+      () => new TypeError('Failed to fetch'), // refresh #3
     ]) as unknown as typeof fetch;
 
     const client = makeClient(fetchImpl);
@@ -96,9 +96,9 @@ describe('ApiClient.tryRefresh — transient-failure retry', () => {
   it('does NOT sign out when the refresh endpoint answers 5xx on every attempt', async () => {
     const fetchImpl = sequentialFetch([
       () => jsonResponse(401, { error: { code: 'TOKEN_EXPIRED' } }), // original
-      () => jsonResponse(503, {}),                                    // refresh #1
-      () => jsonResponse(502, {}),                                    // refresh #2
-      () => jsonResponse(500, {}),                                    // refresh #3
+      () => jsonResponse(503, {}), // refresh #1
+      () => jsonResponse(502, {}), // refresh #2
+      () => jsonResponse(500, {}), // refresh #3
     ]) as unknown as typeof fetch;
 
     const client = makeClient(fetchImpl);
@@ -165,7 +165,9 @@ describe('ApiClient.tryRefresh — transient-failure retry', () => {
     expect(refreshCalls).toBe(3);
     expect(setTokens).not.toHaveBeenCalled();
     expect(onUnauthorized).not.toHaveBeenCalled();
-    expect((err as Error).message).toBe('Could not reach the server. Please check your connection.');
+    expect((err as Error).message).toBe(
+      'Could not reach the server. Please check your connection.',
+    );
 
     // The stuck refresh no longer holds the slot: the next 401 refreshes again.
     const second = client.get<never>('/me').catch((e: Error) => e);

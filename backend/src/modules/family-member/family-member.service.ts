@@ -36,14 +36,17 @@ export class FamilyMemberService {
   async update(id: string, userId: string, dto: UpdateFamilyMemberDto) {
     const resident = await requireResidentByUserId(this.prisma, userId);
     const member = await this.prisma.familyMember.findUnique({ where: { id } });
-    if (!member || member.residentId !== resident.id) throw new NotFoundException('Family member not found');
+    if (!member || member.residentId !== resident.id)
+      throw new NotFoundException('Family member not found');
 
     return this.prisma.familyMember.update({
       where: { id },
       data: {
         ...(dto.name && { name: dto.name }),
         ...(dto.phone && { phone: dto.phone }),
-        ...(dto.dateOfBirth !== undefined && { dateOfBirth: dto.dateOfBirth ? new Date(dto.dateOfBirth) : null }),
+        ...(dto.dateOfBirth !== undefined && {
+          dateOfBirth: dto.dateOfBirth ? new Date(dto.dateOfBirth) : null,
+        }),
         ...(dto.bloodGroup !== undefined && { bloodGroup: dto.bloodGroup }),
         ...(dto.isEmergencyContact !== undefined && { isEmergencyContact: dto.isEmergencyContact }),
         ...(dto.relationship && { relationship: dto.relationship }),
@@ -55,7 +58,8 @@ export class FamilyMemberService {
   async remove(id: string, userId: string) {
     const resident = await requireResidentByUserId(this.prisma, userId);
     const member = await this.prisma.familyMember.findUnique({ where: { id } });
-    if (!member || member.residentId !== resident.id) throw new NotFoundException('Family member not found');
+    if (!member || member.residentId !== resident.id)
+      throw new NotFoundException('Family member not found');
     return this.prisma.familyMember.delete({ where: { id } });
   }
 }

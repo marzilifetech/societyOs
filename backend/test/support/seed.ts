@@ -58,10 +58,7 @@ export async function seedTwoSocieties(app: INestApplication): Promise<Seed> {
   // The strategy re-reads role/societyId from the DB, so the token only needs `sub`.
   // Including role/societyId anyway keeps it shaped like a real login token.
   const mint = (userId: string, role: string, societyId: string) =>
-    jwt.sign(
-      { sub: userId, role, societyId },
-      { secret: process.env.JWT_SECRET, expiresIn: '1h' },
-    );
+    jwt.sign({ sub: userId, role, societyId }, { secret: process.env.JWT_SECRET, expiresIn: '1h' });
 
   async function makeSociety(label: string): Promise<SeededSociety> {
     const society = await prisma.society.create({
@@ -98,13 +95,21 @@ export async function seedTwoSocieties(app: INestApplication): Promise<Seed> {
       flatId: flat.id,
       residentId: resident.id,
       staffMemberId: staffMember.id,
-      admin: { userId: adminUser.id, role: 'ADMIN', token: mint(adminUser.id, 'ADMIN', society.id) },
+      admin: {
+        userId: adminUser.id,
+        role: 'ADMIN',
+        token: mint(adminUser.id, 'ADMIN', society.id),
+      },
       resident: {
         userId: residentUser.id,
         role: 'RESIDENT',
         token: mint(residentUser.id, 'RESIDENT', society.id),
       },
-      staff: { userId: staffUser.id, role: 'STAFF', token: mint(staffUser.id, 'STAFF', society.id) },
+      staff: {
+        userId: staffUser.id,
+        role: 'STAFF',
+        token: mint(staffUser.id, 'STAFF', society.id),
+      },
     };
   }
 
@@ -114,7 +119,12 @@ export async function seedTwoSocieties(app: INestApplication): Promise<Seed> {
   // SUPER_ADMIN lives in society A here; the strategy exempts the role from the
   // society-status gate, so its home society does not matter for these tests.
   const su = await prisma.user.create({
-    data: { phone: nextPhone(), role: 'SUPER_ADMIN', societyId: a.societyId, name: 'E2E SuperAdmin' },
+    data: {
+      phone: nextPhone(),
+      role: 'SUPER_ADMIN',
+      societyId: a.societyId,
+      name: 'E2E SuperAdmin',
+    },
   });
 
   return {

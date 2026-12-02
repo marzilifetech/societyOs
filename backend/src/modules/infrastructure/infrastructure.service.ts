@@ -11,7 +11,9 @@ export class InfrastructureService {
   async getStatus(societyId: string) {
     return this.prisma.infrastructureItem.findMany({
       where: { societyId },
-      include: { incidents: { where: { resolvedAt: null }, orderBy: { createdAt: 'desc' }, take: 3 } },
+      include: {
+        incidents: { where: { resolvedAt: null }, orderBy: { createdAt: 'desc' }, take: 3 },
+      },
       orderBy: { name: 'asc' },
     });
   }
@@ -42,7 +44,8 @@ export class InfrastructureService {
     // in the incidents tab. CRITICAL/HIGH faults flip the item out of
     // OPERATIONAL so the status board tells the truth at a glance.
     const severe =
-      incident.severity === IncidentSeverity.CRITICAL || incident.severity === IncidentSeverity.HIGH;
+      incident.severity === IncidentSeverity.CRITICAL ||
+      incident.severity === IncidentSeverity.HIGH;
     if (severe && item.status === InfrastructureStatus.OPERATIONAL) {
       await this.prisma.infrastructureItem.update({
         where: { id: item.id },
@@ -82,7 +85,10 @@ export class InfrastructureService {
       await this.prisma.infrastructureItem
         .update({
           where: { id: incident.itemId },
-          data: { status: InfrastructureStatus.OPERATIONAL, ...(userId ? { lastUpdatedBy: userId } : {}) },
+          data: {
+            status: InfrastructureStatus.OPERATIONAL,
+            ...(userId ? { lastUpdatedBy: userId } : {}),
+          },
         })
         .catch(() => undefined);
     }

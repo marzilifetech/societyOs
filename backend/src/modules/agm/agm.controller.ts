@@ -58,7 +58,11 @@ export class AgmController {
 
   @Get('meetings/:id')
   @Roles(UserRole.RESIDENT, UserRole.ADMIN, UserRole.SUPER_ADMIN)
-  getMeeting(@Param('id') id: string, @CurrentUser() user: JwtPayload, @SocietyId() societyId: string) {
+  getMeeting(
+    @Param('id') id: string,
+    @CurrentUser() user: JwtPayload,
+    @SocietyId() societyId: string,
+  ) {
     return this.agmService.getMeetingWithMyVotes(id, user.sub, societyId);
   }
 

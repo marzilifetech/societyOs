@@ -31,7 +31,14 @@ const LEAVE_ENTITLEMENTS: Record<string, number> = {
  * typed them).
  */
 /** Document types staff can upload (AADHAAR is stored with the admin spelling AADHAR). */
-const STAFF_DOCUMENT_TYPES = new Set(['AADHAAR', 'AADHAR', 'PAN', 'CONTRACT', 'CERTIFICATION', 'OTHER']);
+const STAFF_DOCUMENT_TYPES = new Set([
+  'AADHAAR',
+  'AADHAR',
+  'PAN',
+  'CONTRACT',
+  'CERTIFICATION',
+  'OTHER',
+]);
 
 function phoneVariants(raw: string): string[] {
   const canonical = normalizeIndianPhone(raw);
@@ -75,7 +82,11 @@ export class StaffService {
         where: { staffId: staff.id, date: { gte: monthStart }, checkIn: { not: null } },
       }),
       this.prisma.serviceRequest.count({
-        where: { assignedToIds: { has: staff.id }, status: 'COMPLETED', resolvedAt: { gte: monthStart } },
+        where: {
+          assignedToIds: { has: staff.id },
+          status: 'COMPLETED',
+          resolvedAt: { gte: monthStart },
+        },
       }),
       this.getLeaveBalance(userId),
     ]);
@@ -129,7 +140,10 @@ export class StaffService {
         });
       }
     } else if (!this.validateGeofence(staff.society as any, lat, lng)) {
-      throw new BadRequestException({ code: 'OUTSIDE_GEOFENCE', message: 'Outside society geofence' });
+      throw new BadRequestException({
+        code: 'OUTSIDE_GEOFENCE',
+        message: 'Outside society geofence',
+      });
     }
 
     const now = new Date();
@@ -242,10 +256,16 @@ export class StaffService {
     // refused as "in the past" between midnight and 05:30 IST.
     const today = istDateOf(new Date());
     if (start < today) {
-      throw new BadRequestException({ code: 'PAST_DATE', message: 'Leave cannot start in the past' });
+      throw new BadRequestException({
+        code: 'PAST_DATE',
+        message: 'Leave cannot start in the past',
+      });
     }
     if (end < start) {
-      throw new BadRequestException({ code: 'INVALID_RANGE', message: 'End date must be on or after start date' });
+      throw new BadRequestException({
+        code: 'INVALID_RANGE',
+        message: 'End date must be on or after start date',
+      });
     }
 
     const overlapping = await this.prisma.leaveRequest.findFirst({
@@ -319,8 +339,12 @@ export class StaffService {
     const monthEnd = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 0));
 
     const [attendance, leaves, todayRecord] = await Promise.all([
-      this.prisma.staffAttendance.count({ where: { staffId, date: { gte: monthStart, lte: monthEnd } } }),
-      this.prisma.leaveRequest.count({ where: { staffId, status: 'APPROVED', startDate: { gte: monthStart } } }),
+      this.prisma.staffAttendance.count({
+        where: { staffId, date: { gte: monthStart, lte: monthEnd } },
+      }),
+      this.prisma.leaveRequest.count({
+        where: { staffId, status: 'APPROVED', startDate: { gte: monthStart } },
+      }),
       this.getTodayAttendance(userId),
     ]);
 
@@ -340,7 +364,7 @@ export class StaffService {
 
   validateGeofence(society: { config?: any }, lat: number, lng: number): boolean {
     const cfg = (society?.config as any) || {};
-    const {geofence} = cfg;
+    const { geofence } = cfg;
     if (!geofence) return true; // no geofence configured → permissive
     if (Array.isArray(geofence?.polygon) && geofence.polygon.length >= 3) {
       return this.pointInPolygon([lat, lng], geofence.polygon);
@@ -352,14 +376,17 @@ export class StaffService {
     return true;
   }
 
-  private pointInPolygon(point: [number, number], poly: Array<[number, number] | { lat: number; lng: number }>) {
+  private pointInPolygon(
+    point: [number, number],
+    poly: Array<[number, number] | { lat: number; lng: number }>,
+  ) {
     const [x, y] = point;
     const pts = poly.map((p) => (Array.isArray(p) ? p : [p.lat, p.lng])) as Array<[number, number]>;
     let inside = false;
     for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
       const [xi, yi] = pts[i];
       const [xj, yj] = pts[j];
-      const intersect = ((yi > y) !== (yj > y)) && (x < ((xj - xi) * (y - yi)) / (yj - yi) + xi);
+      const intersect = yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi;
       if (intersect) inside = !inside;
     }
     return inside;
@@ -370,7 +397,9 @@ export class StaffService {
     const toRad = (d: number) => (d * Math.PI) / 180;
     const dLat = toRad(lat2 - lat1);
     const dLng = toRad(lng2 - lng1);
-    const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+    const a =
+      Math.sin(dLat / 2) ** 2 +
+      Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     return R * c;
   }
@@ -381,7 +410,10 @@ export class StaffService {
       where: { staffId_date: { staffId, date: istDateOf(new Date()) } },
     });
     if (!record) {
-      throw new NotFoundException({ code: 'NOT_CHECKED_IN', message: 'Check in before adding a late reason.' });
+      throw new NotFoundException({
+        code: 'NOT_CHECKED_IN',
+        message: 'Check in before adding a late reason.',
+      });
     }
     return this.prisma.staffAttendance.update({
       where: { id: record.id },
@@ -419,7 +451,10 @@ export class StaffService {
     });
   }
 
-  async createHoliday(societyId: string, dto: { date: string; name: string; isOptional?: boolean }) {
+  async createHoliday(
+    societyId: string,
+    dto: { date: string; name: string; isOptional?: boolean },
+  ) {
     return this.prisma.holiday.create({
       data: {
         societyId,
@@ -511,7 +546,9 @@ export class StaffService {
       d.setHours(0, 0, 0, 0);
       const dayKey = d.toISOString().slice(0, 10);
       const dayReviews = recent.filter((r) => r.createdAt.toISOString().slice(0, 10) === dayKey);
-      const avg = dayReviews.length ? dayReviews.reduce((s, r) => s + r.rating, 0) / dayReviews.length : 0;
+      const avg = dayReviews.length
+        ? dayReviews.reduce((s, r) => s + r.rating, 0) / dayReviews.length
+        : 0;
       trend30d.push({ day: dayKey, avg });
     }
 
@@ -521,7 +558,9 @@ export class StaffService {
       ? await this.prisma.staffMember.findMany({ where: { societyId: me.societyId } })
       : [];
     const allReviews = allStaff.length
-      ? await this.prisma.staffReview.findMany({ where: { staffId: { in: allStaff.map((s) => s.id) } } })
+      ? await this.prisma.staffReview.findMany({
+          where: { staffId: { in: allStaff.map((s) => s.id) } },
+        })
       : [];
     const byStaff = new Map<string, { sum: number; n: number }>();
     for (const r of allReviews) {
@@ -749,7 +788,10 @@ export class StaffService {
 
   async getCheckInVoiceUploadUrl(userId: string, contentType?: string) {
     const staffId = await this.resolveStaffId(userId);
-    return this.s3.getPresignedUploadUrl(`staff/${staffId}/check-in/voice`, contentType ?? 'audio/m4a');
+    return this.s3.getPresignedUploadUrl(
+      `staff/${staffId}/check-in/voice`,
+      contentType ?? 'audio/m4a',
+    );
   }
 
   async setProfilePhoto(userId: string, photoUrl: string) {
@@ -780,7 +822,10 @@ export class StaffService {
     const staffId = await this.resolveStaffId(userId);
     const key = String(body.key ?? '').trim();
     if (!key || key.length > 512 || key.includes('://') || key.startsWith('/')) {
-      throw new BadRequestException({ code: 'INVALID_DOCUMENT_KEY', message: 'Upload the file first.' });
+      throw new BadRequestException({
+        code: 'INVALID_DOCUMENT_KEY',
+        message: 'Upload the file first.',
+      });
     }
     const requested = (body.type ?? 'OTHER').toUpperCase();
     const documentType = STAFF_DOCUMENT_TYPES.has(requested)

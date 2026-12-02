@@ -16,10 +16,16 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('AS-06 Daily Menu Editor', () => {
-  test.skip('renders /canteen with date picker + meal-type tabs (Breakfast / Lunch / Snacks / Dinner)');
+  test.skip(
+    'renders /canteen with date picker + meal-type tabs (Breakfast / Lunch / Snacks / Dinner)',
+  );
   test.skip('GET /canteen/menu?date=&mealType= populates the editor');
-  test.skip('Add Dish button opens form: name, description, price, calories, allergens, isVeg toggle');
-  test.skip('POST /admin/canteen/menus creates menu if missing, then POST /admin/canteen/menus/:id/dishes');
+  test.skip(
+    'Add Dish button opens form: name, description, price, calories, allergens, isVeg toggle',
+  );
+  test.skip(
+    'POST /admin/canteen/menus creates menu if missing, then POST /admin/canteen/menus/:id/dishes',
+  );
   test.skip('Edit dish PATCH /admin/canteen/dishes/:id');
   test.skip('Delete dish DELETE /admin/canteen/dishes/:id with confirm');
   test.skip('drag-drop reorder of dishes persists order via PATCH dishes/:id with sortOrder');
@@ -33,7 +39,9 @@ test.describe('AS-06 Weekly Grid Editor', () => {
 });
 
 test.describe('AS-06 Dish Details & Allergens', () => {
-  test.skip('allergen selector supports multi-select chips (gluten, dairy, nuts, soy, eggs, seafood)');
+  test.skip(
+    'allergen selector supports multi-select chips (gluten, dairy, nuts, soy, eggs, seafood)',
+  );
   test.skip('calories field accepts integer; UI warns if missing on > 50% of dishes');
   test.skip('isVeg green-dot indicator on dish chip');
   test.skip('photo upload via presign for dish image');

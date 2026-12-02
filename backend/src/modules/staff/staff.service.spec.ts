@@ -114,7 +114,10 @@ describe('StaffService', () => {
           reason: 'break',
         }),
       ).rejects.toMatchObject({
-        response: expect.objectContaining({ code: 'LEAVE_OVERLAP', conflictingId: 'existing-leave' }),
+        response: expect.objectContaining({
+          code: 'LEAVE_OVERLAP',
+          conflictingId: 'existing-leave',
+        }),
       });
       expect(mockPrisma.leaveRequest.create).not.toHaveBeenCalled();
     });
@@ -124,7 +127,9 @@ describe('StaffService', () => {
     it('isSecurityStaff detects SECURITY category', () => {
       expect(service.isSecurityStaff({ categories: ['SECURITY'], department: null })).toBe(true);
       expect(service.isSecurityStaff({ categories: [], department: 'SECURITY' })).toBe(true);
-      expect(service.isSecurityStaff({ categories: ['PLUMBING'], department: 'MAINTENANCE' })).toBe(false);
+      expect(service.isSecurityStaff({ categories: ['PLUMBING'], department: 'MAINTENANCE' })).toBe(
+        false,
+      );
     });
 
     it('getVisitorsForGate rejects non-security staff', async () => {
@@ -134,7 +139,9 @@ describe('StaffService', () => {
         department: 'MAINTENANCE',
       });
 
-      await expect(service.getVisitorsForGate('user-1', 'soc-1')).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(service.getVisitorsForGate('user-1', 'soc-1')).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
       expect(mockVisitorService.listForSociety).not.toHaveBeenCalled();
     });
 
@@ -193,8 +200,12 @@ describe('StaffService', () => {
 
     it('rejects empty / non-http URLs with BadRequest', async () => {
       await expect(service.setProfilePhoto('user-1', '')).rejects.toThrow(/valid http/);
-      await expect(service.setProfilePhoto('user-1', 'data:image/png;base64,...')).rejects.toThrow(/valid http/);
-      await expect(service.setProfilePhoto('user-1', 'file:///tmp/x.jpg')).rejects.toThrow(/valid http/);
+      await expect(service.setProfilePhoto('user-1', 'data:image/png;base64,...')).rejects.toThrow(
+        /valid http/,
+      );
+      await expect(service.setProfilePhoto('user-1', 'file:///tmp/x.jpg')).rejects.toThrow(
+        /valid http/,
+      );
       // No update call should have been made for any of the above.
       expect(mockPrisma.staffMember.update).not.toHaveBeenCalled();
     });
@@ -202,7 +213,10 @@ describe('StaffService', () => {
     it('accepts http and https URLs equally', async () => {
       mockPrisma.staffMember.update.mockResolvedValue({ id: 'staff-db-1', photoUrl: 'http://x/y' });
       await expect(service.setProfilePhoto('user-1', 'http://x/y')).resolves.toBeTruthy();
-      mockPrisma.staffMember.update.mockResolvedValue({ id: 'staff-db-1', photoUrl: 'https://x/y' });
+      mockPrisma.staffMember.update.mockResolvedValue({
+        id: 'staff-db-1',
+        photoUrl: 'https://x/y',
+      });
       await expect(service.setProfilePhoto('user-1', 'https://x/y')).resolves.toBeTruthy();
     });
 
@@ -342,7 +356,7 @@ describe('StaffService phone lookups', () => {
     };
     const svc = new StaffService(prisma, {} as any, { emit: jest.fn() } as any, {} as any);
     await svc.lookupResidentByPhone('soc', ' 98765 43210 ').catch(() => undefined);
-    const {where} = prisma.resident.findFirst.mock.calls[0][0];
+    const { where } = prisma.resident.findFirst.mock.calls[0][0];
     expect(where.user.phone.in).toEqual(expect.arrayContaining(['+919876543210', '9876543210']));
   });
 });

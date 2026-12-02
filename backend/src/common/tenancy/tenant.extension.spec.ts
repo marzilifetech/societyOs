@@ -9,9 +9,10 @@ function getOp(): (opts: any) => Promise<any> {
   // Prisma.defineExtension returns a builder; reach into the query map.
   const ext: any = tenantExtension as any;
   // Try multiple shapes to be robust across Prisma versions
-  const def = ext?.query?.$allModels?.$allOperations
-    ?? ext?.def?.query?.$allModels?.$allOperations
-    ?? ext?.extension?.query?.$allModels?.$allOperations;
+  const def =
+    ext?.query?.$allModels?.$allOperations ??
+    ext?.def?.query?.$allModels?.$allOperations ??
+    ext?.extension?.query?.$allModels?.$allOperations;
   if (typeof def === 'function') return def;
   // Fallback: scan top-level keys for the function
   for (const k of Object.keys(ext)) {

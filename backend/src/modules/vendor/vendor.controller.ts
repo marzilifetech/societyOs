@@ -1,4 +1,14 @@
-import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Delete,
+  Body,
+  Param,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
 
@@ -58,7 +68,10 @@ export class VendorController {
 
   @Patch('orders/:id/status')
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
-  updateOrderStatus(@Param('id', ParseEntityIdPipe) id: string, @Body() dto: UpdateVendorOrderStatusDto) {
+  updateOrderStatus(
+    @Param('id', ParseEntityIdPipe) id: string,
+    @Body() dto: UpdateVendorOrderStatusDto,
+  ) {
     return this.vendorService.updateOrderStatus(id, dto);
   }
 

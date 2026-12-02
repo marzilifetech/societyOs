@@ -76,7 +76,10 @@ function allDishesFromMenus(menus: Menu[]): Dish[] {
   const out: Dish[] = [];
   for (const m of menus) {
     for (const d of m.dishes ?? []) {
-      if (!seen.has(d.id)) { seen.add(d.id); out.push(d); }
+      if (!seen.has(d.id)) {
+        seen.add(d.id);
+        out.push(d);
+      }
     }
   }
   return out;
@@ -85,7 +88,10 @@ function allDishesFromMenus(menus: Menu[]): Dish[] {
 function formatPickupTime(iso: string) {
   try {
     return new Date(iso).toLocaleString('en-IN', {
-      day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
+      day: 'numeric',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
     });
   } catch {
     return iso;
@@ -111,12 +117,18 @@ type RdTone = 'active' | 'resolved' | 'cancelled' | 'pending' | 'neutral';
 
 function orderStatusTone(status: PreOrder['status']): RdTone {
   switch (status) {
-    case 'PENDING': return 'pending';
-    case 'CONFIRMED': return 'active';
-    case 'READY': return 'resolved';
-    case 'COLLECTED': return 'resolved';
-    case 'CANCELLED': return 'cancelled';
-    default: return 'neutral';
+    case 'PENDING':
+      return 'pending';
+    case 'CONFIRMED':
+      return 'active';
+    case 'READY':
+      return 'resolved';
+    case 'COLLECTED':
+      return 'resolved';
+    case 'CANCELLED':
+      return 'cancelled';
+    default:
+      return 'neutral';
   }
 }
 
@@ -138,8 +150,14 @@ export default function PreOrderScreen() {
   const [refreshing, setRefreshing] = useState(false);
 
   const {
-    menus, menusLoading, menusError, refetchMenus,
-    orders: myOrders, ordersLoading, ordersError, refetchOrders,
+    menus,
+    menusLoading,
+    menusError,
+    refetchMenus,
+    orders: myOrders,
+    ordersLoading,
+    ordersError,
+    refetchOrders,
   } = useCanteenMenu(tab === 'orders');
 
   const dishes = menus ? allDishesFromMenus(menus) : [];
@@ -162,8 +180,11 @@ export default function PreOrderScreen() {
       const existing = prev.find((c) => c.dishId === dish.id);
       const newQty = (existing?.quantity ?? 0) + delta;
       if (newQty <= 0) return prev.filter((c) => c.dishId !== dish.id);
-      if (existing) return prev.map((c) => c.dishId === dish.id ? { ...c, quantity: newQty } : c);
-      return [...prev, { dishId: dish.id, quantity: 1, name: dish.name, price: Number(dish.price) }];
+      if (existing) return prev.map((c) => (c.dishId === dish.id ? { ...c, quantity: newQty } : c));
+      return [
+        ...prev,
+        { dishId: dish.id, quantity: 1, name: dish.name, price: Number(dish.price) },
+      ];
     });
   };
 
@@ -173,7 +194,11 @@ export default function PreOrderScreen() {
   const submitMutation = useMutation<PreOrder, Error>({
     mutationFn: () => {
       const items: PreOrderItem[] = cart.map((c) => ({ dishId: c.dishId, quantity: c.quantity }));
-      return api.post<PreOrder>('/canteen/pre-orders', { items, pickupAt, notes: notes.trim() || undefined });
+      return api.post<PreOrder>('/canteen/pre-orders', {
+        items,
+        pickupAt,
+        notes: notes.trim() || undefined,
+      });
     },
     onSuccess: (data: PreOrder) => {
       qc.invalidateQueries({ queryKey: ['canteen-pre-orders'] });
@@ -205,7 +230,11 @@ export default function PreOrderScreen() {
 
       {/* Tabs */}
       <View style={{ paddingHorizontal: t.screenPadding, paddingTop: 4, paddingBottom: 14 }}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -t.screenPadding, paddingHorizontal: t.screenPadding }}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={{ marginHorizontal: -t.screenPadding, paddingHorizontal: t.screenPadding }}
+        >
           <SegmentedTabs options={tabOptions} value={tab} onChange={setTab} />
         </ScrollView>
       </View>
@@ -250,12 +279,26 @@ export default function PreOrderScreen() {
 // ── New Order view ─────────────────────────────────────────────────────────────
 
 function NewOrderView({
-  step, dishes, menusLoading, menusError,
-  cart, cartTotal, cartItemCount,
-  getQty, adjustCart,
-  pickupAt, setPickupAt, notes, setNotes,
-  onContinue, onBack, onSubmit, submitting,
-  refreshing, onRefresh, refetchMenus,
+  step,
+  dishes,
+  menusLoading,
+  menusError,
+  cart,
+  cartTotal,
+  cartItemCount,
+  getQty,
+  adjustCart,
+  pickupAt,
+  setPickupAt,
+  notes,
+  setNotes,
+  onContinue,
+  onBack,
+  onSubmit,
+  submitting,
+  refreshing,
+  onRefresh,
+  refetchMenus,
 }: {
   step: 1 | 2;
   dishes: Dish[];
@@ -289,7 +332,9 @@ function NewOrderView({
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: t.screenPadding, paddingBottom: 40 }}
       >
-        <Display size="sm" style={{ marginBottom: 14 }}>Your Order</Display>
+        <Display size="sm" style={{ marginBottom: 14 }}>
+          Your Order
+        </Display>
 
         <RoundCard tone="white" padding={t.cardPaddingLg} style={{ marginBottom: 20 }}>
           {cart.map((item, idx) => (
@@ -324,8 +369,12 @@ function NewOrderView({
               borderTopColor: rd.cardBorder,
             }}
           >
-            <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary }}>Total</Text>
-            <Text style={{ fontSize: t.fontLg, fontWeight: '700', color: t.textPrimary }}>₹{cartTotal}</Text>
+            <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary }}>
+              Total
+            </Text>
+            <Text style={{ fontSize: t.fontLg, fontWeight: '700', color: t.textPrimary }}>
+              ₹{cartTotal}
+            </Text>
           </View>
           {/* The app takes no payment; say where it happens. */}
           <Text style={{ fontSize: t.fontSm, color: t.textSecondary, marginTop: 8 }}>
@@ -334,16 +383,29 @@ function NewOrderView({
         </RoundCard>
 
         {/* Pickup time */}
-        <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary, marginBottom: 8 }}>
+        <Text
+          style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary, marginBottom: 8 }}
+        >
           Pickup Time <Text style={{ color: rd.crimson }}>*</Text>
         </Text>
         <View style={{ marginBottom: 20 }}>
-          <DateField value={pickupAt} onChange={setPickupAt} mode="datetime" minimumDate={new Date()} placeholder="Pick pickup time" />
+          <DateField
+            value={pickupAt}
+            onChange={setPickupAt}
+            mode="datetime"
+            minimumDate={new Date()}
+            placeholder="Pick pickup time"
+          />
         </View>
 
         {/* Notes */}
-        <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary, marginBottom: 8 }}>
-          Notes <Text style={{ fontSize: t.fontSm, fontWeight: '400', color: t.textMuted }}>(optional)</Text>
+        <Text
+          style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary, marginBottom: 8 }}
+        >
+          Notes{' '}
+          <Text style={{ fontSize: t.fontSm, fontWeight: '400', color: t.textMuted }}>
+            (optional)
+          </Text>
         </Text>
         <TextInput
           value={notes}
@@ -368,7 +430,13 @@ function NewOrderView({
         />
 
         <View style={{ gap: 10 }}>
-          <PillButton label="Place Order" tone="dark" onPress={onSubmit} disabled={!canSubmit} loading={submitting} />
+          <PillButton
+            label="Place Order"
+            tone="dark"
+            onPress={onSubmit}
+            disabled={!canSubmit}
+            loading={submitting}
+          />
           <PillButton label="Back to Menu" tone="ghost" onPress={onBack} />
         </View>
       </ScrollView>
@@ -386,22 +454,56 @@ function NewOrderView({
 
   if (menusError) {
     return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 }}>
-        <IconCircle icon="alert-circle-outline" size={64} bg={rd.crimsonSoft} color={rd.crimson} style={{ marginBottom: 16 }} />
-        <Display size="sm" align="center">Failed to load menu</Display>
-        <Text style={{ color: t.textMuted, fontSize: t.fontSm, marginTop: 8, marginBottom: 20, textAlign: 'center' }}>
+      <View
+        style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 }}
+      >
+        <IconCircle
+          icon="alert-circle-outline"
+          size={64}
+          bg={rd.crimsonSoft}
+          color={rd.crimson}
+          style={{ marginBottom: 16 }}
+        />
+        <Display size="sm" align="center">
+          Failed to load menu
+        </Display>
+        <Text
+          style={{
+            color: t.textMuted,
+            fontSize: t.fontSm,
+            marginTop: 8,
+            marginBottom: 20,
+            textAlign: 'center',
+          }}
+        >
           Check your connection and try again.
         </Text>
-        <PillButton label="Retry" tone="dark" fullWidth={false} onPress={() => refetchMenus()} style={{ paddingHorizontal: 32 }} />
+        <PillButton
+          label="Retry"
+          tone="dark"
+          fullWidth={false}
+          onPress={() => refetchMenus()}
+          style={{ paddingHorizontal: 32 }}
+        />
       </View>
     );
   }
 
   if (dishes.length === 0) {
     return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 }}>
-        <IconCircle icon="restaurant-outline" size={72} bg={rd.inkSoft} color="rgba(0,0,0,0.3)" style={{ marginBottom: 16 }} />
-        <Display size="sm" align="center">No dishes available</Display>
+      <View
+        style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 }}
+      >
+        <IconCircle
+          icon="restaurant-outline"
+          size={72}
+          bg={rd.inkSoft}
+          color="rgba(0,0,0,0.3)"
+          style={{ marginBottom: 16 }}
+        />
+        <Display size="sm" align="center">
+          No dishes available
+        </Display>
         <Text style={{ color: t.textMuted, fontSize: t.fontSm, marginTop: 8, textAlign: 'center' }}>
           The canteen menu hasn't been set up yet.
         </Text>
@@ -414,16 +516,21 @@ function NewOrderView({
       <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={t.accentPrimary} />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={t.accentPrimary}
+          />
         }
-        contentContainerStyle={{ paddingHorizontal: t.screenPadding, paddingBottom: cartItemCount > 0 ? 140 : 40 }}
+        contentContainerStyle={{
+          paddingHorizontal: t.screenPadding,
+          paddingBottom: cartItemCount > 0 ? 140 : 40,
+        }}
       >
         <View style={{ gap: 10 }}>
           {dishes.map((dish) => {
             const qty = getQty(dish.id);
-            return (
-              <DishPickerRow key={dish.id} dish={dish} qty={qty} adjustCart={adjustCart} />
-            );
+            return <DishPickerRow key={dish.id} dish={dish} qty={qty} adjustCart={adjustCart} />;
           })}
         </View>
       </ScrollView>
@@ -444,7 +551,12 @@ function NewOrderView({
               }}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <IconCircle icon="bag-outline" size={36} bg={rd.crimsonSoft} color={t.accentPrimary} />
+                <IconCircle
+                  icon="bag-outline"
+                  size={36}
+                  bg={rd.crimsonSoft}
+                  color={t.accentPrimary}
+                />
                 <View>
                   <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary }}>
                     {cartItemCount} item{cartItemCount > 1 ? 's' : ''}
@@ -452,9 +564,17 @@ function NewOrderView({
                   <Text style={{ fontSize: t.fontXs, color: t.textMuted }}>in cart</Text>
                 </View>
               </View>
-              <Text style={{ fontSize: t.fontLg, fontWeight: '700', color: t.textPrimary }}>₹{cartTotal}</Text>
+              <Text style={{ fontSize: t.fontLg, fontWeight: '700', color: t.textPrimary }}>
+                ₹{cartTotal}
+              </Text>
             </View>
-            <PillButton label="Continue to Schedule" tone="dark" icon="chevron-forward" onPress={onContinue} disabled={!canContinue} />
+            <PillButton
+              label="Continue to Schedule"
+              tone="dark"
+              icon="chevron-forward"
+              onPress={onContinue}
+              disabled={!canContinue}
+            />
           </View>
         </SafeAreaView>
       )}
@@ -489,11 +609,17 @@ function DishPickerRow({
         />
 
         <View style={{ flex: 1, marginRight: 12 }}>
-          <Text style={{ fontSize: t.fontBase, fontWeight: '600', color: t.textPrimary }}>{dish.name}</Text>
+          <Text style={{ fontSize: t.fontBase, fontWeight: '600', color: t.textPrimary }}>
+            {dish.name}
+          </Text>
           {dish.category ? (
-            <Text style={{ fontSize: t.fontXs, color: t.textMuted, marginTop: 2 }}>{dish.category}</Text>
+            <Text style={{ fontSize: t.fontXs, color: t.textMuted, marginTop: 2 }}>
+              {dish.category}
+            </Text>
           ) : null}
-          <Text style={{ fontSize: t.fontSm, fontWeight: '700', color: t.textPrimary, marginTop: 4 }}>
+          <Text
+            style={{ fontSize: t.fontSm, fontWeight: '700', color: t.textPrimary, marginTop: 4 }}
+          >
             ₹{dish.price}
           </Text>
         </View>
@@ -536,7 +662,15 @@ function DishPickerRow({
             >
               <Ionicons name="remove" size={18} color={t.textPrimary} />
             </TouchableOpacity>
-            <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary, minWidth: 20, textAlign: 'center' }}>
+            <Text
+              style={{
+                fontSize: t.fontBase,
+                fontWeight: '700',
+                color: t.textPrimary,
+                minWidth: 20,
+                textAlign: 'center',
+              }}
+            >
               {qty}
             </Text>
             <TouchableOpacity
@@ -565,7 +699,12 @@ function DishPickerRow({
 // ── My Orders view ─────────────────────────────────────────────────────────────
 
 function MyOrdersView({
-  orders, isLoading, isError, refreshing, onRefresh, refetch,
+  orders,
+  isLoading,
+  isError,
+  refreshing,
+  onRefresh,
+  refetch,
 }: {
   orders?: PreOrder[];
   isLoading: boolean;
@@ -586,22 +725,56 @@ function MyOrdersView({
 
   if (isError) {
     return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 }}>
-        <IconCircle icon="alert-circle-outline" size={64} bg={rd.crimsonSoft} color={rd.crimson} style={{ marginBottom: 16 }} />
-        <Display size="sm" align="center">Failed to load orders</Display>
-        <Text style={{ color: t.textMuted, fontSize: t.fontSm, marginTop: 8, marginBottom: 20, textAlign: 'center' }}>
+      <View
+        style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 }}
+      >
+        <IconCircle
+          icon="alert-circle-outline"
+          size={64}
+          bg={rd.crimsonSoft}
+          color={rd.crimson}
+          style={{ marginBottom: 16 }}
+        />
+        <Display size="sm" align="center">
+          Failed to load orders
+        </Display>
+        <Text
+          style={{
+            color: t.textMuted,
+            fontSize: t.fontSm,
+            marginTop: 8,
+            marginBottom: 20,
+            textAlign: 'center',
+          }}
+        >
           Could not fetch your orders.
         </Text>
-        <PillButton label="Retry" tone="dark" fullWidth={false} onPress={() => refetch()} style={{ paddingHorizontal: 32 }} />
+        <PillButton
+          label="Retry"
+          tone="dark"
+          fullWidth={false}
+          onPress={() => refetch()}
+          style={{ paddingHorizontal: 32 }}
+        />
       </View>
     );
   }
 
   if (!orders || orders.length === 0) {
     return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 }}>
-        <IconCircle icon="bag-outline" size={72} bg={rd.inkSoft} color="rgba(0,0,0,0.3)" style={{ marginBottom: 16 }} />
-        <Display size="sm" align="center">No orders yet</Display>
+      <View
+        style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 }}
+      >
+        <IconCircle
+          icon="bag-outline"
+          size={72}
+          bg={rd.inkSoft}
+          color="rgba(0,0,0,0.3)"
+          style={{ marginBottom: 16 }}
+        />
+        <Display size="sm" align="center">
+          No orders yet
+        </Display>
         <Text style={{ color: t.textMuted, fontSize: t.fontSm, marginTop: 8, textAlign: 'center' }}>
           Place your first pre-order from the New Order tab.
         </Text>
@@ -621,31 +794,49 @@ function MyOrdersView({
         {orders.map((order) => {
           const items = normalizeOrderItems(order.items);
           const itemCount = items.reduce((s, i) => s + i.quantity, 0);
-          const total = order.totalAmount ?? items.reduce((s, i) => s + lineItemPrice(i) * i.quantity, 0);
+          const total =
+            order.totalAmount ?? items.reduce((s, i) => s + lineItemPrice(i) * i.quantity, 0);
           return (
             <RoundCard key={order.id} tone="white" padding={t.cardPaddingLg}>
-              <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 10 }}>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'flex-start',
+                  justifyContent: 'space-between',
+                  marginBottom: 10,
+                }}
+              >
                 <View style={{ flex: 1, marginRight: 12 }}>
                   <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary }}>
                     {itemCount} item{itemCount !== 1 ? 's' : ''}
                   </Text>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}>
+                  <View
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}
+                  >
                     <Ionicons name="time-outline" size={13} color={t.textMuted} />
                     <Text style={{ fontSize: t.fontSm, color: t.textMuted }}>
                       Pickup: {formatPickupTime(order.pickupAt)}
                     </Text>
                   </View>
                 </View>
-                <StatusPill label={orderStatusLabel(order.status)} tone={orderStatusTone(order.status)} />
+                <StatusPill
+                  label={orderStatusLabel(order.status)}
+                  tone={orderStatusTone(order.status)}
+                />
               </View>
 
               {items.slice(0, 3).map((item, idx) => (
-                <Text key={item.dishId ?? item.dish?.id ?? idx} style={{ fontSize: t.fontSm, color: t.textSecondary, marginBottom: 2 }}>
+                <Text
+                  key={item.dishId ?? item.dish?.id ?? idx}
+                  style={{ fontSize: t.fontSm, color: t.textSecondary, marginBottom: 2 }}
+                >
                   {lineItemName(item)} × {item.quantity}
                 </Text>
               ))}
               {items.length > 3 ? (
-                <Text style={{ fontSize: t.fontXs, color: t.textMuted }}>+{items.length - 3} more</Text>
+                <Text style={{ fontSize: t.fontXs, color: t.textMuted }}>
+                  +{items.length - 3} more
+                </Text>
               ) : null}
 
               <View
@@ -665,7 +856,9 @@ function MyOrdersView({
                     {new Date(order.createdAt).toLocaleDateString('en-IN')}
                   </Text>
                 </View>
-                <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary }}>₹{total}</Text>
+                <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary }}>
+                  ₹{total}
+                </Text>
               </View>
             </RoundCard>
           );

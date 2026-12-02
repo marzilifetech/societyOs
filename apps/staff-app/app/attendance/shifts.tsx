@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { api } from '../../src/lib/api';
 
 const RANGES = ['today', 'week', 'upcoming'] as const;
-type Range = typeof RANGES[number];
+type Range = (typeof RANGES)[number];
 
 const STATUS_PILL: Record<string, { bg: string; color: string; label: string }> = {
   SCHEDULED: { bg: 'bg-blue-100', color: 'text-blue-700', label: 'Scheduled' },
@@ -76,7 +76,9 @@ export default function ShiftsScreen() {
                   <Text className="text-lg font-bold text-blue-700">{date.getDate()}</Text>
                 </View>
                 <View className="flex-1">
-                  <Text className="text-sm font-semibold text-gray-900">{item.role ?? 'Shift'}</Text>
+                  <Text className="text-sm font-semibold text-gray-900">
+                    {item.role ?? 'Shift'}
+                  </Text>
                   <Text className="text-xs text-gray-500 mt-0.5">
                     {item.startTime ?? '--'} – {item.endTime ?? '--'}
                   </Text>

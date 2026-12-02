@@ -32,22 +32,22 @@ export function TopBar() {
   });
 
   return (
-    <div className="sticky top-0 z-20 flex items-center justify-between gap-3 px-5 py-2.5 bg-white border-b border-gray-200">
-      <div className="flex items-center gap-2 min-w-0">
-        <div className="w-7 h-7 rounded-md bg-primary-50 flex items-center justify-center shrink-0">
-          <Building2 className="w-3.5 h-3.5 text-primary-600" />
+    <div className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-gray-200 bg-white px-5 py-2.5">
+      <div className="flex min-w-0 items-center gap-2">
+        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary-50">
+          <Building2 className="h-3.5 w-3.5 text-primary-600" />
         </div>
         <div className="min-w-0">
-          <p className="text-[10px] font-semibold tracking-widest uppercase text-gray-400 leading-none mb-0.5">
+          <p className="mb-0.5 text-[10px] font-semibold uppercase leading-none tracking-widest text-gray-400">
             Active society
           </p>
-          <div className="flex items-center gap-1.5 min-w-0">
-            <span className="text-[13px] font-semibold text-gray-900 truncate">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span className="truncate text-[13px] font-semibold text-gray-900">
               {society?.name ?? 'Loading…'}
             </span>
             {society?.city && (
-              <span className="flex items-center gap-0.5 text-[11px] text-gray-500 shrink-0">
-                <MapPin className="w-3 h-3" />
+              <span className="flex shrink-0 items-center gap-0.5 text-[11px] text-gray-500">
+                <MapPin className="h-3 w-3" />
                 {society.city}
               </span>
             )}

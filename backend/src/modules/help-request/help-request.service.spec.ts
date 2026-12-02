@@ -77,15 +77,24 @@ describe('HelpRequestService (resident help requests)', () => {
     });
 
     it('getHelpRequestById returns owned request', async () => {
-      mockPrisma.helpRequest.findUnique.mockResolvedValue({ id: 'h1', societyId: 'soc-1', residentId: 'res-1' });
+      mockPrisma.helpRequest.findUnique.mockResolvedValue({
+        id: 'h1',
+        societyId: 'soc-1',
+        residentId: 'res-1',
+      });
       const req = await service.getHelpRequestById('h1', 'u-res', 'soc-1');
       expect(req).toMatchObject({ id: 'h1' });
     });
 
     it('getHelpRequestById throws when not owner', async () => {
-      mockPrisma.helpRequest.findUnique.mockResolvedValue({ id: 'h1', societyId: 'soc-1', residentId: 'other' });
-      await expect(service.getHelpRequestById('h1', 'u-res', 'soc-1')).rejects.toThrow(NotFoundException);
+      mockPrisma.helpRequest.findUnique.mockResolvedValue({
+        id: 'h1',
+        societyId: 'soc-1',
+        residentId: 'other',
+      });
+      await expect(service.getHelpRequestById('h1', 'u-res', 'soc-1')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
-
 });

@@ -11,7 +11,6 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 
-
 interface AttendanceRecord {
   date: string;
   checkIn: string | null;
@@ -42,11 +41,19 @@ const STATUS_META = {
 
 function formatTime(iso: string | null) {
   if (!iso) return '—';
-  return new Date(iso).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+  return new Date(iso).toLocaleTimeString('en-IN', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  });
 }
 
 function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', weekday: 'short' });
+  return new Date(iso).toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    weekday: 'short',
+  });
 }
 
 async function downloadAttendanceCsv(staffId: string, month: string) {
@@ -77,7 +84,8 @@ export default function StaffAttendancePage() {
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['staff-attendance', staffId, selectedMonth],
-    queryFn: () => api.get<AttendanceData>(`/admin/staff/${staffId}/attendance?month=${selectedMonth}`),
+    queryFn: () =>
+      api.get<AttendanceData>(`/admin/staff/${staffId}/attendance?month=${selectedMonth}`),
     enabled: !!staffId,
   });
 
@@ -85,15 +93,18 @@ export default function StaffAttendancePage() {
     <div className="p-6 lg:p-8">
       <div className="mb-6 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <Link href={`/staff/${staffId}`} className="text-primary-500 hover:text-primary-600 text-sm inline-flex items-center gap-1.5">
-            <ArrowLeft className="w-4 h-4" /> Staff Profile
+          <Link
+            href={`/staff/${staffId}`}
+            className="inline-flex items-center gap-1.5 text-sm text-primary-500 hover:text-primary-600"
+          >
+            <ArrowLeft className="h-4 w-4" /> Staff Profile
           </Link>
           <h1 className="text-2xl font-bold text-gray-900">Attendance</h1>
         </div>
         <div className="flex items-center gap-3">
           <input
             type="month"
-            className="border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-primary-400 bg-white"
+            className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm outline-none focus:border-primary-400"
             value={selectedMonth}
             max={`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`}
             onChange={(e) => setSelectedMonth(e.target.value)}
@@ -110,7 +121,7 @@ export default function StaffAttendancePage() {
               }
             }}
             disabled={exporting}
-            className="text-sm px-4 py-2 rounded-xl border border-gray-200 text-gray-700 hover:bg-gray-50 disabled:opacity-40"
+            className="rounded-xl border border-gray-200 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-40"
           >
             {exporting ? 'Exporting…' : 'Export CSV'}
           </button>
@@ -120,73 +131,96 @@ export default function StaffAttendancePage() {
       {isLoading ? (
         <div className="py-16 text-center text-gray-400">Loading…</div>
       ) : isError ? (
-        <ErrorState onRetry={refetch} message="Attendance data couldn't be loaded. Please try again." />
+        <ErrorState
+          onRetry={refetch}
+          message="Attendance data couldn't be loaded. Please try again."
+        />
       ) : !data ? null : (
         <>
           {/* Summary row */}
-          <div className="grid grid-cols-4 gap-4 mb-6">
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-              <p className="text-xs text-gray-500 mb-1 uppercase tracking-wide">Present</p>
+          <div className="mb-6 grid grid-cols-4 gap-4">
+            <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+              <p className="mb-1 text-xs uppercase tracking-wide text-gray-500">Present</p>
               <p className="text-2xl font-bold text-green-600">{data.summary.present}</p>
-              <p className="text-xs text-gray-400 mt-0.5">days</p>
+              <p className="mt-0.5 text-xs text-gray-400">days</p>
             </div>
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-              <p className="text-xs text-gray-500 mb-1 uppercase tracking-wide">Absent</p>
+            <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+              <p className="mb-1 text-xs uppercase tracking-wide text-gray-500">Absent</p>
               <p className="text-2xl font-bold text-red-500">{data.summary.absent}</p>
-              <p className="text-xs text-gray-400 mt-0.5">days</p>
+              <p className="mt-0.5 text-xs text-gray-400">days</p>
             </div>
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-              <p className="text-xs text-gray-500 mb-1 uppercase tracking-wide">Late</p>
+            <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+              <p className="mb-1 text-xs uppercase tracking-wide text-gray-500">Late</p>
               <p className="text-2xl font-bold text-amber-500">{data.summary.late}</p>
-              <p className="text-xs text-gray-400 mt-0.5">days</p>
+              <p className="mt-0.5 text-xs text-gray-400">days</p>
             </div>
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-              <p className="text-xs text-gray-500 mb-1 uppercase tracking-wide">Avg Hours</p>
+            <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+              <p className="mb-1 text-xs uppercase tracking-wide text-gray-500">Avg Hours</p>
               <p className="text-2xl font-bold text-gray-900">{data.summary.avgHours.toFixed(1)}</p>
-              <p className="text-xs text-gray-400 mt-0.5">hrs / day</p>
+              <p className="mt-0.5 text-xs text-gray-400">hrs / day</p>
             </div>
           </div>
 
           {/* Daily table */}
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+          <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
             {data.records.length === 0 ? (
               <div className="py-16 text-center">
-                <CalendarDays className="w-10 h-10 text-gray-300 mx-auto mb-3" />
-                <p className="text-gray-500 text-sm">No attendance records for this month</p>
+                <CalendarDays className="mx-auto mb-3 h-10 w-10 text-gray-300" />
+                <p className="text-sm text-gray-500">No attendance records for this month</p>
               </div>
             ) : (
               <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead className="bg-gray-50">
-                  <tr>
-                    {['Date', 'Check In', 'Check Out', 'Hours', 'Status'].map((h) => (
-                      <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                        {h}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-50">
-                  {data.records.map((rec) => {
-                    const meta = STATUS_META[rec.status];
-                    return (
-                      <tr key={rec.date} className={cn('hover:bg-gray-50', rec.status === 'ABSENT' && 'opacity-60')}>
-                        <td className="px-4 py-3 text-sm font-medium text-gray-900">{formatDate(rec.date)}</td>
-                        <td className="px-4 py-3 text-sm text-gray-600">{formatTime(rec.checkIn)}</td>
-                        <td className="px-4 py-3 text-sm text-gray-600">{formatTime(rec.checkOut)}</td>
-                        <td className="px-4 py-3 text-sm text-gray-700">
-                          {rec.hoursWorked != null ? `${rec.hoursWorked.toFixed(1)}h` : '—'}
-                        </td>
-                        <td className="px-4 py-3">
-                          <span className={cn('text-xs font-medium px-2.5 py-1 rounded-full', meta.color)}>
-                            {meta.label}
-                          </span>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                <table className="w-full">
+                  <thead className="bg-gray-50">
+                    <tr>
+                      {['Date', 'Check In', 'Check Out', 'Hours', 'Status'].map((h) => (
+                        <th
+                          key={h}
+                          className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500"
+                        >
+                          {h}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-50">
+                    {data.records.map((rec) => {
+                      const meta = STATUS_META[rec.status];
+                      return (
+                        <tr
+                          key={rec.date}
+                          className={cn(
+                            'hover:bg-gray-50',
+                            rec.status === 'ABSENT' && 'opacity-60',
+                          )}
+                        >
+                          <td className="px-4 py-3 text-sm font-medium text-gray-900">
+                            {formatDate(rec.date)}
+                          </td>
+                          <td className="px-4 py-3 text-sm text-gray-600">
+                            {formatTime(rec.checkIn)}
+                          </td>
+                          <td className="px-4 py-3 text-sm text-gray-600">
+                            {formatTime(rec.checkOut)}
+                          </td>
+                          <td className="px-4 py-3 text-sm text-gray-700">
+                            {rec.hoursWorked != null ? `${rec.hoursWorked.toFixed(1)}h` : '—'}
+                          </td>
+                          <td className="px-4 py-3">
+                            <span
+                              className={cn(
+                                'rounded-full px-2.5 py-1 text-xs font-medium',
+                                meta.color,
+                              )}
+                            >
+                              {meta.label}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
             )}
           </div>

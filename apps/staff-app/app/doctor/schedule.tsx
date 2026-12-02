@@ -1,7 +1,15 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, TextInput, ActivityIndicator, Alert } from 'react-native';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  ScrollView,
+  TextInput,
+  ActivityIndicator,
+  Alert,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { unwrapApiEnvelope } from '@societyos/api-client';
@@ -88,7 +96,11 @@ export default function ScheduleScreen() {
                   active ? 'bg-primary-500 border-primary-500' : 'bg-gray-50 border-gray-200'
                 }`}
               >
-                <Text className={`font-semibold text-sm ${active ? 'text-white' : 'text-gray-500'}`}>{day}</Text>
+                <Text
+                  className={`font-semibold text-sm ${active ? 'text-white' : 'text-gray-500'}`}
+                >
+                  {day}
+                </Text>
               </TouchableOpacity>
             );
           })}
@@ -130,7 +142,10 @@ export default function ScheduleScreen() {
                   <Ionicons name="time-outline" size={16} color="#821A52" />
                   <Text className="text-gray-900 text-sm ml-2">{slot}</Text>
                 </View>
-                <TouchableOpacity onPress={() => removeSlot(slot)} className="w-7 h-7 items-center justify-center">
+                <TouchableOpacity
+                  onPress={() => removeSlot(slot)}
+                  className="w-7 h-7 items-center justify-center"
+                >
                   <Ionicons name="close-circle" size={20} color="#EF4444" />
                 </TouchableOpacity>
               </View>

@@ -4,8 +4,13 @@ import * as path from 'path';
 
 const hasAuth = (() => {
   try {
-    return JSON.parse(fs.readFileSync(path.join(__dirname, '.auth/admin.json'), 'utf-8')).cookies?.length > 0;
-  } catch { return false; }
+    return (
+      JSON.parse(fs.readFileSync(path.join(__dirname, '.auth/admin.json'), 'utf-8')).cookies
+        ?.length > 0
+    );
+  } catch {
+    return false;
+  }
 })();
 
 test('/staff loads', async ({ page }) => {

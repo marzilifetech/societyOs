@@ -6,7 +6,10 @@ import { toEnumKey } from '../../common/utils/dto-transforms';
 import { PrismaService } from '../../prisma/prisma.service';
 
 /** A FeedbackCategory for a key or app label; other labels file under OTHER and are kept as the topic. */
-export function feedbackCategoryFor(input?: string): { category: FeedbackCategory; topic: string | null } {
+export function feedbackCategoryFor(input?: string): {
+  category: FeedbackCategory;
+  topic: string | null;
+} {
   if (!input) return { category: FeedbackCategory.OTHER, topic: null };
   const key = String(toEnumKey(input));
   if ((Object.values(FeedbackCategory) as string[]).includes(key)) {
@@ -58,7 +61,10 @@ export class FeedbackService {
       where: { societyId, ...(status ? { status: status as any } : {}) },
       include: {
         resident: {
-          include: { user: { select: { name: true } }, flat: { select: { block: true, number: true } } },
+          include: {
+            user: { select: { name: true } },
+            flat: { select: { block: true, number: true } },
+          },
         },
       },
       orderBy: { createdAt: 'desc' },

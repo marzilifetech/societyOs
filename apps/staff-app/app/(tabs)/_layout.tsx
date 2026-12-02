@@ -37,7 +37,9 @@ function Badge({ count }: { count: number }) {
         justifyContent: 'center',
       }}
     >
-      <Text style={{ color: '#fff', fontSize: 10, fontWeight: '700' }}>{count > 9 ? '9+' : count}</Text>
+      <Text style={{ color: '#fff', fontSize: 10, fontWeight: '700' }}>
+        {count > 9 ? '9+' : count}
+      </Text>
     </View>
   );
 }
@@ -153,7 +155,12 @@ export default function TabLayout() {
           title: t('tabs.duty'),
           tabBarLabel: tabBarLabel(t('tabs.duty')),
           tabBarIcon: ({ focused, color }) => (
-            <TabIcon name="clipboard-outline" focusedName="clipboard" focused={focused} color={color} />
+            <TabIcon
+              name="clipboard-outline"
+              focusedName="clipboard"
+              focused={focused}
+              color={color}
+            />
           ),
         }}
       />

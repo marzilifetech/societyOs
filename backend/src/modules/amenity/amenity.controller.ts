@@ -1,4 +1,14 @@
-import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Delete,
+  Body,
+  Param,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
 
@@ -33,12 +43,20 @@ export class AmenityController {
   }
 
   @Post('bookings')
-  createBooking(@CurrentUser() user: JwtPayload, @SocietyId() societyId: string, @Body() dto: CreateAmenityBookingDto) {
+  createBooking(
+    @CurrentUser() user: JwtPayload,
+    @SocietyId() societyId: string,
+    @Body() dto: CreateAmenityBookingDto,
+  ) {
     return this.amenityService.createBooking(user.sub, dto, societyId);
   }
 
   @Post('bookings/:id/rating')
-  rateBooking(@Param('id') id: string, @CurrentUser() user: JwtPayload, @Body() dto: RateAmenityBookingDto) {
+  rateBooking(
+    @Param('id') id: string,
+    @CurrentUser() user: JwtPayload,
+    @Body() dto: RateAmenityBookingDto,
+  ) {
     return this.amenityService.rateBooking(id, user.sub, dto);
   }
 
@@ -48,7 +66,11 @@ export class AmenityController {
   }
 
   @Get(':id/availability')
-  getAvailability(@Param('id') id: string, @SocietyId() societyId: string, @Query('date') date: string) {
+  getAvailability(
+    @Param('id') id: string,
+    @SocietyId() societyId: string,
+    @Query('date') date: string,
+  ) {
     return this.amenityService.getAvailability(id, date, societyId);
   }
 
@@ -77,11 +99,7 @@ export class AdminAmenityController {
   }
 
   @Patch(':id')
-  update(
-    @SocietyId() societyId: string,
-    @Param('id') id: string,
-    @Body() dto: UpdateAmenityDto,
-  ) {
+  update(@SocietyId() societyId: string, @Param('id') id: string, @Body() dto: UpdateAmenityDto) {
     return this.amenityService.adminUpdate(societyId, id, dto);
   }
 }

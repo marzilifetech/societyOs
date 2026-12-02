@@ -37,7 +37,9 @@ describe('Task status transitions', () => {
   });
 
   it('COMPLETED renders Done text and no button', () => {
-    const { queryByTestId, getByText } = render(<StatusButton status="COMPLETED" onChange={() => {}} />);
+    const { queryByTestId, getByText } = render(
+      <StatusButton status="COMPLETED" onChange={() => {}} />,
+    );
     expect(queryByTestId('status-btn')).toBeNull();
     expect(getByText('Done')).toBeTruthy();
   });

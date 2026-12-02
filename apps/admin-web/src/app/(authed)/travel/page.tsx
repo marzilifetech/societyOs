@@ -12,14 +12,14 @@ import { cn } from '@/lib/cn';
 type TravelPauseStatus = 'PENDING' | 'ACTIVE' | 'COMPLETED' | 'CANCELLED';
 
 const STATUS_META: Record<TravelPauseStatus, { label: string; color: string }> = {
-  PENDING:   { label: 'Pending',   color: 'bg-amber-100 text-amber-700' },
-  ACTIVE:    { label: 'Active',    color: 'bg-green-100 text-green-700' },
+  PENDING: { label: 'Pending', color: 'bg-amber-100 text-amber-700' },
+  ACTIVE: { label: 'Active', color: 'bg-green-100 text-green-700' },
   COMPLETED: { label: 'Completed', color: 'bg-blue-100 text-blue-700' },
   CANCELLED: { label: 'Cancelled', color: 'bg-gray-100 text-gray-600' },
 };
 
 const FILTER_OPTIONS = ['ALL', 'PENDING', 'ACTIVE', 'COMPLETED', 'CANCELLED'] as const;
-type FilterOption = typeof FILTER_OPTIONS[number];
+type FilterOption = (typeof FILTER_OPTIONS)[number];
 
 type TravelPause = {
   id: string;
@@ -48,70 +48,81 @@ function PauseCard({
   loading: boolean;
 }) {
   const meta = STATUS_META[pause.status] ?? STATUS_META.PENDING;
-  const {resident} = pause;
+  const { resident } = pause;
   const name = resident?.user?.name ?? 'Resident';
   const flat = resident?.flat ? `${resident.flat.block}-${resident.flat.number}` : '—';
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm">
-      <div className="flex items-start justify-between gap-4 mb-3">
+    <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+      <div className="mb-3 flex items-start justify-between gap-4">
         <div>
           <p className="font-semibold text-gray-900">{name}</p>
-          <p className="text-xs text-gray-500 mt-0.5">Flat {flat}</p>
+          <p className="mt-0.5 text-xs text-gray-500">Flat {flat}</p>
         </div>
-        <span className={cn('text-xs font-semibold px-2.5 py-1 rounded-full', meta.color)}>
+        <span className={cn('rounded-full px-2.5 py-1 text-xs font-semibold', meta.color)}>
           {meta.label}
         </span>
       </div>
 
-      <div className="flex gap-4 text-sm text-gray-700 mb-3">
+      <div className="mb-3 flex gap-4 text-sm text-gray-700">
         <div>
-          <p className="text-xs text-gray-400 uppercase tracking-wide mb-0.5">Departure</p>
+          <p className="mb-0.5 text-xs uppercase tracking-wide text-gray-400">Departure</p>
           <p className="font-medium">
-            {new Date(pause.startDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+            {new Date(pause.startDate).toLocaleDateString('en-IN', {
+              day: 'numeric',
+              month: 'short',
+              year: 'numeric',
+            })}
           </p>
         </div>
         <div>
-          <p className="text-xs text-gray-400 uppercase tracking-wide mb-0.5">Return</p>
+          <p className="mb-0.5 text-xs uppercase tracking-wide text-gray-400">Return</p>
           <p className="font-medium">
-            {new Date(pause.returnDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+            {new Date(pause.returnDate).toLocaleDateString('en-IN', {
+              day: 'numeric',
+              month: 'short',
+              year: 'numeric',
+            })}
           </p>
         </div>
         {pause.actualReturnDate && (
           <div>
-            <p className="text-xs text-gray-400 uppercase tracking-wide mb-0.5">Actual Return</p>
+            <p className="mb-0.5 text-xs uppercase tracking-wide text-gray-400">Actual Return</p>
             <p className="font-medium text-green-600">
-              {new Date(pause.actualReturnDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+              {new Date(pause.actualReturnDate).toLocaleDateString('en-IN', {
+                day: 'numeric',
+                month: 'short',
+              })}
             </p>
           </div>
         )}
       </div>
 
       {pause.servicesPaused.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 mb-3">
+        <div className="mb-3 flex flex-wrap gap-1.5">
           {pause.servicesPaused.map((s) => (
-            <span key={s} className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">{s}</span>
+            <span key={s} className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600">
+              {s}
+            </span>
           ))}
         </div>
       )}
 
-      {pause.reason && (
-        <p className="text-sm text-gray-600 italic mb-3">{pause.reason}</p>
-      )}
+      {pause.reason && <p className="mb-3 text-sm italic text-gray-600">{pause.reason}</p>}
 
       {pause.status === 'PENDING' && (
-        <div className="flex gap-2 mt-2">
+        <div className="mt-2 flex gap-2">
           <button
             onClick={() => onApprove(pause.id)}
             disabled={loading}
-            className="flex-1 bg-green-500 hover:bg-green-600 text-white text-sm font-semibold rounded-xl py-2 transition disabled:opacity-50"
+            className="flex-1 rounded-xl bg-green-500 py-2 text-sm font-semibold text-white transition hover:bg-green-600 disabled:opacity-50"
           >
             Approve
           </button>
           <button
             onClick={() => onReject(pause.id)}
             disabled={loading}
-            className="flex-1 bg-white border border-red-300 text-red-600 hover:bg-red-50 text-sm font-semibold rounded-xl py-2 transition disabled:opacity-50"
+            className="flex-1 rounded-xl border border-red-300 bg-white py-2 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-50"
           >
             Reject
           </button>
@@ -125,7 +136,12 @@ export default function TravelPage() {
   const qc = useQueryClient();
   const [filter, setFilter] = useState<FilterOption>('ALL');
 
-  const { data: pauses = [], isLoading, isError, refetch } = useQuery<TravelPause[]>({
+  const {
+    data: pauses = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery<TravelPause[]>({
     queryKey: ['admin-travel-pauses', filter],
     queryFn: () =>
       api.get<TravelPause[]>(
@@ -156,53 +172,61 @@ export default function TravelPage() {
   const loading = approveMutation.isPending || rejectMutation.isPending;
 
   return (
-    <div className="p-6 lg:p-8 max-w-4xl mx-auto">
+    <div className="mx-auto max-w-4xl p-6 lg:p-8">
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-gray-900">Travel Pauses</h1>
-        <p className="text-gray-500 text-sm mt-1">Manage resident travel pause requests</p>
+        <p className="mt-1 text-sm text-gray-500">Manage resident travel pause requests</p>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 mb-6 sm:grid-cols-4">
+      <div className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
         {[
           { label: 'Pending', value: pendingCount, color: 'text-amber-600' },
           { label: 'Active', value: activeCount, color: 'text-green-600' },
           { label: 'Total', value: pauses.length, color: 'text-gray-900' },
         ].map((stat) => (
-          <div key={stat.label} className="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm">
-            <p className="text-xs text-gray-500 uppercase tracking-wide">{stat.label}</p>
-            <p className={cn('text-2xl font-bold mt-1', stat.color)}>{stat.value}</p>
+          <div
+            key={stat.label}
+            className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm"
+          >
+            <p className="text-xs uppercase tracking-wide text-gray-500">{stat.label}</p>
+            <p className={cn('mt-1 text-2xl font-bold', stat.color)}>{stat.value}</p>
           </div>
         ))}
       </div>
 
-      <div className="flex gap-2 mb-6 flex-wrap">
+      <div className="mb-6 flex flex-wrap gap-2">
         {FILTER_OPTIONS.map((f) => (
           <button
             key={f}
             onClick={() => setFilter(f)}
             className={cn(
-              'px-3 py-1.5 rounded-full text-sm font-medium border transition',
+              'rounded-full border px-3 py-1.5 text-sm font-medium transition',
               filter === f
-                ? 'bg-primary-500 text-white border-primary-500'
-                : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300',
+                ? 'border-primary-500 bg-primary-500 text-white'
+                : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300',
             )}
           >
-            {f === 'ALL' ? 'All' : STATUS_META[f as TravelPauseStatus]?.label ?? f}
+            {f === 'ALL' ? 'All' : (STATUS_META[f as TravelPauseStatus]?.label ?? f)}
           </button>
         ))}
       </div>
 
       {isLoading ? (
-        <div className="flex items-center justify-center h-48">
-          <div className="w-8 h-8 border-2 border-primary-500 border-t-transparent rounded-full animate-spin" />
+        <div className="flex h-48 items-center justify-center">
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary-500 border-t-transparent" />
         </div>
       ) : isError ? (
-        <ErrorState onRetry={refetch} message="Travel pauses couldn't be loaded. Please try again." />
+        <ErrorState
+          onRetry={refetch}
+          message="Travel pauses couldn't be loaded. Please try again."
+        />
       ) : pauses.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm py-16 flex flex-col items-center justify-center text-center">
-          <Plane className="w-10 h-10 text-gray-300 mb-3" />
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-gray-200 bg-white py-16 text-center shadow-sm">
+          <Plane className="mb-3 h-10 w-10 text-gray-300" />
           <p className="font-medium text-gray-700">No travel pauses yet</p>
-          <p className="text-sm text-gray-400 mt-1">Resident travel pause requests will appear here.</p>
+          <p className="mt-1 text-sm text-gray-400">
+            Resident travel pause requests will appear here.
+          </p>
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
@@ -211,7 +235,9 @@ export default function TravelPage() {
               key={pause.id}
               pause={pause}
               onApprove={(id) => approveMutation.mutate(id)}
-              onReject={(id) => { if (window.confirm('Reject this travel pause?')) rejectMutation.mutate(id); }}
+              onReject={(id) => {
+                if (window.confirm('Reject this travel pause?')) rejectMutation.mutate(id);
+              }}
               loading={loading}
             />
           ))}

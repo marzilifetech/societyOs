@@ -24,7 +24,9 @@ const hasAuth = (() => {
 })();
 
 test.describe('Pending residents list', () => {
-  test('Aadhaar / PAN / Address completeness pips render on Pending Approval tab', async ({ page }) => {
+  test('Aadhaar / PAN / Address completeness pips render on Pending Approval tab', async ({
+    page,
+  }) => {
     test.skip(!hasAuth, 'no auth');
     await page.goto('/residents');
 

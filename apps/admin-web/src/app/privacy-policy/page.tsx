@@ -48,12 +48,12 @@ export default function PrivacyPolicyPage() {
             </>,
             <>
               <strong>Photos and media</strong> — images you choose to capture or upload, such as
-              visitor photos, complaint photos, profile photos, and (Marzi Staff App) task and gate-entry
-              photos.
+              visitor photos, complaint photos, profile photos, and (Marzi Staff App) task and
+              gate-entry photos.
             </>,
             <>
-              <strong>Location (Marzi Staff App)</strong> — precise GPS location captured only at the
-              moment a staff member takes a task verification photo or raises an emergency SOS
+              <strong>Location (Marzi Staff App)</strong> — precise GPS location captured only at
+              the moment a staff member takes a task verification photo or raises an emergency SOS
               alert. This is used in the foreground only; we do not track location in the
               background. In One Community, location is used only if you raise an Emergency SOS
               alert.
@@ -93,10 +93,9 @@ export default function PrivacyPolicyPage() {
       <section>
         <H2>3. Legal basis</H2>
         <P>
-          We process your personal data under the Digital Personal Data Protection Act, 2023
-          (India) on the basis of your consent and for the legitimate purpose of operating your
-          residential community. You may withdraw consent at any time by deleting your account (see
-          Section 7).
+          We process your personal data under the Digital Personal Data Protection Act, 2023 (India)
+          on the basis of your consent and for the legitimate purpose of operating your residential
+          community. You may withdraw consent at any time by deleting your account (see Section 7).
         </P>
       </section>
 
@@ -135,10 +134,9 @@ export default function PrivacyPolicyPage() {
         <H2>6. Data retention</H2>
         <P>
           We keep your personal data while your account is active. When you delete your account, we
-          erase or anonymise your personal data (see Section 7). We retain a minimal,
-          de-identified record where required for audit, security, fraud-prevention, or legal and
-          accounting obligations. Accounts that remain inactive for three years are automatically
-          anonymised.
+          erase or anonymise your personal data (see Section 7). We retain a minimal, de-identified
+          record where required for audit, security, fraud-prevention, or legal and accounting
+          obligations. Accounts that remain inactive for three years are automatically anonymised.
         </P>
       </section>
 

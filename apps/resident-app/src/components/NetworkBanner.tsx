@@ -40,7 +40,9 @@ export function NetworkBanner() {
       accessibilityLiveRegion="polite"
       testID="network-banner"
     >
-      <Text style={styles.text}>No internet connection — please check your Wi-Fi or mobile data</Text>
+      <Text style={styles.text}>
+        No internet connection — please check your Wi-Fi or mobile data
+      </Text>
     </View>
   );
 }

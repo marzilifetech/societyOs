@@ -91,7 +91,10 @@ test.describe('Shift Timings — custom + remove', () => {
     await page.goto(PAGE);
     await page.getByRole('button', { name: /add custom shift/i }).click();
     const before = await page.getByRole('button', { name: /remove shift/i }).count();
-    await page.getByRole('button', { name: /remove shift/i }).last().click();
+    await page
+      .getByRole('button', { name: /remove shift/i })
+      .last()
+      .click();
     const after = await page.getByRole('button', { name: /remove shift/i }).count();
     expect(after).toBe(before - 1);
   });

@@ -35,7 +35,12 @@ export default function FlatsPage() {
   if (blockFilter) queryParams.set('block', blockFilter);
   if (search) queryParams.set('search', search);
 
-  const { data: flats = [], isLoading, isError, refetch } = useQuery({
+  const {
+    data: flats = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ['admin-flats', blockFilter, search],
     queryFn: () => api.get<FlatRow[]>(`/admin/flats?${queryParams.toString()}`),
   });
@@ -111,29 +116,42 @@ export default function FlatsPage() {
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Flats & Blocks</h1>
-          <p className="text-gray-500 text-sm mt-1">Manage society structure</p>
+          <p className="mt-1 text-sm text-gray-500">Manage society structure</p>
         </div>
         <div className="flex gap-2">
           <button
             type="button"
-            onClick={() => downloadAdminFile('/admin/flats/import/template', 'flats-import-template.csv').catch((e: Error) => toast.error(e.message))}
-            className="inline-flex items-center gap-1 border border-gray-200 px-3 py-2 rounded-xl text-sm"
+            onClick={() =>
+              downloadAdminFile('/admin/flats/import/template', 'flats-import-template.csv').catch(
+                (e: Error) => toast.error(e.message),
+              )
+            }
+            className="inline-flex items-center gap-1 rounded-xl border border-gray-200 px-3 py-2 text-sm"
           >
-            <Download className="w-4 h-4" /> Template
+            <Download className="h-4 w-4" /> Template
           </button>
-          <button onClick={() => setShowImport(true)} className="inline-flex items-center gap-1 border border-gray-200 px-3 py-2 rounded-xl text-sm">
-            <Upload className="w-4 h-4" /> Import CSV
+          <button
+            onClick={() => setShowImport(true)}
+            className="inline-flex items-center gap-1 rounded-xl border border-gray-200 px-3 py-2 text-sm"
+          >
+            <Upload className="h-4 w-4" /> Import CSV
           </button>
-          <button onClick={() => setShowAdd(true)} className="inline-flex items-center gap-1 bg-primary-500 text-white px-3 py-2 rounded-xl text-sm font-semibold">
-            <Plus className="w-4 h-4" /> Add Flat
+          <button
+            onClick={() => setShowAdd(true)}
+            className="inline-flex items-center gap-1 rounded-xl bg-primary-500 px-3 py-2 text-sm font-semibold text-white"
+          >
+            <Plus className="h-4 w-4" /> Add Flat
           </button>
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2 mb-4">
+      <div className="mb-4 flex flex-wrap gap-2">
         <button
           onClick={() => setBlockFilter('')}
-          className={cn('px-3 py-1 rounded-full text-xs border', !blockFilter ? 'bg-primary-50 border-primary-200 text-primary-700' : 'border-gray-200')}
+          className={cn(
+            'rounded-full border px-3 py-1 text-xs',
+            !blockFilter ? 'border-primary-200 bg-primary-50 text-primary-700' : 'border-gray-200',
+          )}
         >
           All ({flats.length})
         </button>
@@ -141,7 +159,12 @@ export default function FlatsPage() {
           <button
             key={b.block}
             onClick={() => setBlockFilter(b.block)}
-            className={cn('px-3 py-1 rounded-full text-xs border', blockFilter === b.block ? 'bg-primary-50 border-primary-200 text-primary-700' : 'border-gray-200')}
+            className={cn(
+              'rounded-full border px-3 py-1 text-xs',
+              blockFilter === b.block
+                ? 'border-primary-200 bg-primary-50 text-primary-700'
+                : 'border-gray-200',
+            )}
           >
             Block {b.block} ({b.flatCount})
           </button>
@@ -150,18 +173,18 @@ export default function FlatsPage() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search unit…"
-          className="ml-auto border border-gray-200 rounded-xl px-3 py-1.5 text-sm"
+          className="ml-auto rounded-xl border border-gray-200 px-3 py-1.5 text-sm"
         />
       </div>
 
       {isError ? (
         <ErrorState onRetry={() => refetch()} />
       ) : isLoading ? (
-        <p className="text-gray-500 text-sm">Loading…</p>
+        <p className="text-sm text-gray-500">Loading…</p>
       ) : (
-        <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
+        <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
           <table className="w-full text-sm">
-            <thead className="bg-gray-50 text-gray-500 text-left">
+            <thead className="bg-gray-50 text-left text-gray-500">
               <tr>
                 <th className="px-4 py-3">Block</th>
                 <th className="px-4 py-3">Floor</th>
@@ -180,15 +203,22 @@ export default function FlatsPage() {
                   <td className="px-4 py-3">{f.areaSqft ? `${f.areaSqft} sqft` : '—'}</td>
                   <td className="px-4 py-3">
                     {f.occupied ? (
-                      <span className="text-green-700 bg-green-50 px-2 py-0.5 rounded-full text-xs">{f.residentCount} resident(s)</span>
+                      <span className="rounded-full bg-green-50 px-2 py-0.5 text-xs text-green-700">
+                        {f.residentCount} resident(s)
+                      </span>
                     ) : (
-                      <span className="text-gray-500 bg-gray-50 px-2 py-0.5 rounded-full text-xs">Vacant</span>
+                      <span className="rounded-full bg-gray-50 px-2 py-0.5 text-xs text-gray-500">
+                        Vacant
+                      </span>
                     )}
                   </td>
                   <td className="px-4 py-3 text-right">
                     {!f.occupied && (
-                      <button onClick={() => deleteMutation.mutate(f.id)} className="text-red-500 hover:text-red-700">
-                        <Trash2 className="w-4 h-4" />
+                      <button
+                        onClick={() => deleteMutation.mutate(f.id)}
+                        className="text-red-500 hover:text-red-700"
+                      >
+                        <Trash2 className="h-4 w-4" />
                       </button>
                     )}
                   </td>
@@ -200,37 +230,54 @@ export default function FlatsPage() {
       )}
 
       {showAdd && (
-        <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl p-5 w-full max-w-md space-y-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
+          <div className="w-full max-w-md space-y-3 rounded-2xl bg-white p-5">
             <h2 className="font-semibold">Add flat</h2>
             {(['block', 'floor', 'number', 'areaSqft'] as const).map((f) => (
               <div key={f}>
-                <label className="text-xs text-gray-500 capitalize">{f === 'areaSqft' ? 'Area (sqft)' : f}</label>
+                <label className="text-xs capitalize text-gray-500">
+                  {f === 'areaSqft' ? 'Area (sqft)' : f}
+                </label>
                 <input
-                  className="w-full border rounded-xl px-3 py-2 text-sm mt-1"
+                  className="mt-1 w-full rounded-xl border px-3 py-2 text-sm"
                   value={form[f]}
                   onChange={(e) => setForm((p) => ({ ...p, [f]: e.target.value }))}
                 />
               </div>
             ))}
             <div className="flex gap-2 pt-2">
-              <button onClick={() => createMutation.mutate()} className="bg-primary-500 text-white px-4 py-2 rounded-xl text-sm">Save</button>
-              <button onClick={() => setShowAdd(false)} className="text-gray-500 text-sm px-4 py-2">Cancel</button>
+              <button
+                onClick={() => createMutation.mutate()}
+                className="rounded-xl bg-primary-500 px-4 py-2 text-sm text-white"
+              >
+                Save
+              </button>
+              <button onClick={() => setShowAdd(false)} className="px-4 py-2 text-sm text-gray-500">
+                Cancel
+              </button>
             </div>
           </div>
         </div>
       )}
 
       {showImport && (
-        <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl p-5 w-full max-w-lg space-y-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
+          <div className="w-full max-w-lg space-y-3 rounded-2xl bg-white p-5">
             <h2 className="font-semibold">Import flats CSV</h2>
-            <input type="file" accept=".csv" onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
+            <input
+              type="file"
+              accept=".csv"
+              onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])}
+            />
             {preview && (
-              <div className="text-xs bg-gray-50 rounded-xl p-3 max-h-40 overflow-y-auto">
-                <p className="font-medium mb-1">Preview: {preview.valid?.length ?? 0} valid, {preview.errors?.length ?? 0} errors</p>
+              <div className="max-h-40 overflow-y-auto rounded-xl bg-gray-50 p-3 text-xs">
+                <p className="mb-1 font-medium">
+                  Preview: {preview.valid?.length ?? 0} valid, {preview.errors?.length ?? 0} errors
+                </p>
                 {preview.errors?.map((e: any) => (
-                  <p key={e.row} className="text-red-600">Row {e.row}: {e.reason}</p>
+                  <p key={e.row} className="text-red-600">
+                    Row {e.row}: {e.reason}
+                  </p>
                 ))}
               </div>
             )}
@@ -238,11 +285,19 @@ export default function FlatsPage() {
               <button
                 disabled={!importCsv || importMutation.isPending}
                 onClick={() => importMutation.mutate(importCsv)}
-                className="bg-primary-500 text-white px-4 py-2 rounded-xl text-sm disabled:opacity-50"
+                className="rounded-xl bg-primary-500 px-4 py-2 text-sm text-white disabled:opacity-50"
               >
                 Import
               </button>
-              <button onClick={() => { setShowImport(false); setPreview(null); }} className="text-gray-500 text-sm px-4 py-2">Cancel</button>
+              <button
+                onClick={() => {
+                  setShowImport(false);
+                  setPreview(null);
+                }}
+                className="px-4 py-2 text-sm text-gray-500"
+              >
+                Cancel
+              </button>
             </div>
           </div>
         </div>

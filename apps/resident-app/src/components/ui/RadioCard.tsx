@@ -67,20 +67,21 @@ export function RadioCard({
         style,
       ]}
     >
-      {leading ?? (icon ? (
-        <View
-          style={{
-            width: 40,
-            height: 40,
-            borderRadius: t.radiusMd, // paper design — slight square, not circle
-            backgroundColor: selected ? t.accentPrimary : t.bgCardStrong,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Ionicons name={icon} size={20} color={selected ? '#FFFFFF' : t.textPrimary} />
-        </View>
-      ) : null)}
+      {leading ??
+        (icon ? (
+          <View
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: t.radiusMd, // paper design — slight square, not circle
+              backgroundColor: selected ? t.accentPrimary : t.bgCardStrong,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Ionicons name={icon} size={20} color={selected ? '#FFFFFF' : t.textPrimary} />
+          </View>
+        ) : null)}
 
       <View style={{ flex: 1 }}>
         <Text

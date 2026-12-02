@@ -23,7 +23,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { unwrapApiEnvelope } from '@societyos/api-client';
 import { colors } from '@societyos/theme';
 
-
 import { DELIVERY_PARTNERS } from '../../src/constants/delivery-partners';
 import { api } from '../../src/lib/api';
 import { ensurePermission } from '../../src/lib/permissions';
@@ -284,7 +283,9 @@ export default function AddEntryScreen() {
                     </Text>
                   </>
                 ) : (
-                  <Text className="text-base text-gray-500">Search by flat number or resident name</Text>
+                  <Text className="text-base text-gray-500">
+                    Search by flat number or resident name
+                  </Text>
                 )}
               </View>
               <Ionicons name="chevron-down" size={18} color="#9CA3AF" />
@@ -573,7 +574,9 @@ export default function AddEntryScreen() {
               windowSize={7}
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 20 }}
-              ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: '#F3F4F6' }} />}
+              ItemSeparatorComponent={() => (
+                <View style={{ height: 1, backgroundColor: '#F3F4F6' }} />
+              )}
               ListEmptyComponent={
                 <View style={{ paddingVertical: 32, alignItems: 'center' }}>
                   <Text className="text-gray-400 text-base">
@@ -660,7 +663,9 @@ export default function AddEntryScreen() {
             maxToRenderPerBatch={10}
             windowSize={7}
             contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 20 }}
-            ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: '#F3F4F6' }} />}
+            ItemSeparatorComponent={() => (
+              <View style={{ height: 1, backgroundColor: '#F3F4F6' }} />
+            )}
             renderItem={({ item }) => {
               const selected = partner === item;
               return (
@@ -678,9 +683,7 @@ export default function AddEntryScreen() {
                   />
                   <Text
                     className={`ml-3 text-base ${
-                      selected
-                        ? 'font-bold text-primary-600'
-                        : 'text-gray-900 dark:text-gray-100'
+                      selected ? 'font-bold text-primary-600' : 'text-gray-900 dark:text-gray-100'
                     }`}
                   >
                     {item}

@@ -1,13 +1,21 @@
 import { useQuery } from '@tanstack/react-query';
 import { VideoView, useVideoPlayer } from 'expo-video';
 import { useState } from 'react';
-import { View, Text, FlatList, TouchableOpacity, ActivityIndicator, TextInput, Modal, ScrollView } from 'react-native';
+import {
+  View,
+  Text,
+  FlatList,
+  TouchableOpacity,
+  ActivityIndicator,
+  TextInput,
+  Modal,
+  ScrollView,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 
 import { CategoryPill } from '../../src/components/community/CategoryPill';
 import { api } from '../../src/lib/api';
-
 
 type Material = {
   id: string;
@@ -19,7 +27,7 @@ type Material = {
 };
 
 const CATEGORIES = ['All', 'Onboarding', 'Safety', 'Trade', 'Soft Skills'] as const;
-type Cat = typeof CATEGORIES[number];
+type Cat = (typeof CATEGORIES)[number];
 
 function fileKindFromUrl(m: Material): 'PDF' | 'MP4' | 'OTHER' {
   if (m.fileType === 'PDF' || /\.pdf(\?|$)/i.test(m.fileUrl)) return 'PDF';
@@ -67,7 +75,11 @@ export default function TrainingScreen() {
                 }`}
                 onPress={() => setCat(c)}
               >
-                <Text className={`text-xs font-medium ${cat === c ? 'text-white' : 'text-gray-600'}`}>{c}</Text>
+                <Text
+                  className={`text-xs font-medium ${cat === c ? 'text-white' : 'text-gray-600'}`}
+                >
+                  {c}
+                </Text>
               </TouchableOpacity>
             ))}
           </View>
@@ -107,7 +119,9 @@ export default function TrainingScreen() {
                 <View className="flex-1">
                   <Text className="text-sm font-semibold text-gray-900">{item.title}</Text>
                   {item.description && (
-                    <Text className="text-xs text-gray-500 mt-0.5" numberOfLines={1}>{item.description}</Text>
+                    <Text className="text-xs text-gray-500 mt-0.5" numberOfLines={1}>
+                      {item.description}
+                    </Text>
                   )}
                   {item.category && (
                     <View className="mt-2">

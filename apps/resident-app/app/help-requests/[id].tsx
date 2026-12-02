@@ -84,9 +84,10 @@ function fmtDate(iso: string): string {
   if (!iso) return '—';
   const d = new Date(iso);
   if (isNaN(d.getTime())) return '—';
-  return `${d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) 
-    }, ${ 
-    d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}`;
+  return `${d.toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+  })}, ${d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}`;
 }
 
 const CANCEL_REASONS = [
@@ -109,7 +110,11 @@ export default function TrackRequestScreen() {
   const [rating, setRating] = useState(0);
   const [ratingComment, setRatingComment] = useState('');
 
-  const { data: request, isLoading, refetch } = useQuery<HelpRequest>({
+  const {
+    data: request,
+    isLoading,
+    refetch,
+  } = useQuery<HelpRequest>({
     queryKey: ['help-request', id],
     queryFn: () => api.get<HelpRequest>(`/concierge-requests/${id}`),
     enabled: !!id,
@@ -149,7 +154,10 @@ export default function TrackRequestScreen() {
 
   const handleRate = () => {
     if (rating === 0) return;
-    rateMutation.mutate({ rating, ...(ratingComment.trim() ? { review: ratingComment.trim() } : {}) });
+    rateMutation.mutate({
+      rating,
+      ...(ratingComment.trim() ? { review: ratingComment.trim() } : {}),
+    });
   };
 
   const backHome = () => router.replace('/help-requests' as any);
@@ -182,7 +190,14 @@ export default function TrackRequestScreen() {
     return (
       <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
         <ScreenHeader title="Track Request" />
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: t.screenPadding }}>
+        <View
+          style={{
+            flex: 1,
+            alignItems: 'center',
+            justifyContent: 'center',
+            paddingHorizontal: t.screenPadding,
+          }}
+        >
           <IconCircle size={80} bg={rd.crimsonSoft}>
             <Ionicons name="close-circle-outline" size={44} color={rd.crimson} />
           </IconCircle>
@@ -190,7 +205,12 @@ export default function TrackRequestScreen() {
             Request Cancelled
           </Display>
           <Text
-            style={{ textAlign: 'center', color: t.textMuted, fontSize: t.fontBase, lineHeight: t.fontBase * 1.6 }}
+            style={{
+              textAlign: 'center',
+              color: t.textMuted,
+              fontSize: t.fontBase,
+              lineHeight: t.fontBase * 1.6,
+            }}
           >
             Your help request has been cancelled. Staff have been notified.
           </Text>
@@ -212,7 +232,14 @@ export default function TrackRequestScreen() {
     return (
       <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
         <ScreenHeader title="Rate & Review" />
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: t.screenPadding }}>
+        <View
+          style={{
+            flex: 1,
+            alignItems: 'center',
+            justifyContent: 'center',
+            paddingHorizontal: t.screenPadding,
+          }}
+        >
           <View
             style={{
               width: 88,
@@ -232,7 +259,12 @@ export default function TrackRequestScreen() {
             Rating Submitted
           </Display>
           <Text
-            style={{ textAlign: 'center', color: t.textMuted, fontSize: t.fontBase, lineHeight: t.fontBase * 1.6 }}
+            style={{
+              textAlign: 'center',
+              color: t.textMuted,
+              fontSize: t.fontBase,
+              lineHeight: t.fontBase * 1.6,
+            }}
           >
             Thank you for your feedback! It helps us improve our service.
           </Text>
@@ -260,7 +292,11 @@ export default function TrackRequestScreen() {
           keyboardVerticalOffset={8}
         >
           <ScrollView
-            contentContainerStyle={{ paddingHorizontal: t.screenPadding, paddingTop: 24, paddingBottom: 24 }}
+            contentContainerStyle={{
+              paddingHorizontal: t.screenPadding,
+              paddingTop: 24,
+              paddingBottom: 24,
+            }}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
           >
@@ -288,10 +324,19 @@ export default function TrackRequestScreen() {
               </Text>
             </View>
 
-            <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary, marginBottom: 14 }}>
+            <Text
+              style={{
+                fontSize: t.fontBase,
+                fontWeight: '700',
+                color: t.textPrimary,
+                marginBottom: 14,
+              }}
+            >
               Rate your experience
             </Text>
-            <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 12, marginBottom: 24 }}>
+            <View
+              style={{ flexDirection: 'row', justifyContent: 'center', gap: 12, marginBottom: 24 }}
+            >
               {[1, 2, 3, 4, 5].map((star) => (
                 <TouchableOpacity
                   key={star}
@@ -307,9 +352,15 @@ export default function TrackRequestScreen() {
               ))}
             </View>
 
-            <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary, marginBottom: 8 }}>
-              Comments{' '}
-              <Text style={{ fontWeight: '400', color: t.textMuted }}>(Optional)</Text>
+            <Text
+              style={{
+                fontSize: t.fontBase,
+                fontWeight: '700',
+                color: t.textPrimary,
+                marginBottom: 8,
+              }}
+            >
+              Comments <Text style={{ fontWeight: '400', color: t.textMuted }}>(Optional)</Text>
             </Text>
             <TextInput
               value={ratingComment}
@@ -337,7 +388,14 @@ export default function TrackRequestScreen() {
           edges={['bottom']}
           style={{ backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: rd.cardBorder }}
         >
-          <View style={{ paddingHorizontal: t.screenPadding, paddingTop: 12, paddingBottom: 6, gap: 10 }}>
+          <View
+            style={{
+              paddingHorizontal: t.screenPadding,
+              paddingTop: 12,
+              paddingBottom: 6,
+              gap: 10,
+            }}
+          >
             <PillButton
               label="Submit Rating"
               tone="dark"
@@ -376,14 +434,22 @@ export default function TrackRequestScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: t.screenPadding, paddingTop: 16, paddingBottom: 24 }}
+        contentContainerStyle={{
+          paddingHorizontal: t.screenPadding,
+          paddingTop: 16,
+          paddingBottom: 24,
+        }}
       >
         {/* Category banner */}
         {request && (
           <RoundCard tone="gray" padding={t.cardPadding} style={{ marginBottom: 20 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
               <IconCircle size={44} bg={rd.inkSoft}>
-                <Ionicons name={CATEGORY_ICONS[typeLabel] ?? 'help-circle-outline'} size={22} color={t.textSecondary} />
+                <Ionicons
+                  name={CATEGORY_ICONS[typeLabel] ?? 'help-circle-outline'}
+                  size={22}
+                  color={t.textSecondary}
+                />
               </IconCircle>
               <View style={{ flex: 1 }}>
                 <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary }}>
@@ -399,7 +465,14 @@ export default function TrackRequestScreen() {
 
         {/* Stepper */}
         <RoundCard tone="white" padding={t.cardPaddingLg} style={{ marginBottom: 16 }}>
-          <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary, marginBottom: 16 }}>
+          <Text
+            style={{
+              fontSize: t.fontBase,
+              fontWeight: '700',
+              color: t.textPrimary,
+              marginBottom: 16,
+            }}
+          >
             Request Status
           </Text>
           {STEPPER_STEPS.map((step, i) => {
@@ -419,8 +492,8 @@ export default function TrackRequestScreen() {
                         stepState === 'done'
                           ? rd.green
                           : stepState === 'active'
-                          ? '#FFFFFF'
-                          : '#F0F0F0',
+                            ? '#FFFFFF'
+                            : '#F0F0F0',
                       borderWidth: stepState === 'active' ? 2 : 0,
                       borderColor: rd.green,
                       alignItems: 'center',
@@ -476,7 +549,14 @@ export default function TrackRequestScreen() {
 
         {/* Request Details */}
         <RoundCard tone="white" padding={t.cardPaddingLg} style={{ marginBottom: 16 }}>
-          <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary, marginBottom: 16 }}>
+          <Text
+            style={{
+              fontSize: t.fontBase,
+              fontWeight: '700',
+              color: t.textPrimary,
+              marginBottom: 16,
+            }}
+          >
             Request Details
           </Text>
           {detailRows.map((row, i) => (
@@ -512,7 +592,9 @@ export default function TrackRequestScreen() {
         edges={['bottom']}
         style={{ backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: rd.cardBorder }}
       >
-        <View style={{ paddingHorizontal: t.screenPadding, paddingTop: 12, paddingBottom: 6, gap: 10 }}>
+        <View
+          style={{ paddingHorizontal: t.screenPadding, paddingTop: 12, paddingBottom: 6, gap: 10 }}
+        >
           {isCompleted && !request?.rating ? (
             <>
               <PillButton label="Rate Service" tone="dark" onPress={() => setPhase('rating')} />
@@ -535,17 +617,34 @@ export default function TrackRequestScreen() {
       </SafeAreaView>
 
       {/* Cancel bottom-sheet */}
-      <Modal visible={showCancel} transparent animationType="slide" onRequestClose={() => setShowCancel(false)}>
+      <Modal
+        visible={showCancel}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowCancel(false)}
+      >
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' }}>
-          <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={() => setShowCancel(false)} />
+          <TouchableOpacity
+            style={{ flex: 1 }}
+            activeOpacity={1}
+            onPress={() => setShowCancel(false)}
+          />
           <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
             <SafeAreaView
               edges={['bottom']}
-              style={{ backgroundColor: '#FFFFFF', borderTopLeftRadius: 24, borderTopRightRadius: 24 }}
+              style={{
+                backgroundColor: '#FFFFFF',
+                borderTopLeftRadius: 24,
+                borderTopRightRadius: 24,
+              }}
             >
-              <View style={{ paddingHorizontal: t.screenPadding, paddingTop: 24, paddingBottom: 8 }}>
+              <View
+                style={{ paddingHorizontal: t.screenPadding, paddingTop: 24, paddingBottom: 8 }}
+              >
                 <Display size="md">Cancelling this Request?</Display>
-                <Text style={{ color: t.textMuted, fontSize: t.fontSm, marginTop: 6, marginBottom: 18 }}>
+                <Text
+                  style={{ color: t.textMuted, fontSize: t.fontSm, marginTop: 6, marginBottom: 18 }}
+                >
                   Please select a reason for cancellation
                 </Text>
                 <View style={{ gap: 10 }}>
@@ -579,7 +678,9 @@ export default function TrackRequestScreen() {
                         >
                           {reason}
                         </Text>
-                        {selected ? <Ionicons name="checkmark" size={20} color={t.textPrimary} /> : null}
+                        {selected ? (
+                          <Ionicons name="checkmark" size={20} color={t.textPrimary} />
+                        ) : null}
                       </TouchableOpacity>
                     );
                   })}
@@ -624,11 +725,7 @@ export default function TrackRequestScreen() {
                     onPress={handleConfirmCancel}
                     loading={cancelMutation.isPending}
                   />
-                  <PillButton
-                    label="Dismiss"
-                    tone="light"
-                    onPress={() => setShowCancel(false)}
-                  />
+                  <PillButton label="Dismiss" tone="light" onPress={() => setShowCancel(false)} />
                 </View>
               </View>
             </SafeAreaView>

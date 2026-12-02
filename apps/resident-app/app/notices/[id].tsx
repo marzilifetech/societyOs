@@ -2,7 +2,15 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Image, Linking } from 'react-native';
+import {
+  View,
+  Text,
+  ScrollView,
+  TouchableOpacity,
+  ActivityIndicator,
+  Image,
+  Linking,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ErrorCard } from '../../src/components/ErrorCard';
@@ -71,7 +79,14 @@ export default function NoticeDetailScreen() {
 
   if (isLoading) {
     return (
-      <View style={{ flex: 1, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: '#FFFFFF',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
         <ActivityIndicator size="large" color={t.accentPrimary} />
       </View>
     );
@@ -82,10 +97,16 @@ export default function NoticeDetailScreen() {
     return (
       <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
         <ScreenHeader title="Notice" />
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 }}>
+        <View
+          style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 }}
+        >
           <IconCircle size={64} bg={rd.inkSoft} icon="document-outline" color={t.textMuted} />
-          <Display size="sm" align="center" style={{ marginTop: 16 }}>Notice not found</Display>
-          <Text style={{ textAlign: 'center', color: t.textMuted, fontSize: t.fontSm, marginTop: 8 }}>
+          <Display size="sm" align="center" style={{ marginTop: 16 }}>
+            Notice not found
+          </Display>
+          <Text
+            style={{ textAlign: 'center', color: t.textMuted, fontSize: t.fontSm, marginTop: 8 }}
+          >
             It may have been removed by management.
           </Text>
         </View>
@@ -98,7 +119,10 @@ export default function NoticeDetailScreen() {
       <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
         <ScreenHeader title="Notice" />
         <View style={{ paddingHorizontal: t.screenPadding, paddingTop: 20 }}>
-          <ErrorCard message="Could not load this notice. Please try again." onRetry={() => refetch()} />
+          <ErrorCard
+            message="Could not load this notice. Please try again."
+            onRetry={() => refetch()}
+          />
         </View>
       </View>
     );
@@ -108,27 +132,37 @@ export default function NoticeDetailScreen() {
   const deadline = data.deadline ? new Date(data.deadline) : null;
   const isExpired = deadline ? deadline < new Date() : false;
   const hasVoted = data.myVote != null || voted;
-  const dateStr = (data.publishedAt ?? data.createdAt)
-    ? new Date(data.publishedAt ?? data.createdAt).toLocaleString('en-IN', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      })
-    : '';
+  const dateStr =
+    (data.publishedAt ?? data.createdAt)
+      ? new Date(data.publishedAt ?? data.createdAt).toLocaleString('en-IN', {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+        })
+      : '';
 
   return (
     <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
       <ScreenHeader title="Notice" />
 
       <ScrollView
-        contentContainerStyle={{ paddingHorizontal: t.screenPadding, paddingTop: 12, paddingBottom: 48 }}
+        contentContainerStyle={{
+          paddingHorizontal: t.screenPadding,
+          paddingTop: 12,
+          paddingBottom: 48,
+        }}
         showsVerticalScrollIndicator={false}
       >
         {/* Category chip + pinned */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 14 }}>
-          <IconCircle size={44} bg={rd.crimsonSoft} icon={categoryIcon(data.category)} color={t.accentPrimary} />
+          <IconCircle
+            size={44}
+            bg={rd.crimsonSoft}
+            icon={categoryIcon(data.category)}
+            color={t.accentPrimary}
+          />
           {data.isPinned ? (
             <View
               style={{
@@ -142,22 +176,35 @@ export default function NoticeDetailScreen() {
               }}
             >
               <Ionicons name="bookmark" size={12} color={t.accentPrimary} />
-              <Text style={{ fontSize: t.fontXs, fontWeight: '700', color: t.accentPrimary }}>PINNED</Text>
+              <Text style={{ fontSize: t.fontXs, fontWeight: '700', color: t.accentPrimary }}>
+                PINNED
+              </Text>
             </View>
           ) : null}
         </View>
 
         {/* Title */}
-        <Display size="md" style={{ marginBottom: 6 }}>{data.title || data.question}</Display>
+        <Display size="md" style={{ marginBottom: 6 }}>
+          {data.title || data.question}
+        </Display>
 
         {/* Date */}
         {dateStr ? (
-          <Text style={{ fontSize: t.fontSm, color: t.textMuted, marginBottom: 18 }}>{dateStr}</Text>
+          <Text style={{ fontSize: t.fontSm, color: t.textMuted, marginBottom: 18 }}>
+            {dateStr}
+          </Text>
         ) : null}
 
         {/* Body */}
         {data.body ? (
-          <Text style={{ fontSize: t.fontBase, color: t.textSecondary, lineHeight: t.fontBase * 1.6, marginBottom: 24 }}>
+          <Text
+            style={{
+              fontSize: t.fontBase,
+              color: t.textSecondary,
+              lineHeight: t.fontBase * 1.6,
+              marginBottom: 24,
+            }}
+          >
             {data.body}
           </Text>
         ) : null}
@@ -165,12 +212,21 @@ export default function NoticeDetailScreen() {
         {/* Attachments */}
         {data.attachments && data.attachments.length > 0 ? (
           <View style={{ marginBottom: 24 }}>
-            <Text style={{ fontSize: t.fontXs, fontWeight: '700', color: t.textMuted, letterSpacing: 0.8, marginBottom: 12 }}>
+            <Text
+              style={{
+                fontSize: t.fontXs,
+                fontWeight: '700',
+                color: t.textMuted,
+                letterSpacing: 0.8,
+                marginBottom: 12,
+              }}
+            >
               ATTACHMENTS
             </Text>
             <View style={{ gap: 10 }}>
               {data.attachments.map((att, i) => {
-                const isImage = att.mimeType?.startsWith('image/') || /\.(jpg|jpeg|png|gif|webp)$/i.test(att.url);
+                const isImage =
+                  att.mimeType?.startsWith('image/') || /\.(jpg|jpeg|png|gif|webp)$/i.test(att.url);
                 return (
                   <TouchableOpacity
                     key={i}
@@ -182,11 +238,27 @@ export default function NoticeDetailScreen() {
                     <RoundCard tone="white" padding={12}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                         {isImage ? (
-                          <Image source={{ uri: att.url }} style={{ width: 48, height: 48, borderRadius: 8 }} />
+                          <Image
+                            source={{ uri: att.url }}
+                            style={{ width: 48, height: 48, borderRadius: 8 }}
+                          />
                         ) : (
-                          <IconCircle size={48} bg={rd.crimsonSoft} icon="document-outline" color={t.accentPrimary} />
+                          <IconCircle
+                            size={48}
+                            bg={rd.crimsonSoft}
+                            icon="document-outline"
+                            color={t.accentPrimary}
+                          />
                         )}
-                        <Text style={{ flex: 1, fontSize: t.fontSm, color: t.textPrimary, fontWeight: '500' }} numberOfLines={1}>
+                        <Text
+                          style={{
+                            flex: 1,
+                            fontSize: t.fontSm,
+                            color: t.textPrimary,
+                            fontWeight: '500',
+                          }}
+                          numberOfLines={1}
+                        >
                           {att.name ?? `Attachment ${i + 1}`}
                         </Text>
                         <Ionicons name="open-outline" size={18} color={t.textMuted} />
@@ -202,7 +274,15 @@ export default function NoticeDetailScreen() {
         {/* Poll section */}
         {isPoll && data.options ? (
           <RoundCard tone="white" padding={t.cardPaddingLg}>
-            <Text style={{ fontSize: t.fontXs, fontWeight: '700', color: t.textMuted, letterSpacing: 0.8, marginBottom: 12 }}>
+            <Text
+              style={{
+                fontSize: t.fontXs,
+                fontWeight: '700',
+                color: t.textMuted,
+                letterSpacing: 0.8,
+                marginBottom: 12,
+              }}
+            >
               CAST YOUR VOTE
             </Text>
 
@@ -241,19 +321,38 @@ export default function NoticeDetailScreen() {
                     >
                       {option}
                     </Text>
-                    {highlighted ? <Ionicons name="checkmark" size={18} color={t.textPrimary} /> : null}
+                    {highlighted ? (
+                      <Ionicons name="checkmark" size={18} color={t.textPrimary} />
+                    ) : null}
                   </TouchableOpacity>
                 );
               })}
             </View>
 
             {hasVoted ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 16 }}>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 8,
+                  marginTop: 16,
+                }}
+              >
                 <Ionicons name="checkmark-circle" size={18} color={rd.green} />
-                <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: rd.green }}>Vote Submitted</Text>
+                <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: rd.green }}>
+                  Vote Submitted
+                </Text>
               </View>
             ) : isExpired ? (
-              <Text style={{ textAlign: 'center', color: t.textMuted, fontSize: t.fontSm, marginTop: 14 }}>
+              <Text
+                style={{
+                  textAlign: 'center',
+                  color: t.textMuted,
+                  fontSize: t.fontSm,
+                  marginTop: 14,
+                }}
+              >
                 Voting has closed.
               </Text>
             ) : (
@@ -268,7 +367,14 @@ export default function NoticeDetailScreen() {
             )}
 
             {deadline ? (
-              <Text style={{ textAlign: 'center', color: t.textMuted, fontSize: t.fontXs, marginTop: 12 }}>
+              <Text
+                style={{
+                  textAlign: 'center',
+                  color: t.textMuted,
+                  fontSize: t.fontXs,
+                  marginTop: 12,
+                }}
+              >
                 {isExpired
                   ? 'Poll closed'
                   : `Closes ${deadline.toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`}

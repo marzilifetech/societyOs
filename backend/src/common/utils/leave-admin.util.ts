@@ -17,7 +17,10 @@ export async function requireLeavePendingInSociety(
   });
   if (!leave) throw new NotFoundException('Leave request not found');
   if (leave.staff.societyId !== societyId) {
-    throw new ForbiddenException({ code: 'LEAVE_SOCIETY_MISMATCH', message: 'Leave belongs to another society' });
+    throw new ForbiddenException({
+      code: 'LEAVE_SOCIETY_MISMATCH',
+      message: 'Leave belongs to another society',
+    });
   }
   if (leave.status !== LeaveStatus.PENDING) {
     throw new ConflictException({

@@ -129,7 +129,9 @@ describe('ResidentService.getEmergencyContacts', () => {
     });
 
     const result = await service.getEmergencyContacts('soc-1');
-    expect(result.config.emergencyContacts).toEqual([{ id: 'real', label: 'Gate', phone: '+91 98100 00002' }]);
+    expect(result.config.emergencyContacts).toEqual([
+      { id: 'real', label: 'Gate', phone: '+91 98100 00002' },
+    ]);
   });
 
   it('returns empty array when society has no emergencyContacts configured', async () => {

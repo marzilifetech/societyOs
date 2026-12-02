@@ -91,19 +91,27 @@ export default function LaundryPickupScreen() {
     );
   }
 
-  const canSubmit = !!photo && !!garmentCount && (!request.specialInstructions || instructionsConfirmed);
+  const canSubmit =
+    !!photo && !!garmentCount && (!request.specialInstructions || instructionsConfirmed);
 
   return (
     <SafeAreaView className="flex-1 bg-gray-950">
       <Stack.Screen options={{ headerShown: false }} />
       <View className="bg-gray-900 px-5 py-4 flex-row items-center">
-        <TouchableOpacity onPress={() => router.back()} className="w-10 h-10 items-center justify-center">
+        <TouchableOpacity
+          onPress={() => router.back()}
+          className="w-10 h-10 items-center justify-center"
+        >
           <Text className="text-white text-2xl">‹</Text>
         </TouchableOpacity>
         <Text className="text-white text-lg font-bold ml-2">Laundry Pickup</Text>
       </View>
 
-      <ScrollView className="flex-1" contentContainerClassName="p-5 gap-4" keyboardShouldPersistTaps="handled">
+      <ScrollView
+        className="flex-1"
+        contentContainerClassName="p-5 gap-4"
+        keyboardShouldPersistTaps="handled"
+      >
         {/* Resident info */}
         <View className="bg-gray-900 rounded-2xl p-5">
           <Text className="text-xs text-gray-400 uppercase tracking-wider mb-2">Resident</Text>
@@ -132,10 +140,14 @@ export default function LaundryPickupScreen() {
               onPress={() => setInstructionsConfirmed((v) => !v)}
               className="flex-row items-center gap-3 mt-4"
             >
-              <View className={`w-6 h-6 rounded border-2 items-center justify-center ${instructionsConfirmed ? 'bg-green-500 border-green-500' : 'border-gray-500'}`}>
+              <View
+                className={`w-6 h-6 rounded border-2 items-center justify-center ${instructionsConfirmed ? 'bg-green-500 border-green-500' : 'border-gray-500'}`}
+              >
                 {instructionsConfirmed && <Text className="text-white text-xs font-bold">✓</Text>}
               </View>
-              <Text className="text-gray-300 text-sm">I have read and understood the instructions</Text>
+              <Text className="text-gray-300 text-sm">
+                I have read and understood the instructions
+              </Text>
             </TouchableOpacity>
           </View>
         )}
@@ -158,7 +170,9 @@ export default function LaundryPickupScreen() {
         {/* Photo */}
         <View className="bg-gray-900 rounded-2xl p-5">
           <Text className="text-white font-semibold mb-1">Photo of Items</Text>
-          <Text className="text-gray-400 text-xs mb-4">Required — photograph all received items</Text>
+          <Text className="text-gray-400 text-xs mb-4">
+            Required — photograph all received items
+          </Text>
 
           {photo ? (
             <View className="gap-3">

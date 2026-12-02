@@ -87,7 +87,10 @@ export function endOfIstDay(date: string): Date {
 }
 
 /** The weekdays a recurring pass is limited to, or null for any day. */
-function recurringDaysOf(visitor: { isRecurring?: boolean; recurringSchedule?: unknown }): string[] | null {
+function recurringDaysOf(visitor: {
+  isRecurring?: boolean;
+  recurringSchedule?: unknown;
+}): string[] | null {
   if (!visitor.isRecurring) return null;
   const days = (visitor.recurringSchedule as { days?: unknown } | null)?.days;
   return Array.isArray(days) && days.length ? days.map(String) : null;
@@ -476,7 +479,9 @@ export class VisitorService {
     // PENDING by mistake and showed as "Guest at gate" cards; the gate already
     // treats them as approved, so report them that way.
     return rows.map((v) =>
-      v.approvalStatus === 'PENDING' && !v.createdByStaffId ? { ...v, approvalStatus: 'APPROVED' as const } : v,
+      v.approvalStatus === 'PENDING' && !v.createdByStaffId
+        ? { ...v, approvalStatus: 'APPROVED' as const }
+        : v,
     );
   }
 
@@ -685,7 +690,9 @@ export class VisitorService {
         // Both shapes the staff app has read: `name`/`unit` (installed builds)
         // and `user.name`/`flat` (current builds).
         user: { name: v.resident.user.name },
-        flat: v.resident.flat ? { block: v.resident.flat.block, number: v.resident.flat.number } : null,
+        flat: v.resident.flat
+          ? { block: v.resident.flat.block, number: v.resident.flat.number }
+          : null,
       },
       createdAt: v.createdAt,
     }));

@@ -15,17 +15,33 @@ type RowIcon = ComponentProps<typeof Ionicons>['name'];
 
 export default function SettingsScreen() {
   const { t } = useTranslation(undefined, { i18n: i18nInstance });
-  const { theme, largeText, dataSaver, biometricEnabled, setTheme, setLargeText, setDataSaver } = useSettingsStore();
+  const { theme, largeText, dataSaver, biometricEnabled, setTheme, setLargeText, setDataSaver } =
+    useSettingsStore();
 
   return (
     <SafeAreaView className="flex-1 bg-gray-50 dark:bg-gray-950" edges={['top']}>
       <Stack.Screen options={{ headerShown: false }} />
       <AppHeader title={t('settings.title')} />
-      <ScrollView className="flex-1" contentContainerClassName="p-5 gap-3 bg-gray-50 dark:bg-gray-950">
+      <ScrollView
+        className="flex-1"
+        contentContainerClassName="p-5 gap-3 bg-gray-50 dark:bg-gray-950"
+      >
         <Group>
-          <Row icon="notifications-outline" label={t('settings.notifications')} onPress={() => router.push('/settings/notifications' as any)} />
-          <Row icon="shield-checkmark-outline" label="Permissions" onPress={() => router.push('/settings/permissions' as any)} />
-          <Row icon="globe-outline" label={t('settings.language')} onPress={() => router.push('/settings/language' as any)} />
+          <Row
+            icon="notifications-outline"
+            label={t('settings.notifications')}
+            onPress={() => router.push('/settings/notifications' as any)}
+          />
+          <Row
+            icon="shield-checkmark-outline"
+            label="Permissions"
+            onPress={() => router.push('/settings/permissions' as any)}
+          />
+          <Row
+            icon="globe-outline"
+            label={t('settings.language')}
+            onPress={() => router.push('/settings/language' as any)}
+          />
         </Group>
 
         <Group>
@@ -40,7 +56,12 @@ export default function SettingsScreen() {
             ]}
             onChange={setTheme}
           />
-          <ToggleRow icon="text-outline" label={t('settings.largeText')} value={largeText} onValueChange={setLargeText} />
+          <ToggleRow
+            icon="text-outline"
+            label={t('settings.largeText')}
+            value={largeText}
+            onValueChange={setLargeText}
+          />
           <ToggleRow
             icon="cellular-outline"
             label={t('settings.dataSaver')}
@@ -57,8 +78,16 @@ export default function SettingsScreen() {
         </Group>
 
         <Group>
-          <Row icon="help-circle-outline" label={t('settings.help')} onPress={() => router.push('/settings/help' as any)} />
-          <Row icon="information-circle-outline" label={t('settings.about')} onPress={() => router.push('/settings/about' as any)} />
+          <Row
+            icon="help-circle-outline"
+            label={t('settings.help')}
+            onPress={() => router.push('/settings/help' as any)}
+          />
+          <Row
+            icon="information-circle-outline"
+            label={t('settings.about')}
+            onPress={() => router.push('/settings/about' as any)}
+          />
         </Group>
       </ScrollView>
     </SafeAreaView>
@@ -99,7 +128,9 @@ function Row({
     >
       <RowIconCircle icon={icon} />
       <Text className="flex-1 text-sm font-medium text-gray-900 dark:text-gray-100">{label}</Text>
-      {value ? <Text className="text-sm text-gray-500 dark:text-gray-400 mr-2">{value}</Text> : null}
+      {value ? (
+        <Text className="text-sm text-gray-500 dark:text-gray-400 mr-2">{value}</Text>
+      ) : null}
       <Ionicons name="chevron-forward" size={16} color="#9CA3AF" />
     </TouchableOpacity>
   );
@@ -182,9 +213,13 @@ function ToggleRow({
       <RowIconCircle icon={icon} />
       <View className="flex-1">
         <Text className="text-sm font-medium text-gray-900 dark:text-gray-100">{label}</Text>
-        {hint ? <Text className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">{hint}</Text> : null}
+        {hint ? (
+          <Text className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">{hint}</Text>
+        ) : null}
       </View>
-      <View className={`w-11 h-6 rounded-full ${value ? 'bg-primary-500 dark:bg-primary-600' : 'bg-gray-300 dark:bg-gray-600'} px-0.5 justify-center`}>
+      <View
+        className={`w-11 h-6 rounded-full ${value ? 'bg-primary-500 dark:bg-primary-600' : 'bg-gray-300 dark:bg-gray-600'} px-0.5 justify-center`}
+      >
         <View
           className={`w-5 h-5 rounded-full bg-white ${value ? 'self-end' : 'self-start'}`}
           style={{ elevation: 2 }}

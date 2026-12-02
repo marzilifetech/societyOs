@@ -14,9 +14,7 @@ const env = new Proxy(
   {
     get(_target, prop) {
       try {
-        return typeof process !== 'undefined' && process.env
-          ? process.env[prop]
-          : undefined;
+        return typeof process !== 'undefined' && process.env ? process.env[prop] : undefined;
       } catch {
         return undefined;
       }

@@ -84,7 +84,10 @@ describe('NewServiceRequestScreen (redesigned)', () => {
     await fireEvent.press(getByLabelText('Submit service request'));
     expect(mockApiPost).toHaveBeenCalledWith(
       '/service-requests',
-      expect.objectContaining({ category: 'Plumber', preferredTime: expect.stringMatching(/, Any time$/) }),
+      expect.objectContaining({
+        category: 'Plumber',
+        preferredTime: expect.stringMatching(/, Any time$/),
+      }),
     );
   });
 

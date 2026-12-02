@@ -99,7 +99,10 @@ describe('useAuthStore', () => {
       const state = useAuthStore.getState();
       expect(state.user?.name).toBe('Bob');
       expect(state.user?.id).toBe('u1'); // original fields preserved
-      expect(SecureStore.setItemAsync).toHaveBeenCalledWith('auth_user', expect.stringContaining('Bob'));
+      expect(SecureStore.setItemAsync).toHaveBeenCalledWith(
+        'auth_user',
+        expect.stringContaining('Bob'),
+      );
     });
 
     it('does not call SecureStore when user is null', async () => {
@@ -114,7 +117,12 @@ describe('useAuthStore', () => {
 
   describe('clearAuth', () => {
     beforeEach(() => {
-      useAuthStore.setState({ token: 'tok', refreshToken: 'rt', user: mockUser, societyId: 'soc-1' });
+      useAuthStore.setState({
+        token: 'tok',
+        refreshToken: 'rt',
+        user: mockUser,
+        societyId: 'soc-1',
+      });
     });
 
     it('deletes all SecureStore keys', async () => {
@@ -192,7 +200,10 @@ describe('useAuthStore', () => {
     it('clears the in-memory session BEFORE the Keystore deletes finish', async () => {
       const outstanding: Array<() => void> = [];
       deleteItem.mockImplementation(
-        () => new Promise<void>((resolve) => { outstanding.push(resolve); }),
+        () =>
+          new Promise<void>((resolve) => {
+            outstanding.push(resolve);
+          }),
       );
       const pending = useAuthStore.getState().clearAuth({ revokeOnServer: false });
       // Deletes still outstanding, but nothing can see the session any more.

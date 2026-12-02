@@ -68,7 +68,9 @@ describe('TenantMiddleware — reauth gate', () => {
     redis = makeFakeRedis();
     config = makeFakeConfig({ REAUTH_FRESH_WINDOW_SECONDS: 300 });
     mw = new TenantMiddleware(jwt, redis as any, config);
-    runWithCtxSpy = jest.spyOn(tenantStorage, 'run').mockImplementation(((_ctx: any, fn: any) => fn()) as any);
+    runWithCtxSpy = jest
+      .spyOn(tenantStorage, 'run')
+      .mockImplementation(((_ctx: any, fn: any) => fn()) as any);
   });
 
   afterEach(() => {
@@ -78,7 +80,12 @@ describe('TenantMiddleware — reauth gate', () => {
   // Fresh-login window: 25s after issuance → no reauth header required.
   it('allows tenant switch with fresh JWT and NO reauth token', async () => {
     const now = Math.floor(Date.now() / 1000);
-    const token = mintBearer({ sub: 'sa-1', role: 'SUPER_ADMIN', societyId: 'soc-home', iat: now - 25 });
+    const token = mintBearer({
+      sub: 'sa-1',
+      role: 'SUPER_ADMIN',
+      societyId: 'soc-home',
+      iat: now - 25,
+    });
     const req = makeReq({
       authorization: `Bearer ${token}`,
       'x-society-id': 'soc-target',
@@ -95,7 +102,12 @@ describe('TenantMiddleware — reauth gate', () => {
   // Aged session: > 5 min since iat → must produce reauth token.
   it('rejects tenant switch with aged JWT and missing reauth token (REAUTH_REQUIRED)', async () => {
     const now = Math.floor(Date.now() / 1000);
-    const token = mintBearer({ sub: 'sa-1', role: 'SUPER_ADMIN', societyId: 'soc-home', iat: now - 1200 });
+    const token = mintBearer({
+      sub: 'sa-1',
+      role: 'SUPER_ADMIN',
+      societyId: 'soc-home',
+      iat: now - 1200,
+    });
     const req = makeReq({
       authorization: `Bearer ${token}`,
       'x-society-id': 'soc-target',
@@ -108,7 +120,12 @@ describe('TenantMiddleware — reauth gate', () => {
   // Aged JWT + valid reauth token → consumed once, then proceeds.
   it('accepts aged JWT when a valid one-shot reauth token is provided', async () => {
     const now = Math.floor(Date.now() / 1000);
-    const token = mintBearer({ sub: 'sa-1', role: 'SUPER_ADMIN', societyId: 'soc-home', iat: now - 1200 });
+    const token = mintBearer({
+      sub: 'sa-1',
+      role: 'SUPER_ADMIN',
+      societyId: 'soc-home',
+      iat: now - 1200,
+    });
     const reauthToken = mintBearer({
       sub: 'sa-1',
       typ: 'reauth',

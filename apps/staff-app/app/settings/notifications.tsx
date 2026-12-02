@@ -68,7 +68,9 @@ export default function NotificationsSettingsScreen() {
    */
   const refreshOsState = useCallback(async () => {
     const [perm, enabled, chans, exempt] = await Promise.all([
-      Notifications.getPermissionsAsync().then((r) => r.status).catch(() => null),
+      Notifications.getPermissionsAsync()
+        .then((r) => r.status)
+        .catch(() => null),
       areNotificationsEnabled(),
       getChannelStatus(),
       isIgnoringBatteryOptimizations(),
@@ -85,7 +87,12 @@ export default function NotificationsSettingsScreen() {
     }, [refreshOsState]),
   );
 
-  const { data: prefs, isLoading, isError, refetch } = useQuery({
+  const {
+    data: prefs,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: PREFS_KEY,
     queryFn: fetchNotificationPreferences,
   });
@@ -251,7 +258,11 @@ export default function NotificationsSettingsScreen() {
             <Card padding="none" className="overflow-hidden">
               <StepRow
                 icon="battery-charging-outline"
-                label={batteryExempt ? 'Battery saver will not delay alerts' : 'Battery saver may delay alerts'}
+                label={
+                  batteryExempt
+                    ? 'Battery saver will not delay alerts'
+                    : 'Battery saver may delay alerts'
+                }
                 detail={
                   batteryExempt
                     ? 'This phone lets Marzi Staff run in the background.'
@@ -325,7 +336,13 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 
 const HERO: Record<
   Exclude<Health, 'checking'>,
-  { tint: string; bg: string; icon: keyof typeof Ionicons.glyphMap; title: string; cta: string | null }
+  {
+    tint: string;
+    bg: string;
+    icon: keyof typeof Ionicons.glyphMap;
+    title: string;
+    cta: string | null;
+  }
 > = {
   ok: {
     tint: '#16A34A',

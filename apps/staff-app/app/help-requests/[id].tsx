@@ -64,12 +64,16 @@ export default function HelpRequestDetailScreen() {
             <AppHeader title="Help request" />
             <ScrollView className="flex-1" contentContainerClassName="p-5 gap-4">
               <Card padding="lg">
-                <Text className="text-xs uppercase tracking-wider text-gray-400">{helpTypeLabel(r.type)}</Text>
+                <Text className="text-xs uppercase tracking-wider text-gray-400">
+                  {helpTypeLabel(r.type)}
+                </Text>
                 <Text className="mt-1 text-lg font-semibold text-gray-900 dark:text-gray-100">
                   {name}
                   {flat ? ` · Flat ${flat}` : ''}
                 </Text>
-                <Text className="mt-3 text-sm leading-5 text-gray-600 dark:text-gray-300">{r.description}</Text>
+                <Text className="mt-3 text-sm leading-5 text-gray-600 dark:text-gray-300">
+                  {r.description}
+                </Text>
                 <Text className="mt-3 text-xs text-gray-400">
                   Requested {new Date(r.createdAt).toLocaleString('en-IN')}
                 </Text>
@@ -109,7 +113,9 @@ export default function HelpRequestDetailScreen() {
                 ) : null}
                 {r.status === 'COMPLETED' ? (
                   <View className="items-center rounded-xl bg-green-50 py-3 dark:bg-green-950/40">
-                    <Text className="font-semibold text-green-700 dark:text-green-300">Completed</Text>
+                    <Text className="font-semibold text-green-700 dark:text-green-300">
+                      Completed
+                    </Text>
                   </View>
                 ) : null}
               </Card>

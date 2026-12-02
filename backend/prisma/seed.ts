@@ -116,7 +116,9 @@ async function main() {
   const flats = await Promise.all(
     flatData.map((f) =>
       prisma.flat.upsert({
-        where: { societyId_block_number: { societyId: society.id, block: f.block, number: f.number } },
+        where: {
+          societyId_block_number: { societyId: society.id, block: f.block, number: f.number },
+        },
         update: {},
         create: { ...f, societyId: society.id, areaSqft: 950 },
       }),
@@ -125,7 +127,9 @@ async function main() {
 
   // Admin user
   await prisma.user.upsert({
-    where: { phone_societyId: { phone: normalizeIndianPhone('9000000001'), societyId: society.id } },
+    where: {
+      phone_societyId: { phone: normalizeIndianPhone('9000000001'), societyId: society.id },
+    },
     update: {},
     create: {
       phone: normalizeIndianPhone('9000000001'),
@@ -171,9 +175,24 @@ async function main() {
 
   // Staff users
   const staffData = [
-    { phone: '9200000001', name: 'Raju Security', designation: 'Security Guard', categories: ['SECURITY'] },
-    { phone: '9200000002', name: 'Mohan Cleaner', designation: 'Housekeeping', categories: ['HOUSEKEEPING'] },
-    { phone: '9200000003', name: 'Suresh Plumber', designation: 'Maintenance', categories: ['PLUMBING', 'MAINTENANCE'] },
+    {
+      phone: '9200000001',
+      name: 'Raju Security',
+      designation: 'Security Guard',
+      categories: ['SECURITY'],
+    },
+    {
+      phone: '9200000002',
+      name: 'Mohan Cleaner',
+      designation: 'Housekeeping',
+      categories: ['HOUSEKEEPING'],
+    },
+    {
+      phone: '9200000003',
+      name: 'Suresh Plumber',
+      designation: 'Maintenance',
+      categories: ['PLUMBING', 'MAINTENANCE'],
+    },
   ];
 
   for (const s of staffData) {
@@ -444,14 +463,15 @@ async function main() {
   });
   const rahulRes = allResidents.find((r) => r.user.phone.endsWith('9100000001'))!;
   const priyaRes = allResidents.find((r) => r.user.phone.endsWith('9100000002'))!;
-  const amitRes  = allResidents.find((r) => r.user.phone.endsWith('9100000003'))!;
+  const amitRes = allResidents.find((r) => r.user.phone.endsWith('9100000003'))!;
   const sunitaRes = allResidents.find((r) => r.user.phone.endsWith('9100000004'))!;
   const securityStaff = allStaff.find((s) => s.user.phone.endsWith('9200000001'))!;
   const housekeepingStaff = allStaff.find((s) => s.user.phone.endsWith('9200000002'))!;
   const plumberStaff = allStaff.find((s) => s.user.phone.endsWith('9200000003'))!;
 
   // ─── Visitors ────────────────────────────────────────────────────────────────
-  const todayStart = new Date(); todayStart.setHours(8, 0, 0, 0);
+  const todayStart = new Date();
+  todayStart.setHours(8, 0, 0, 0);
   await prisma.visitor.deleteMany({ where: { resident: { user: { societyId: society.id } } } });
   await prisma.visitor.createMany({
     data: [
@@ -631,7 +651,11 @@ async function main() {
   // ─── More maintenance bills (overdue + paid) ───────────────────────────────
   const otherResidents = [priyaRes, amitRes, sunitaRes];
   await prisma.maintenanceBill.deleteMany({
-    where: { flat: { societyId: society.id }, period: { in: ['2026-04', '2026-05'] }, residentId: { not: rahulRes.id } },
+    where: {
+      flat: { societyId: society.id },
+      period: { in: ['2026-04', '2026-05'] },
+      residentId: { not: rahulRes.id },
+    },
   });
   await prisma.maintenanceBill.createMany({
     skipDuplicates: true,
@@ -788,7 +812,9 @@ async function main() {
   // ─── Event registrations + feedback ────────────────────────────────────────
   const events = await prisma.event.findMany({ where: { societyId: society.id } });
   if (events.length > 0) {
-    await prisma.eventRegistration.deleteMany({ where: { eventId: { in: events.map((e) => e.id) } } });
+    await prisma.eventRegistration.deleteMany({
+      where: { eventId: { in: events.map((e) => e.id) } },
+    });
     const yogaEvent = events.find((e) => e.title.includes('Yoga'));
     if (yogaEvent) {
       await prisma.eventRegistration.createMany({
@@ -829,9 +855,24 @@ async function main() {
   await prisma.eventFeedback.deleteMany({ where: { eventId: pastEvent.id } });
   await prisma.eventFeedback.createMany({
     data: [
-      { eventId: pastEvent.id, residentId: rahulRes.id, rating: 4.5 as any, comment: 'Loved it! Music was great.' },
-      { eventId: pastEvent.id, residentId: priyaRes.id, rating: 5 as any, comment: 'Best Holi in years.' },
-      { eventId: pastEvent.id, residentId: amitRes.id, rating: 3.5 as any, comment: 'Food ran out early.' },
+      {
+        eventId: pastEvent.id,
+        residentId: rahulRes.id,
+        rating: 4.5 as any,
+        comment: 'Loved it! Music was great.',
+      },
+      {
+        eventId: pastEvent.id,
+        residentId: priyaRes.id,
+        rating: 5 as any,
+        comment: 'Best Holi in years.',
+      },
+      {
+        eventId: pastEvent.id,
+        residentId: amitRes.id,
+        rating: 3.5 as any,
+        comment: 'Food ran out early.',
+      },
       { eventId: pastEvent.id, residentId: sunitaRes.id, rating: 4 as any },
     ],
   });
@@ -878,11 +919,41 @@ async function main() {
   await prisma.amenityBooking.deleteMany({ where: { amenity: { societyId: society.id } } });
   await prisma.amenity.deleteMany({ where: { societyId: society.id } });
   const amenityRows = [
-    { name: 'Gymnasium', description: 'Fully equipped gym with cardio + weights', capacity: 20, depositAmount: 0 as any, rules: 'No outside footwear. Wipe equipment after use.' },
-    { name: 'Swimming Pool', description: 'Outdoor pool, 25m', capacity: 25, depositAmount: 500 as any, rules: 'Swim caps mandatory. Children must be supervised.' },
-    { name: 'Clubhouse', description: 'Multi-purpose clubhouse with TV and lounge', capacity: 40, depositAmount: 1000 as any, rules: 'No smoking. Bookings up to 4 hours.' },
-    { name: 'Party Hall', description: 'Banquet hall for celebrations', capacity: 80, depositAmount: 5000 as any, rules: 'Music off by 10pm. Cleaning charges apply.' },
-    { name: 'Tennis Court', description: 'Synthetic tennis court', capacity: 4, depositAmount: 200 as any, rules: 'Tennis shoes only. 1-hour slots.' },
+    {
+      name: 'Gymnasium',
+      description: 'Fully equipped gym with cardio + weights',
+      capacity: 20,
+      depositAmount: 0 as any,
+      rules: 'No outside footwear. Wipe equipment after use.',
+    },
+    {
+      name: 'Swimming Pool',
+      description: 'Outdoor pool, 25m',
+      capacity: 25,
+      depositAmount: 500 as any,
+      rules: 'Swim caps mandatory. Children must be supervised.',
+    },
+    {
+      name: 'Clubhouse',
+      description: 'Multi-purpose clubhouse with TV and lounge',
+      capacity: 40,
+      depositAmount: 1000 as any,
+      rules: 'No smoking. Bookings up to 4 hours.',
+    },
+    {
+      name: 'Party Hall',
+      description: 'Banquet hall for celebrations',
+      capacity: 80,
+      depositAmount: 5000 as any,
+      rules: 'Music off by 10pm. Cleaning charges apply.',
+    },
+    {
+      name: 'Tennis Court',
+      description: 'Synthetic tennis court',
+      capacity: 4,
+      depositAmount: 200 as any,
+      rules: 'Tennis shoes only. 1-hour slots.',
+    },
   ];
   const amenities: { id: string; name: string }[] = [];
   for (const a of amenityRows) {
@@ -891,13 +962,54 @@ async function main() {
     });
     amenities.push({ id: created.id, name: created.name });
   }
-  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
   await prisma.amenityBooking.createMany({
     data: [
-      { amenityId: amenities[0].id, residentId: rahulRes.id, date: new Date(today.getTime() + 24 * 60 * 60 * 1000), startSlot: '06:00', endSlot: '07:00', guestCount: 1, status: 'CONFIRMED', paymentStatus: 'SUCCESS' },
-      { amenityId: amenities[1].id, residentId: priyaRes.id, date: new Date(today.getTime() + 2 * 24 * 60 * 60 * 1000), startSlot: '17:00', endSlot: '18:00', guestCount: 2, status: 'PENDING', paymentStatus: 'PENDING' },
-      { amenityId: amenities[3].id, residentId: amitRes.id, date: new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000), startSlot: '19:00', endSlot: '23:00', guestCount: 30, status: 'CONFIRMED', paymentStatus: 'SUCCESS', depositPaid: true },
-      { amenityId: amenities[4].id, residentId: sunitaRes.id, date: new Date(today.getTime() - 24 * 60 * 60 * 1000), startSlot: '07:00', endSlot: '08:00', guestCount: 2, status: 'COMPLETED', paymentStatus: 'SUCCESS', rating: 4.5 as any, ratingText: 'Court was clean', ratingAt: new Date() },
+      {
+        amenityId: amenities[0].id,
+        residentId: rahulRes.id,
+        date: new Date(today.getTime() + 24 * 60 * 60 * 1000),
+        startSlot: '06:00',
+        endSlot: '07:00',
+        guestCount: 1,
+        status: 'CONFIRMED',
+        paymentStatus: 'SUCCESS',
+      },
+      {
+        amenityId: amenities[1].id,
+        residentId: priyaRes.id,
+        date: new Date(today.getTime() + 2 * 24 * 60 * 60 * 1000),
+        startSlot: '17:00',
+        endSlot: '18:00',
+        guestCount: 2,
+        status: 'PENDING',
+        paymentStatus: 'PENDING',
+      },
+      {
+        amenityId: amenities[3].id,
+        residentId: amitRes.id,
+        date: new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000),
+        startSlot: '19:00',
+        endSlot: '23:00',
+        guestCount: 30,
+        status: 'CONFIRMED',
+        paymentStatus: 'SUCCESS',
+        depositPaid: true,
+      },
+      {
+        amenityId: amenities[4].id,
+        residentId: sunitaRes.id,
+        date: new Date(today.getTime() - 24 * 60 * 60 * 1000),
+        startSlot: '07:00',
+        endSlot: '08:00',
+        guestCount: 2,
+        status: 'COMPLETED',
+        paymentStatus: 'SUCCESS',
+        rating: 4.5 as any,
+        ratingText: 'Court was clean',
+        ratingAt: new Date(),
+      },
     ],
   });
 
@@ -905,13 +1017,48 @@ async function main() {
   await prisma.vendor.deleteMany({ where: { societyId: society.id } });
   await prisma.vendor.createMany({
     data: [
-      { societyId: society.id, name: 'Sharma Electricals', category: 'OTHER', phone: '+919800000001' },
-      { societyId: society.id, name: 'QuickFix Plumbing', category: 'OTHER', phone: '+919800000002' },
-      { societyId: society.id, name: 'GreenThumb Gardening', category: 'OTHER', phone: '+919800000003' },
-      { societyId: society.id, name: 'BugOff Pest Control', category: 'OTHER', phone: '+919800000004' },
-      { societyId: society.id, name: 'SafeGuard Security Services', category: 'OTHER', phone: '+919800000005' },
-      { societyId: society.id, name: 'SparkleClean Cleaning', category: 'OTHER', phone: '+919800000006' },
-      { societyId: society.id, name: 'FreshFarm Vegetables', category: 'VEGETABLES', phone: '+919800000007' },
+      {
+        societyId: society.id,
+        name: 'Sharma Electricals',
+        category: 'OTHER',
+        phone: '+919800000001',
+      },
+      {
+        societyId: society.id,
+        name: 'QuickFix Plumbing',
+        category: 'OTHER',
+        phone: '+919800000002',
+      },
+      {
+        societyId: society.id,
+        name: 'GreenThumb Gardening',
+        category: 'OTHER',
+        phone: '+919800000003',
+      },
+      {
+        societyId: society.id,
+        name: 'BugOff Pest Control',
+        category: 'OTHER',
+        phone: '+919800000004',
+      },
+      {
+        societyId: society.id,
+        name: 'SafeGuard Security Services',
+        category: 'OTHER',
+        phone: '+919800000005',
+      },
+      {
+        societyId: society.id,
+        name: 'SparkleClean Cleaning',
+        category: 'OTHER',
+        phone: '+919800000006',
+      },
+      {
+        societyId: society.id,
+        name: 'FreshFarm Vegetables',
+        category: 'VEGETABLES',
+        phone: '+919800000007',
+      },
       { societyId: society.id, name: 'DailyMilk Dairy', category: 'DAIRY', phone: '+919800000008' },
     ],
   });
@@ -920,16 +1067,107 @@ async function main() {
   await prisma.package.deleteMany({ where: { societyId: society.id } });
   await prisma.package.createMany({
     data: [
-      { residentId: rahulRes.id, societyId: society.id, courierName: 'Amazon', trackingNumber: 'AMZ123456', description: 'Electronics', photoUrl: 'https://placehold.co/200', status: 'PENDING', arrivedAt: new Date(Date.now() - 2 * 60 * 60 * 1000) },
-      { residentId: rahulRes.id, societyId: society.id, courierName: 'Flipkart', trackingNumber: 'FK789012', description: 'Books', photoUrl: 'https://placehold.co/200', status: 'COLLECTED', arrivedAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000), collectedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000) },
-      { residentId: priyaRes.id, societyId: society.id, courierName: 'Myntra', trackingNumber: 'MY555444', description: 'Apparel', photoUrl: 'https://placehold.co/200', status: 'PENDING', arrivedAt: new Date(Date.now() - 30 * 60 * 1000) },
-      { residentId: priyaRes.id, societyId: society.id, courierName: 'BlueDart', trackingNumber: 'BD111222', description: 'Documents', photoUrl: 'https://placehold.co/200', status: 'COLLECTED', arrivedAt: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000), collectedAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000) },
-      { residentId: amitRes.id, societyId: society.id, courierName: 'Amazon', trackingNumber: 'AMZ333444', description: 'Kitchen items', photoUrl: 'https://placehold.co/200', status: 'PENDING', arrivedAt: new Date(Date.now() - 4 * 60 * 60 * 1000) },
-      { residentId: amitRes.id, societyId: society.id, courierName: 'DTDC', description: 'Gift box', photoUrl: 'https://placehold.co/200', status: 'COLLECTED', arrivedAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000), collectedAt: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000) },
-      { residentId: sunitaRes.id, societyId: society.id, courierName: 'Delhivery', trackingNumber: 'DL999888', description: 'Home decor', photoUrl: 'https://placehold.co/200', status: 'PENDING', arrivedAt: new Date(Date.now() - 1 * 60 * 60 * 1000) },
-      { residentId: sunitaRes.id, societyId: society.id, courierName: 'Amazon', trackingNumber: 'AMZ777666', description: 'Groceries', photoUrl: 'https://placehold.co/200', status: 'COLLECTED', arrivedAt: new Date(Date.now() - 6 * 24 * 60 * 60 * 1000), collectedAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000) },
-      { residentId: rahulRes.id, societyId: society.id, courierName: 'Ekart', description: 'Mobile accessory', photoUrl: 'https://placehold.co/200', status: 'PENDING', arrivedAt: new Date(Date.now() - 90 * 60 * 1000) },
-      { residentId: priyaRes.id, societyId: society.id, courierName: 'XpressBees', description: 'Pharmacy', photoUrl: 'https://placehold.co/200', status: 'PENDING', arrivedAt: new Date(Date.now() - 15 * 60 * 1000) },
+      {
+        residentId: rahulRes.id,
+        societyId: society.id,
+        courierName: 'Amazon',
+        trackingNumber: 'AMZ123456',
+        description: 'Electronics',
+        photoUrl: 'https://placehold.co/200',
+        status: 'PENDING',
+        arrivedAt: new Date(Date.now() - 2 * 60 * 60 * 1000),
+      },
+      {
+        residentId: rahulRes.id,
+        societyId: society.id,
+        courierName: 'Flipkart',
+        trackingNumber: 'FK789012',
+        description: 'Books',
+        photoUrl: 'https://placehold.co/200',
+        status: 'COLLECTED',
+        arrivedAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
+        collectedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
+      },
+      {
+        residentId: priyaRes.id,
+        societyId: society.id,
+        courierName: 'Myntra',
+        trackingNumber: 'MY555444',
+        description: 'Apparel',
+        photoUrl: 'https://placehold.co/200',
+        status: 'PENDING',
+        arrivedAt: new Date(Date.now() - 30 * 60 * 1000),
+      },
+      {
+        residentId: priyaRes.id,
+        societyId: society.id,
+        courierName: 'BlueDart',
+        trackingNumber: 'BD111222',
+        description: 'Documents',
+        photoUrl: 'https://placehold.co/200',
+        status: 'COLLECTED',
+        arrivedAt: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000),
+        collectedAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
+      },
+      {
+        residentId: amitRes.id,
+        societyId: society.id,
+        courierName: 'Amazon',
+        trackingNumber: 'AMZ333444',
+        description: 'Kitchen items',
+        photoUrl: 'https://placehold.co/200',
+        status: 'PENDING',
+        arrivedAt: new Date(Date.now() - 4 * 60 * 60 * 1000),
+      },
+      {
+        residentId: amitRes.id,
+        societyId: society.id,
+        courierName: 'DTDC',
+        description: 'Gift box',
+        photoUrl: 'https://placehold.co/200',
+        status: 'COLLECTED',
+        arrivedAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
+        collectedAt: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000),
+      },
+      {
+        residentId: sunitaRes.id,
+        societyId: society.id,
+        courierName: 'Delhivery',
+        trackingNumber: 'DL999888',
+        description: 'Home decor',
+        photoUrl: 'https://placehold.co/200',
+        status: 'PENDING',
+        arrivedAt: new Date(Date.now() - 1 * 60 * 60 * 1000),
+      },
+      {
+        residentId: sunitaRes.id,
+        societyId: society.id,
+        courierName: 'Amazon',
+        trackingNumber: 'AMZ777666',
+        description: 'Groceries',
+        photoUrl: 'https://placehold.co/200',
+        status: 'COLLECTED',
+        arrivedAt: new Date(Date.now() - 6 * 24 * 60 * 60 * 1000),
+        collectedAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
+      },
+      {
+        residentId: rahulRes.id,
+        societyId: society.id,
+        courierName: 'Ekart',
+        description: 'Mobile accessory',
+        photoUrl: 'https://placehold.co/200',
+        status: 'PENDING',
+        arrivedAt: new Date(Date.now() - 90 * 60 * 1000),
+      },
+      {
+        residentId: priyaRes.id,
+        societyId: society.id,
+        courierName: 'XpressBees',
+        description: 'Pharmacy',
+        photoUrl: 'https://placehold.co/200',
+        status: 'PENDING',
+        arrivedAt: new Date(Date.now() - 15 * 60 * 1000),
+      },
     ],
   });
 
@@ -937,27 +1175,127 @@ async function main() {
   await prisma.documentRequest.deleteMany({ where: { societyId: society.id } });
   await prisma.documentRequest.createMany({
     data: [
-      { residentId: rahulRes.id, societyId: society.id, type: 'NOC', purpose: 'Bank loan application', requiredBy: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), status: 'PENDING' },
-      { residentId: priyaRes.id, societyId: society.id, type: 'OWNERSHIP_CERT', purpose: 'Property records update', status: 'PROCESSING', adminNotes: 'Pulling records from registrar.' },
-      { residentId: amitRes.id, societyId: society.id, type: 'PAYMENT_CERT', purpose: 'Income tax filing', status: 'READY', documentUrl: 'https://placehold.co/document.pdf' },
-      { residentId: sunitaRes.id, societyId: society.id, type: 'NOC', purpose: 'Renovation NOC for civil work', requiredBy: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000), status: 'PENDING' },
-      { residentId: rahulRes.id, societyId: society.id, type: 'OTHER', purpose: 'Address proof for passport', status: 'DELIVERED', documentUrl: 'https://placehold.co/address.pdf', rating: 4.5 as any },
-      { residentId: priyaRes.id, societyId: society.id, type: 'PAYMENT_CERT', purpose: 'HRA exemption proof', status: 'PROCESSING' },
+      {
+        residentId: rahulRes.id,
+        societyId: society.id,
+        type: 'NOC',
+        purpose: 'Bank loan application',
+        requiredBy: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+        status: 'PENDING',
+      },
+      {
+        residentId: priyaRes.id,
+        societyId: society.id,
+        type: 'OWNERSHIP_CERT',
+        purpose: 'Property records update',
+        status: 'PROCESSING',
+        adminNotes: 'Pulling records from registrar.',
+      },
+      {
+        residentId: amitRes.id,
+        societyId: society.id,
+        type: 'PAYMENT_CERT',
+        purpose: 'Income tax filing',
+        status: 'READY',
+        documentUrl: 'https://placehold.co/document.pdf',
+      },
+      {
+        residentId: sunitaRes.id,
+        societyId: society.id,
+        type: 'NOC',
+        purpose: 'Renovation NOC for civil work',
+        requiredBy: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
+        status: 'PENDING',
+      },
+      {
+        residentId: rahulRes.id,
+        societyId: society.id,
+        type: 'OTHER',
+        purpose: 'Address proof for passport',
+        status: 'DELIVERED',
+        documentUrl: 'https://placehold.co/address.pdf',
+        rating: 4.5 as any,
+      },
+      {
+        residentId: priyaRes.id,
+        societyId: society.id,
+        type: 'PAYMENT_CERT',
+        purpose: 'HRA exemption proof',
+        status: 'PROCESSING',
+      },
     ],
   });
 
   // ─── Domestic Helps ────────────────────────────────────────────────────────
-  await prisma.domesticHelp.deleteMany({ where: { resident: { user: { societyId: society.id } } } });
+  await prisma.domesticHelp.deleteMany({
+    where: { resident: { user: { societyId: society.id } } },
+  });
   await prisma.domesticHelp.createMany({
     data: [
-      { residentId: rahulRes.id, name: 'Lakshmi Devi', role: 'MAID', phone: '+919700000001', salary: 8000 as any, isActive: true },
-      { residentId: rahulRes.id, name: 'Ramesh Kumar', role: 'DRIVER', phone: '+919700000002', salary: 18000 as any, isActive: true },
-      { residentId: priyaRes.id, name: 'Sita Bai', role: 'COOK', phone: '+919700000003', salary: 10000 as any, isActive: true },
-      { residentId: priyaRes.id, name: 'Manju', role: 'MAID', phone: '+919700000004', salary: 7500 as any, isActive: true },
-      { residentId: amitRes.id, name: 'Govind Singh', role: 'DRIVER', phone: '+919700000005', salary: 17000 as any, isActive: true },
-      { residentId: amitRes.id, name: 'Rekha', role: 'MAID', phone: '+919700000006', salary: 8500 as any, isActive: true },
-      { residentId: sunitaRes.id, name: 'Anand Mali', role: 'GARDENER', phone: '+919700000007', salary: 6000 as any, isActive: false },
-      { residentId: sunitaRes.id, name: 'Geeta', role: 'COOK', phone: '+919700000008', salary: 11000 as any, isActive: true },
+      {
+        residentId: rahulRes.id,
+        name: 'Lakshmi Devi',
+        role: 'MAID',
+        phone: '+919700000001',
+        salary: 8000 as any,
+        isActive: true,
+      },
+      {
+        residentId: rahulRes.id,
+        name: 'Ramesh Kumar',
+        role: 'DRIVER',
+        phone: '+919700000002',
+        salary: 18000 as any,
+        isActive: true,
+      },
+      {
+        residentId: priyaRes.id,
+        name: 'Sita Bai',
+        role: 'COOK',
+        phone: '+919700000003',
+        salary: 10000 as any,
+        isActive: true,
+      },
+      {
+        residentId: priyaRes.id,
+        name: 'Manju',
+        role: 'MAID',
+        phone: '+919700000004',
+        salary: 7500 as any,
+        isActive: true,
+      },
+      {
+        residentId: amitRes.id,
+        name: 'Govind Singh',
+        role: 'DRIVER',
+        phone: '+919700000005',
+        salary: 17000 as any,
+        isActive: true,
+      },
+      {
+        residentId: amitRes.id,
+        name: 'Rekha',
+        role: 'MAID',
+        phone: '+919700000006',
+        salary: 8500 as any,
+        isActive: true,
+      },
+      {
+        residentId: sunitaRes.id,
+        name: 'Anand Mali',
+        role: 'GARDENER',
+        phone: '+919700000007',
+        salary: 6000 as any,
+        isActive: false,
+      },
+      {
+        residentId: sunitaRes.id,
+        name: 'Geeta',
+        role: 'COOK',
+        phone: '+919700000008',
+        salary: 11000 as any,
+        isActive: true,
+      },
     ],
   });
 
@@ -965,10 +1303,37 @@ async function main() {
   await prisma.pestControlSchedule.deleteMany({ where: { societyId: society.id } });
   await prisma.pestControlSchedule.createMany({
     data: [
-      { societyId: society.id, type: 'MOSQUITO', scheduledAt: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000), areas: ['Basement', 'Garden'], notes: 'Fogging in evening hours', status: 'SCHEDULED' },
-      { societyId: society.id, type: 'COCKROACH', scheduledAt: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000), areas: ['Common kitchens', 'Garbage chute'], status: 'SCHEDULED' },
-      { societyId: society.id, type: 'RODENT', scheduledAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000), areas: ['Basement parking'], status: 'COMPLETED', completedAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000) },
-      { societyId: society.id, type: 'GENERAL', scheduledAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), areas: ['Entire premises'], notes: 'Quarterly treatment', status: 'SCHEDULED' },
+      {
+        societyId: society.id,
+        type: 'MOSQUITO',
+        scheduledAt: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
+        areas: ['Basement', 'Garden'],
+        notes: 'Fogging in evening hours',
+        status: 'SCHEDULED',
+      },
+      {
+        societyId: society.id,
+        type: 'COCKROACH',
+        scheduledAt: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000),
+        areas: ['Common kitchens', 'Garbage chute'],
+        status: 'SCHEDULED',
+      },
+      {
+        societyId: society.id,
+        type: 'RODENT',
+        scheduledAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
+        areas: ['Basement parking'],
+        status: 'COMPLETED',
+        completedAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
+      },
+      {
+        societyId: society.id,
+        type: 'GENERAL',
+        scheduledAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+        areas: ['Entire premises'],
+        notes: 'Quarterly treatment',
+        status: 'SCHEDULED',
+      },
     ],
   });
 
@@ -976,11 +1341,52 @@ async function main() {
   await prisma.laundryBooking.deleteMany({ where: { societyId: society.id } });
   await prisma.laundryBooking.createMany({
     data: [
-      { societyId: society.id, residentId: rahulRes.id, scheduledAt: new Date(Date.now() + 24 * 60 * 60 * 1000), type: 'WASH_AND_FOLD', itemCount: 12, status: 'SCHEDULED' },
-      { societyId: society.id, residentId: priyaRes.id, scheduledAt: new Date(Date.now() - 24 * 60 * 60 * 1000), type: 'DRY_CLEAN', itemCount: 4, notes: 'Silk sarees - handle with care', status: 'IN_PROGRESS', pickedUpAt: new Date(Date.now() - 20 * 60 * 60 * 1000) },
-      { societyId: society.id, residentId: amitRes.id, scheduledAt: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000), type: 'WASH_AND_IRON', itemCount: 8, status: 'DELIVERED', pickedUpAt: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000), deliveredAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000) },
-      { societyId: society.id, residentId: sunitaRes.id, scheduledAt: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000), type: 'IRON_ONLY', itemCount: 6, status: 'SCHEDULED' },
-      { societyId: society.id, residentId: rahulRes.id, scheduledAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000), type: 'WASH_AND_FOLD', itemCount: 15, status: 'DELIVERED', pickedUpAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000), deliveredAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000) },
+      {
+        societyId: society.id,
+        residentId: rahulRes.id,
+        scheduledAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+        type: 'WASH_AND_FOLD',
+        itemCount: 12,
+        status: 'SCHEDULED',
+      },
+      {
+        societyId: society.id,
+        residentId: priyaRes.id,
+        scheduledAt: new Date(Date.now() - 24 * 60 * 60 * 1000),
+        type: 'DRY_CLEAN',
+        itemCount: 4,
+        notes: 'Silk sarees - handle with care',
+        status: 'IN_PROGRESS',
+        pickedUpAt: new Date(Date.now() - 20 * 60 * 60 * 1000),
+      },
+      {
+        societyId: society.id,
+        residentId: amitRes.id,
+        scheduledAt: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000),
+        type: 'WASH_AND_IRON',
+        itemCount: 8,
+        status: 'DELIVERED',
+        pickedUpAt: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000),
+        deliveredAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
+      },
+      {
+        societyId: society.id,
+        residentId: sunitaRes.id,
+        scheduledAt: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000),
+        type: 'IRON_ONLY',
+        itemCount: 6,
+        status: 'SCHEDULED',
+      },
+      {
+        societyId: society.id,
+        residentId: rahulRes.id,
+        scheduledAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
+        type: 'WASH_AND_FOLD',
+        itemCount: 15,
+        status: 'DELIVERED',
+        pickedUpAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
+        deliveredAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
+      },
     ],
   });
 
@@ -988,11 +1394,47 @@ async function main() {
   await prisma.conciergeRequest.deleteMany({ where: { societyId: society.id } });
   await prisma.conciergeRequest.createMany({
     data: [
-      { societyId: society.id, residentId: rahulRes.id, type: 'TAXI', description: 'Cab to airport, 5am tomorrow', scheduledTime: new Date(Date.now() + 18 * 60 * 60 * 1000), status: 'PENDING' },
-      { societyId: society.id, residentId: priyaRes.id, type: 'PHARMACY', description: 'Pick up insulin from Apollo Pharmacy', status: 'IN_PROGRESS', assignedStaffId: securityStaff.id },
-      { societyId: society.id, residentId: amitRes.id, type: 'COURIER', description: 'Send legal documents via Blue Dart', status: 'COMPLETED', completionNotes: 'Dispatched at 11am', rating: 5 as any, ratingText: 'Very prompt' },
-      { societyId: society.id, residentId: sunitaRes.id, type: 'FORM_HELP', description: 'Help filling Aadhaar correction form', status: 'ASSIGNED', assignedStaffId: housekeepingStaff.id },
-      { societyId: society.id, residentId: rahulRes.id, type: 'OTHER', description: 'Collect saree from tailor near gate 2', status: 'PENDING' },
+      {
+        societyId: society.id,
+        residentId: rahulRes.id,
+        type: 'TAXI',
+        description: 'Cab to airport, 5am tomorrow',
+        scheduledTime: new Date(Date.now() + 18 * 60 * 60 * 1000),
+        status: 'PENDING',
+      },
+      {
+        societyId: society.id,
+        residentId: priyaRes.id,
+        type: 'PHARMACY',
+        description: 'Pick up insulin from Apollo Pharmacy',
+        status: 'IN_PROGRESS',
+        assignedStaffId: securityStaff.id,
+      },
+      {
+        societyId: society.id,
+        residentId: amitRes.id,
+        type: 'COURIER',
+        description: 'Send legal documents via Blue Dart',
+        status: 'COMPLETED',
+        completionNotes: 'Dispatched at 11am',
+        rating: 5 as any,
+        ratingText: 'Very prompt',
+      },
+      {
+        societyId: society.id,
+        residentId: sunitaRes.id,
+        type: 'FORM_HELP',
+        description: 'Help filling Aadhaar correction form',
+        status: 'ASSIGNED',
+        assignedStaffId: housekeepingStaff.id,
+      },
+      {
+        societyId: society.id,
+        residentId: rahulRes.id,
+        type: 'OTHER',
+        description: 'Collect saree from tailor near gate 2',
+        status: 'PENDING',
+      },
     ],
   });
 
@@ -1000,43 +1442,242 @@ async function main() {
   await prisma.vehicle.deleteMany({ where: { resident: { user: { societyId: society.id } } } });
   await prisma.vehicle.createMany({
     data: [
-      { residentId: rahulRes.id, plateNumber: 'KA01AB1234', make: 'Honda', model: 'City', color: 'White', type: 'CAR' },
-      { residentId: rahulRes.id, plateNumber: 'KA01CD5678', make: 'Royal Enfield', model: 'Classic 350', color: 'Black', type: 'TWO_WHEELER' },
-      { residentId: priyaRes.id, plateNumber: 'KA02EF1111', make: 'Hyundai', model: 'Creta', color: 'Silver', type: 'SUV' },
-      { residentId: priyaRes.id, plateNumber: 'KA02GH2222', make: 'Honda', model: 'Activa', color: 'Blue', type: 'TWO_WHEELER' },
-      { residentId: amitRes.id, plateNumber: 'KA03IJ3333', make: 'Maruti', model: 'Swift', color: 'Red', type: 'CAR' },
-      { residentId: amitRes.id, plateNumber: 'KA03KL4444', make: 'Bajaj', model: 'Pulsar', color: 'Black', type: 'TWO_WHEELER' },
-      { residentId: sunitaRes.id, plateNumber: 'KA04MN5555', make: 'Toyota', model: 'Innova', color: 'Grey', type: 'SUV' },
-      { residentId: sunitaRes.id, plateNumber: 'KA04OP6666', make: 'TVS', model: 'Jupiter', color: 'White', type: 'TWO_WHEELER' },
-      { residentId: rahulRes.id, plateNumber: 'KA05QR7777', make: 'Tata', model: 'Nexon', color: 'Blue', type: 'SUV' },
-      { residentId: priyaRes.id, plateNumber: 'KA05ST8888', make: 'Kia', model: 'Seltos', color: 'Black', type: 'SUV', isActive: false },
+      {
+        residentId: rahulRes.id,
+        plateNumber: 'KA01AB1234',
+        make: 'Honda',
+        model: 'City',
+        color: 'White',
+        type: 'CAR',
+      },
+      {
+        residentId: rahulRes.id,
+        plateNumber: 'KA01CD5678',
+        make: 'Royal Enfield',
+        model: 'Classic 350',
+        color: 'Black',
+        type: 'TWO_WHEELER',
+      },
+      {
+        residentId: priyaRes.id,
+        plateNumber: 'KA02EF1111',
+        make: 'Hyundai',
+        model: 'Creta',
+        color: 'Silver',
+        type: 'SUV',
+      },
+      {
+        residentId: priyaRes.id,
+        plateNumber: 'KA02GH2222',
+        make: 'Honda',
+        model: 'Activa',
+        color: 'Blue',
+        type: 'TWO_WHEELER',
+      },
+      {
+        residentId: amitRes.id,
+        plateNumber: 'KA03IJ3333',
+        make: 'Maruti',
+        model: 'Swift',
+        color: 'Red',
+        type: 'CAR',
+      },
+      {
+        residentId: amitRes.id,
+        plateNumber: 'KA03KL4444',
+        make: 'Bajaj',
+        model: 'Pulsar',
+        color: 'Black',
+        type: 'TWO_WHEELER',
+      },
+      {
+        residentId: sunitaRes.id,
+        plateNumber: 'KA04MN5555',
+        make: 'Toyota',
+        model: 'Innova',
+        color: 'Grey',
+        type: 'SUV',
+      },
+      {
+        residentId: sunitaRes.id,
+        plateNumber: 'KA04OP6666',
+        make: 'TVS',
+        model: 'Jupiter',
+        color: 'White',
+        type: 'TWO_WHEELER',
+      },
+      {
+        residentId: rahulRes.id,
+        plateNumber: 'KA05QR7777',
+        make: 'Tata',
+        model: 'Nexon',
+        color: 'Blue',
+        type: 'SUV',
+      },
+      {
+        residentId: priyaRes.id,
+        plateNumber: 'KA05ST8888',
+        make: 'Kia',
+        model: 'Seltos',
+        color: 'Black',
+        type: 'SUV',
+        isActive: false,
+      },
     ],
   });
 
   // ─── Audit Logs ────────────────────────────────────────────────────────────
-  const adminUser = await prisma.user.findFirstOrThrow({ where: { societyId: society.id, role: 'ADMIN' } });
+  const adminUser = await prisma.user.findFirstOrThrow({
+    where: { societyId: society.id, role: 'ADMIN' },
+  });
   await prisma.auditLog.deleteMany({ where: { societyId: society.id } });
-  const auditEntries: Array<{ entityType: string; action: string; module: string; routePath: string; method: string }> = [
-    { entityType: 'Resident', action: 'APPROVE', module: 'residents', routePath: '/admin/residents', method: 'POST' },
-    { entityType: 'ServiceRequest', action: 'ASSIGN', module: 'service-requests', routePath: '/admin/service-requests', method: 'POST' },
-    { entityType: 'Complaint', action: 'RESOLVE', module: 'complaints', routePath: '/admin/complaints', method: 'PATCH' },
-    { entityType: 'Notice', action: 'CREATE', module: 'notices', routePath: '/admin/notices', method: 'POST' },
-    { entityType: 'Notice', action: 'UPDATE', module: 'notices', routePath: '/admin/notices', method: 'PATCH' },
-    { entityType: 'Event', action: 'CREATE', module: 'events', routePath: '/admin/events', method: 'POST' },
-    { entityType: 'Event', action: 'PUBLISH', module: 'events', routePath: '/admin/events', method: 'PATCH' },
-    { entityType: 'StaffMember', action: 'CREATE', module: 'staff', routePath: '/admin/staff', method: 'POST' },
-    { entityType: 'LeaveRequest', action: 'APPROVE', module: 'staff', routePath: '/admin/staff/leaves', method: 'PATCH' },
-    { entityType: 'MaintenanceBill', action: 'GENERATE', module: 'billing', routePath: '/admin/billing', method: 'POST' },
-    { entityType: 'PropertyListing', action: 'APPROVE', module: 'property', routePath: '/admin/property-listings', method: 'PATCH' },
-    { entityType: 'Society', action: 'UPDATE_CONFIG', module: 'settings', routePath: '/admin/settings', method: 'PATCH' },
-    { entityType: 'SosAlert', action: 'ACKNOWLEDGE', module: 'sos', routePath: '/admin/sos', method: 'PATCH' },
-    { entityType: 'DocumentRequest', action: 'UPDATE_STATUS', module: 'documents', routePath: '/admin/document-requests', method: 'PATCH' },
-    { entityType: 'AmenityBooking', action: 'CONFIRM', module: 'amenities', routePath: '/admin/amenities', method: 'PATCH' },
-    { entityType: 'User', action: 'LOGIN', module: 'auth', routePath: '/auth/login', method: 'POST' },
-    { entityType: 'Visitor', action: 'CHECK_IN', module: 'visitors', routePath: '/admin/visitors', method: 'POST' },
-    { entityType: 'Package', action: 'COLLECT', module: 'packages', routePath: '/admin/packages', method: 'PATCH' },
-    { entityType: 'Vendor', action: 'CREATE', module: 'vendors', routePath: '/admin/vendors', method: 'POST' },
-    { entityType: 'AgmMeeting', action: 'CREATE', module: 'agm', routePath: '/admin/agm', method: 'POST' },
+  const auditEntries: Array<{
+    entityType: string;
+    action: string;
+    module: string;
+    routePath: string;
+    method: string;
+  }> = [
+    {
+      entityType: 'Resident',
+      action: 'APPROVE',
+      module: 'residents',
+      routePath: '/admin/residents',
+      method: 'POST',
+    },
+    {
+      entityType: 'ServiceRequest',
+      action: 'ASSIGN',
+      module: 'service-requests',
+      routePath: '/admin/service-requests',
+      method: 'POST',
+    },
+    {
+      entityType: 'Complaint',
+      action: 'RESOLVE',
+      module: 'complaints',
+      routePath: '/admin/complaints',
+      method: 'PATCH',
+    },
+    {
+      entityType: 'Notice',
+      action: 'CREATE',
+      module: 'notices',
+      routePath: '/admin/notices',
+      method: 'POST',
+    },
+    {
+      entityType: 'Notice',
+      action: 'UPDATE',
+      module: 'notices',
+      routePath: '/admin/notices',
+      method: 'PATCH',
+    },
+    {
+      entityType: 'Event',
+      action: 'CREATE',
+      module: 'events',
+      routePath: '/admin/events',
+      method: 'POST',
+    },
+    {
+      entityType: 'Event',
+      action: 'PUBLISH',
+      module: 'events',
+      routePath: '/admin/events',
+      method: 'PATCH',
+    },
+    {
+      entityType: 'StaffMember',
+      action: 'CREATE',
+      module: 'staff',
+      routePath: '/admin/staff',
+      method: 'POST',
+    },
+    {
+      entityType: 'LeaveRequest',
+      action: 'APPROVE',
+      module: 'staff',
+      routePath: '/admin/staff/leaves',
+      method: 'PATCH',
+    },
+    {
+      entityType: 'MaintenanceBill',
+      action: 'GENERATE',
+      module: 'billing',
+      routePath: '/admin/billing',
+      method: 'POST',
+    },
+    {
+      entityType: 'PropertyListing',
+      action: 'APPROVE',
+      module: 'property',
+      routePath: '/admin/property-listings',
+      method: 'PATCH',
+    },
+    {
+      entityType: 'Society',
+      action: 'UPDATE_CONFIG',
+      module: 'settings',
+      routePath: '/admin/settings',
+      method: 'PATCH',
+    },
+    {
+      entityType: 'SosAlert',
+      action: 'ACKNOWLEDGE',
+      module: 'sos',
+      routePath: '/admin/sos',
+      method: 'PATCH',
+    },
+    {
+      entityType: 'DocumentRequest',
+      action: 'UPDATE_STATUS',
+      module: 'documents',
+      routePath: '/admin/document-requests',
+      method: 'PATCH',
+    },
+    {
+      entityType: 'AmenityBooking',
+      action: 'CONFIRM',
+      module: 'amenities',
+      routePath: '/admin/amenities',
+      method: 'PATCH',
+    },
+    {
+      entityType: 'User',
+      action: 'LOGIN',
+      module: 'auth',
+      routePath: '/auth/login',
+      method: 'POST',
+    },
+    {
+      entityType: 'Visitor',
+      action: 'CHECK_IN',
+      module: 'visitors',
+      routePath: '/admin/visitors',
+      method: 'POST',
+    },
+    {
+      entityType: 'Package',
+      action: 'COLLECT',
+      module: 'packages',
+      routePath: '/admin/packages',
+      method: 'PATCH',
+    },
+    {
+      entityType: 'Vendor',
+      action: 'CREATE',
+      module: 'vendors',
+      routePath: '/admin/vendors',
+      method: 'POST',
+    },
+    {
+      entityType: 'AgmMeeting',
+      action: 'CREATE',
+      module: 'agm',
+      routePath: '/admin/agm',
+      method: 'POST',
+    },
   ];
   await prisma.auditLog.createMany({
     data: auditEntries.map((e, i) => ({
@@ -1056,7 +1697,9 @@ async function main() {
   });
 
   // ─── Wallet Transactions ───────────────────────────────────────────────────
-  await prisma.walletTransaction.deleteMany({ where: { resident: { user: { societyId: society.id } } } });
+  await prisma.walletTransaction.deleteMany({
+    where: { resident: { user: { societyId: society.id } } },
+  });
   const walletResidents = [rahulRes, priyaRes, amitRes, sunitaRes];
   const walletData = [];
   for (let i = 0; i < 12; i++) {
@@ -1147,12 +1790,45 @@ async function main() {
   });
   await prisma.agmResolution.createMany({
     data: [
-      { meetingId: upcomingAgm.id, title: 'Increase maintenance to Rs 4500/month', description: 'To cover rising security and utility costs.', result: 'PENDING' },
-      { meetingId: upcomingAgm.id, title: 'Install rooftop solar', description: 'Phase 1: A-block rooftop, est. 50kW.', result: 'PENDING' },
-      { meetingId: pastAgm.id, title: 'CCTV upgrade to 4K', description: 'Upgrade all 24 cameras.', result: 'PASSED', votes: { yes: 28, no: 4, abstain: 2 } as any },
-      { meetingId: pastAgm.id, title: 'Lift modernization A-block', description: 'Replace 15-year-old lift hardware.', result: 'PASSED', votes: { yes: 30, no: 2, abstain: 2 } as any },
-      { meetingId: pastAgm.id, title: 'Pet ban in lifts', description: 'Restrict pets in lifts after 7pm.', result: 'REJECTED', votes: { yes: 8, no: 22, abstain: 4 } as any },
-      { meetingId: meetingForFuture.id, title: 'Approve new gardening vendor', description: 'Replace existing vendor due to service issues.', result: 'PENDING' },
+      {
+        meetingId: upcomingAgm.id,
+        title: 'Increase maintenance to Rs 4500/month',
+        description: 'To cover rising security and utility costs.',
+        result: 'PENDING',
+      },
+      {
+        meetingId: upcomingAgm.id,
+        title: 'Install rooftop solar',
+        description: 'Phase 1: A-block rooftop, est. 50kW.',
+        result: 'PENDING',
+      },
+      {
+        meetingId: pastAgm.id,
+        title: 'CCTV upgrade to 4K',
+        description: 'Upgrade all 24 cameras.',
+        result: 'PASSED',
+        votes: { yes: 28, no: 4, abstain: 2 } as any,
+      },
+      {
+        meetingId: pastAgm.id,
+        title: 'Lift modernization A-block',
+        description: 'Replace 15-year-old lift hardware.',
+        result: 'PASSED',
+        votes: { yes: 30, no: 2, abstain: 2 } as any,
+      },
+      {
+        meetingId: pastAgm.id,
+        title: 'Pet ban in lifts',
+        description: 'Restrict pets in lifts after 7pm.',
+        result: 'REJECTED',
+        votes: { yes: 8, no: 22, abstain: 4 } as any,
+      },
+      {
+        meetingId: meetingForFuture.id,
+        title: 'Approve new gardening vendor',
+        description: 'Replace existing vendor due to service issues.',
+        result: 'PENDING',
+      },
     ],
   });
 
@@ -1160,16 +1836,79 @@ async function main() {
   await prisma.communityPost.deleteMany({ where: { societyId: society.id } });
   await prisma.communityPost.createMany({
     data: [
-      { residentId: rahulRes.id, societyId: society.id, content: 'Lost a black umbrella near gate 1 yesterday evening. If anyone has seen it please DM me!', status: 'ACTIVE', reactions: 5 },
-      { residentId: priyaRes.id, societyId: society.id, content: 'Selling barely-used kids cycle (5-8 yrs). DM if interested.', photoUrls: ['https://placehold.co/cycle.jpg'] as any, status: 'ACTIVE', reactions: 12 },
-      { residentId: amitRes.id, societyId: society.id, content: 'Highly recommend the new fruit vendor at gate 2 — fresh stock every morning.', status: 'ACTIVE', reactions: 18 },
-      { residentId: sunitaRes.id, societyId: society.id, content: 'Anyone else having intermittent water pressure issues on the 4th floor?', status: 'ACTIVE', reactions: 7 },
-      { residentId: rahulRes.id, societyId: society.id, content: 'Free yoga sessions every Sunday 7am at the terrace. All welcome.', status: 'ACTIVE', reactions: 22 },
-      { residentId: priyaRes.id, societyId: society.id, content: 'Found a set of car keys near the clubhouse. Drop a comment if yours.', status: 'ACTIVE', reactions: 3 },
-      { residentId: amitRes.id, societyId: society.id, content: 'Sharing a tiffin service contact — very reliable, home-style food.', isAnonymous: true, status: 'ACTIVE', reactions: 9 },
-      { residentId: sunitaRes.id, societyId: society.id, content: 'Old post — please ignore.', status: 'REMOVED', reactions: 0 },
-      { residentId: rahulRes.id, societyId: society.id, content: 'Diwali decoration committee — meeting Saturday at 5pm in clubhouse.', status: 'ACTIVE', reactions: 14 },
-      { residentId: priyaRes.id, societyId: society.id, content: 'Carpool option for Whitefield IT park — anyone interested?', status: 'ACTIVE', reactions: 6 },
+      {
+        residentId: rahulRes.id,
+        societyId: society.id,
+        content:
+          'Lost a black umbrella near gate 1 yesterday evening. If anyone has seen it please DM me!',
+        status: 'ACTIVE',
+        reactions: 5,
+      },
+      {
+        residentId: priyaRes.id,
+        societyId: society.id,
+        content: 'Selling barely-used kids cycle (5-8 yrs). DM if interested.',
+        photoUrls: ['https://placehold.co/cycle.jpg'] as any,
+        status: 'ACTIVE',
+        reactions: 12,
+      },
+      {
+        residentId: amitRes.id,
+        societyId: society.id,
+        content: 'Highly recommend the new fruit vendor at gate 2 — fresh stock every morning.',
+        status: 'ACTIVE',
+        reactions: 18,
+      },
+      {
+        residentId: sunitaRes.id,
+        societyId: society.id,
+        content: 'Anyone else having intermittent water pressure issues on the 4th floor?',
+        status: 'ACTIVE',
+        reactions: 7,
+      },
+      {
+        residentId: rahulRes.id,
+        societyId: society.id,
+        content: 'Free yoga sessions every Sunday 7am at the terrace. All welcome.',
+        status: 'ACTIVE',
+        reactions: 22,
+      },
+      {
+        residentId: priyaRes.id,
+        societyId: society.id,
+        content: 'Found a set of car keys near the clubhouse. Drop a comment if yours.',
+        status: 'ACTIVE',
+        reactions: 3,
+      },
+      {
+        residentId: amitRes.id,
+        societyId: society.id,
+        content: 'Sharing a tiffin service contact — very reliable, home-style food.',
+        isAnonymous: true,
+        status: 'ACTIVE',
+        reactions: 9,
+      },
+      {
+        residentId: sunitaRes.id,
+        societyId: society.id,
+        content: 'Old post — please ignore.',
+        status: 'REMOVED',
+        reactions: 0,
+      },
+      {
+        residentId: rahulRes.id,
+        societyId: society.id,
+        content: 'Diwali decoration committee — meeting Saturday at 5pm in clubhouse.',
+        status: 'ACTIVE',
+        reactions: 14,
+      },
+      {
+        residentId: priyaRes.id,
+        societyId: society.id,
+        content: 'Carpool option for Whitefield IT park — anyone interested?',
+        status: 'ACTIVE',
+        reactions: 6,
+      },
     ],
   });
 
@@ -1180,11 +1919,21 @@ async function main() {
       { societyId: society.id, name: 'A-Block Lift 1', type: 'LIFT', status: 'OPERATIONAL' },
       { societyId: society.id, name: 'A-Block Lift 2', type: 'LIFT', status: 'MAINTENANCE' },
       { societyId: society.id, name: 'B-Block Lift 1', type: 'LIFT', status: 'OPERATIONAL' },
-      { societyId: society.id, name: 'Main Power Backup Generator', type: 'GENERATOR', status: 'OPERATIONAL' },
+      {
+        societyId: society.id,
+        name: 'Main Power Backup Generator',
+        type: 'GENERATOR',
+        status: 'OPERATIONAL',
+      },
       { societyId: society.id, name: 'Borewell Pump 1', type: 'WATER', status: 'FAULT' },
       { societyId: society.id, name: 'Borewell Pump 2', type: 'WATER', status: 'OPERATIONAL' },
       { societyId: society.id, name: 'Common Area WiFi', type: 'WIFI', status: 'OPERATIONAL' },
-      { societyId: society.id, name: 'Mains Power Connection', type: 'POWER', status: 'OPERATIONAL' },
+      {
+        societyId: society.id,
+        name: 'Mains Power Connection',
+        type: 'POWER',
+        status: 'OPERATIONAL',
+      },
     ],
   });
 
@@ -1192,7 +1941,12 @@ async function main() {
   await prisma.emergencyContact.deleteMany({ where: { societyId: society.id } });
   await prisma.emergencyContact.createMany({
     data: [
-      { societyId: society.id, label: 'Society Security Desk', phone: '+919000000099', priority: 1 },
+      {
+        societyId: society.id,
+        label: 'Society Security Desk',
+        phone: '+919000000099',
+        priority: 1,
+      },
       { societyId: society.id, label: 'Medical Emergency (Ambulance)', phone: '108', priority: 2 },
       { societyId: society.id, label: 'Local Police Station', phone: '100', priority: 3 },
       { societyId: society.id, label: 'Fire Brigade', phone: '101', priority: 4 },
@@ -1206,17 +1960,62 @@ async function main() {
     const doc1 = medicalStaffAll[0];
     const doc2 = medicalStaffAll[1];
     const apptDate = (offsetDays: number) => {
-      const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + offsetDays); return d;
+      const d = new Date();
+      d.setHours(0, 0, 0, 0);
+      d.setDate(d.getDate() + offsetDays);
+      return d;
     };
     await prisma.appointment.deleteMany({ where: { doctor: { societyId: society.id } } });
     await prisma.appointment.createMany({
       data: [
-        { residentId: rahulRes.id, doctorId: doc1.id, date: apptDate(2), timeSlot: '09:00', status: 'BOOKED', notes: 'Routine BP check' },
-        { residentId: priyaRes.id, doctorId: doc1.id, date: apptDate(2), timeSlot: '10:00', status: 'CONFIRMED' },
-        { residentId: amitRes.id, doctorId: doc2.id, date: apptDate(3), timeSlot: '11:00', status: 'BOOKED', notes: 'Knee pain' },
-        { residentId: sunitaRes.id, doctorId: doc2.id, date: apptDate(-2), timeSlot: '15:00', status: 'COMPLETED', rating: 4.5 as any, ratingText: 'Very thorough' },
-        { residentId: rahulRes.id, doctorId: doc1.id, date: apptDate(-7), timeSlot: '09:30', status: 'COMPLETED', rating: 5 as any },
-        { residentId: priyaRes.id, doctorId: doc2.id, date: apptDate(-3), timeSlot: '16:00', status: 'CANCELLED', cancelReason: 'Scheduling conflict' },
+        {
+          residentId: rahulRes.id,
+          doctorId: doc1.id,
+          date: apptDate(2),
+          timeSlot: '09:00',
+          status: 'BOOKED',
+          notes: 'Routine BP check',
+        },
+        {
+          residentId: priyaRes.id,
+          doctorId: doc1.id,
+          date: apptDate(2),
+          timeSlot: '10:00',
+          status: 'CONFIRMED',
+        },
+        {
+          residentId: amitRes.id,
+          doctorId: doc2.id,
+          date: apptDate(3),
+          timeSlot: '11:00',
+          status: 'BOOKED',
+          notes: 'Knee pain',
+        },
+        {
+          residentId: sunitaRes.id,
+          doctorId: doc2.id,
+          date: apptDate(-2),
+          timeSlot: '15:00',
+          status: 'COMPLETED',
+          rating: 4.5 as any,
+          ratingText: 'Very thorough',
+        },
+        {
+          residentId: rahulRes.id,
+          doctorId: doc1.id,
+          date: apptDate(-7),
+          timeSlot: '09:30',
+          status: 'COMPLETED',
+          rating: 5 as any,
+        },
+        {
+          residentId: priyaRes.id,
+          doctorId: doc2.id,
+          date: apptDate(-3),
+          timeSlot: '16:00',
+          status: 'CANCELLED',
+          cancelReason: 'Scheduling conflict',
+        },
       ],
     });
   }
@@ -1225,22 +2024,76 @@ async function main() {
   await prisma.feedback.deleteMany({ where: { societyId: society.id } });
   await prisma.feedback.createMany({
     data: [
-      { residentId: rahulRes.id, societyId: society.id, category: 'SUGGESTION', message: 'Add a kids play area near the clubhouse.', status: 'SUBMITTED' },
-      { residentId: priyaRes.id, societyId: society.id, category: 'COMPLAINT', message: 'Garbage collection often delayed on Sundays.', status: 'ACKNOWLEDGED', adminReply: 'Coordinating with vendor.' },
-      { residentId: amitRes.id, societyId: society.id, category: 'APPRECIATION', message: 'Security team handled last week incident professionally.', status: 'RESOLVED', rating: 5 as any },
-      { residentId: sunitaRes.id, societyId: society.id, category: 'SUGGESTION', message: 'EV charging point in basement parking.', status: 'ACKNOWLEDGED', adminReply: 'Under review with builder.' },
-      { residentId: rahulRes.id, societyId: society.id, category: 'COMPLAINT', message: 'Lift A2 buttons unresponsive sometimes.', status: 'RESOLVED', adminReply: 'Buttons replaced.', rating: 4 as any },
-      { residentId: priyaRes.id, societyId: society.id, category: 'APPRECIATION', message: 'Loved the recent Holi event organization!', isAnonymous: true, status: 'SUBMITTED' },
-      { residentId: amitRes.id, societyId: society.id, category: 'OTHER', message: 'Can we get an admin office help-desk window 6-8pm?', status: 'SUBMITTED' },
-      { residentId: sunitaRes.id, societyId: society.id, category: 'SUGGESTION', message: 'Monthly newsletter would be helpful.', status: 'ACKNOWLEDGED' },
+      {
+        residentId: rahulRes.id,
+        societyId: society.id,
+        category: 'SUGGESTION',
+        message: 'Add a kids play area near the clubhouse.',
+        status: 'SUBMITTED',
+      },
+      {
+        residentId: priyaRes.id,
+        societyId: society.id,
+        category: 'COMPLAINT',
+        message: 'Garbage collection often delayed on Sundays.',
+        status: 'ACKNOWLEDGED',
+        adminReply: 'Coordinating with vendor.',
+      },
+      {
+        residentId: amitRes.id,
+        societyId: society.id,
+        category: 'APPRECIATION',
+        message: 'Security team handled last week incident professionally.',
+        status: 'RESOLVED',
+        rating: 5 as any,
+      },
+      {
+        residentId: sunitaRes.id,
+        societyId: society.id,
+        category: 'SUGGESTION',
+        message: 'EV charging point in basement parking.',
+        status: 'ACKNOWLEDGED',
+        adminReply: 'Under review with builder.',
+      },
+      {
+        residentId: rahulRes.id,
+        societyId: society.id,
+        category: 'COMPLAINT',
+        message: 'Lift A2 buttons unresponsive sometimes.',
+        status: 'RESOLVED',
+        adminReply: 'Buttons replaced.',
+        rating: 4 as any,
+      },
+      {
+        residentId: priyaRes.id,
+        societyId: society.id,
+        category: 'APPRECIATION',
+        message: 'Loved the recent Holi event organization!',
+        isAnonymous: true,
+        status: 'SUBMITTED',
+      },
+      {
+        residentId: amitRes.id,
+        societyId: society.id,
+        category: 'OTHER',
+        message: 'Can we get an admin office help-desk window 6-8pm?',
+        status: 'SUBMITTED',
+      },
+      {
+        residentId: sunitaRes.id,
+        societyId: society.id,
+        category: 'SUGGESTION',
+        message: 'Monthly newsletter would be helpful.',
+        status: 'ACKNOWLEDGED',
+      },
     ],
   });
 
   console.log('Seed complete. Society ID:', society.id);
   console.log('Admin login:        phone +919000000001, OTP 1234 (dev mode).');
-  console.log(`Super-admin login:  phone +91${  SUPER_ADMIN_PHONE  }, OTP 1234 — Platform society.`);
-  console.log(`Demo suspended id:  ${  SUSPENDED_DEMO_ID}`);
-  console.log(`Demo archived id:   ${  ARCHIVED_DEMO_ID}`);
+  console.log(`Super-admin login:  phone +91${SUPER_ADMIN_PHONE}, OTP 1234 — Platform society.`);
+  console.log(`Demo suspended id:  ${SUSPENDED_DEMO_ID}`);
+  console.log(`Demo archived id:   ${ARCHIVED_DEMO_ID}`);
 }
 
 main()

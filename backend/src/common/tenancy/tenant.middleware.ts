@@ -85,8 +85,7 @@ export class TenantMiddleware implements NestMiddleware {
       if (!verified) {
         throw new BadRequestException({
           code: 'REAUTH_REQUIRES_VALID_BEARER',
-          message:
-            'A tenant switch needs a valid access token. Please sign in again.',
+          message: 'A tenant switch needs a valid access token. Please sign in again.',
         });
       }
 
@@ -108,8 +107,7 @@ export class TenantMiddleware implements NestMiddleware {
         if (!reauthHeader) {
           throw new BadRequestException({
             code: 'REAUTH_REQUIRED',
-            message:
-              `Access token is older than ${freshWindow}s; tenant switch requires a fresh X-ReAuth-Token (POST /auth/reauth) or a fresh sign-in.`,
+            message: `Access token is older than ${freshWindow}s; tenant switch requires a fresh X-ReAuth-Token (POST /auth/reauth) or a fresh sign-in.`,
             ageSeconds,
             freshWindowSeconds: freshWindow,
           });

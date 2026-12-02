@@ -74,7 +74,11 @@ describe('PreferencesService', () => {
       expect(arg.where).toEqual({
         userId_category: { userId: 'user-1', category: 'complaints' },
       });
-      expect(arg.create).toMatchObject({ userId: 'user-1', category: 'complaints', enabled: false });
+      expect(arg.create).toMatchObject({
+        userId: 'user-1',
+        category: 'complaints',
+        enabled: false,
+      });
       expect(arg.update).toEqual({ enabled: false });
     });
 

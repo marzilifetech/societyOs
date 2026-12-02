@@ -14,7 +14,6 @@ import { cn } from '@/lib/cn';
 import { PERMISSIONS } from '@/lib/permissions';
 import { Can } from '@/lib/useAccess';
 
-
 type StaffLoan = {
   id: string;
   amount: string | number;
@@ -55,18 +54,21 @@ function StaffLoansSection({ staffId }: { staffId: string }) {
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const amt = parseFloat(form.amount);
-    if (!amt || amt <= 0) { toast.error('Enter a valid amount'); return; }
+    if (!amt || amt <= 0) {
+      toast.error('Enter a valid amount');
+      return;
+    }
     createMutation.mutate({ amount: amt, reason: form.reason || undefined });
   }
 
   return (
     <div className="mt-4 border-t border-gray-100 pt-4">
-      <div className="flex items-center justify-between mb-2">
+      <div className="mb-2 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <DollarSign className="w-3.5 h-3.5 text-gray-400" />
-          <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Loans</span>
+          <DollarSign className="h-3.5 w-3.5 text-gray-400" />
+          <span className="text-xs font-semibold uppercase tracking-wide text-gray-500">Loans</span>
           {loans?.length ? (
-            <span className="bg-amber-100 text-amber-700 text-xs font-semibold px-1.5 py-0.5 rounded-full">
+            <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-700">
               {loans.length}
             </span>
           ) : null}
@@ -74,7 +76,7 @@ function StaffLoansSection({ staffId }: { staffId: string }) {
         <Can permission={[PERMISSIONS.STAFF_WRITE, PERMISSIONS.BILLING_WRITE]}>
           <button
             onClick={() => setShowForm((v) => !v)}
-            className="text-xs text-primary-600 hover:text-primary-700 font-medium"
+            className="text-xs font-medium text-primary-600 hover:text-primary-700"
           >
             {showForm ? 'Cancel' : '+ Record Loan'}
           </button>
@@ -82,27 +84,27 @@ function StaffLoansSection({ staffId }: { staffId: string }) {
       </div>
 
       {showForm && (
-        <form onSubmit={handleSubmit} className="flex gap-2 mb-3 flex-wrap">
+        <form onSubmit={handleSubmit} className="mb-3 flex flex-wrap gap-2">
           <input
             type="number"
             min="1"
             step="0.01"
             placeholder="Amount (₹)"
-            className="border border-gray-200 rounded-lg px-2.5 py-1.5 text-sm outline-none focus:border-primary-400 w-32"
+            className="w-32 rounded-lg border border-gray-200 px-2.5 py-1.5 text-sm outline-none focus:border-primary-400"
             value={form.amount}
             onChange={(e) => setForm((f) => ({ ...f, amount: e.target.value }))}
           />
           <input
             type="text"
             placeholder="Reason (optional)"
-            className="border border-gray-200 rounded-lg px-2.5 py-1.5 text-sm outline-none focus:border-primary-400 flex-1 min-w-32"
+            className="min-w-32 flex-1 rounded-lg border border-gray-200 px-2.5 py-1.5 text-sm outline-none focus:border-primary-400"
             value={form.reason}
             onChange={(e) => setForm((f) => ({ ...f, reason: e.target.value }))}
           />
           <button
             type="submit"
             disabled={createMutation.isPending}
-            className="bg-primary-500 hover:bg-primary-600 text-white text-xs px-3 py-1.5 rounded-lg disabled:opacity-50"
+            className="rounded-lg bg-primary-500 px-3 py-1.5 text-xs text-white hover:bg-primary-600 disabled:opacity-50"
           >
             Save
           </button>
@@ -117,24 +119,33 @@ function StaffLoansSection({ staffId }: { staffId: string }) {
         <table className="w-full text-xs">
           <thead>
             <tr className="text-gray-400">
-              <th className="text-left pb-1 font-medium">Date</th>
-              <th className="text-left pb-1 font-medium">Amount</th>
-              <th className="text-left pb-1 font-medium">Reason</th>
-              <th className="text-left pb-1 font-medium">Status</th>
+              <th className="pb-1 text-left font-medium">Date</th>
+              <th className="pb-1 text-left font-medium">Amount</th>
+              <th className="pb-1 text-left font-medium">Reason</th>
+              <th className="pb-1 text-left font-medium">Status</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-50">
             {loans.map((loan) => (
               <tr key={loan.id}>
                 <td className="py-1 pr-4 text-gray-500">
-                  {new Date(loan.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                  {new Date(loan.createdAt).toLocaleDateString('en-IN', {
+                    day: 'numeric',
+                    month: 'short',
+                    year: 'numeric',
+                  })}
                 </td>
                 <td className="py-1 pr-4 font-semibold text-gray-800">
                   ₹{Number(loan.amount).toLocaleString('en-IN')}
                 </td>
                 <td className="py-1 pr-4 text-gray-500">{loan.reason ?? '—'}</td>
                 <td className="py-1">
-                  <span className={cn('px-2 py-0.5 rounded-full font-medium', LOAN_STATUS_COLORS[loan.status] ?? 'bg-gray-100 text-gray-600')}>
+                  <span
+                    className={cn(
+                      'rounded-full px-2 py-0.5 font-medium',
+                      LOAN_STATUS_COLORS[loan.status] ?? 'bg-gray-100 text-gray-600',
+                    )}
+                  >
                     {loan.status}
                   </span>
                 </td>
@@ -191,7 +202,7 @@ function StaffDrawer({ staffId }: { staffId: string }) {
   if (isLoading) {
     return (
       <tr>
-        <td colSpan={6} className="px-4 py-3 bg-gray-50 text-sm text-gray-400 text-center">
+        <td colSpan={6} className="bg-gray-50 px-4 py-3 text-center text-sm text-gray-400">
           Loading…
         </td>
       </tr>
@@ -200,38 +211,57 @@ function StaffDrawer({ staffId }: { staffId: string }) {
 
   return (
     <tr>
-      <td colSpan={6} className="px-4 py-4 bg-gray-50 border-b border-gray-100">
+      <td colSpan={6} className="border-b border-gray-100 bg-gray-50 px-4 py-4">
         <div className="flex flex-wrap gap-6 text-sm">
           <div>
-            <p className="text-xs text-gray-500 font-medium uppercase tracking-wide mb-1">Designation</p>
+            <p className="mb-1 text-xs font-medium uppercase tracking-wide text-gray-500">
+              Designation
+            </p>
             <p className="text-gray-900">{data?.designation || '—'}</p>
           </div>
           <div>
-            <p className="text-xs text-gray-500 font-medium uppercase tracking-wide mb-1">Categories</p>
-            <div className="flex flex-wrap gap-1 mt-0.5">
-              {data?.categories?.length
-                ? data.categories.map((cat) => (
-                    <span
-                      key={cat}
-                      className={cn('text-xs px-2 py-0.5 rounded-full font-medium', DEPT_COLORS[cat] ?? 'bg-gray-100 text-gray-600')}
-                    >
-                      {cat}
-                    </span>
-                  ))
-                : <span className="text-gray-400">—</span>}
+            <p className="mb-1 text-xs font-medium uppercase tracking-wide text-gray-500">
+              Categories
+            </p>
+            <div className="mt-0.5 flex flex-wrap gap-1">
+              {data?.categories?.length ? (
+                data.categories.map((cat) => (
+                  <span
+                    key={cat}
+                    className={cn(
+                      'rounded-full px-2 py-0.5 text-xs font-medium',
+                      DEPT_COLORS[cat] ?? 'bg-gray-100 text-gray-600',
+                    )}
+                  >
+                    {cat}
+                  </span>
+                ))
+              ) : (
+                <span className="text-gray-400">—</span>
+              )}
             </div>
           </div>
           <div>
-            <p className="text-xs text-gray-500 font-medium uppercase tracking-wide mb-1">Joining Date</p>
+            <p className="mb-1 text-xs font-medium uppercase tracking-wide text-gray-500">
+              Joining Date
+            </p>
             <p className="text-gray-900">
               {data?.joiningDate
-                ? new Date(data.joiningDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+                ? new Date(data.joiningDate).toLocaleDateString('en-IN', {
+                    day: 'numeric',
+                    month: 'short',
+                    year: 'numeric',
+                  })
                 : '—'}
             </p>
           </div>
           <div>
-            <p className="text-xs text-gray-500 font-medium uppercase tracking-wide mb-1">Monthly Salary</p>
-            <p className="text-gray-900">{data?.salary != null ? `₹${data.salary.toLocaleString('en-IN')}` : '—'}</p>
+            <p className="mb-1 text-xs font-medium uppercase tracking-wide text-gray-500">
+              Monthly Salary
+            </p>
+            <p className="text-gray-900">
+              {data?.salary != null ? `₹${data.salary.toLocaleString('en-IN')}` : '—'}
+            </p>
           </div>
         </div>
         {/* Loans are payroll data: roles without billing access got a 403 here. */}
@@ -252,7 +282,12 @@ export default function StaffPage() {
   const [importCsv, setImportCsv] = useState('');
   const [importPreview, setImportPreview] = useState<any>(null);
 
-  const { data: staff, isLoading, isError, refetch } = useQuery({
+  const {
+    data: staff,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ['admin-staff'],
     queryFn: () => api.get<StaffDetail[]>('/admin/staff'),
   });
@@ -282,7 +317,8 @@ export default function StaffPage() {
   });
 
   const deactivateMutation = useMutation({
-    mutationFn: (id: string) => api.patch<{ alreadyInactive?: boolean }>(`/admin/staff/${id}/deactivate`, {}),
+    mutationFn: (id: string) =>
+      api.patch<{ alreadyInactive?: boolean }>(`/admin/staff/${id}/deactivate`, {}),
     onSuccess: (data) => {
       // Only claim success for something that actually changed. This toast used
       // to fire unconditionally while the row rendered identically, because the
@@ -326,22 +362,28 @@ export default function StaffPage() {
 
   const leaveCounts: Record<LeaveFilterTab, number> = {
     All: allLeaves?.length ?? 0,
-    PENDING: allLeaves?.filter(l => l.status === 'PENDING').length ?? 0,
-    APPROVED: allLeaves?.filter(l => l.status === 'APPROVED').length ?? 0,
-    REJECTED: allLeaves?.filter(l => l.status === 'REJECTED').length ?? 0,
+    PENDING: allLeaves?.filter((l) => l.status === 'PENDING').length ?? 0,
+    APPROVED: allLeaves?.filter((l) => l.status === 'APPROVED').length ?? 0,
+    REJECTED: allLeaves?.filter((l) => l.status === 'REJECTED').length ?? 0,
   };
 
-  const displayedLeaves = leaveFilterTab === 'All'
-    ? (allLeaves ?? [])
-    : (allLeaves?.filter(l => l.status === leaveFilterTab) ?? []);
+  const displayedLeaves =
+    leaveFilterTab === 'All'
+      ? (allLeaves ?? [])
+      : (allLeaves?.filter((l) => l.status === leaveFilterTab) ?? []);
 
   const handleRowClick = (id: string) => {
-    setExpandedId(prev => (prev === id ? null : id));
+    setExpandedId((prev) => (prev === id ? null : id));
   };
 
   const handleDeactivate = (e: React.MouseEvent, id: string, name?: string) => {
     e.stopPropagation();
-    if (!window.confirm(`Deactivate ${name ?? 'this staff member'}? They will not be able to sign in to the staff app until reactivated.`)) return;
+    if (
+      !window.confirm(
+        `Deactivate ${name ?? 'this staff member'}? They will not be able to sign in to the staff app until reactivated.`,
+      )
+    )
+      return;
     deactivateMutation.mutate(id);
   };
 
@@ -356,27 +398,32 @@ export default function StaffPage() {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold text-gray-900">Staff</h1>
-            <p className="text-gray-500 text-sm mt-1">{staff?.length ?? 0} staff members</p>
+            <p className="mt-1 text-sm text-gray-500">{staff?.length ?? 0} staff members</p>
           </div>
           <div className="flex gap-2">
             <button
               onClick={() => setShowImport(true)}
-              className="border border-gray-200 hover:border-gray-300 text-gray-700 px-4 py-2 rounded-xl text-sm font-medium inline-flex items-center gap-1.5"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:border-gray-300"
             >
-              <Upload className="w-4 h-4" /> Import CSV
+              <Upload className="h-4 w-4" /> Import CSV
             </button>
             <button
               type="button"
-              onClick={() => downloadAdminFile('/admin/staff/import/template', 'staff-import-template.csv').catch((e: Error) => toast.error(e.message))}
-              className="border border-gray-200 text-gray-700 px-3 py-2 rounded-xl text-sm"
+              onClick={() =>
+                downloadAdminFile(
+                  '/admin/staff/import/template',
+                  'staff-import-template.csv',
+                ).catch((e: Error) => toast.error(e.message))
+              }
+              className="rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-700"
             >
               Template
             </button>
             <button
               onClick={() => router.push('/staff/add')}
-              className="bg-primary-500 hover:bg-primary-600 text-white px-4 py-2 rounded-xl text-sm font-medium inline-flex items-center gap-1.5 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-primary-500 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-600"
             >
-              <Plus className="w-4 h-4" /> Add Staff
+              <Plus className="h-4 w-4" /> Add Staff
             </button>
           </div>
         </div>
@@ -384,24 +431,31 @@ export default function StaffPage() {
 
       {/* Leave requests with filter tabs */}
       <div className="mb-6">
-        <h2 className="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-3">
+        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-gray-700">
           Leave Requests
         </h2>
         {/* Filter tabs */}
-        <div className="flex gap-2 mb-3 flex-wrap">
+        <div className="mb-3 flex flex-wrap gap-2">
           {(['All', 'PENDING', 'APPROVED', 'REJECTED'] as LeaveFilterTab[]).map((tab) => (
             <button
               key={tab}
               onClick={() => setLeaveFilterTab(tab)}
               className={cn(
-                'px-3 py-1 rounded-full text-xs font-medium border transition-colors flex items-center gap-1.5',
+                'flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors',
                 leaveFilterTab === tab
-                  ? 'bg-primary-500 border-primary-500 text-white'
-                  : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300',
+                  ? 'border-primary-500 bg-primary-500 text-white'
+                  : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300',
               )}
             >
-              {tab === 'All' ? 'All' : LEAVE_META[tab as LeaveStatus]?.label ?? tab}
-              <span className={cn('text-xs rounded-full px-1.5 py-0.5', leaveFilterTab === tab ? 'bg-white text-primary-600' : 'bg-gray-100 text-gray-600')}>
+              {tab === 'All' ? 'All' : (LEAVE_META[tab as LeaveStatus]?.label ?? tab)}
+              <span
+                className={cn(
+                  'rounded-full px-1.5 py-0.5 text-xs',
+                  leaveFilterTab === tab
+                    ? 'bg-white text-primary-600'
+                    : 'bg-gray-100 text-gray-600',
+                )}
+              >
                 {leaveCounts[tab]}
               </span>
             </button>
@@ -412,46 +466,72 @@ export default function StaffPage() {
           <div className="space-y-3">
             {displayedLeaves.map((leave) => {
               const dayCount = Math.ceil(
-                (new Date(leave.toDate).getTime() - new Date(leave.fromDate).getTime()) / (1000 * 60 * 60 * 24)
+                (new Date(leave.toDate).getTime() - new Date(leave.fromDate).getTime()) /
+                  (1000 * 60 * 60 * 24),
               );
               const isPending = leave.status === 'PENDING';
               return (
-                <div key={leave.id} className={cn('bg-white rounded-2xl border shadow-sm p-4 flex items-center justify-between gap-4', isPending ? 'border-amber-200' : 'border-gray-100')}>
+                <div
+                  key={leave.id}
+                  className={cn(
+                    'flex items-center justify-between gap-4 rounded-2xl border bg-white p-4 shadow-sm',
+                    isPending ? 'border-amber-200' : 'border-gray-100',
+                  )}
+                >
                   <div>
-                    <div className="flex items-center gap-2 flex-wrap">
+                    <div className="flex flex-wrap items-center gap-2">
                       <p className="text-sm font-medium text-gray-900">
                         {leave.staff?.name ?? 'Unknown'} — {leave.leaveType}
                       </p>
                       {leave.staff?.role && (
                         <span className="text-xs text-gray-500">{leave.staff.role}</span>
                       )}
-                      <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full font-medium">
+                      <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600">
                         {dayCount} day{dayCount !== 1 ? 's' : ''}
                       </span>
-                      <span className={cn('text-xs font-medium px-2 py-0.5 rounded-full', LEAVE_META[leave.status]?.color)}>
+                      <span
+                        className={cn(
+                          'rounded-full px-2 py-0.5 text-xs font-medium',
+                          LEAVE_META[leave.status]?.color,
+                        )}
+                      >
                         {LEAVE_META[leave.status]?.label}
                       </span>
                     </div>
-                    <p className="text-xs text-gray-500 mt-0.5">
-                      {new Date(leave.fromDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} –{' '}
-                      {new Date(leave.toDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                    <p className="mt-0.5 text-xs text-gray-500">
+                      {new Date(leave.fromDate).toLocaleDateString('en-IN', {
+                        day: 'numeric',
+                        month: 'short',
+                      })}{' '}
+                      –{' '}
+                      {new Date(leave.toDate).toLocaleDateString('en-IN', {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                      })}
                     </p>
-                    <p className="text-xs text-gray-400 mt-0.5">{leave.reason}</p>
+                    <p className="mt-0.5 text-xs text-gray-400">{leave.reason}</p>
                     {(leave as any).adminNote && (
-                      <p className="text-xs text-gray-400 italic mt-0.5">{(leave as any).adminNote}</p>
+                      <p className="mt-0.5 text-xs italic text-gray-400">
+                        {(leave as any).adminNote}
+                      </p>
                     )}
                   </div>
                   {isPending && (
-                    <div className="flex gap-2 shrink-0">
+                    <div className="flex shrink-0 gap-2">
                       <button
-                        className="text-xs bg-green-500 hover:bg-green-600 text-white px-3 py-1.5 rounded-lg transition-colors"
-                        onClick={() => leaveActionMutation.mutate({ id: leave.id, action: 'approve' })}
+                        className="rounded-lg bg-green-500 px-3 py-1.5 text-xs text-white transition-colors hover:bg-green-600"
+                        onClick={() =>
+                          leaveActionMutation.mutate({ id: leave.id, action: 'approve' })
+                        }
                       >
                         Approve
                       </button>
                       <button
-                        className="text-xs bg-red-100 hover:bg-red-200 text-red-700 px-3 py-1.5 rounded-lg transition-colors"
-                        onClick={() => leaveActionMutation.mutate({ id: leave.id, action: 'reject' })}
+                        className="rounded-lg bg-red-100 px-3 py-1.5 text-xs text-red-700 transition-colors hover:bg-red-200"
+                        onClick={() =>
+                          leaveActionMutation.mutate({ id: leave.id, action: 'reject' })
+                        }
                       >
                         Reject
                       </button>
@@ -462,128 +542,172 @@ export default function StaffPage() {
             })}
           </div>
         ) : (
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm py-8 text-center">
-            <CalendarDays className="w-8 h-8 text-gray-300 mx-auto mb-2" />
+          <div className="rounded-2xl border border-gray-100 bg-white py-8 text-center shadow-sm">
+            <CalendarDays className="mx-auto mb-2 h-8 w-8 text-gray-300" />
             <p className="text-sm text-gray-500">No leave requests</p>
           </div>
         )}
       </div>
 
       {/* Staff table */}
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
         {isLoading ? (
           <div className="py-16 text-center text-gray-400">Loading…</div>
         ) : isError ? (
-          <ErrorState onRetry={refetch} message="Staff couldn't be loaded. Your data is safe — please try again." />
+          <ErrorState
+            onRetry={refetch}
+            message="Staff couldn't be loaded. Your data is safe — please try again."
+          />
         ) : !staff?.length ? (
           <div className="py-16 text-center">
-            <HardHat className="w-10 h-10 text-gray-300 mx-auto mb-3" />
-            <p className="text-gray-500 text-sm">No staff yet</p>
+            <HardHat className="mx-auto mb-3 h-10 w-10 text-gray-300" />
+            <p className="text-sm text-gray-500">No staff yet</p>
             <button
               onClick={() => router.push('/staff/add')}
-              className="mt-4 bg-primary-500 hover:bg-primary-600 text-white px-4 py-2 rounded-xl text-sm font-medium inline-flex items-center gap-1.5 transition-colors"
+              className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-primary-500 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-600"
             >
-              <Plus className="w-4 h-4" /> Add Staff
+              <Plus className="h-4 w-4" /> Add Staff
             </button>
           </div>
         ) : (
           <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead className="bg-gray-50">
-              <tr>
-                {['Name', 'Phone', 'Role', 'Department', 'Joined', ''].map((h, i) => (
-                  <th key={i} className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-50">
-              {staff.map((s) => (
-                <Fragment key={s.id}>
-                  <tr
-                    className={cn(
-                      'hover:bg-gray-50 cursor-pointer',
-                      s.leavingDate || (s.status && s.status !== 'ACTIVE') ? 'opacity-60' : '',
-                    )}
-                    onClick={() => handleRowClick(s.id)}
-                  >
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-3">
-                        <div className={cn('w-8 h-8 rounded-full flex items-center justify-center shrink-0', s.leavingDate ? 'bg-gray-100' : 'bg-primary-100')}>
-                          <span className={cn('text-xs font-semibold', s.leavingDate ? 'text-gray-400' : 'text-primary-600')}>
-                            {s.name?.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-sm font-medium text-gray-900">{s.name}</span>
-                          {s.leavingDate && (
-                            <span className="text-xs bg-gray-200 text-gray-500 px-1.5 py-0.5 rounded-full font-medium">Ex-Staff</span>
-                          )}
-                          {/* Deactivation blocks sign-in but leaves employment
+            <table className="w-full">
+              <thead className="bg-gray-50">
+                <tr>
+                  {['Name', 'Phone', 'Role', 'Department', 'Joined', ''].map((h, i) => (
+                    <th
+                      key={i}
+                      className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500"
+                    >
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-50">
+                {staff.map((s) => (
+                  <Fragment key={s.id}>
+                    <tr
+                      className={cn(
+                        'cursor-pointer hover:bg-gray-50',
+                        s.leavingDate || (s.status && s.status !== 'ACTIVE') ? 'opacity-60' : '',
+                      )}
+                      onClick={() => handleRowClick(s.id)}
+                    >
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-3">
+                          <div
+                            className={cn(
+                              'flex h-8 w-8 shrink-0 items-center justify-center rounded-full',
+                              s.leavingDate ? 'bg-gray-100' : 'bg-primary-100',
+                            )}
+                          >
+                            <span
+                              className={cn(
+                                'text-xs font-semibold',
+                                s.leavingDate ? 'text-gray-400' : 'text-primary-600',
+                              )}
+                            >
+                              {s.name
+                                ?.split(' ')
+                                .map((n) => n[0])
+                                .join('')
+                                .slice(0, 2)
+                                .toUpperCase()}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-sm font-medium text-gray-900">{s.name}</span>
+                            {s.leavingDate && (
+                              <span className="rounded-full bg-gray-200 px-1.5 py-0.5 text-xs font-medium text-gray-500">
+                                Ex-Staff
+                              </span>
+                            )}
+                            {/* Deactivation blocks sign-in but leaves employment
                               intact, so it needs its own visible state — the
                               row previously looked untouched after the action
                               reported success. */}
-                          {!s.leavingDate && s.status && s.status !== 'ACTIVE' && (
-                            <span className="text-xs bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-full font-medium">
-                              {s.status === 'INACTIVE' ? 'Inactive' : s.status === 'PENDING' ? 'Pending' : 'Suspended'}
-                            </span>
-                          )}
+                            {!s.leavingDate && s.status && s.status !== 'ACTIVE' && (
+                              <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-700">
+                                {s.status === 'INACTIVE'
+                                  ? 'Inactive'
+                                  : s.status === 'PENDING'
+                                    ? 'Pending'
+                                    : 'Suspended'}
+                              </span>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-sm text-gray-600">{s.phone}</td>
-                    <td className="px-4 py-3 text-sm text-gray-600">{s.designation || s.role}</td>
-                    <td className="px-4 py-3 text-sm text-gray-600">
-                      {s.department ? (
-                        <span className={cn('inline-block px-2 py-0.5 rounded-full text-xs', DEPT_COLORS[s.department] ?? 'bg-gray-100 text-gray-600')}>
-                          {s.department}
-                        </span>
-                      ) : s.categories?.length ? (
-                        <span className={cn('inline-block px-2 py-0.5 rounded-full text-xs', DEPT_COLORS[s.categories[0]] ?? 'bg-gray-100 text-gray-600')}>
-                          {s.categories.join(', ')}
-                        </span>
-                      ) : '-'}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-gray-400">
-                      {s.joiningDate
-                        ? new Date(s.joiningDate).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })
-                        : '-'}
-                    </td>
-                    <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
-                      {s.status && s.status !== 'ACTIVE' ? (
-                        <button
-                          onClick={(e) => handleReactivate(e, s.id)}
-                          disabled={reactivateMutation.isPending}
-                          className="text-xs bg-green-100 hover:bg-green-200 text-green-700 px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50"
-                        >
-                          Reactivate
-                        </button>
-                      ) : (
-                        <button
-                          onClick={(e) => handleDeactivate(e, s.id, s.name)}
-                          disabled={deactivateMutation.isPending}
-                          className="text-xs bg-red-100 hover:bg-red-200 text-red-700 px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50"
-                        >
-                          Deactivate
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                  {expandedId === s.id && <StaffDrawer staffId={s.id} />}
-                </Fragment>
-              ))}
-            </tbody>
-          </table>
+                      </td>
+                      <td className="px-4 py-3 text-sm text-gray-600">{s.phone}</td>
+                      <td className="px-4 py-3 text-sm text-gray-600">{s.designation || s.role}</td>
+                      <td className="px-4 py-3 text-sm text-gray-600">
+                        {s.department ? (
+                          <span
+                            className={cn(
+                              'inline-block rounded-full px-2 py-0.5 text-xs',
+                              DEPT_COLORS[s.department] ?? 'bg-gray-100 text-gray-600',
+                            )}
+                          >
+                            {s.department}
+                          </span>
+                        ) : s.categories?.length ? (
+                          <span
+                            className={cn(
+                              'inline-block rounded-full px-2 py-0.5 text-xs',
+                              DEPT_COLORS[s.categories[0]] ?? 'bg-gray-100 text-gray-600',
+                            )}
+                          >
+                            {s.categories.join(', ')}
+                          </span>
+                        ) : (
+                          '-'
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-sm text-gray-400">
+                        {s.joiningDate
+                          ? new Date(s.joiningDate).toLocaleDateString('en-IN', {
+                              month: 'short',
+                              year: 'numeric',
+                            })
+                          : '-'}
+                      </td>
+                      <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+                        {s.status && s.status !== 'ACTIVE' ? (
+                          <button
+                            onClick={(e) => handleReactivate(e, s.id)}
+                            disabled={reactivateMutation.isPending}
+                            className="rounded-lg bg-green-100 px-3 py-1.5 text-xs text-green-700 transition-colors hover:bg-green-200 disabled:opacity-50"
+                          >
+                            Reactivate
+                          </button>
+                        ) : (
+                          <button
+                            onClick={(e) => handleDeactivate(e, s.id, s.name)}
+                            disabled={deactivateMutation.isPending}
+                            className="rounded-lg bg-red-100 px-3 py-1.5 text-xs text-red-700 transition-colors hover:bg-red-200 disabled:opacity-50"
+                          >
+                            Deactivate
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                    {expandedId === s.id && <StaffDrawer staffId={s.id} />}
+                  </Fragment>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
       </div>
 
       {showImport && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-          <div className="bg-white rounded-2xl p-6 w-full max-w-md mx-4">
-            <h2 className="text-lg font-semibold mb-2">Import Staff CSV</h2>
-            <p className="text-xs text-gray-500 mb-3">name, phone, designation, department, categories, salary</p>
+          <div className="mx-4 w-full max-w-md rounded-2xl bg-white p-6">
+            <h2 className="mb-2 text-lg font-semibold">Import Staff CSV</h2>
+            <p className="mb-3 text-xs text-gray-500">
+              name, phone, designation, department, categories, salary
+            </p>
             <input
               type="file"
               accept=".csv"
@@ -600,19 +724,32 @@ export default function StaffPage() {
               }}
             />
             {importPreview && (
-              <div className="mt-3 text-xs bg-gray-50 rounded-xl p-3 max-h-32 overflow-y-auto">
-                <p>{importPreview.valid?.length ?? 0} valid, {importPreview.errors?.length ?? 0} errors</p>
+              <div className="mt-3 max-h-32 overflow-y-auto rounded-xl bg-gray-50 p-3 text-xs">
+                <p>
+                  {importPreview.valid?.length ?? 0} valid, {importPreview.errors?.length ?? 0}{' '}
+                  errors
+                </p>
                 {importPreview.errors?.map((e: any) => (
-                  <p key={e.row} className="text-red-600">Row {e.row}: {e.reason}</p>
+                  <p key={e.row} className="text-red-600">
+                    Row {e.row}: {e.reason}
+                  </p>
                 ))}
               </div>
             )}
-            <div className="flex gap-2 mt-4 justify-end">
-              <button onClick={() => { setShowImport(false); setImportPreview(null); }} className="text-sm text-gray-500 px-3 py-2">Cancel</button>
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                onClick={() => {
+                  setShowImport(false);
+                  setImportPreview(null);
+                }}
+                className="px-3 py-2 text-sm text-gray-500"
+              >
+                Cancel
+              </button>
               <button
                 disabled={!importCsv || importStaffMutation.isPending}
                 onClick={() => importStaffMutation.mutate(importCsv)}
-                className="bg-primary-500 text-white text-sm px-4 py-2 rounded-xl disabled:opacity-50"
+                className="rounded-xl bg-primary-500 px-4 py-2 text-sm text-white disabled:opacity-50"
               >
                 Import
               </button>

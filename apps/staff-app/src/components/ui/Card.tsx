@@ -33,7 +33,13 @@ export function Card({ padding = 'md', className = '', children, ...rest }: Card
 }
 
 /** Montserrat card title — keeps headings visually distinct from Lato body copy. */
-export function CardTitle({ children, className = '' }: { children: ReactNode; className?: string }) {
+export function CardTitle({
+  children,
+  className = '',
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
   return (
     <Text className={`font-heading text-sm text-gray-900 dark:text-gray-100 ${className}`}>
       {children}

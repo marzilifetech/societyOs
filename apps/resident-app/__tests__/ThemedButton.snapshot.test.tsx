@@ -21,7 +21,9 @@ describe('ThemedButton', () => {
   });
 
   it('secondary variant snapshot', () => {
-    const tree = render(<ThemedButton label="Cancel" onPress={jest.fn()} variant="secondary" />).toJSON();
+    const tree = render(
+      <ThemedButton label="Cancel" onPress={jest.fn()} variant="secondary" />,
+    ).toJSON();
     expect(tree).toMatchSnapshot();
   });
 
@@ -31,7 +33,9 @@ describe('ThemedButton', () => {
   });
 
   it('danger variant snapshot', () => {
-    const tree = render(<ThemedButton label="Delete" onPress={jest.fn()} variant="danger" />).toJSON();
+    const tree = render(
+      <ThemedButton label="Delete" onPress={jest.fn()} variant="danger" />,
+    ).toJSON();
     expect(tree).toMatchSnapshot();
   });
 
@@ -54,17 +58,23 @@ describe('ThemedButton', () => {
   });
 
   it('disabled primary renders with dimmed background', () => {
-    const tree = render(<ThemedButton label="Disabled" onPress={jest.fn()} disabled />).toJSON() as any;
+    const tree = render(
+      <ThemedButton label="Disabled" onPress={jest.fn()} disabled />,
+    ).toJSON() as any;
     expect(tree).toMatchSnapshot();
   });
 
   it('disabled danger renders with dimmed background', () => {
-    const tree = render(<ThemedButton label="Delete" onPress={jest.fn()} variant="danger" disabled />).toJSON() as any;
+    const tree = render(
+      <ThemedButton label="Delete" onPress={jest.fn()} variant="danger" disabled />,
+    ).toJSON() as any;
     expect(tree).toMatchSnapshot();
   });
 
   it('fullWidth=false renders without width:100%', () => {
-    const tree = render(<ThemedButton label="Inline" onPress={jest.fn()} fullWidth={false} />).toJSON() as any;
+    const tree = render(
+      <ThemedButton label="Inline" onPress={jest.fn()} fullWidth={false} />,
+    ).toJSON() as any;
     expect(tree.props.style).not.toContain(expect.objectContaining({ width: '100%' }));
   });
 

@@ -36,7 +36,9 @@ describe('hrefForNotification', () => {
   });
 
   it('opens the active-SOS screen for an SOS push that carries only alertId', () => {
-    expect(hrefForNotification('SOS_TRIGGERED', { alertId: 'a 1' })).toBe('/sos/alerts?focus=a%201');
+    expect(hrefForNotification('SOS_TRIGGERED', { alertId: 'a 1' })).toBe(
+      '/sos/alerts?focus=a%201',
+    );
     expect(hrefForNotification('emergency_sos', {})).toBe('/sos/alerts');
   });
 });
@@ -80,13 +82,17 @@ describe('actions', () => {
   });
 
   it('does nothing for an unknown pair', async () => {
-    await expect(performNotificationAction('visitor_approval', 'APPROVE', 'x')).resolves.toBe(false);
+    await expect(performNotificationAction('visitor_approval', 'APPROVE', 'x')).resolves.toBe(
+      false,
+    );
     expect(api.post).not.toHaveBeenCalled();
   });
 
   it('propagates failures so the caller can show them', async () => {
     (api.post as jest.Mock).mockRejectedValueOnce(new Error('offline'));
-    await expect(performNotificationAction('task_assignment', 'ACCEPT', 'x')).rejects.toThrow('offline');
+    await expect(performNotificationAction('task_assignment', 'ACCEPT', 'x')).rejects.toThrow(
+      'offline',
+    );
   });
 
   it('encodes the id into the path', async () => {

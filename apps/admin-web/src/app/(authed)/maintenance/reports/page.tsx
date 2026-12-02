@@ -65,11 +65,28 @@ const EMPTY_BUCKET: AgingBucket = { count: 0, amount: 0 };
 const AGING_ROWS = [
   { key: 'current' as const, label: 'Current (0–30 days)', color: 'bg-green-100 text-green-700' },
   { key: 'overdue30' as const, label: 'Overdue 30–60 days', color: 'bg-amber-100 text-amber-700' },
-  { key: 'overdue60' as const, label: 'Overdue 60–90 days', color: 'bg-orange-100 text-orange-700' },
+  {
+    key: 'overdue60' as const,
+    label: 'Overdue 60–90 days',
+    color: 'bg-orange-100 text-orange-700',
+  },
   { key: 'overdue90' as const, label: 'Overdue 90+ days', color: 'bg-red-100 text-red-700' },
 ];
 
-const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTH_NAMES = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
 
 function monthLabel(isoMonth: string) {
   const [, mm] = isoMonth.split('-');
@@ -112,23 +129,28 @@ export default function MaintenanceReportsPage() {
     <div className="p-6 lg:p-8">
       <div className="mb-6 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <Link href="/maintenance" className="text-primary-600 text-sm hover:underline inline-flex items-center gap-1">
-            <ArrowLeft className="w-4 h-4" /> Maintenance
+          <Link
+            href="/maintenance"
+            className="inline-flex items-center gap-1 text-sm text-primary-600 hover:underline"
+          >
+            <ArrowLeft className="h-4 w-4" /> Maintenance
           </Link>
           <h1 className="text-2xl font-bold text-gray-900">Financial Reports</h1>
         </div>
         <div className="flex items-center gap-3">
           <select
-            className="border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-primary-400 bg-white"
+            className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm outline-none focus:border-primary-400"
             value={selectedYear}
             onChange={(e) => setSelectedYear(Number(e.target.value))}
           >
             {yearOptions.map((y) => (
-              <option key={y} value={y}>{y}</option>
+              <option key={y} value={y}>
+                {y}
+              </option>
             ))}
           </select>
           <button
-            className="bg-primary-500 text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-primary-600 transition-colors disabled:opacity-40"
+            className="rounded-xl bg-primary-500 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-600 disabled:opacity-40"
             onClick={handleExport}
             disabled={exporting}
           >
@@ -144,54 +166,59 @@ export default function MaintenanceReportsPage() {
       ) : !data ? null : (
         <>
           {/* Summary cards */}
-          <div className="grid grid-cols-3 gap-4 mb-6">
-            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5">
-              <p className="text-sm text-gray-500 mb-1">Total Billed</p>
+          <div className="mb-6 grid grid-cols-3 gap-4">
+            <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+              <p className="mb-1 text-sm text-gray-500">Total Billed</p>
               <p className="text-2xl font-bold text-gray-900">{fmt(data.summary.totalBilled)}</p>
             </div>
-            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5">
-              <p className="text-sm text-gray-500 mb-1">Total Collected</p>
-              <p className="text-2xl font-bold text-green-600">{fmt(data.summary.totalCollected)}</p>
+            <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+              <p className="mb-1 text-sm text-gray-500">Total Collected</p>
+              <p className="text-2xl font-bold text-green-600">
+                {fmt(data.summary.totalCollected)}
+              </p>
             </div>
-            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5">
-              <p className="text-sm text-gray-500 mb-1">Outstanding</p>
+            <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+              <p className="mb-1 text-sm text-gray-500">Outstanding</p>
               <p className="text-2xl font-bold text-red-500">
                 {fmt(data.summary.outstanding ?? data.summary.totalOutstanding)}
               </p>
-              <span className="inline-block mt-1 text-xs font-medium px-2 py-0.5 rounded-full bg-red-100 text-red-600">
+              <span className="mt-1 inline-block rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-600">
                 Unpaid
               </span>
             </div>
           </div>
 
           {typeof data.summary.collectionRate === 'number' && (
-            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 mb-6 flex items-center gap-6">
+            <div className="mb-6 flex items-center gap-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
               <div>
-                <p className="text-sm text-gray-500 mb-1">Collection rate</p>
+                <p className="mb-1 text-sm text-gray-500">Collection rate</p>
                 <p className="text-2xl font-bold text-gray-900">{data.summary.collectionRate}%</p>
               </div>
-              <div className="flex-1 h-2 rounded-full bg-gray-100 overflow-hidden">
+              <div className="h-2 flex-1 overflow-hidden rounded-full bg-gray-100">
                 <div
                   className="h-full bg-green-500"
                   style={{ width: `${Math.min(100, Math.max(0, data.summary.collectionRate))}%` }}
                 />
               </div>
               {typeof data.summary.billCount === 'number' && (
-                <p className="text-sm text-gray-400 shrink-0">{data.summary.billCount} bills</p>
+                <p className="shrink-0 text-sm text-gray-400">{data.summary.billCount} bills</p>
               )}
             </div>
           )}
 
           {/* Aging buckets */}
-          <div className="bg-white rounded-2xl border border-gray-200 shadow-sm mb-6 overflow-hidden">
-            <div className="px-5 py-4 border-b border-gray-50">
+          <div className="mb-6 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+            <div className="border-b border-gray-50 px-5 py-4">
               <h2 className="font-semibold text-gray-900">Aging Buckets</h2>
             </div>
             <table className="w-full">
               <thead className="bg-gray-50">
                 <tr>
                   {['Bucket', 'Count', 'Amount'].map((h) => (
-                    <th key={h} className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                    <th
+                      key={h}
+                      className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500"
+                    >
                       {h}
                     </th>
                   ))}
@@ -205,12 +232,18 @@ export default function MaintenanceReportsPage() {
                   return (
                     <tr key={key} className="hover:bg-gray-50">
                       <td className="px-5 py-3 text-sm text-gray-700">
-                        <span className={cn('text-xs font-medium px-2.5 py-1 rounded-full mr-2', color)}>
+                        <span
+                          className={cn('mr-2 rounded-full px-2.5 py-1 text-xs font-medium', color)}
+                        >
                           {label}
                         </span>
                       </td>
-                      <td className="px-5 py-3 text-sm font-medium text-gray-900">{bucket.count ?? 0}</td>
-                      <td className="px-5 py-3 text-sm font-semibold text-gray-900">{fmt(bucket.amount)}</td>
+                      <td className="px-5 py-3 text-sm font-medium text-gray-900">
+                        {bucket.count ?? 0}
+                      </td>
+                      <td className="px-5 py-3 text-sm font-semibold text-gray-900">
+                        {fmt(bucket.amount)}
+                      </td>
                     </tr>
                   );
                 })}
@@ -219,18 +252,23 @@ export default function MaintenanceReportsPage() {
           </div>
 
           {/* Monthly trend */}
-          <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-            <div className="px-5 py-4 border-b border-gray-50">
+          <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+            <div className="border-b border-gray-50 px-5 py-4">
               <h2 className="font-semibold text-gray-900">Monthly Trend — {selectedYear}</h2>
             </div>
             {!data.monthlyTrend?.length ? (
-              <div className="py-10 text-center text-gray-400 text-sm">No data for this year yet.</div>
+              <div className="py-10 text-center text-sm text-gray-400">
+                No data for this year yet.
+              </div>
             ) : (
               <table className="w-full">
                 <thead className="bg-gray-50">
                   <tr>
                     {['Month', 'Billed', 'Collected', 'Outstanding'].map((h) => (
-                      <th key={h} className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                      <th
+                        key={h}
+                        className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500"
+                      >
                         {h}
                       </th>
                     ))}
@@ -241,14 +279,20 @@ export default function MaintenanceReportsPage() {
                     const outstanding = row.billed - row.collected;
                     return (
                       <tr key={row.month} className="hover:bg-gray-50">
-                        <td className="px-5 py-3 text-sm font-medium text-gray-900">{monthLabel(row.month)}</td>
+                        <td className="px-5 py-3 text-sm font-medium text-gray-900">
+                          {monthLabel(row.month)}
+                        </td>
                         <td className="px-5 py-3 text-sm text-gray-700">{fmt(row.billed)}</td>
-                        <td className="px-5 py-3 text-sm text-green-600 font-medium">{fmt(row.collected)}</td>
+                        <td className="px-5 py-3 text-sm font-medium text-green-600">
+                          {fmt(row.collected)}
+                        </td>
                         <td className="px-5 py-3 text-sm">
-                          <span className={cn(
-                            'font-medium',
-                            outstanding > 0 ? 'text-red-500' : 'text-gray-400',
-                          )}>
+                          <span
+                            className={cn(
+                              'font-medium',
+                              outstanding > 0 ? 'text-red-500' : 'text-gray-400',
+                            )}
+                          >
                             {fmt(outstanding)}
                           </span>
                         </td>

@@ -48,7 +48,10 @@ describe('AdminService — dashboard defect sweep', () => {
       providers: [
         AdminService,
         { provide: PrismaService, useValue: prisma },
-        { provide: NotificationService, useValue: { notifyUser: jest.fn(), sendToToken: jest.fn() } },
+        {
+          provide: NotificationService,
+          useValue: { notifyUser: jest.fn(), sendToToken: jest.fn() },
+        },
         { provide: PushService, useValue: push },
         { provide: ComplianceService, useValue: { dataExport: jest.fn() } },
         { provide: AuditService, useValue: { write: jest.fn().mockResolvedValue(undefined) } },
@@ -66,13 +69,13 @@ describe('AdminService — dashboard defect sweep', () => {
 
     it('excludes REJECTED registrations by default', async () => {
       await service.getResidents('soc-1');
-      const {where} = prisma.resident.findMany.mock.calls[0][0];
+      const { where } = prisma.resident.findMany.mock.calls[0][0];
       expect(where.user.status).toEqual({ not: 'REJECTED' });
     });
 
     it('returns only rejected rows when explicitly asked, so nothing is destroyed', async () => {
       await service.getResidents('soc-1', undefined, 'REJECTED');
-      const {where} = prisma.resident.findMany.mock.calls[0][0];
+      const { where } = prisma.resident.findMany.mock.calls[0][0];
       expect(where.user.status).toBe('REJECTED');
     });
   });
@@ -83,13 +86,23 @@ describe('AdminService — dashboard defect sweep', () => {
     it('returns the account status so the row can render Inactive', async () => {
       prisma.staffMember.findMany.mockResolvedValue([
         {
-          id: 'sm-1', designation: 'Guard', department: null, categories: [],
-          joiningDate: null, leavingDate: null, createdAt: new Date(),
+          id: 'sm-1',
+          designation: 'Guard',
+          department: null,
+          categories: [],
+          joiningDate: null,
+          leavingDate: null,
+          createdAt: new Date(),
           user: { name: 'A', phone: '+91', status: 'INACTIVE' },
         },
         {
-          id: 'sm-2', designation: 'Guard', department: null, categories: [],
-          joiningDate: null, leavingDate: null, createdAt: new Date(),
+          id: 'sm-2',
+          designation: 'Guard',
+          department: null,
+          categories: [],
+          joiningDate: null,
+          leavingDate: null,
+          createdAt: new Date(),
           user: { name: 'B', phone: '+92', status: 'ACTIVE' },
         },
       ]);
@@ -105,9 +118,42 @@ describe('AdminService — dashboard defect sweep', () => {
     it('never marks a cancelled future event as upcoming', async () => {
       const future = new Date(Date.now() + 7 * 86_400_000);
       prisma.event.findMany.mockResolvedValue([
-        { id: 'e1', title: 'Live', description: '', category: null, date: future, venue: 'Hall', capacity: null, status: 'PUBLISHED', createdAt: new Date(), _count: { registrations: 0 } },
-        { id: 'e2', title: 'Called off', description: '', category: null, date: future, venue: 'Hall', capacity: null, status: 'CANCELLED', createdAt: new Date(), _count: { registrations: 3 } },
-        { id: 'e3', title: 'Draft', description: '', category: null, date: future, venue: 'Hall', capacity: null, status: 'DRAFT', createdAt: new Date(), _count: { registrations: 0 } },
+        {
+          id: 'e1',
+          title: 'Live',
+          description: '',
+          category: null,
+          date: future,
+          venue: 'Hall',
+          capacity: null,
+          status: 'PUBLISHED',
+          createdAt: new Date(),
+          _count: { registrations: 0 },
+        },
+        {
+          id: 'e2',
+          title: 'Called off',
+          description: '',
+          category: null,
+          date: future,
+          venue: 'Hall',
+          capacity: null,
+          status: 'CANCELLED',
+          createdAt: new Date(),
+          _count: { registrations: 3 },
+        },
+        {
+          id: 'e3',
+          title: 'Draft',
+          description: '',
+          category: null,
+          date: future,
+          venue: 'Hall',
+          capacity: null,
+          status: 'DRAFT',
+          createdAt: new Date(),
+          _count: { registrations: 0 },
+        },
       ]);
       const rows = await service.getAdminEvents('soc-1');
       expect(rows.find((r) => r.id === 'e1')!.isUpcoming).toBe(true);
@@ -124,9 +170,27 @@ describe('AdminService — dashboard defect sweep', () => {
     it('returns `outstanding` and {count, amount} aging buckets', async () => {
       const now = Date.now();
       prisma.maintenanceBill.findMany.mockResolvedValue([
-        { total: 1000, period: '2026-01', status: 'SUCCESS', dueDate: new Date(now - 5 * 86_400_000), payments: [] },
-        { total: 500, period: '2026-02', status: 'PENDING', dueDate: new Date(now - 10 * 86_400_000), payments: [] },
-        { total: 700, period: '2026-03', status: 'PENDING', dueDate: new Date(now - 100 * 86_400_000), payments: [] },
+        {
+          total: 1000,
+          period: '2026-01',
+          status: 'SUCCESS',
+          dueDate: new Date(now - 5 * 86_400_000),
+          payments: [],
+        },
+        {
+          total: 500,
+          period: '2026-02',
+          status: 'PENDING',
+          dueDate: new Date(now - 10 * 86_400_000),
+          payments: [],
+        },
+        {
+          total: 700,
+          period: '2026-03',
+          status: 'PENDING',
+          dueDate: new Date(now - 100 * 86_400_000),
+          payments: [],
+        },
       ]);
 
       const report = await service.getMaintenanceReport('soc-1', 2026);
@@ -156,11 +220,25 @@ describe('AdminService — dashboard defect sweep', () => {
     });
 
     it('charges the configured flat rate instead of zero', async () => {
-      prisma.society.findUnique.mockResolvedValue(societyRow({ mode: 'FLAT', flatRate: 2500, dueDay: 10 }));
+      prisma.society.findUnique.mockResolvedValue(
+        societyRow({ mode: 'FLAT', flatRate: 2500, dueDay: 10 }),
+      );
       prisma.flat.findMany.mockResolvedValue([
         {
-          id: 'f1', block: 'A', number: '101', areaSqft: 900,
-          residents: [{ id: 'r1', userId: 'u1', type: 'OWNER', moveInDate: null, createdAt: new Date(), user: { name: 'Owner' } }],
+          id: 'f1',
+          block: 'A',
+          number: '101',
+          areaSqft: 900,
+          residents: [
+            {
+              id: 'r1',
+              userId: 'u1',
+              type: 'OWNER',
+              moveInDate: null,
+              createdAt: new Date(),
+              user: { name: 'Owner' },
+            },
+          ],
         },
       ]);
 
@@ -176,11 +254,35 @@ describe('AdminService — dashboard defect sweep', () => {
       prisma.society.findUnique.mockResolvedValue(societyRow({ mode: 'FLAT', flatRate: 1000 }));
       prisma.flat.findMany.mockResolvedValue([
         {
-          id: 'f1', block: 'A', number: '101', areaSqft: null,
+          id: 'f1',
+          block: 'A',
+          number: '101',
+          areaSqft: null,
           residents: [
-            { id: 'r1', userId: 'u1', type: 'TENANT', moveInDate: new Date('2025-01-01'), createdAt: new Date(), user: { name: 'T1' } },
-            { id: 'r2', userId: 'u2', type: 'OWNER', moveInDate: new Date('2024-01-01'), createdAt: new Date(), user: { name: 'Owner' } },
-            { id: 'r3', userId: 'u3', type: 'TENANT', moveInDate: new Date('2025-06-01'), createdAt: new Date(), user: { name: 'T2' } },
+            {
+              id: 'r1',
+              userId: 'u1',
+              type: 'TENANT',
+              moveInDate: new Date('2025-01-01'),
+              createdAt: new Date(),
+              user: { name: 'T1' },
+            },
+            {
+              id: 'r2',
+              userId: 'u2',
+              type: 'OWNER',
+              moveInDate: new Date('2024-01-01'),
+              createdAt: new Date(),
+              user: { name: 'Owner' },
+            },
+            {
+              id: 'r3',
+              userId: 'u3',
+              type: 'TENANT',
+              moveInDate: new Date('2025-06-01'),
+              createdAt: new Date(),
+              user: { name: 'T2' },
+            },
           ],
         },
       ]);
@@ -195,8 +297,38 @@ describe('AdminService — dashboard defect sweep', () => {
     it('computes per-sqft charges and warns when a rate is missing', async () => {
       prisma.society.findUnique.mockResolvedValue(societyRow({ mode: 'PER_SQFT', ratePerSqft: 3 }));
       prisma.flat.findMany.mockResolvedValue([
-        { id: 'f1', block: 'A', number: '101', areaSqft: 1200, residents: [{ id: 'r1', userId: 'u1', type: 'OWNER', moveInDate: null, createdAt: new Date(), user: { name: 'O' } }] },
-        { id: 'f2', block: 'A', number: '102', areaSqft: null, residents: [{ id: 'r2', userId: 'u2', type: 'OWNER', moveInDate: null, createdAt: new Date(), user: { name: 'O2' } }] },
+        {
+          id: 'f1',
+          block: 'A',
+          number: '101',
+          areaSqft: 1200,
+          residents: [
+            {
+              id: 'r1',
+              userId: 'u1',
+              type: 'OWNER',
+              moveInDate: null,
+              createdAt: new Date(),
+              user: { name: 'O' },
+            },
+          ],
+        },
+        {
+          id: 'f2',
+          block: 'A',
+          number: '102',
+          areaSqft: null,
+          residents: [
+            {
+              id: 'r2',
+              userId: 'u2',
+              type: 'OWNER',
+              moveInDate: null,
+              createdAt: new Date(),
+              user: { name: 'O2' },
+            },
+          ],
+        },
       ]);
 
       const preview = await service.previewBills('soc-1', 2026, 9);
@@ -210,7 +342,22 @@ describe('AdminService — dashboard defect sweep', () => {
     it('warns loudly rather than silently generating a month of zero-rupee bills', async () => {
       prisma.society.findUnique.mockResolvedValue(societyRow({}));
       prisma.flat.findMany.mockResolvedValue([
-        { id: 'f1', block: 'A', number: '101', areaSqft: 900, residents: [{ id: 'r1', userId: 'u1', type: 'OWNER', moveInDate: null, createdAt: new Date(), user: { name: 'O' } }] },
+        {
+          id: 'f1',
+          block: 'A',
+          number: '101',
+          areaSqft: 900,
+          residents: [
+            {
+              id: 'r1',
+              userId: 'u1',
+              type: 'OWNER',
+              moveInDate: null,
+              createdAt: new Date(),
+              user: { name: 'O' },
+            },
+          ],
+        },
       ]);
 
       const preview = await service.previewBills('soc-1', 2026, 9);
@@ -222,7 +369,22 @@ describe('AdminService — dashboard defect sweep', () => {
     it('skips flats already billed for the period so re-running is safe', async () => {
       prisma.society.findUnique.mockResolvedValue(societyRow({ mode: 'FLAT', flatRate: 1000 }));
       prisma.flat.findMany.mockResolvedValue([
-        { id: 'f1', block: 'A', number: '101', areaSqft: null, residents: [{ id: 'r1', userId: 'u1', type: 'OWNER', moveInDate: null, createdAt: new Date(), user: { name: 'O' } }] },
+        {
+          id: 'f1',
+          block: 'A',
+          number: '101',
+          areaSqft: null,
+          residents: [
+            {
+              id: 'r1',
+              userId: 'u1',
+              type: 'OWNER',
+              moveInDate: null,
+              createdAt: new Date(),
+              user: { name: 'O' },
+            },
+          ],
+        },
       ]);
       prisma.maintenanceBill.findMany.mockResolvedValue([{ flatId: 'f1' }]);
 
@@ -239,10 +401,42 @@ describe('AdminService — dashboard defect sweep', () => {
     });
 
     it('preview and generate agree on the exact amounts written', async () => {
-      prisma.society.findUnique.mockResolvedValue(societyRow({ mode: 'FLAT', flatRate: 1500, dueDay: 15 }));
+      prisma.society.findUnique.mockResolvedValue(
+        societyRow({ mode: 'FLAT', flatRate: 1500, dueDay: 15 }),
+      );
       prisma.flat.findMany.mockResolvedValue([
-        { id: 'f1', block: 'A', number: '101', areaSqft: null, residents: [{ id: 'r1', userId: 'u1', type: 'OWNER', moveInDate: null, createdAt: new Date(), user: { name: 'O' } }] },
-        { id: 'f2', block: 'A', number: '102', areaSqft: null, residents: [{ id: 'r2', userId: 'u2', type: 'OWNER', moveInDate: null, createdAt: new Date(), user: { name: 'O2' } }] },
+        {
+          id: 'f1',
+          block: 'A',
+          number: '101',
+          areaSqft: null,
+          residents: [
+            {
+              id: 'r1',
+              userId: 'u1',
+              type: 'OWNER',
+              moveInDate: null,
+              createdAt: new Date(),
+              user: { name: 'O' },
+            },
+          ],
+        },
+        {
+          id: 'f2',
+          block: 'A',
+          number: '102',
+          areaSqft: null,
+          residents: [
+            {
+              id: 'r2',
+              userId: 'u2',
+              type: 'OWNER',
+              moveInDate: null,
+              createdAt: new Date(),
+              user: { name: 'O2' },
+            },
+          ],
+        },
       ]);
 
       const preview = await service.previewBills('soc-1', 2026, 9);
@@ -260,7 +454,11 @@ describe('AdminService — dashboard defect sweep', () => {
   // ── Report 4a: "Send reminder error — No FCM file or token" ──────────────
   describe('sendPaymentReminder', () => {
     const bill = {
-      id: 'b1', total: 2500, period: '2026-09', dueDate: new Date('2026-09-10'), status: 'PENDING',
+      id: 'b1',
+      total: 2500,
+      period: '2026-09',
+      dueDate: new Date('2026-09-10'),
+      status: 'PENDING',
       flat: { societyId: 'soc-1' },
       resident: { user: { id: 'u1' } },
     };
@@ -293,21 +491,61 @@ describe('AdminService — dashboard defect sweep', () => {
     it('classifies on-duty, checked-out, on-leave and absent staff', async () => {
       const day = new Date('2026-09-03T00:00:00.000Z');
       prisma.staffMember.findMany.mockResolvedValue([
-        { id: 'sm-1', designation: 'Guard', department: null, user: { name: 'On duty', phone: '1', status: 'ACTIVE' } },
-        { id: 'sm-2', designation: 'Cleaner', department: null, user: { name: 'Done', phone: '2', status: 'ACTIVE' } },
-        { id: 'sm-3', designation: 'Gardener', department: null, user: { name: 'On leave', phone: '3', status: 'ACTIVE' } },
-        { id: 'sm-4', designation: 'Plumber', department: null, user: { name: 'Absent', phone: '4', status: 'ACTIVE' } },
+        {
+          id: 'sm-1',
+          designation: 'Guard',
+          department: null,
+          user: { name: 'On duty', phone: '1', status: 'ACTIVE' },
+        },
+        {
+          id: 'sm-2',
+          designation: 'Cleaner',
+          department: null,
+          user: { name: 'Done', phone: '2', status: 'ACTIVE' },
+        },
+        {
+          id: 'sm-3',
+          designation: 'Gardener',
+          department: null,
+          user: { name: 'On leave', phone: '3', status: 'ACTIVE' },
+        },
+        {
+          id: 'sm-4',
+          designation: 'Plumber',
+          department: null,
+          user: { name: 'Absent', phone: '4', status: 'ACTIVE' },
+        },
       ]);
       prisma.staffAttendance.findMany.mockResolvedValue([
-        { staffId: 'sm-1', date: day, checkIn: new Date('2026-09-03T03:30:00.000Z'), checkOut: null, isLate: true, lateReason: 'Traffic' },
-        { staffId: 'sm-2', date: day, checkIn: new Date('2026-09-03T03:30:00.000Z'), checkOut: new Date('2026-09-03T11:30:00.000Z'), isLate: false, lateReason: null },
+        {
+          staffId: 'sm-1',
+          date: day,
+          checkIn: new Date('2026-09-03T03:30:00.000Z'),
+          checkOut: null,
+          isLate: true,
+          lateReason: 'Traffic',
+        },
+        {
+          staffId: 'sm-2',
+          date: day,
+          checkIn: new Date('2026-09-03T03:30:00.000Z'),
+          checkOut: new Date('2026-09-03T11:30:00.000Z'),
+          isLate: false,
+          lateReason: null,
+        },
       ]);
       prisma.leaveRequest.findMany.mockResolvedValue([{ staffId: 'sm-3', type: 'CASUAL' }]);
 
       const res = await service.getStaffAttendanceToday('soc-1', '2026-09-03');
 
       expect(res.summary).toMatchObject({
-        totalStaff: 4, onDuty: 1, checkedOut: 1, onLeave: 1, absent: 1, late: 1, present: 2,
+        totalStaff: 4,
+        onDuty: 1,
+        checkedOut: 1,
+        onLeave: 1,
+        absent: 1,
+        late: 1,
+        present: 2,
       });
       expect(res.staff.find((s) => s.staffId === 'sm-1')!.state).toBe('ON_DUTY');
       expect(res.staff.find((s) => s.staffId === 'sm-2')!.state).toBe('CHECKED_OUT');
@@ -321,10 +559,18 @@ describe('AdminService — dashboard defect sweep', () => {
   describe('maintenance rate config', () => {
     it('defaults to a FLAT zero rate and persists an update', async () => {
       prisma.society.findUnique.mockResolvedValue({ id: 'soc-1', config: {} });
-      expect(await service.getMaintenanceRateConfig('soc-1')).toMatchObject({ mode: 'FLAT', flatRate: 0, dueDay: 28 });
+      expect(await service.getMaintenanceRateConfig('soc-1')).toMatchObject({
+        mode: 'FLAT',
+        flatRate: 0,
+        dueDay: 28,
+      });
 
       prisma.society.update.mockResolvedValue({});
-      const next = await service.updateMaintenanceRateConfig('soc-1', { mode: 'PER_SQFT', ratePerSqft: 4.5, dueDay: 40 });
+      const next = await service.updateMaintenanceRateConfig('soc-1', {
+        mode: 'PER_SQFT',
+        ratePerSqft: 4.5,
+        dueDay: 40,
+      });
 
       expect(next.mode).toBe('PER_SQFT');
       expect(next.ratePerSqft).toBe(4.5);
@@ -334,7 +580,9 @@ describe('AdminService — dashboard defect sweep', () => {
 
     it('refuses a negative rate', async () => {
       prisma.society.findUnique.mockResolvedValue({ id: 'soc-1', config: {} });
-      await expect(service.updateMaintenanceRateConfig('soc-1', { flatRate: -5 })).rejects.toThrow(BadRequestException);
+      await expect(service.updateMaintenanceRateConfig('soc-1', { flatRate: -5 })).rejects.toThrow(
+        BadRequestException,
+      );
     });
   });
 });

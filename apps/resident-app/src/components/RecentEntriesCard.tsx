@@ -96,7 +96,8 @@ export function RecentEntriesCard() {
         onPress={handleOpen}
         accessibilityRole="button"
         accessibilityLabel={`Recent entries — ${recent.length} in last 24 hours${newCount ? `, ${newCount} new` : ''}, tap to view all`}
-        style={styles.card} pressedStyle={{ opacity: 0.92 }}
+        style={styles.card}
+        pressedStyle={{ opacity: 0.92 }}
       >
         <View style={styles.avatarWrap}>
           {latest.photoUrl ? (
@@ -122,9 +123,7 @@ export function RecentEntriesCard() {
             {newCount > 0 ? <View style={styles.redDot} /> : null}
           </View>
           <Text style={styles.name} numberOfLines={1}>
-            {isDelivery
-              ? `${latest.deliveryPartner ?? 'Delivery'} — ${latest.name}`
-              : latest.name}
+            {isDelivery ? `${latest.deliveryPartner ?? 'Delivery'} — ${latest.name}` : latest.name}
           </Text>
           <Text style={styles.meta} numberOfLines={1}>
             {formatEntryTime(latest.entryAt ?? latest.createdAt)}

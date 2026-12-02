@@ -95,8 +95,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     ],
     ios: {
       ...(config.ios ?? {}),
-      bundleIdentifier:
-        (config.ios as any)?.bundleIdentifier ?? 'com.societyos.resident',
+      bundleIdentifier: (config.ios as any)?.bundleIdentifier ?? 'com.societyos.resident',
       entitlements: {
         ...((config.ios as any)?.entitlements ?? {}),
         'aps-environment': apsEnvironment,

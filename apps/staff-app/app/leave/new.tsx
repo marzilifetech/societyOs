@@ -3,7 +3,16 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View, Text, TextInput, TouchableOpacity, ScrollView, Alert, ActivityIndicator, Modal } from 'react-native';
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  ScrollView,
+  Alert,
+  ActivityIndicator,
+  Modal,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { DateField } from '../../src/components/common/DateField';
@@ -11,7 +20,6 @@ import { AppHeader } from '../../src/components/ui';
 import { api } from '../../src/lib/api';
 import i18nInstance from '../../src/lib/i18n';
 import { LEAVE_TYPES, fetchLeaveBalance, leaveDays, todayIst } from '../../src/lib/leave';
-
 
 export default function LeaveRequestScreen() {
   const { t } = useTranslation(undefined, { i18n: i18nInstance });
@@ -74,15 +82,16 @@ export default function LeaveRequestScreen() {
   const days = leaveDays(fromDate, toDate);
 
   const selectedMeta = LEAVE_TYPES.find((t) => t.value === leaveType);
-  const selectedBal = selectedMeta && balance ? balance[selectedMeta.value] ?? null : null;
+  const selectedBal = selectedMeta && balance ? (balance[selectedMeta.value] ?? null) : null;
   const remainingAfter = selectedBal
     ? Math.max(0, (selectedBal.total ?? 0) - (selectedBal.used ?? 0) - days)
     : null;
 
   const reasonValid = reason.trim().length >= 10;
   const dateValid = toDate >= fromDate;
-  const balanceOk = !selectedBal || (selectedBal.total - selectedBal.used) >= days;
-  const isValid = leaveType.length > 0 && reasonValid && dateValid && balanceOk && !fromDateError && !toDateError;
+  const balanceOk = !selectedBal || selectedBal.total - selectedBal.used >= days;
+  const isValid =
+    leaveType.length > 0 && reasonValid && dateValid && balanceOk && !fromDateError && !toDateError;
 
   function validateDates(from: string, to: string) {
     let fromErr = '';
@@ -157,15 +166,15 @@ export default function LeaveRequestScreen() {
                 }}
                 minimumDate={new Date(fromDate)}
               />
-              {!!toDateError && (
-                <Text className="text-xs text-amber-600 mt-1">{toDateError}</Text>
-              )}
+              {!!toDateError && <Text className="text-xs text-amber-600 mt-1">{toDateError}</Text>}
             </View>
           </View>
 
           {/* Days + balance hint */}
           {leaveType && dateValid && (
-            <View className={`rounded-xl px-4 py-3 mb-6 ${balanceOk ? 'bg-primary-50' : 'bg-amber-50'}`}>
+            <View
+              className={`rounded-xl px-4 py-3 mb-6 ${balanceOk ? 'bg-primary-50' : 'bg-amber-50'}`}
+            >
               <Text className={`text-sm ${balanceOk ? 'text-primary-600' : 'text-amber-700'}`}>
                 <Text className="font-bold">{days}</Text> day{days !== 1 ? 's' : ''} of leave
                 {selectedBal != null && (
@@ -192,7 +201,9 @@ export default function LeaveRequestScreen() {
             textAlignVertical="top"
           />
           {reason.length > 0 && !reasonValid && (
-            <Text className="text-xs text-amber-600 mt-1">Please add a little more detail (at least 10 characters).</Text>
+            <Text className="text-xs text-amber-600 mt-1">
+              Please add a little more detail (at least 10 characters).
+            </Text>
           )}
 
           <TouchableOpacity
@@ -206,7 +217,9 @@ export default function LeaveRequestScreen() {
             {mutation.isPending ? (
               <ActivityIndicator color="#fff" />
             ) : (
-              <Text className={`font-semibold text-base ${isValid ? 'text-white' : 'text-gray-400'}`}>
+              <Text
+                className={`font-semibold text-base ${isValid ? 'text-white' : 'text-gray-400'}`}
+              >
                 Submit Request
               </Text>
             )}

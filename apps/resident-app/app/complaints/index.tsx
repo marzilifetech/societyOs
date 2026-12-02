@@ -60,8 +60,11 @@ function fmtDate(iso?: string): string {
   if (!iso) return '';
   const d = new Date(iso);
   if (isNaN(d.getTime())) return '';
-  return `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) 
-    }, ${  d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
+  return `${d.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  })}, ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
 }
 
 export default function ComplaintsScreen() {
@@ -78,7 +81,11 @@ export default function ComplaintsScreen() {
       <Ionicons name="time-outline" size={24} color={t.textPrimary} />
     </TouchableOpacity>
   );
-  const { data: complaints, isError, refetch } = useQuery({
+  const {
+    data: complaints,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ['my-complaints'],
     queryFn: () => api.get<any[]>('/complaints/my'),
   });
@@ -92,11 +99,17 @@ export default function ComplaintsScreen() {
       <ScreenHeader title="Complaints" trailing={historyBtn} />
 
       <ScrollView
-        contentContainerStyle={{ paddingHorizontal: t.screenPadding, paddingTop: 16, paddingBottom: 32 }}
+        contentContainerStyle={{
+          paddingHorizontal: t.screenPadding,
+          paddingTop: 16,
+          paddingBottom: 32,
+        }}
         showsVerticalScrollIndicator={false}
       >
         {/* Raise a Complaint section */}
-        <Display size="md" style={{ marginBottom: 16 }}>Raise a Complaint</Display>
+        <Display size="md" style={{ marginBottom: 16 }}>
+          Raise a Complaint
+        </Display>
 
         {/* 2-col category grid */}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: 32 }}>
@@ -138,18 +151,36 @@ export default function ComplaintsScreen() {
         {/* Active Complaints section */}
         {active.length > 0 && (
           <>
-            <Display size="md" style={{ marginBottom: 14 }}>Active Complaints</Display>
+            <Display size="md" style={{ marginBottom: 14 }}>
+              Active Complaints
+            </Display>
             <View style={{ gap: 14 }}>
               {active.map((item) => {
                 const { tone, label } = mapStatus(item.status);
                 return (
                   <RoundCard key={item.id} tone="white" padding={t.cardPaddingLg}>
-                    <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 8 }}>
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'flex-start',
+                        justifyContent: 'space-between',
+                        marginBottom: 8,
+                      }}
+                    >
                       <View style={{ flex: 1, marginRight: 10 }}>
-                        <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary }}>
+                        <Text
+                          style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary }}
+                        >
                           {complaintCategoryLabel(item.category) ?? item.title ?? 'Complaint'}
                         </Text>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4, gap: 6 }}>
+                        <View
+                          style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            marginTop: 4,
+                            gap: 6,
+                          }}
+                        >
                           <Ionicons name="calendar-outline" size={13} color={t.textMuted} />
                           <Text style={{ fontSize: t.fontXs, color: t.textMuted }}>
                             {fmtDate(item.createdAt)}

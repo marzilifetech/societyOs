@@ -19,7 +19,9 @@ interface BadgeProps {
 
 export function Badge({ children, variant = 'default', className = '' }: BadgeProps) {
   return (
-    <span className={`inline-flex items-center text-xs font-medium px-2.5 py-1 rounded-full ${VARIANT_CLASSES[variant]} ${className}`}>
+    <span
+      className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ${VARIANT_CLASSES[variant]} ${className}`}
+    >
       {children}
     </span>
   );

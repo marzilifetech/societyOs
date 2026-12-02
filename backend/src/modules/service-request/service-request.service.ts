@@ -26,7 +26,10 @@ import { requireResidentByUserId } from '../../common/utils/resident-context';
 import { PrismaService } from '../../prisma/prisma.service';
 import { NotificationService } from '../notification/notification.service';
 
-const SOCIETY_MISMATCH = { code: 'SERVICE_REQUEST_SOCIETY_MISMATCH', message: 'Service request belongs to another society' };
+const SOCIETY_MISMATCH = {
+  code: 'SERVICE_REQUEST_SOCIETY_MISMATCH',
+  message: 'Service request belongs to another society',
+};
 
 /**
  * What a resident sees of the staff member on their request. A bare
@@ -116,7 +119,10 @@ export class ServiceRequestService {
   ) {
     this.assertSocietyMatch(sr.societyId, jwtSocietyId);
     if (!sr.assignedToIds?.length) {
-      throw new ForbiddenException({ code: 'NOT_ASSIGNED_STAFF', message: 'Task is not assigned to a staff member' });
+      throw new ForbiddenException({
+        code: 'NOT_ASSIGNED_STAFF',
+        message: 'Task is not assigned to a staff member',
+      });
     }
     if (!sr.assignedToIds.includes(staffId)) {
       throw new ForbiddenException({ code: 'NOT_ASSIGNED_STAFF', message: 'Not assigned to you' });
@@ -142,14 +148,21 @@ export class ServiceRequestService {
   ) {
     const staffId = await this.resolveStaffId(userId);
     this.assertStaffCanAccessTask(sr, staffId, societyId);
-    if (dto.assignedToIds !== undefined || dto.assignedToId !== undefined || dto.adminNote !== undefined) {
+    if (
+      dto.assignedToIds !== undefined ||
+      dto.assignedToId !== undefined ||
+      dto.adminNote !== undefined
+    ) {
       throw new ForbiddenException({
         code: 'STAFF_FIELD_NOT_ALLOWED',
         message: 'Staff cannot change who a task is assigned to or its admin note',
       });
     }
     if (dto.status === sr.status) return;
-    if (sr.status === ServiceRequestStatus.ASSIGNED && dto.status === ServiceRequestStatus.IN_PROGRESS) {
+    if (
+      sr.status === ServiceRequestStatus.ASSIGNED &&
+      dto.status === ServiceRequestStatus.IN_PROGRESS
+    ) {
       return;
     }
     if (dto.status === ServiceRequestStatus.COMPLETED) {
@@ -200,9 +213,10 @@ export class ServiceRequestService {
   private async computeSlaDeadline(societyId: string, category: string): Promise<Date | null> {
     const society = await this.prisma.society.findUnique({ where: { id: societyId } });
     if (!society) return null;
-    const cfg = (typeof society.config === 'object' && society.config && !Array.isArray(society.config))
-      ? (society.config as Record<string, unknown>)
-      : {};
+    const cfg =
+      typeof society.config === 'object' && society.config && !Array.isArray(society.config)
+        ? (society.config as Record<string, unknown>)
+        : {};
     const slaConfig = cfg.slaConfig as Record<string, number> | undefined;
     if (!slaConfig) return null;
     const hours = slaConfig[category] ?? slaConfig['DEFAULT'];
@@ -289,7 +303,8 @@ export class ServiceRequestService {
     const data: Record<string, unknown> = {};
     if (dto.category !== undefined) data.category = dto.category;
     if (dto.description !== undefined) data.description = dto.description;
-    if (dto.scheduledTime !== undefined) data.scheduledTime = dto.scheduledTime ? new Date(dto.scheduledTime) : null;
+    if (dto.scheduledTime !== undefined)
+      data.scheduledTime = dto.scheduledTime ? new Date(dto.scheduledTime) : null;
     if (dto.tags !== undefined) data.tags = dto.tags;
     if (dto.isPaid !== undefined) data.isPaid = dto.isPaid;
     if (dto.reminderMinutes !== undefined) {
@@ -401,13 +416,33 @@ export class ServiceRequestService {
     const staffNameById = new Map(staff.map((sm) => [sm.id, sm.user?.name ?? sm.designation]));
 
     const header = [
-      'ID', 'Created At (IST)', 'Category', 'Status', 'Description',
-      'Resident', 'Phone', 'Unit', 'Block',
-      'Assigned To', 'Preferred Time', 'Scheduled (IST)', 'SLA Deadline (IST)',
-      'Accepted At (IST)', 'Resolved At (IST)', 'Confirmed At (IST)',
-      'Age (hours)', 'Resolution Time (hours)',
-      'Paid', 'Auto Assigned', 'Tags', 'Photos', 'Rating', 'Rating Note',
-      'Admin Note', 'Dispute Reason', 'Latest Note',
+      'ID',
+      'Created At (IST)',
+      'Category',
+      'Status',
+      'Description',
+      'Resident',
+      'Phone',
+      'Unit',
+      'Block',
+      'Assigned To',
+      'Preferred Time',
+      'Scheduled (IST)',
+      'SLA Deadline (IST)',
+      'Accepted At (IST)',
+      'Resolved At (IST)',
+      'Confirmed At (IST)',
+      'Age (hours)',
+      'Resolution Time (hours)',
+      'Paid',
+      'Auto Assigned',
+      'Tags',
+      'Photos',
+      'Rating',
+      'Rating Note',
+      'Admin Note',
+      'Dispute Reason',
+      'Latest Note',
     ];
 
     const now = Date.now();
@@ -442,11 +477,11 @@ export class ServiceRequestService {
         r.ratingText ?? r.ratingNote ?? '',
         r.adminNote ?? '',
         r.disputeReason ?? '',
-        r.notes?.length ? r.notes[r.notes.length - 1].body ?? '' : '',
+        r.notes?.length ? (r.notes[r.notes.length - 1].body ?? '') : '',
       ]);
     });
 
-    return `${[toCsvRow(header), ...lines].join('\n')  }\n`;
+    return `${[toCsvRow(header), ...lines].join('\n')}\n`;
   }
 
   /**
@@ -529,7 +564,11 @@ export class ServiceRequestService {
     return this.enrichWithAssignedStaff(updated);
   }
 
-  private async notifyResidentOfAcceptance(sr: { id: string; residentId: string; category: string }) {
+  private async notifyResidentOfAcceptance(sr: {
+    id: string;
+    residentId: string;
+    category: string;
+  }) {
     const resident = await this.prisma.resident.findUnique({
       where: { id: sr.residentId },
       select: { userId: true },
@@ -551,7 +590,10 @@ export class ServiceRequestService {
     const staffId = await this.resolveStaffId(userId);
     const staff = await this.prisma.staffMember.findUnique({ where: { id: staffId } });
     if (!staff || staff.societyId !== societyId) {
-      throw new ForbiddenException({ code: 'STAFF_SOCIETY_MISMATCH', message: 'Staff profile society mismatch' });
+      throw new ForbiddenException({
+        code: 'STAFF_SOCIETY_MISMATCH',
+        message: 'Staff profile society mismatch',
+      });
     }
 
     const rows = await this.prisma.serviceRequest.findMany({
@@ -731,10 +773,16 @@ export class ServiceRequestService {
   }
 
   /** Best-effort task push to assigned staff members. Never awaits, never throws. */
-  private async pushAssignedStaff(staffMemberIds: string[], category: string, requestId: string): Promise<void> {
+  private async pushAssignedStaff(
+    staffMemberIds: string[],
+    category: string,
+    requestId: string,
+  ): Promise<void> {
     if (!staffMemberIds.length) return;
     try {
-      const staff = await this.prisma.staffMember.findMany({ where: { id: { in: staffMemberIds } } });
+      const staff = await this.prisma.staffMember.findMany({
+        where: { id: { in: staffMemberIds } },
+      });
       for (const s of staff) {
         if (!s.userId) continue;
         void this.push
@@ -772,7 +820,10 @@ export class ServiceRequestService {
     }
   }
 
-  private emitAssignedToStaff(staffIds: string[], payload: { taskId: string; title: string; address: string; urgency: string | null }) {
+  private emitAssignedToStaff(
+    staffIds: string[],
+    payload: { taskId: string; title: string; address: string; urgency: string | null },
+  ) {
     const assignedAt = new Date().toISOString();
     for (const staffId of staffIds) {
       this.serviceRequestGateway.emitTaskAssigned(staffId, { ...payload, assignedAt });
@@ -781,7 +832,10 @@ export class ServiceRequestService {
 
   async assignStaff(id: string, societyId: string, staffMemberIds: string[]) {
     if (!staffMemberIds.length) {
-      throw new BadRequestException({ code: 'NO_STAFF', message: 'At least one staff member is required' });
+      throw new BadRequestException({
+        code: 'NO_STAFF',
+        message: 'At least one staff member is required',
+      });
     }
 
     const staffMembers = await this.prisma.staffMember.findMany({
@@ -803,12 +857,16 @@ export class ServiceRequestService {
       if (activeCount >= 3) {
         throw new ConflictException({
           code: 'STAFF_OVERLOADED',
-          message: 'Staff member already has 3 or more active assignments. Please choose another staff member.',
+          message:
+            'Staff member already has 3 or more active assignments. Please choose another staff member.',
         });
       }
     }
 
-    if (existing.status === ServiceRequestStatus.COMPLETED || existing.status === ServiceRequestStatus.CLOSED) {
+    if (
+      existing.status === ServiceRequestStatus.COMPLETED ||
+      existing.status === ServiceRequestStatus.CLOSED
+    ) {
       throw new ConflictException({
         code: 'INVALID_TRANSITION',
         message: `Cannot assign when status is ${existing.status}`,
@@ -854,11 +912,17 @@ export class ServiceRequestService {
 
     const flat = await this.prisma.flat.findUnique({ where: { id: resident.flatId } });
     if (!flat || flat.societyId !== societyId) {
-      throw new ForbiddenException({ code: 'RESIDENT_SOCIETY_MISMATCH', message: 'Resident does not belong to this society' });
+      throw new ForbiddenException({
+        code: 'RESIDENT_SOCIETY_MISMATCH',
+        message: 'Resident does not belong to this society',
+      });
     }
 
     if (req.status !== ServiceRequestStatus.COMPLETED) {
-      throw new ForbiddenException({ code: 'NOT_COMPLETED', message: 'Can only rate completed requests' });
+      throw new ForbiddenException({
+        code: 'NOT_COMPLETED',
+        message: 'Can only rate completed requests',
+      });
     }
 
     return this.prisma.serviceRequest.update({
@@ -874,10 +938,14 @@ export class ServiceRequestService {
   async confirmCompletion(id: string, userId: string, societyId: string) {
     const resident = await requireResidentByUserId(this.prisma, userId);
     const req = await this.prisma.serviceRequest.findUnique({ where: { id } });
-    if (!req || req.residentId !== resident.id) throw new NotFoundException('Service request not found');
+    if (!req || req.residentId !== resident.id)
+      throw new NotFoundException('Service request not found');
     this.assertSocietyMatch(req.societyId, societyId);
     if (req.status !== ServiceRequestStatus.COMPLETED) {
-      throw new BadRequestException({ code: 'NOT_COMPLETED', message: 'Request is not in COMPLETED state' });
+      throw new BadRequestException({
+        code: 'NOT_COMPLETED',
+        message: 'Request is not in COMPLETED state',
+      });
     }
     return this.prisma.serviceRequest.update({
       where: { id },
@@ -888,10 +956,14 @@ export class ServiceRequestService {
   async raiseDispute(id: string, userId: string, societyId: string, reason: string) {
     const resident = await requireResidentByUserId(this.prisma, userId);
     const req = await this.prisma.serviceRequest.findUnique({ where: { id } });
-    if (!req || req.residentId !== resident.id) throw new NotFoundException('Service request not found');
+    if (!req || req.residentId !== resident.id)
+      throw new NotFoundException('Service request not found');
     this.assertSocietyMatch(req.societyId, societyId);
     if (req.status !== ServiceRequestStatus.COMPLETED) {
-      throw new BadRequestException({ code: 'NOT_COMPLETED', message: 'Can only dispute completed requests' });
+      throw new BadRequestException({
+        code: 'NOT_COMPLETED',
+        message: 'Can only dispute completed requests',
+      });
     }
     const updated = await this.prisma.serviceRequest.update({
       where: { id },
@@ -913,15 +985,23 @@ export class ServiceRequestService {
     if (!req) throw new NotFoundException('Service request not found');
     this.assertSocietyMatch(req.societyId, societyId);
     if (req.status !== ServiceRequestStatus.PENDING) {
-      throw new BadRequestException({ code: 'NOT_PENDING', message: 'Only PENDING requests can be auto-assigned' });
+      throw new BadRequestException({
+        code: 'NOT_PENDING',
+        message: 'Only PENDING requests can be auto-assigned',
+      });
     }
 
     const categoryKey = req.category.toUpperCase();
-    const allStaff = await this.prisma.staffMember.findMany({ where: { societyId, deletedAt: null } });
-    if (!allStaff.length) throw new BadRequestException({ code: 'NO_STAFF', message: 'No active staff available' });
+    const allStaff = await this.prisma.staffMember.findMany({
+      where: { societyId, deletedAt: null },
+    });
+    if (!allStaff.length)
+      throw new BadRequestException({ code: 'NO_STAFF', message: 'No active staff available' });
 
     const categoryMatched = allStaff.filter((s) =>
-      s.categories.some((c) => c.toUpperCase() === categoryKey || c.toUpperCase() === req.category.toUpperCase()),
+      s.categories.some(
+        (c) => c.toUpperCase() === categoryKey || c.toUpperCase() === req.category.toUpperCase(),
+      ),
     );
     const pool = categoryMatched.length ? categoryMatched : allStaff;
 
@@ -934,7 +1014,10 @@ export class ServiceRequestService {
 
     const eligible = counts.filter((c) => c.count < 3).sort((a, b) => a.count - b.count);
     if (!eligible.length) {
-      throw new ConflictException({ code: 'ALL_STAFF_OVERLOADED', message: 'All staff are at capacity (3 active tasks)' });
+      throw new ConflictException({
+        code: 'ALL_STAFF_OVERLOADED',
+        message: 'All staff are at capacity (3 active tasks)',
+      });
     }
 
     const chosen = eligible[0].staff;
@@ -1064,7 +1147,12 @@ export class ServiceRequestService {
     return { url: presigned.uploadUrl, key: presigned.key, publicUrl: presigned.publicUrl };
   }
 
-  async getVoiceUploadUrl(requestId: string, userId: string, societyId: string, contentType?: string) {
+  async getVoiceUploadUrl(
+    requestId: string,
+    userId: string,
+    societyId: string,
+    contentType?: string,
+  ) {
     const staffId = await this.resolveStaffId(userId);
     const sr = await this.prisma.serviceRequest.findUnique({ where: { id: requestId } });
     if (!sr) throw new NotFoundException('Service request not found');
@@ -1107,7 +1195,13 @@ export class ServiceRequestService {
     });
   }
 
-  async addTaskNote(requestId: string, userId: string, societyId: string, body: string, voiceUrl?: string) {
+  async addTaskNote(
+    requestId: string,
+    userId: string,
+    societyId: string,
+    body: string,
+    voiceUrl?: string,
+  ) {
     const staffId = await this.resolveStaffId(userId);
     const sr = await this.prisma.serviceRequest.findUnique({ where: { id: requestId } });
     if (!sr) throw new NotFoundException('Service request not found');
@@ -1124,7 +1218,13 @@ export class ServiceRequestService {
     });
   }
 
-  async completeWork(requestId: string, userId: string, societyId: string, photoUrls: string[], notes?: string) {
+  async completeWork(
+    requestId: string,
+    userId: string,
+    societyId: string,
+    photoUrls: string[],
+    notes?: string,
+  ) {
     const staffId = await this.resolveStaffId(userId);
     const sr = await this.prisma.serviceRequest.findUnique({ where: { id: requestId } });
     if (!sr) throw new NotFoundException('Service request not found');
@@ -1177,7 +1277,13 @@ export class ServiceRequestService {
     return this.confirmPhoto(requestId, userId, societyId, photoKey, 'BEFORE');
   }
 
-  async disputeResponse(requestId: string, userId: string, societyId: string, response: string, photoUrls: string[] = []) {
+  async disputeResponse(
+    requestId: string,
+    userId: string,
+    societyId: string,
+    response: string,
+    photoUrls: string[] = [],
+  ) {
     const staffId = await this.resolveStaffId(userId);
     const sr = await this.prisma.serviceRequest.findUnique({ where: { id: requestId } });
     if (!sr) throw new NotFoundException('Service request not found');
@@ -1208,7 +1314,13 @@ export class ServiceRequestService {
     return this.findOne(requestId, { societyId });
   }
 
-  async addPhoto(serviceRequestId: string, phase: 'BEFORE' | 'DURING' | 'AFTER', url: string, lat?: number, lng?: number) {
+  async addPhoto(
+    serviceRequestId: string,
+    phase: 'BEFORE' | 'DURING' | 'AFTER',
+    url: string,
+    lat?: number,
+    lng?: number,
+  ) {
     return this.prisma.servicePhoto.create({
       data: { serviceRequestId, phase, url, lat, lng },
     });

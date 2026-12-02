@@ -23,7 +23,11 @@ import { useCancelServiceRequest } from '../../src/hooks/useServiceRequest';
 import { useTheme } from '../../src/hooks/useTheme';
 import { api } from '../../src/lib/api';
 import { openCarePortal } from '../../src/lib/care-portal';
-import { CARE_PORTAL_ENABLED, HEALTH_ENABLED, UNFINISHED_SCREENS_ENABLED } from '../../src/lib/features';
+import {
+  CARE_PORTAL_ENABLED,
+  HEALTH_ENABLED,
+  UNFINISHED_SCREENS_ENABLED,
+} from '../../src/lib/features';
 import { firstNameOf } from '../../src/lib/names';
 import { useAuthStore } from '../../src/store/auth.store';
 
@@ -63,23 +67,77 @@ const ALL_QUICK_ACTIONS: QuickAction[] = [
   // via a one-time handoff — see openCarePortal(). Neutrally named on purpose.
   // 'PLUS' is gated by CARE_PORTAL_ENABLED (off on iOS) — see src/lib/features.ts.
   ...(CARE_PORTAL_ENABLED
-    ? [{ icon: 'add-circle', label: 'PLUS', route: 'care-portal', bg: '#F3E8FF', tint: '#7C3AED' } as QuickAction]
+    ? [
+        {
+          icon: 'add-circle',
+          label: 'PLUS',
+          route: 'care-portal',
+          bg: '#F3E8FF',
+          tint: '#7C3AED',
+        } as QuickAction,
+      ]
     : []),
   // 'Medical' is gated by HEALTH_ENABLED (Play health-policy) — see src/lib/features.ts.
   ...(HEALTH_ENABLED
-    ? [{ icon: 'medkit', label: 'Medical', route: '/medical', bg: '#FCE4E6', tint: '#DC2626' } as QuickAction]
+    ? [
+        {
+          icon: 'medkit',
+          label: 'Medical',
+          route: '/medical',
+          bg: '#FCE4E6',
+          tint: '#DC2626',
+        } as QuickAction,
+      ]
     : []),
   { icon: 'restaurant', label: 'Canteen', route: '/canteen', bg: '#E5EDFB', tint: '#1D4ED8' },
   // Bills and dues only — maintenance is paid at the society office.
   { icon: 'receipt', label: 'Maintenance', route: '/maintenance', bg: '#E5EDFB', tint: '#2563EB' },
-  { icon: 'chatbubble-ellipses', label: 'Complaints', route: '/complaints', bg: '#FBF1D9', tint: '#B45309' },
-  { icon: 'airplane', label: 'Travel', route: '/travel', bg: '#D9F2EA', tint: '#0F9D77', soon: true },
-  { icon: 'home', label: 'Property', route: '/property', bg: '#FCE4EC', tint: '#C2185B', soon: true },
-  { icon: 'help-circle', label: 'Concierge', route: '/help-requests', bg: '#E5EDFB', tint: '#2563EB' },
-  { icon: 'construct', label: 'Services', route: '/(tabs)/services', bg: '#FDE7D3', tint: '#EA6E1B' },
+  {
+    icon: 'chatbubble-ellipses',
+    label: 'Complaints',
+    route: '/complaints',
+    bg: '#FBF1D9',
+    tint: '#B45309',
+  },
+  {
+    icon: 'airplane',
+    label: 'Travel',
+    route: '/travel',
+    bg: '#D9F2EA',
+    tint: '#0F9D77',
+    soon: true,
+  },
+  {
+    icon: 'home',
+    label: 'Property',
+    route: '/property',
+    bg: '#FCE4EC',
+    tint: '#C2185B',
+    soon: true,
+  },
+  {
+    icon: 'help-circle',
+    label: 'Concierge',
+    route: '/help-requests',
+    bg: '#E5EDFB',
+    tint: '#2563EB',
+  },
+  {
+    icon: 'construct',
+    label: 'Services',
+    route: '/(tabs)/services',
+    bg: '#FDE7D3',
+    tint: '#EA6E1B',
+  },
   { icon: 'calendar', label: 'Events', route: '/(tabs)/events', bg: '#EDE7FB', tint: '#7C3AED' },
   { icon: 'megaphone', label: 'Notices', route: '/(tabs)/notices', bg: '#D9F0F5', tint: '#0E8DA8' },
-  { icon: 'stats-chart', label: 'Polls', route: '/(tabs)/notices?tab=polls', bg: '#FBE7EF', tint: '#B0185C' },
+  {
+    icon: 'stats-chart',
+    label: 'Polls',
+    route: '/(tabs)/notices?tab=polls',
+    bg: '#FBE7EF',
+    tint: '#B0185C',
+  },
 ];
 // "SOON" placeholder tiles are gated by UNFINISHED_SCREENS_ENABLED (off on iOS).
 const QUICK_ACTIONS = ALL_QUICK_ACTIONS.filter((a) => UNFINISHED_SCREENS_ENABLED || !a.soon);
@@ -96,8 +154,11 @@ function fmtWhen(iso?: string): string {
   if (!iso) return '';
   const d = new Date(iso);
   if (isNaN(d.getTime())) return '';
-  return `${d.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }) 
-    }, ${  d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
+  return `${d.toLocaleDateString('en-US', {
+    month: 'short',
+    day: '2-digit',
+    year: 'numeric',
+  })}, ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
 }
 
 export default function HomeScreen() {
@@ -151,7 +212,11 @@ export default function HomeScreen() {
   useEffect(() => {
     AsyncStorage.getItem(DISMISSED_PINNED_KEY).then((raw) => {
       if (!raw) return;
-      try { setDismissedPinnedIds(JSON.parse(raw)); } catch { /* ignore */ }
+      try {
+        setDismissedPinnedIds(JSON.parse(raw));
+      } catch {
+        /* ignore */
+      }
     });
   }, []);
   const visiblePinned = pinnedNotices?.find((n) => !dismissedPinnedIds.includes(n.id));
@@ -174,7 +239,9 @@ export default function HomeScreen() {
   const unreadNotices = notices?.filter((n) => !n.isRead).length ?? 0;
   // A failed load must not read as "No active requests".
   const requestsFailed = requestsError && !recentRequests;
-  const activeRequests = (recentRequests ?? []).filter((r) => ACTIVE_STATUSES.includes(r.status)).slice(0, 3);
+  const activeRequests = (recentRequests ?? [])
+    .filter((r) => ACTIVE_STATUSES.includes(r.status))
+    .slice(0, 3);
 
   return (
     <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
@@ -186,14 +253,27 @@ export default function HomeScreen() {
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: 28 }}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={t.accentPrimary} />}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={handleRefresh}
+              tintColor={t.accentPrimary}
+            />
+          }
         >
           {/* Greeting */}
           <View style={{ paddingHorizontal: t.screenPadding, paddingTop: 8, paddingBottom: 18 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'flex-start',
+              }}
+            >
               <View style={{ flex: 1 }}>
                 <Display size="lg">
-                  Hi, {firstName}{'  '}
+                  Hi, {firstName}
+                  {'  '}
                   <Text style={{ color: t.accentPrimary }}>✦</Text>
                 </Display>
                 {flatNo ? (
@@ -201,7 +281,9 @@ export default function HomeScreen() {
                     onPress={() => router.push('/(tabs)/profile' as any)}
                     style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}
                   >
-                    <Text style={{ color: t.textSecondary, fontSize: t.fontSm }}>Flat {flatNo}</Text>
+                    <Text style={{ color: t.textSecondary, fontSize: t.fontSm }}>
+                      Flat {flatNo}
+                    </Text>
                     <Ionicons name="chevron-down" size={14} color={t.textMuted} />
                   </TouchableOpacity>
                 ) : null}
@@ -223,19 +305,39 @@ export default function HomeScreen() {
               <TouchableOpacity
                 onPress={() => router.push('/notifications' as any)}
                 accessibilityRole="button"
-                accessibilityLabel={unreadInbox > 0 ? `Notifications, ${unreadInbox} unread` : 'Notifications'}
+                accessibilityLabel={
+                  unreadInbox > 0 ? `Notifications, ${unreadInbox} unread` : 'Notifications'
+                }
                 style={{
-                  width: 44, height: 44, borderRadius: 22, backgroundColor: '#FFFFFF',
-                  borderWidth: 1, borderColor: rd.cardBorder, alignItems: 'center', justifyContent: 'center',
+                  width: 44,
+                  height: 44,
+                  borderRadius: 22,
+                  backgroundColor: '#FFFFFF',
+                  borderWidth: 1,
+                  borderColor: rd.cardBorder,
+                  alignItems: 'center',
+                  justifyContent: 'center',
                 }}
               >
                 <Ionicons name="notifications-outline" size={22} color={t.textPrimary} />
                 {unreadInbox > 0 && (
-                  <View style={{
-                    position: 'absolute', top: 6, right: 6, minWidth: 16, height: 16, borderRadius: 8,
-                    backgroundColor: rd.crimson, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3,
-                  }}>
-                    <Text style={{ color: '#FFFFFF', fontSize: 9, fontWeight: '700' }}>{unreadInbox > 99 ? '99+' : unreadInbox}</Text>
+                  <View
+                    style={{
+                      position: 'absolute',
+                      top: 6,
+                      right: 6,
+                      minWidth: 16,
+                      height: 16,
+                      borderRadius: 8,
+                      backgroundColor: rd.crimson,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      paddingHorizontal: 3,
+                    }}
+                  >
+                    <Text style={{ color: '#FFFFFF', fontSize: 9, fontWeight: '700' }}>
+                      {unreadInbox > 99 ? '99+' : unreadInbox}
+                    </Text>
                   </View>
                 )}
               </TouchableOpacity>
@@ -246,12 +348,35 @@ export default function HomeScreen() {
           {visiblePinned && (
             <View style={{ paddingHorizontal: t.screenPadding, marginBottom: 16 }}>
               <RoundCard tone="white" style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
-                <IconCircle icon="megaphone" size={36} bg={rd.amberSoft} color={rd.amberInk} style={{ marginRight: 12 }} />
-                <TouchableOpacity style={{ flex: 1 }} onPress={() => router.push('/notices' as any)}>
-                  <Text numberOfLines={1} style={{ fontWeight: '700', color: t.textPrimary, fontSize: t.fontSm }}>{visiblePinned.title}</Text>
-                  <Text numberOfLines={2} style={{ color: t.textMuted, fontSize: t.fontXs, marginTop: 2 }}>{visiblePinned.body}</Text>
+                <IconCircle
+                  icon="megaphone"
+                  size={36}
+                  bg={rd.amberSoft}
+                  color={rd.amberInk}
+                  style={{ marginRight: 12 }}
+                />
+                <TouchableOpacity
+                  style={{ flex: 1 }}
+                  onPress={() => router.push('/notices' as any)}
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={{ fontWeight: '700', color: t.textPrimary, fontSize: t.fontSm }}
+                  >
+                    {visiblePinned.title}
+                  </Text>
+                  <Text
+                    numberOfLines={2}
+                    style={{ color: t.textMuted, fontSize: t.fontXs, marginTop: 2 }}
+                  >
+                    {visiblePinned.body}
+                  </Text>
                 </TouchableOpacity>
-                <TouchableOpacity onPress={() => dismissPinned(visiblePinned.id)} hitSlop={8} style={{ padding: 2 }}>
+                <TouchableOpacity
+                  onPress={() => dismissPinned(visiblePinned.id)}
+                  hitSlop={8}
+                  style={{ padding: 2 }}
+                >
                   <Ionicons name="close" size={18} color={t.textMuted} />
                 </TouchableOpacity>
               </RoundCard>
@@ -260,17 +385,45 @@ export default function HomeScreen() {
 
           {/* Emergency SOS banner */}
           <View style={{ paddingHorizontal: t.screenPadding, marginBottom: 24 }}>
-            <TouchableOpacity activeOpacity={0.9} onPress={() => router.push('/medical/sos')} accessibilityRole="button" accessibilityLabel="Emergency SOS - alert security and responders">
-              <RoundCard tone="pink" padding={t.cardPaddingLg} style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <TouchableOpacity
+              activeOpacity={0.9}
+              onPress={() => router.push('/medical/sos')}
+              accessibilityRole="button"
+              accessibilityLabel="Emergency SOS - alert security and responders"
+            >
+              <RoundCard
+                tone="pink"
+                padding={t.cardPaddingLg}
+                style={{ flexDirection: 'row', alignItems: 'center' }}
+              >
                 <View style={{ flex: 1 }}>
-                  <Text style={{ color: rd.crimson, fontSize: t.fontLg, fontWeight: '800' }}>Emergency SOS</Text>
-                  <Text style={{ color: t.textSecondary, fontSize: t.fontSm, marginTop: 3 }}>Tap to alert security & responders</Text>
+                  <Text style={{ color: rd.crimson, fontSize: t.fontLg, fontWeight: '800' }}>
+                    Emergency SOS
+                  </Text>
+                  <Text style={{ color: t.textSecondary, fontSize: t.fontSm, marginTop: 3 }}>
+                    Tap to alert security & responders
+                  </Text>
                 </View>
-                <View style={{
-                  width: 52, height: 52, borderRadius: 26, backgroundColor: rd.crimson,
-                  alignItems: 'center', justifyContent: 'center',
-                }}>
-                  <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: t.fontSm, letterSpacing: 1 }}>SOS</Text>
+                <View
+                  style={{
+                    width: 52,
+                    height: 52,
+                    borderRadius: 26,
+                    backgroundColor: rd.crimson,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Text
+                    style={{
+                      color: '#FFFFFF',
+                      fontWeight: '800',
+                      fontSize: t.fontSm,
+                      letterSpacing: 1,
+                    }}
+                  >
+                    SOS
+                  </Text>
                 </View>
               </RoundCard>
             </TouchableOpacity>
@@ -278,8 +431,17 @@ export default function HomeScreen() {
 
           {/* Quick Actions */}
           <View style={{ paddingHorizontal: t.screenPadding, marginBottom: 26 }}>
-            <Display size="md" style={{ marginBottom: 16 }}>Quick Actions</Display>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 14 }}>
+            <Display size="md" style={{ marginBottom: 16 }}>
+              Quick Actions
+            </Display>
+            <View
+              style={{
+                flexDirection: 'row',
+                flexWrap: 'wrap',
+                justifyContent: 'space-between',
+                rowGap: 14,
+              }}
+            >
               {QUICK_ACTIONS.map((a) => (
                 <Tappable
                   key={a.label}
@@ -292,7 +454,16 @@ export default function HomeScreen() {
                   // A slight press-down: the tile visibly "takes" the tap.
                   pressedStyle={{ transform: [{ scale: 0.96 }], opacity: 0.9 }}
                 >
-                  <RoundCard tone="white" padding={14} style={{ alignItems: 'center', minHeight: 108, justifyContent: 'center', opacity: a.soon ? 0.6 : 1 }}>
+                  <RoundCard
+                    tone="white"
+                    padding={14}
+                    style={{
+                      alignItems: 'center',
+                      minHeight: 108,
+                      justifyContent: 'center',
+                      opacity: a.soon ? 0.6 : 1,
+                    }}
+                  >
                     {a.soon ? (
                       <View
                         style={{
@@ -305,11 +476,26 @@ export default function HomeScreen() {
                           borderRadius: rd.radiusPill,
                         }}
                       >
-                        <Text style={{ fontSize: 9, fontWeight: '700', color: '#6B7280' }}>SOON</Text>
+                        <Text style={{ fontSize: 9, fontWeight: '700', color: '#6B7280' }}>
+                          SOON
+                        </Text>
                       </View>
                     ) : null}
                     <IconCircle icon={a.icon} size={48} bg={a.bg} color={a.tint} />
-                    <Text style={{ marginTop: 10, fontSize: t.fontSm, fontWeight: '600', color: t.textPrimary, textAlign: 'center' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{a.label}</Text>
+                    <Text
+                      style={{
+                        marginTop: 10,
+                        fontSize: t.fontSm,
+                        fontWeight: '600',
+                        color: t.textPrimary,
+                        textAlign: 'center',
+                      }}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.8}
+                    >
+                      {a.label}
+                    </Text>
                   </RoundCard>
                 </Tappable>
               ))}
@@ -325,11 +511,20 @@ export default function HomeScreen() {
 
           {/* Active Requests */}
           <View style={{ paddingHorizontal: t.screenPadding }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: 14,
+              }}
+            >
               <Display size="md">Active Requests</Display>
               {activeRequests.length > 0 ? (
                 <TouchableOpacity onPress={() => router.push('/(tabs)/services' as any)}>
-                  <Text style={{ color: t.accentPrimary, fontSize: t.fontSm, fontWeight: '700' }}>See all</Text>
+                  <Text style={{ color: t.accentPrimary, fontSize: t.fontSm, fontWeight: '700' }}>
+                    See all
+                  </Text>
                 </TouchableOpacity>
               ) : null}
             </View>
@@ -360,60 +555,97 @@ export default function HomeScreen() {
                 </View>
               </RoundCard>
             ) : null}
-            {!requestsPending && !requestsFailed && (activeRequests.length === 0 ? (
-              <RoundCard tone="white" style={{ alignItems: 'center', paddingVertical: 28 }}>
-                <Ionicons name="checkmark-circle" size={32} color={rd.green} />
-                <Text style={{ color: t.textMuted, fontSize: t.fontSm, marginTop: 8 }}>No active requests</Text>
-              </RoundCard>
-            ) : (
-              <View style={{ gap: 14 }}>
-                {activeRequests.map((r) => {
-                  const s = SR_STATUS[r.status] ?? { label: r.status, tone: 'neutral' as RdStatusTone };
-                  const who = r.assignedTo?.user?.name;
-                  const when = fmtWhen(r.createdAt);
-                  return (
-                    <RoundCard key={r.id} tone="white" padding={t.cardPaddingLg}>
-                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                        <Text style={{ flex: 1, fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary, textTransform: 'capitalize', marginRight: 10 }}>
-                          {r.category}
-                        </Text>
-                        <StatusPill label={s.label} tone={s.tone} />
-                      </View>
-                      {(when || who) ? (
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 }}>
-                          <Ionicons name="calendar-outline" size={14} color={t.textMuted} />
-                          <Text style={{ fontSize: t.fontXs, color: t.textMuted }} numberOfLines={1}>
-                            {[when, who].filter(Boolean).join('  •  ')}
+            {!requestsPending &&
+              !requestsFailed &&
+              (activeRequests.length === 0 ? (
+                <RoundCard tone="white" style={{ alignItems: 'center', paddingVertical: 28 }}>
+                  <Ionicons name="checkmark-circle" size={32} color={rd.green} />
+                  <Text style={{ color: t.textMuted, fontSize: t.fontSm, marginTop: 8 }}>
+                    No active requests
+                  </Text>
+                </RoundCard>
+              ) : (
+                <View style={{ gap: 14 }}>
+                  {activeRequests.map((r) => {
+                    const s = SR_STATUS[r.status] ?? {
+                      label: r.status,
+                      tone: 'neutral' as RdStatusTone,
+                    };
+                    const who = r.assignedTo?.user?.name;
+                    const when = fmtWhen(r.createdAt);
+                    return (
+                      <RoundCard key={r.id} tone="white" padding={t.cardPaddingLg}>
+                        <View
+                          style={{
+                            flexDirection: 'row',
+                            justifyContent: 'space-between',
+                            alignItems: 'flex-start',
+                          }}
+                        >
+                          <Text
+                            style={{
+                              flex: 1,
+                              fontSize: t.fontBase,
+                              fontWeight: '700',
+                              color: t.textPrimary,
+                              textTransform: 'capitalize',
+                              marginRight: 10,
+                            }}
+                          >
+                            {r.category}
                           </Text>
+                          <StatusPill label={s.label} tone={s.tone} />
                         </View>
-                      ) : null}
-                      <Text style={{ fontSize: t.fontSm, color: t.textSecondary, marginTop: 10 }} numberOfLines={2}>{r.description}</Text>
-                      <View style={{ flexDirection: 'row', gap: 10, marginTop: 16 }}>
-                        <PillButton
-                          label="Cancel"
-                          tone="light"
-                          size="md"
-                          fullWidth={false}
-                          textColor={rd.crimson}
-                          onPress={() => confirmCancel(r.id)}
-                          loading={cancellingId === r.id}
-                          disabled={!!cancellingId}
-                          style={{ flex: 1 }}
-                        />
-                        <PillButton
-                          label="Track Request"
-                          tone="dark"
-                          size="md"
-                          fullWidth={false}
-                          onPress={() => router.push(`/services/${r.id}` as any)}
-                          style={{ flex: 1 }}
-                        />
-                      </View>
-                    </RoundCard>
-                  );
-                })}
-              </View>
-            ))}
+                        {when || who ? (
+                          <View
+                            style={{
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              gap: 6,
+                              marginTop: 8,
+                            }}
+                          >
+                            <Ionicons name="calendar-outline" size={14} color={t.textMuted} />
+                            <Text
+                              style={{ fontSize: t.fontXs, color: t.textMuted }}
+                              numberOfLines={1}
+                            >
+                              {[when, who].filter(Boolean).join('  •  ')}
+                            </Text>
+                          </View>
+                        ) : null}
+                        <Text
+                          style={{ fontSize: t.fontSm, color: t.textSecondary, marginTop: 10 }}
+                          numberOfLines={2}
+                        >
+                          {r.description}
+                        </Text>
+                        <View style={{ flexDirection: 'row', gap: 10, marginTop: 16 }}>
+                          <PillButton
+                            label="Cancel"
+                            tone="light"
+                            size="md"
+                            fullWidth={false}
+                            textColor={rd.crimson}
+                            onPress={() => confirmCancel(r.id)}
+                            loading={cancellingId === r.id}
+                            disabled={!!cancellingId}
+                            style={{ flex: 1 }}
+                          />
+                          <PillButton
+                            label="Track Request"
+                            tone="dark"
+                            size="md"
+                            fullWidth={false}
+                            onPress={() => router.push(`/services/${r.id}` as any)}
+                            style={{ flex: 1 }}
+                          />
+                        </View>
+                      </RoundCard>
+                    );
+                  })}
+                </View>
+              ))}
           </View>
         </ScrollView>
       </SafeAreaView>

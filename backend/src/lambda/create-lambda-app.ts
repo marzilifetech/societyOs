@@ -29,10 +29,7 @@ import { LambdaRealtimeModule } from './lambda-realtime.module';
 import { MODULE_GROUPS, type LambdaName } from './module-groups';
 import { JwtCoreModule } from '../common/auth/jwt-core.module';
 import { envValidationSchema } from '../common/config/env.validation';
-import {
-  AppThrottlerGuard,
-  throttlerOptions,
-} from '../common/config/throttler.config';
+import { AppThrottlerGuard, throttlerOptions } from '../common/config/throttler.config';
 import { GlobalExceptionFilter } from '../common/filters/http-exception.filter';
 import { HealthModule } from '../common/health/health.module';
 import { RequestLoggingInterceptor } from '../common/interceptors/request-logging.interceptor';

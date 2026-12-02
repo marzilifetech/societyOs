@@ -25,7 +25,10 @@ describe('ConciergeService.createRequest — staff are told someone needs help',
       { userId: 'helper', department: 'HOUSEKEEPING', categories: [] },
     ]);
 
-    await svc.createRequest('u-res', 'soc-1', { type: 'COURIER', description: 'Parcel to carry up' });
+    await svc.createRequest('u-res', 'soc-1', {
+      type: 'COURIER',
+      description: 'Parcel to carry up',
+    });
     await flush();
 
     expect(push.send).toHaveBeenCalledTimes(1);
@@ -36,7 +39,11 @@ describe('ConciergeService.createRequest — staff are told someone needs help',
     );
     expect(notification.body).toContain('Asha, Flat B-204');
     expect(data).toEqual(
-      expect.objectContaining({ type: 'HELP_REQUEST', entityId: 'hr-1', actionGroup: 'help_request' }),
+      expect.objectContaining({
+        type: 'HELP_REQUEST',
+        entityId: 'hr-1',
+        actionGroup: 'help_request',
+      }),
     );
   });
 

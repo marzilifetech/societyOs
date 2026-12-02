@@ -19,7 +19,7 @@ type Package = {
 };
 
 const STATUS_META: Record<string, { bgClass: string; textClass: string; label: string }> = {
-  PENDING:   { bgClass: 'bg-orange-100', textClass: 'text-orange-700', label: 'Arrived' },
+  PENDING: { bgClass: 'bg-orange-100', textClass: 'text-orange-700', label: 'Arrived' },
   COLLECTED: { bgClass: 'bg-green-100', textClass: 'text-green-700', label: 'Collected' },
 };
 
@@ -40,7 +40,10 @@ export default function PackagesScreen() {
   return (
     <SafeAreaView className="flex-1 bg-white">
       <View className="px-6 pt-4 pb-2 flex-row items-center">
-        <TouchableOpacity onPress={() => router.back()} className="min-h-[52px] justify-center mr-3">
+        <TouchableOpacity
+          onPress={() => router.back()}
+          className="min-h-[52px] justify-center mr-3"
+        >
           <Ionicons name="chevron-back" size={24} color="#111827" />
         </TouchableOpacity>
         <View className="flex-1">
@@ -51,17 +54,21 @@ export default function PackagesScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />
+        }
         contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 80 }}
       >
-        {isLoading && [1, 2, 3].map((i) => (
-          <View key={i} className="bg-gray-50 rounded-2xl h-[100px] mb-3" />
-        ))}
+        {isLoading &&
+          [1, 2, 3].map((i) => <View key={i} className="bg-gray-50 rounded-2xl h-[100px] mb-3" />)}
 
         {isError && (
           <View className="bg-gray-50 rounded-2xl border border-gray-200 p-6 items-center mt-4">
             <Text className="text-gray-500 text-base mb-3">Could not load packages</Text>
-            <TouchableOpacity onPress={() => refetch()} className="bg-primary-500 rounded-2xl px-6 py-3 min-h-[48px] justify-center">
+            <TouchableOpacity
+              onPress={() => refetch()}
+              className="bg-primary-500 rounded-2xl px-6 py-3 min-h-[48px] justify-center"
+            >
               <Text className="text-white font-semibold">Retry</Text>
             </TouchableOpacity>
           </View>
@@ -73,7 +80,9 @@ export default function PackagesScreen() {
               <Ionicons name="cube" size={32} color="#821A52" />
             </View>
             <Text className="text-gray-900 font-semibold text-lg">No packages pending</Text>
-            <Text className="text-gray-400 text-sm text-center mt-2">Packages received at the gate will appear here</Text>
+            <Text className="text-gray-400 text-sm text-center mt-2">
+              Packages received at the gate will appear here
+            </Text>
           </View>
         )}
 
@@ -87,16 +96,27 @@ export default function PackagesScreen() {
                 </View>
                 <View className="flex-1 mr-2">
                   <View className="flex-row justify-between items-start">
-                    <Text className="text-gray-900 text-base font-bold flex-1 mr-2">{pkg.courierName ?? pkg.courier}</Text>
+                    <Text className="text-gray-900 text-base font-bold flex-1 mr-2">
+                      {pkg.courierName ?? pkg.courier}
+                    </Text>
                     <View className={`${meta.bgClass} rounded-lg px-2.5 py-1`}>
                       <Text className={`${meta.textClass} text-xs font-bold`}>{meta.label}</Text>
                     </View>
                   </View>
-                  <Text className="text-gray-500 text-sm mt-1" style={{ fontFamily: 'monospace' }}>{pkg.trackingNumber}</Text>
+                  <Text className="text-gray-500 text-sm mt-1" style={{ fontFamily: 'monospace' }}>
+                    {pkg.trackingNumber}
+                  </Text>
                   <View className="flex-row items-center mt-2">
                     <Ionicons name="time" size={12} color="#9CA3AF" />
                     <Text className="text-gray-400 text-xs ml-1">
-                      Arrived {new Date(pkg.arrivedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                      Arrived{' '}
+                      {new Date(pkg.arrivedAt).toLocaleDateString('en-IN', {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
                     </Text>
                   </View>
                 </View>

@@ -185,7 +185,12 @@ export class ApiClient {
     return this._refreshInFlight;
   }
 
-  private async request<T>(method: string, path: string, body?: unknown, _retried = false): Promise<T> {
+  private async request<T>(
+    method: string,
+    path: string,
+    body?: unknown,
+    _retried = false,
+  ): Promise<T> {
     // Only the PUBLIC auth routes are credential-stripped. Sending stale
     // Authorization or X-Society-Id / X-ReAuth-Token headers to send-otp /
     // verify-otp / refresh trips the backend's tenant-switch reauth gate,
@@ -195,11 +200,7 @@ export class ApiClient {
     // a normal dashboard load into a forced sign-out (the very bug we just
     // fixed: /auth/me fired by SocietySwitcher returned 401 in 0ms with no
     // bearer, friendlyError hard-redirected to /login).
-    const PUBLIC_AUTH_PATHS = new Set([
-      '/auth/send-otp',
-      '/auth/verify-otp',
-      '/auth/refresh',
-    ]);
+    const PUBLIC_AUTH_PATHS = new Set(['/auth/send-otp', '/auth/verify-otp', '/auth/refresh']);
     const isAuthRoute = PUBLIC_AUTH_PATHS.has(path);
     const token = isAuthRoute ? null : this.config.getToken();
     const headers: Record<string, string> = {
@@ -276,9 +277,7 @@ export class ApiClient {
 
       if (isAuthRoute) {
         // Login-flow 4xx — let the caller render the real error inline.
-        const e: any = new Error(
-          serverBody?.error?.message ?? `Request failed: ${res.status}`,
-        );
+        const e: any = new Error(serverBody?.error?.message ?? `Request failed: ${res.status}`);
         e.status = res.status;
         e.body = serverBody;
         if (code) e.code = code;
@@ -300,10 +299,7 @@ export class ApiClient {
           : !!code && REFRESHABLE_CODES.has(code);
 
       const canRefresh =
-        !_retried &&
-        !!this.config.getRefreshToken &&
-        !!this.config.setTokens &&
-        isAuth4xx;
+        !_retried && !!this.config.getRefreshToken && !!this.config.setTokens && isAuth4xx;
 
       if (canRefresh) {
         const outcome = await this.tryRefresh();

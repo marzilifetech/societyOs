@@ -10,7 +10,6 @@ import { SocietyId } from '../../common/decorators/society.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 
-
 @ApiTags('residents')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -99,7 +98,14 @@ export class ResidentController {
       if (url.startsWith('uploads/private/') || url.startsWith('uploads/public/')) return true;
       return false;
     };
-    const urls = [body.aadhaarUrl, body.panUrl, body.idProofUrl, body.addressProofUrl, body.idProof, body.addressProof];
+    const urls = [
+      body.aadhaarUrl,
+      body.panUrl,
+      body.idProofUrl,
+      body.addressProofUrl,
+      body.idProof,
+      body.addressProof,
+    ];
     for (const u of urls) {
       if (u && !isAllowedUrl(u)) {
         throw new BadRequestException({
@@ -139,10 +145,7 @@ export class ResidentController {
 
   @Patch('me/directory-visibility')
   @Roles(UserRole.RESIDENT)
-  setDirectoryVisibility(
-    @CurrentUser() user: JwtPayload,
-    @Body('visible') visible: boolean,
-  ) {
+  setDirectoryVisibility(@CurrentUser() user: JwtPayload, @Body('visible') visible: boolean) {
     return this.residentService.setDirectoryVisibility(user.sub, visible);
   }
 }

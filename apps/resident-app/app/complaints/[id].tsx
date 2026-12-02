@@ -59,21 +59,43 @@ function fmtDateTime(iso?: string): string {
   if (!iso) return '—';
   const d = new Date(iso);
   if (isNaN(d.getTime())) return '—';
-  return `${d.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }) 
-    }, ${  d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
+  return `${d.toLocaleDateString('en-US', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  })}, ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
 }
 
 // Keyed by the backend ComplaintCategory enum value (what GET /complaints/:id returns).
-const CATEGORY_META: Record<string, { label: string; icon: keyof typeof Ionicons.glyphMap; subtitle: string }> = {
-  NOISE: { label: 'Noise', icon: 'volume-high-outline', subtitle: 'Noise disturbance in the community' },
+const CATEGORY_META: Record<
+  string,
+  { label: string; icon: keyof typeof Ionicons.glyphMap; subtitle: string }
+> = {
+  NOISE: {
+    label: 'Noise',
+    icon: 'volume-high-outline',
+    subtitle: 'Noise disturbance in the community',
+  },
   PARKING: { label: 'Parking', icon: 'car-outline', subtitle: 'Parking or vehicle issue' },
-  CLEANLINESS: { label: 'Cleanliness', icon: 'sparkles-outline', subtitle: 'Cleanliness or hygiene concern' },
+  CLEANLINESS: {
+    label: 'Cleanliness',
+    icon: 'sparkles-outline',
+    subtitle: 'Cleanliness or hygiene concern',
+  },
   WATER: { label: 'Water', icon: 'water-outline', subtitle: 'Water supply or leakage' },
-  MAINTENANCE: { label: 'Maintenance', icon: 'construct-outline', subtitle: 'Repair or maintenance request' },
+  MAINTENANCE: {
+    label: 'Maintenance',
+    icon: 'construct-outline',
+    subtitle: 'Repair or maintenance request',
+  },
   NEIGHBOR: { label: 'Neighbour', icon: 'people-outline', subtitle: 'Issue with a neighbour' },
   PETS: { label: 'Pets', icon: 'paw-outline', subtitle: 'Pet-related concern' },
   SECURITY: { label: 'Security', icon: 'shield-outline', subtitle: 'Safety or security concern' },
-  COMMUNITY: { label: 'Community', icon: 'business-outline', subtitle: 'Community or common-area issue' },
+  COMMUNITY: {
+    label: 'Community',
+    icon: 'business-outline',
+    subtitle: 'Community or common-area issue',
+  },
   OTHER: { label: 'Other', icon: 'ellipsis-horizontal', subtitle: 'Other complaint' },
 };
 
@@ -85,7 +107,9 @@ function VerticalStepper({ status }: { status: string }) {
 
   return (
     <RoundCard tone="white" padding={t.cardPaddingLg} style={{ marginBottom: 16 }}>
-      <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary, marginBottom: 18 }}>
+      <Text
+        style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary, marginBottom: 18 }}
+      >
         Request Status
       </Text>
       {STEPS.map((step, i) => {
@@ -105,11 +129,7 @@ function VerticalStepper({ status }: { status: string }) {
                   borderRadius: 18,
                   alignItems: 'center',
                   justifyContent: 'center',
-                  backgroundColor: done
-                    ? rd.greenSoft
-                    : current
-                    ? '#FFFFFF'
-                    : rd.inkSoft,
+                  backgroundColor: done ? rd.greenSoft : current ? '#FFFFFF' : rd.inkSoft,
                   borderWidth: current ? 2 : 0,
                   borderColor: current ? rd.green : 'transparent',
                 }}
@@ -228,7 +248,12 @@ export default function ComplaintDetailScreen() {
   const [showRating, setShowRating] = useState(false);
   const [ratingSubmitted, setRatingSubmitted] = useState(false);
 
-  const { data: complaint, isLoading, isError, refetch } = useQuery({
+  const {
+    data: complaint,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ['complaint', id],
     queryFn: () => api.get<any>(`/complaints/${id}`),
   });
@@ -246,7 +271,14 @@ export default function ComplaintDetailScreen() {
 
   if (isLoading) {
     return (
-      <View style={{ flex: 1, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: '#FFFFFF',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
         <ActivityIndicator size="large" color={t.accentPrimary} />
       </View>
     );
@@ -266,14 +298,30 @@ export default function ComplaintDetailScreen() {
 
   if (!complaint) {
     return (
-      <View style={{ flex: 1, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 }}>
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: '#FFFFFF',
+          alignItems: 'center',
+          justifyContent: 'center',
+          paddingHorizontal: 40,
+        }}
+      >
         <IconCircle size={64} bg={rd.crimsonSoft}>
           <Ionicons name="alert-circle-outline" size={32} color={t.accentPrimary} />
         </IconCircle>
-        <Text style={{ marginTop: 16, fontSize: t.fontBase, color: t.textMuted, textAlign: 'center' }}>
+        <Text
+          style={{ marginTop: 16, fontSize: t.fontBase, color: t.textMuted, textAlign: 'center' }}
+        >
           Complaint not found.
         </Text>
-        <PillButton label="Go Back" tone="dark" onPress={() => router.back()} style={{ marginTop: 20, width: 160 }} fullWidth={false} />
+        <PillButton
+          label="Go Back"
+          tone="dark"
+          onPress={() => router.back()}
+          style={{ marginTop: 20, width: 160 }}
+          fullWidth={false}
+        />
       </View>
     );
   }
@@ -307,10 +355,17 @@ export default function ComplaintDetailScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
-      <ScreenHeader title={isResolved ? 'Track Request' : 'Track Complaint'} trailing={isResolved ? historyBtn : undefined} />
+      <ScreenHeader
+        title={isResolved ? 'Track Request' : 'Track Complaint'}
+        trailing={isResolved ? historyBtn : undefined}
+      />
 
       <ScrollView
-        contentContainerStyle={{ paddingHorizontal: t.screenPadding, paddingTop: 16, paddingBottom: 32 }}
+        contentContainerStyle={{
+          paddingHorizontal: t.screenPadding,
+          paddingTop: 16,
+          paddingBottom: 32,
+        }}
         showsVerticalScrollIndicator={false}
       >
         {/* Resolved: green beacon + title */}
@@ -334,12 +389,18 @@ export default function ComplaintDetailScreen() {
                 }}
               >
                 <Ionicons name="checkmark-circle" size={16} color={rd.green} />
-                <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: t.fontSm }}>Rating Submitted</Text>
+                <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: t.fontSm }}>
+                  Rating Submitted
+                </Text>
               </View>
             )}
 
-            <Display size="lg" align="center" style={{ marginTop: 16 }}>Complaint Resolved</Display>
-            <Text style={{ textAlign: 'center', color: t.textMuted, fontSize: t.fontSm, marginTop: 6 }}>
+            <Display size="lg" align="center" style={{ marginTop: 16 }}>
+              Complaint Resolved
+            </Display>
+            <Text
+              style={{ textAlign: 'center', color: t.textMuted, fontSize: t.fontSm, marginTop: 6 }}
+            >
               Complaint has been resolved!
             </Text>
           </View>
@@ -390,7 +451,14 @@ export default function ComplaintDetailScreen() {
 
         {/* Complaint Details (InfoRows pattern) */}
         <RoundCard tone="gray" padding={t.cardPaddingLg} style={{ marginBottom: 16 }}>
-          <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary, marginBottom: 16 }}>
+          <Text
+            style={{
+              fontSize: t.fontBase,
+              fontWeight: '700',
+              color: t.textPrimary,
+              marginBottom: 16,
+            }}
+          >
             Complaint Details
           </Text>
           {infoRows.map((row, i) => (
@@ -422,8 +490,12 @@ export default function ComplaintDetailScreen() {
           {/* Description inline (Figma shows it inside the details card) */}
           {complaint.description ? (
             <View style={{ marginTop: 14 }}>
-              <Text style={{ color: t.textSecondary, fontSize: t.fontSm, marginBottom: 6 }}>Description:</Text>
-              <Text style={{ fontSize: t.fontSm, color: t.textPrimary, lineHeight: t.fontSm * 1.5 }}>
+              <Text style={{ color: t.textSecondary, fontSize: t.fontSm, marginBottom: 6 }}>
+                Description:
+              </Text>
+              <Text
+                style={{ fontSize: t.fontSm, color: t.textPrimary, lineHeight: t.fontSm * 1.5 }}
+              >
                 {complaint.description}
               </Text>
             </View>
@@ -432,7 +504,9 @@ export default function ComplaintDetailScreen() {
           {/* Photos */}
           {(complaint.photoUrl || complaint.photos?.length > 0) && (
             <View style={{ marginTop: 14 }}>
-              <Text style={{ color: t.textSecondary, fontSize: t.fontSm, marginBottom: 8 }}>Photos</Text>
+              <Text style={{ color: t.textSecondary, fontSize: t.fontSm, marginBottom: 8 }}>
+                Photos
+              </Text>
               <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                 {(complaint.photos ?? (complaint.photoUrl ? [complaint.photoUrl] : [])).map(
                   (uri: string, idx: number) => (
@@ -451,10 +525,19 @@ export default function ComplaintDetailScreen() {
           {/* Admin note */}
           {complaint.adminNote ? (
             <RoundCard tone="white" padding={t.cardPadding} style={{ marginTop: 14 }}>
-              <Text style={{ fontSize: t.fontSm, fontWeight: '700', color: t.textPrimary, marginBottom: 4 }}>
+              <Text
+                style={{
+                  fontSize: t.fontSm,
+                  fontWeight: '700',
+                  color: t.textPrimary,
+                  marginBottom: 4,
+                }}
+              >
                 Society Note
               </Text>
-              <Text style={{ fontSize: t.fontSm, color: t.textSecondary, lineHeight: t.fontSm * 1.5 }}>
+              <Text
+                style={{ fontSize: t.fontSm, color: t.textSecondary, lineHeight: t.fontSm * 1.5 }}
+              >
                 {complaint.adminNote}
               </Text>
             </RoundCard>
@@ -463,7 +546,14 @@ export default function ComplaintDetailScreen() {
           {/* Submitted rating display */}
           {alreadyRated && complaint.rating && (
             <View style={{ marginTop: 16 }}>
-              <Text style={{ fontSize: t.fontSm, fontWeight: '700', color: t.textPrimary, marginBottom: 8 }}>
+              <Text
+                style={{
+                  fontSize: t.fontSm,
+                  fontWeight: '700',
+                  color: t.textPrimary,
+                  marginBottom: 8,
+                }}
+              >
                 Your Rating
               </Text>
               <View style={{ flexDirection: 'row', gap: 4 }}>
@@ -491,11 +581,17 @@ export default function ComplaintDetailScreen() {
         edges={['bottom']}
         style={{ backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: rd.cardBorder }}
       >
-        <View style={{ paddingHorizontal: t.screenPadding, paddingTop: 12, paddingBottom: 6, gap: 10 }}>
+        <View
+          style={{ paddingHorizontal: t.screenPadding, paddingTop: 12, paddingBottom: 6, gap: 10 }}
+        >
           {canRate && (
             <PillButton label="Rate Resolution" tone="dark" onPress={() => setShowRating(true)} />
           )}
-          <PillButton label="Go Back" tone={canRate ? 'light' : 'dark'} onPress={() => router.back()} />
+          <PillButton
+            label="Go Back"
+            tone={canRate ? 'light' : 'dark'}
+            onPress={() => router.back()}
+          />
         </View>
       </SafeAreaView>
 
@@ -507,11 +603,20 @@ export default function ComplaintDetailScreen() {
         onRequestClose={() => setShowRating(false)}
       >
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' }}>
-          <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={() => setShowRating(false)} />
+          <TouchableOpacity
+            style={{ flex: 1 }}
+            activeOpacity={1}
+            onPress={() => setShowRating(false)}
+          />
           <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
             <SafeAreaView
               edges={['bottom']}
-              style={{ backgroundColor: '#FFFFFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, overflow: 'hidden' }}
+              style={{
+                backgroundColor: '#FFFFFF',
+                borderTopLeftRadius: 24,
+                borderTopRightRadius: 24,
+                overflow: 'hidden',
+              }}
             >
               {/* Complaint image / banner */}
               {complaint.photoUrl ? (
@@ -521,7 +626,15 @@ export default function ComplaintDetailScreen() {
                   resizeMode="cover"
                 />
               ) : (
-                <View style={{ width: '100%', height: 140, backgroundColor: rd.inkSoft, alignItems: 'center', justifyContent: 'center' }}>
+                <View
+                  style={{
+                    width: '100%',
+                    height: 140,
+                    backgroundColor: rd.inkSoft,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
                   <Ionicons name="receipt-outline" size={48} color={t.textMuted} />
                 </View>
               )}
@@ -544,9 +657,13 @@ export default function ComplaintDetailScreen() {
                 <Ionicons name="close" size={18} color={rd.ink} />
               </TouchableOpacity>
 
-              <View style={{ paddingHorizontal: t.screenPadding, paddingTop: 20, paddingBottom: 8 }}>
+              <View
+                style={{ paddingHorizontal: t.screenPadding, paddingTop: 20, paddingBottom: 8 }}
+              >
                 <Display size="md">How was the{'\n'}Resolution?</Display>
-                <Text style={{ color: t.textMuted, fontSize: t.fontSm, marginTop: 6, marginBottom: 20 }}>
+                <Text
+                  style={{ color: t.textMuted, fontSize: t.fontSm, marginTop: 6, marginBottom: 20 }}
+                >
                   Your feedback is very valuable to us.
                 </Text>
 
@@ -570,14 +687,26 @@ export default function ComplaintDetailScreen() {
                           backgroundColor: sel ? t.accentPrimary : rd.inkSoft,
                         }}
                       >
-                        <Text style={{ color: sel ? '#FFFFFF' : t.textPrimary, fontWeight: '700', fontSize: t.fontBase }}>
+                        <Text
+                          style={{
+                            color: sel ? '#FFFFFF' : t.textPrimary,
+                            fontWeight: '700',
+                            fontSize: t.fontBase,
+                          }}
+                        >
                           {n}
                         </Text>
                       </TouchableOpacity>
                     );
                   })}
                 </View>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 20 }}>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    justifyContent: 'space-between',
+                    marginBottom: 20,
+                  }}
+                >
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                     <Ionicons name="sad-outline" size={14} color={t.textMuted} />
                     <Text style={{ fontSize: t.fontXs, color: t.textMuted }}>Not good</Text>
@@ -588,7 +717,14 @@ export default function ComplaintDetailScreen() {
                   </View>
                 </View>
 
-                <Text style={{ fontSize: t.fontSm, fontWeight: '600', color: t.textPrimary, marginBottom: 8 }}>
+                <Text
+                  style={{
+                    fontSize: t.fontSm,
+                    fontWeight: '600',
+                    color: t.textPrimary,
+                    marginBottom: 8,
+                  }}
+                >
                   Write a review (optional)
                 </Text>
                 <TextInput

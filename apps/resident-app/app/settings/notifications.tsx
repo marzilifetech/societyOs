@@ -83,26 +83,28 @@ export default function NotificationSettingsScreen() {
    * flipping a switch — silently discarded everything. Optimistic update keeps
    * the switch responsive; a failed request rolls it back and surfaces itself.
    */
-  const save = useMutation<void, Error, { key: string; enabled: boolean }, { prev?: Preference[] }>({
-    mutationFn: ({ key, enabled }) =>
-      api.patch<void>('/notifications/preferences', {
-        prefs: [{ category: key, enabled }],
-      }),
-    onMutate: async ({ key, enabled }) => {
-      await qc.cancelQueries({ queryKey: PREFS_KEY });
-      const prev = qc.getQueryData<Preference[]>(PREFS_KEY);
-      qc.setQueryData<Preference[]>(PREFS_KEY, (old) =>
-        old?.map((p) => (p.key === key ? { ...p, enabled } : p)),
-      );
-      return { prev };
+  const save = useMutation<void, Error, { key: string; enabled: boolean }, { prev?: Preference[] }>(
+    {
+      mutationFn: ({ key, enabled }) =>
+        api.patch<void>('/notifications/preferences', {
+          prefs: [{ category: key, enabled }],
+        }),
+      onMutate: async ({ key, enabled }) => {
+        await qc.cancelQueries({ queryKey: PREFS_KEY });
+        const prev = qc.getQueryData<Preference[]>(PREFS_KEY);
+        qc.setQueryData<Preference[]>(PREFS_KEY, (old) =>
+          old?.map((p) => (p.key === key ? { ...p, enabled } : p)),
+        );
+        return { prev };
+      },
+      onError: (_e, _v, ctx) => {
+        if (ctx?.prev) qc.setQueryData(PREFS_KEY, ctx.prev);
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+      },
+      onSuccess: () => flashSaved(),
+      onSettled: () => qc.invalidateQueries({ queryKey: PREFS_KEY }),
     },
-    onError: (_e, _v, ctx) => {
-      if (ctx?.prev) qc.setQueryData(PREFS_KEY, ctx.prev);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
-    },
-    onSuccess: () => flashSaved(),
-    onSettled: () => qc.invalidateQueries({ queryKey: PREFS_KEY }),
-  });
+  );
 
   const prefs = data ?? [];
   const byKey = useMemo(() => new Map(prefs.map((p) => [p.key, p])), [prefs]);
@@ -196,7 +198,8 @@ export default function NotificationSettingsScreen() {
               </Text>
               <Tappable
                 onPress={enablePermission}
-                style={styles.permBtn} pressedStyle={{ opacity: 0.85 }}
+                style={styles.permBtn}
+                pressedStyle={{ opacity: 0.85 }}
                 accessibilityRole="button"
                 accessibilityLabel="Open notification settings"
               >
@@ -217,7 +220,8 @@ export default function NotificationSettingsScreen() {
             <Text style={styles.errorSub}>Check your connection and try again.</Text>
             <Tappable
               onPress={() => refetch()}
-              style={styles.retryBtn} pressedStyle={{ opacity: 0.85 }}
+              style={styles.retryBtn}
+              pressedStyle={{ opacity: 0.85 }}
               accessibilityRole="button"
               accessibilityLabel="Try again"
             >
@@ -263,9 +267,7 @@ export default function NotificationSettingsScreen() {
                     >
                       <View style={styles.rowBody}>
                         <Text style={styles.rowLabel}>{p.label}</Text>
-                        {p.description ? (
-                          <Text style={styles.rowDesc}>{p.description}</Text>
-                        ) : null}
+                        {p.description ? <Text style={styles.rowDesc}>{p.description}</Text> : null}
                       </View>
                       <View style={styles.lockPill}>
                         <Ionicons name="lock-closed" size={11} color={rd.amberInk} />
@@ -286,7 +288,8 @@ export default function NotificationSettingsScreen() {
             {UNFINISHED_SCREENS_ENABLED ? (
               <Tappable
                 onPress={() => router.push('/settings/notification-test' as any)}
-                style={[styles.linkRow, styles.rowDivider]} pressedStyle={styles.pressed}
+                style={[styles.linkRow, styles.rowDivider]}
+                pressedStyle={styles.pressed}
                 accessibilityRole="button"
                 accessibilityLabel="Send a test notification"
               >
@@ -297,7 +300,8 @@ export default function NotificationSettingsScreen() {
             ) : null}
             <Tappable
               onPress={() => router.push('/profile/notification-troubleshoot' as any)}
-              style={[styles.linkRow, styles.rowDivider]} pressedStyle={styles.pressed}
+              style={[styles.linkRow, styles.rowDivider]}
+              pressedStyle={styles.pressed}
               accessibilityRole="button"
               accessibilityLabel="Notifications not arriving"
             >
@@ -307,7 +311,8 @@ export default function NotificationSettingsScreen() {
             </Tappable>
             <Tappable
               onPress={() => Linking.openSettings()}
-              style={styles.linkRow} pressedStyle={styles.pressed}
+              style={styles.linkRow}
+              pressedStyle={styles.pressed}
               accessibilityRole="button"
               accessibilityLabel="Open system notification settings"
             >

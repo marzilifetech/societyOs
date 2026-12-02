@@ -32,12 +32,19 @@ const STATUS_META: Record<string, { label: string; color: string }> = {
 
 function exportCSV(rows: Appointment[]) {
   const headers = ['Resident', 'Flat', 'Doctor', 'Date', 'Slot', 'Status'];
-  const data = rows.map((r) => [r.residentName, r.flat, r.doctorName,
-    new Date(r.date).toLocaleDateString('en-IN'), r.slot, r.status]);
+  const data = rows.map((r) => [
+    r.residentName,
+    r.flat,
+    r.doctorName,
+    new Date(r.date).toLocaleDateString('en-IN'),
+    r.slot,
+    r.status,
+  ]);
   const csv = [headers, ...data].map((r) => r.join(',')).join('\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-  a.download = 'appointments.csv'; a.click();
+  a.download = 'appointments.csv';
+  a.click();
 }
 
 export default function AppointmentsPage() {
@@ -50,7 +57,12 @@ export default function AppointmentsPage() {
     queryFn: () => api.get<Doctor[]>('/medical/staff'),
   });
 
-  const { data: appointments, isLoading, isError, refetch } = useQuery({
+  const {
+    data: appointments,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ['all-appointments', dateFilter, doctorFilter, statusFilter],
     queryFn: () => {
       const p = new URLSearchParams();
@@ -70,50 +82,78 @@ export default function AppointmentsPage() {
       <div className="mb-6 flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Appointments</h1>
-          <p className="text-gray-500 text-sm mt-1">{appointments?.length ?? 0} appointments</p>
+          <p className="mt-1 text-sm text-gray-500">{appointments?.length ?? 0} appointments</p>
         </div>
         <button
           onClick={() => appointments && exportCSV(appointments)}
           disabled={!appointments?.length}
-          className="bg-white border border-gray-200 text-gray-700 px-4 py-2 rounded-xl text-sm font-medium hover:bg-gray-50 disabled:opacity-40 inline-flex items-center gap-2"
+          className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40"
         >
-          <Download className="w-4 h-4" />
+          <Download className="h-4 w-4" />
           Export CSV
         </button>
       </div>
 
-      <div className="flex gap-3 mb-6 flex-wrap">
-        <input type="date" value={dateFilter} onChange={(e) => setDateFilter(e.target.value)}
-          className="border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none" />
-        <select value={doctorFilter} onChange={(e) => setDoctorFilter(e.target.value)}
-          className="border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none">
+      <div className="mb-6 flex flex-wrap gap-3">
+        <input
+          type="date"
+          value={dateFilter}
+          onChange={(e) => setDateFilter(e.target.value)}
+          className="rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none"
+        />
+        <select
+          value={doctorFilter}
+          onChange={(e) => setDoctorFilter(e.target.value)}
+          className="rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none"
+        >
           <option value="">All Doctors</option>
-          {doctors?.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+          {doctors?.map((d) => (
+            <option key={d.id} value={d.id}>
+              {d.name}
+            </option>
+          ))}
         </select>
-        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}
-          className="border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none">
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none"
+        >
           <option value="">All Statuses</option>
-          {Object.entries(STATUS_META).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+          {Object.entries(STATUS_META).map(([k, v]) => (
+            <option key={k} value={k}>
+              {v.label}
+            </option>
+          ))}
         </select>
       </div>
 
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-x-auto">
+      <div className="overflow-x-auto rounded-2xl border border-gray-100 bg-white shadow-sm">
         {isLoading ? (
           <div className="py-16 text-center text-gray-400">Loading…</div>
         ) : isError ? (
-          <ErrorState onRetry={refetch} message="Appointments couldn't be loaded. Your data is safe — please try again." />
+          <ErrorState
+            onRetry={refetch}
+            message="Appointments couldn't be loaded. Your data is safe — please try again."
+          />
         ) : !appointments?.length ? (
           <div className="py-16 text-center">
-            <Calendar className="w-10 h-10 text-gray-300 mx-auto mb-3" />
+            <Calendar className="mx-auto mb-3 h-10 w-10 text-gray-300" />
             <p className="font-medium text-gray-700">No appointments found</p>
-            <p className="text-sm text-gray-400 mt-1">Try clearing filters or pick a different date.</p>
+            <p className="mt-1 text-sm text-gray-400">
+              Try clearing filters or pick a different date.
+            </p>
           </div>
         ) : (
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-gray-100">
                 {['Resident', 'Flat', 'Doctor', 'Date', 'Slot', 'Status'].map((h) => (
-                  <th key={h} className="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">{h}</th>
+                  <th
+                    key={h}
+                    className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500"
+                  >
+                    {h}
+                  </th>
                 ))}
               </tr>
             </thead>
@@ -126,11 +166,19 @@ export default function AppointmentsPage() {
                     <td className="px-5 py-3 text-gray-600">{appt.flat}</td>
                     <td className="px-5 py-3 text-gray-600">{appt.doctorName}</td>
                     <td className="px-5 py-3 text-gray-600">
-                      {new Date(appt.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                      {new Date(appt.date).toLocaleDateString('en-IN', {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                      })}
                     </td>
                     <td className="px-5 py-3 text-gray-600">{appt.slot}</td>
                     <td className="px-5 py-3">
-                      <span className={cn('text-xs font-medium px-2.5 py-1 rounded-full', meta.color)}>{meta.label}</span>
+                      <span
+                        className={cn('rounded-full px-2.5 py-1 text-xs font-medium', meta.color)}
+                      >
+                        {meta.label}
+                      </span>
                     </td>
                   </tr>
                 );

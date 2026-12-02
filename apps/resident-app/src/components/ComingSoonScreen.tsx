@@ -19,9 +19,19 @@ export function ComingSoonScreen({
   return (
     <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
       <ScreenHeader title={title} />
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 }}>
-        <IconCircle icon="time-outline" size={72} bg={rd.inkSoft} color={t.textMuted} style={{ marginBottom: 20 }} />
-        <Display size="md" align="center">Coming Soon</Display>
+      <View
+        style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 }}
+      >
+        <IconCircle
+          icon="time-outline"
+          size={72}
+          bg={rd.inkSoft}
+          color={t.textMuted}
+          style={{ marginBottom: 20 }}
+        />
+        <Display size="md" align="center">
+          Coming Soon
+        </Display>
         <Text
           style={{
             textAlign: 'center',
@@ -34,7 +44,11 @@ export function ComingSoonScreen({
           {message}
         </Text>
         <View style={{ marginTop: 28, width: '100%' }}>
-          <PillButton label="Back to Home" tone="dark" onPress={() => router.replace('/(tabs)' as any)} />
+          <PillButton
+            label="Back to Home"
+            tone="dark"
+            onPress={() => router.replace('/(tabs)' as any)}
+          />
         </View>
       </View>
     </View>

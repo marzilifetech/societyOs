@@ -71,12 +71,18 @@ export function MonthGrid({ month, year, records, onTapDay }: Props) {
       <View className="flex-row flex-wrap">
         {cells.map((day, idx) => {
           if (day === null) {
-            return <View key={idx} style={{ width: `${100 / 7}%` }} className="aspect-square p-0.5" />;
+            return (
+              <View key={idx} style={{ width: `${100 / 7}%` }} className="aspect-square p-0.5" />
+            );
           }
           const rec = recordByDay[day];
           const status = rec?.isLate ? 'LATE' : rec?.status;
-          const bg = status ? STATUS_BG[status] ?? 'bg-gray-50 dark:bg-gray-800/80' : 'bg-gray-50 dark:bg-gray-800/80';
-          const txt = status ? STATUS_TEXT[status] ?? 'text-gray-500 dark:text-gray-400' : 'text-gray-500 dark:text-gray-400';
+          const bg = status
+            ? (STATUS_BG[status] ?? 'bg-gray-50 dark:bg-gray-800/80')
+            : 'bg-gray-50 dark:bg-gray-800/80';
+          const txt = status
+            ? (STATUS_TEXT[status] ?? 'text-gray-500 dark:text-gray-400')
+            : 'text-gray-500 dark:text-gray-400';
           const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
           return (
             <View key={idx} style={{ width: `${100 / 7}%` }} className="aspect-square p-0.5">

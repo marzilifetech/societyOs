@@ -2,7 +2,16 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, View, Text, TouchableOpacity, ActivityIndicator, RefreshControl, TextInput, Alert } from 'react-native';
+import {
+  ScrollView,
+  View,
+  Text,
+  TouchableOpacity,
+  ActivityIndicator,
+  RefreshControl,
+  TextInput,
+  Alert,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api } from '../../src/lib/api';
@@ -53,9 +62,20 @@ export default function VehiclesScreen() {
   const qc = useQueryClient();
   const [refreshing, setRefreshing] = useState(false);
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState<CreateVehicleForm>({ plateNumber: '', make: '', model: '', color: '', type: 'CAR' });
+  const [form, setForm] = useState<CreateVehicleForm>({
+    plateNumber: '',
+    make: '',
+    model: '',
+    color: '',
+    type: 'CAR',
+  });
 
-  const { data: vehicles, isLoading, isError, refetch: refetchVehicles } = useQuery<Vehicle[]>({
+  const {
+    data: vehicles,
+    isLoading,
+    isError,
+    refetch: refetchVehicles,
+  } = useQuery<Vehicle[]>({
     queryKey: ['vehicles-my'],
     queryFn: () => api.get<Vehicle[]>('/vehicles'),
   });
@@ -112,13 +132,17 @@ export default function VehiclesScreen() {
           onPress={() => setShowForm((v: any) => !v)}
           className={`rounded-xl px-4 py-2 ${showForm ? 'bg-primary-50 border border-primary-500' : 'bg-primary-500'}`}
         >
-          <Text className={`font-semibold text-sm ${showForm ? 'text-primary-500' : 'text-white'}`}>{showForm ? 'Cancel' : '+ Add'}</Text>
+          <Text className={`font-semibold text-sm ${showForm ? 'text-primary-500' : 'text-white'}`}>
+            {showForm ? 'Cancel' : '+ Add'}
+          </Text>
         </TouchableOpacity>
       </View>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />
+        }
         contentContainerStyle={{ paddingBottom: 32 }}
       >
         {/* Add Vehicle Form */}
@@ -126,10 +150,30 @@ export default function VehiclesScreen() {
           <View className="mx-6 mb-5 rounded-2xl p-5 bg-gray-50 border border-gray-200">
             <Text className="text-base font-semibold text-gray-900 mb-4">Add Vehicle</Text>
 
-            <Field label="Plate Number *" value={form.plateNumber} onChange={(v: any) => setForm((f: any) => ({ ...f, plateNumber: v }))} placeholder="e.g. MH 01 AB 1234" />
-            <Field label="Make" value={form.make} onChange={(v: any) => setForm((f: any) => ({ ...f, make: v }))} placeholder="e.g. Honda" />
-            <Field label="Model" value={form.model} onChange={(v: any) => setForm((f: any) => ({ ...f, model: v }))} placeholder="e.g. City" />
-            <Field label="Color" value={form.color} onChange={(v: any) => setForm((f: any) => ({ ...f, color: v }))} placeholder="e.g. White" />
+            <Field
+              label="Plate Number *"
+              value={form.plateNumber}
+              onChange={(v: any) => setForm((f: any) => ({ ...f, plateNumber: v }))}
+              placeholder="e.g. MH 01 AB 1234"
+            />
+            <Field
+              label="Make"
+              value={form.make}
+              onChange={(v: any) => setForm((f: any) => ({ ...f, make: v }))}
+              placeholder="e.g. Honda"
+            />
+            <Field
+              label="Model"
+              value={form.model}
+              onChange={(v: any) => setForm((f: any) => ({ ...f, model: v }))}
+              placeholder="e.g. City"
+            />
+            <Field
+              label="Color"
+              value={form.color}
+              onChange={(v: any) => setForm((f: any) => ({ ...f, color: v }))}
+              placeholder="e.g. White"
+            />
 
             <Text className="text-xs font-medium text-gray-500 mb-2">Type</Text>
             <View className="flex-row gap-2 mb-4">
@@ -141,8 +185,17 @@ export default function VehiclesScreen() {
                     onPress={() => setForm((f: any) => ({ ...f, type: vt.value }))}
                     className={`flex-1 rounded-xl py-2.5 items-center border ${selected ? 'bg-primary-50 border-primary-500' : 'bg-white border-gray-200'}`}
                   >
-                    <Ionicons name={TYPE_ICON[vt.value]} size={18} color={selected ? '#821A52' : '#9CA3AF'} />
-                    <Text className={`font-medium mt-1 ${selected ? 'text-primary-500' : 'text-gray-500'}`} style={{ fontSize: 11 }}>{vt.label}</Text>
+                    <Ionicons
+                      name={TYPE_ICON[vt.value]}
+                      size={18}
+                      color={selected ? '#821A52' : '#9CA3AF'}
+                    />
+                    <Text
+                      className={`font-medium mt-1 ${selected ? 'text-primary-500' : 'text-gray-500'}`}
+                      style={{ fontSize: 11 }}
+                    >
+                      {vt.label}
+                    </Text>
                   </TouchableOpacity>
                 );
               })}
@@ -156,7 +209,9 @@ export default function VehiclesScreen() {
               {addMutation.isPending ? (
                 <ActivityIndicator color="#fff" />
               ) : (
-                <Text className={`font-semibold ${isFormValid ? 'text-white' : 'text-gray-400'}`}>Add Vehicle</Text>
+                <Text className={`font-semibold ${isFormValid ? 'text-white' : 'text-gray-400'}`}>
+                  Add Vehicle
+                </Text>
               )}
             </TouchableOpacity>
           </View>
@@ -170,7 +225,10 @@ export default function VehiclesScreen() {
         ) : isError ? (
           <View className="items-center py-10 px-8">
             <Text className="text-base text-gray-500 mb-3">Failed to load vehicles</Text>
-            <TouchableOpacity onPress={() => refetchVehicles()} className="bg-primary-500 rounded-xl px-6 py-3">
+            <TouchableOpacity
+              onPress={() => refetchVehicles()}
+              className="bg-primary-500 rounded-xl px-6 py-3"
+            >
               <Text className="text-white font-semibold">Retry</Text>
             </TouchableOpacity>
           </View>
@@ -179,24 +237,27 @@ export default function VehiclesScreen() {
             <View className="w-16 h-16 rounded-full bg-primary-50 items-center justify-center mb-3">
               <Ionicons name="car" size={32} color="#821A52" />
             </View>
-            <Text className="text-base font-semibold text-gray-900 mb-1">No vehicles registered</Text>
-            <Text className="text-sm text-gray-500 text-center">Tap + Add to register your vehicle</Text>
+            <Text className="text-base font-semibold text-gray-900 mb-1">
+              No vehicles registered
+            </Text>
+            <Text className="text-sm text-gray-500 text-center">
+              Tap + Add to register your vehicle
+            </Text>
           </View>
         ) : (
           <View className="px-6 gap-3">
             {vehicles.map((v: Vehicle) => (
-              <View
-                key={v.id}
-                className="rounded-2xl p-4 bg-gray-50 border border-gray-200"
-              >
+              <View key={v.id} className="rounded-2xl p-4 bg-gray-50 border border-gray-200">
                 <View className="flex-row items-center gap-3">
                   <View className="w-12 h-12 rounded-xl bg-primary-50 items-center justify-center">
                     <Ionicons name={TYPE_ICON[v.type] ?? 'car'} size={24} color="#821A52" />
                   </View>
                   <View className="flex-1">
                     <Text className="text-base font-bold text-gray-900">{v.plateNumber}</Text>
-                    {(v.make || v.model) ? (
-                      <Text className="text-sm text-gray-500 mt-0.5">{[v.make, v.model].filter(Boolean).join(' ')}</Text>
+                    {v.make || v.model ? (
+                      <Text className="text-sm text-gray-500 mt-0.5">
+                        {[v.make, v.model].filter(Boolean).join(' ')}
+                      </Text>
                     ) : null}
                     <View className="flex-row gap-2 mt-1">
                       {v.color ? <Text className="text-xs text-primary-500">{v.color}</Text> : null}
@@ -223,16 +284,27 @@ export default function VehiclesScreen() {
               {entryLog.map((log: any, idx: any) => (
                 <View
                   key={log.id}
-                  style={{ borderTopWidth: idx === 0 ? 0 : 1, borderTopColor: '#E5E7EB', paddingHorizontal: 16, paddingVertical: 12 }}
+                  style={{
+                    borderTopWidth: idx === 0 ? 0 : 1,
+                    borderTopColor: '#E5E7EB',
+                    paddingHorizontal: 16,
+                    paddingVertical: 12,
+                  }}
                   className="flex-row items-center justify-between"
                 >
                   <View>
-                    <Text className="font-semibold text-sm text-gray-900">{log.plateNumber ?? '—'}</Text>
+                    <Text className="font-semibold text-sm text-gray-900">
+                      {log.plateNumber ?? '—'}
+                    </Text>
                     {log.entryTime ? (
-                      <Text className="text-xs text-green-700 mt-0.5">In: {new Date(log.entryTime).toLocaleString()}</Text>
+                      <Text className="text-xs text-green-700 mt-0.5">
+                        In: {new Date(log.entryTime).toLocaleString()}
+                      </Text>
                     ) : null}
                     {log.exitTime ? (
-                      <Text className="text-xs text-amber-700 mt-0.5">Out: {new Date(log.exitTime).toLocaleString()}</Text>
+                      <Text className="text-xs text-amber-700 mt-0.5">
+                        Out: {new Date(log.exitTime).toLocaleString()}
+                      </Text>
                     ) : null}
                   </View>
                   {log.type ? <Text className="text-xs text-gray-400">{log.type}</Text> : null}
@@ -246,8 +318,16 @@ export default function VehiclesScreen() {
   );
 }
 
-function Field({ label, value, onChange, placeholder }: {
-  label: string; value: string; onChange: (v: string) => void; placeholder?: string;
+function Field({
+  label,
+  value,
+  onChange,
+  placeholder,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  placeholder?: string;
 }) {
   return (
     <View className="mb-4">

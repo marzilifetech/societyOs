@@ -38,7 +38,10 @@ export class DomesticHelpService {
       include: { attendance: { where: { date: today }, take: 1 } },
       orderBy: { createdAt: 'desc' },
     });
-    return helpers.map(({ attendance, ...h }) => ({ ...h, presentToday: presenceOf(attendance[0]?.status) }));
+    return helpers.map(({ attendance, ...h }) => ({
+      ...h,
+      presentToday: presenceOf(attendance[0]?.status),
+    }));
   }
 
   /**
@@ -55,7 +58,8 @@ export class DomesticHelpService {
         payments: { orderBy: { paidAt: 'desc' }, take: 1 },
       },
     });
-    if (!help || help.residentId !== resident.id) throw new NotFoundException('Domestic help not found');
+    if (!help || help.residentId !== resident.id)
+      throw new NotFoundException('Domestic help not found');
     const { payments, ...rest } = help;
     const today = istDateOf(new Date()).toISOString().slice(0, 10);
     // Lower-case values: what the calendar in installed app builds keys on
@@ -67,7 +71,9 @@ export class DomesticHelpService {
     return {
       ...rest,
       monthlyAttendance,
-      presentToday: presenceOf(help.attendance.find((a) => a.date.toISOString().slice(0, 10) === today)?.status),
+      presentToday: presenceOf(
+        help.attendance.find((a) => a.date.toISOString().slice(0, 10) === today)?.status,
+      ),
       lastPayment: last ? { amount: Number(last.amount), date: last.paidAt } : null,
     };
   }
@@ -75,14 +81,16 @@ export class DomesticHelpService {
   async update(id: string, userId: string, dto: UpdateDomesticHelpDto) {
     const resident = await requireResidentByUserId(this.prisma, userId);
     const help = await this.prisma.domesticHelp.findUnique({ where: { id } });
-    if (!help || help.residentId !== resident.id) throw new NotFoundException('Domestic help not found');
+    if (!help || help.residentId !== resident.id)
+      throw new NotFoundException('Domestic help not found');
     return this.prisma.domesticHelp.update({ where: { id }, data: dto });
   }
 
   async remove(id: string, userId: string) {
     const resident = await requireResidentByUserId(this.prisma, userId);
     const help = await this.prisma.domesticHelp.findUnique({ where: { id } });
-    if (!help || help.residentId !== resident.id) throw new NotFoundException('Domestic help not found');
+    if (!help || help.residentId !== resident.id)
+      throw new NotFoundException('Domestic help not found');
     // Attendance rows have no cascade, so deleting a helper with any history failed.
     const [, , removed] = await this.prisma.$transaction([
       this.prisma.domesticAttendance.deleteMany({ where: { domesticHelpId: id } }),
@@ -95,11 +103,21 @@ export class DomesticHelpService {
   async markAttendance(id: string, userId: string, dto: MarkAttendanceDto) {
     const resident = await requireResidentByUserId(this.prisma, userId);
     const help = await this.prisma.domesticHelp.findUnique({ where: { id } });
-    if (!help || help.residentId !== resident.id) throw new NotFoundException('Domestic help not found');
+    if (!help || help.residentId !== resident.id)
+      throw new NotFoundException('Domestic help not found');
 
     const status =
-      dto.status ?? (dto.present === undefined ? undefined : dto.present ? DomesticAttendanceStatus.PRESENT : DomesticAttendanceStatus.ABSENT);
-    if (!status) throw new BadRequestException({ code: 'STATUS_REQUIRED', message: 'Say whether the helper came.' });
+      dto.status ??
+      (dto.present === undefined
+        ? undefined
+        : dto.present
+          ? DomesticAttendanceStatus.PRESENT
+          : DomesticAttendanceStatus.ABSENT);
+    if (!status)
+      throw new BadRequestException({
+        code: 'STATUS_REQUIRED',
+        message: 'Say whether the helper came.',
+      });
     // One row per helper per day, whatever time-of-day the date string carries.
     const day = dto.date.slice(0, 10);
 
@@ -121,7 +139,8 @@ export class DomesticHelpService {
   async getAttendance(id: string, userId: string, month: string) {
     const resident = await requireResidentByUserId(this.prisma, userId);
     const help = await this.prisma.domesticHelp.findUnique({ where: { id } });
-    if (!help || help.residentId !== resident.id) throw new NotFoundException('Domestic help not found');
+    if (!help || help.residentId !== resident.id)
+      throw new NotFoundException('Domestic help not found');
 
     const [year, mon] = month.split('-').map(Number);
     const start = new Date(year, mon - 1, 1);
@@ -143,9 +162,14 @@ export class DomesticHelpService {
   async logSalaryPayment(id: string, userId: string, dto: LogSalaryPaymentDto) {
     const resident = await requireResidentByUserId(this.prisma, userId);
     const help = await this.prisma.domesticHelp.findUnique({ where: { id } });
-    if (!help || help.residentId !== resident.id) throw new NotFoundException('Domestic help not found');
+    if (!help || help.residentId !== resident.id)
+      throw new NotFoundException('Domestic help not found');
     const payment = await this.prisma.domesticHelpPayment.create({
-      data: { domesticHelpId: id, amount: dto.amount, ...(dto.paidAt ? { paidAt: new Date(dto.paidAt) } : {}) },
+      data: {
+        domesticHelpId: id,
+        amount: dto.amount,
+        ...(dto.paidAt ? { paidAt: new Date(dto.paidAt) } : {}),
+      },
     });
     return {
       domesticHelpId: id,
@@ -159,5 +183,7 @@ export class DomesticHelpService {
 /** true = came, false = absent, null = not marked. */
 function presenceOf(status: DomesticAttendanceStatus | undefined): boolean | null {
   if (!status) return null;
-  return status === DomesticAttendanceStatus.PRESENT || status === DomesticAttendanceStatus.HALF_DAY;
+  return (
+    status === DomesticAttendanceStatus.PRESENT || status === DomesticAttendanceStatus.HALF_DAY
+  );
 }

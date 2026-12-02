@@ -7,7 +7,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { UNFINISHED_SCREENS_ENABLED } from '../../src/lib/features';
 
-
 const LANGUAGE_KEY = 'app_language';
 
 const LANGUAGES = [
@@ -53,14 +52,23 @@ function LanguageScreen() {
   return (
     <SafeAreaView className="flex-1 bg-white">
       <View className="px-6 pt-4 pb-2 flex-row items-center">
-        <TouchableOpacity onPress={() => router.back()} className="p-2 -ml-2 mr-2" accessibilityRole="button" accessibilityLabel="Go back">
+        <TouchableOpacity
+          onPress={() => router.back()}
+          className="p-2 -ml-2 mr-2"
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+        >
           <Ionicons name="chevron-back" size={24} color="#111827" />
         </TouchableOpacity>
         <Text className="text-2xl font-bold text-gray-900">Language</Text>
       </View>
 
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 48, paddingTop: 8 }}>
-        <Text className="text-gray-500 text-sm mb-4">Pick your preferred language. Restart the app to apply.</Text>
+      <ScrollView
+        contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 48, paddingTop: 8 }}
+      >
+        <Text className="text-gray-500 text-sm mb-4">
+          Pick your preferred language. Restart the app to apply.
+        </Text>
 
         <View className="bg-gray-50 border border-gray-200 rounded-2xl overflow-hidden mb-6">
           {LANGUAGES.map((lang, i) => {

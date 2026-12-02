@@ -53,10 +53,7 @@ function withNoSplashScreenManager(config) {
       '',
     );
     // Belt and braces if the marker shape ever changes upstream.
-    src = src.replace(
-      /^[ \t]*SplashScreenManager\.registerOnActivity\(this\);?[ \t]*\r?\n/gm,
-      '',
-    );
+    src = src.replace(/^[ \t]*SplashScreenManager\.registerOnActivity\(this\);?[ \t]*\r?\n/gm, '');
     // The import is dead once the call is gone.
     src = src.replace(
       /^[ \t]*import expo\.modules\.splashscreen\.SplashScreenManager[ \t]*\r?\n/gm,

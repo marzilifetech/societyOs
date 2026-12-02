@@ -34,20 +34,29 @@ const TABS: Array<{ key: TabFilter; label: string }> = [
 ];
 
 const STATUS_META: Record<LeaveStatus, { label: string; color: string }> = {
-  PENDING:  { label: 'Pending',  color: 'bg-amber-100 text-amber-700' },
+  PENDING: { label: 'Pending', color: 'bg-amber-100 text-amber-700' },
   APPROVED: { label: 'Approved', color: 'bg-green-100 text-green-700' },
   REJECTED: { label: 'Rejected', color: 'bg-red-100 text-red-700' },
 };
 
 function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  return new Date(iso).toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
 }
 
 export default function StaffLeavesPage() {
   const qc = useQueryClient();
   const [tab, setTab] = useState<TabFilter>('ALL');
 
-  const { data: leaves, isLoading, isError, refetch } = useQuery({
+  const {
+    data: leaves,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ['admin-leaves'],
     queryFn: () => api.get<LeaveRequest[]>('/admin/leaves'),
   });
@@ -90,7 +99,12 @@ export default function StaffLeavesPage() {
   };
 
   const handleDismiss = (staffId: string, staffName: string) => {
-    if (!window.confirm(`Mark ${staffName} as left society? This will set today as their leaving date and suspend their account.`)) return;
+    if (
+      !window.confirm(
+        `Mark ${staffName} as left society? This will set today as their leaving date and suspend their account.`,
+      )
+    )
+      return;
     dismissMutation.mutate(staffId);
   };
 
@@ -111,11 +125,11 @@ export default function StaffLeavesPage() {
     <div className="p-6 lg:p-8">
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-gray-900">Staff Leave Requests</h1>
-        <p className="text-gray-500 text-sm mt-1">{leaves?.length ?? 0} total</p>
+        <p className="mt-1 text-sm text-gray-500">{leaves?.length ?? 0} total</p>
       </div>
 
       {/* Filter tabs */}
-      <div className="flex gap-2 mb-6 flex-wrap">
+      <div className="mb-6 flex flex-wrap gap-2">
         {TABS.map(({ key, label }) => {
           const count = countFor(key);
           return (
@@ -123,17 +137,19 @@ export default function StaffLeavesPage() {
               key={key}
               onClick={() => setTab(key)}
               className={cn(
-                'px-4 py-1.5 rounded-full text-sm font-medium border transition-colors flex items-center gap-1.5',
+                'flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors',
                 tab === key
-                  ? 'bg-primary-500 border-primary-500 text-white'
-                  : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300',
+                  ? 'border-primary-500 bg-primary-500 text-white'
+                  : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300',
               )}
             >
               {label}
-              <span className={cn(
-                'text-xs rounded-full px-1.5 py-0.5 font-semibold',
-                tab === key ? 'bg-white text-primary-600' : 'bg-gray-100 text-gray-600',
-              )}>
+              <span
+                className={cn(
+                  'rounded-full px-1.5 py-0.5 text-xs font-semibold',
+                  tab === key ? 'bg-white text-primary-600' : 'bg-gray-100 text-gray-600',
+                )}
+              >
                 {count}
               </span>
             </button>
@@ -144,99 +160,146 @@ export default function StaffLeavesPage() {
       {isLoading ? (
         <div className="space-y-2">
           {[1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="h-16 bg-gray-100 animate-pulse rounded-2xl" />
+            <div key={i} className="h-16 animate-pulse rounded-2xl bg-gray-100" />
           ))}
         </div>
       ) : isError ? (
-        <ErrorState onRetry={refetch} message="Leave requests couldn't be loaded. Please try again." />
+        <ErrorState
+          onRetry={refetch}
+          message="Leave requests couldn't be loaded. Please try again."
+        />
       ) : !filtered.length ? (
-        <div className="py-16 text-center bg-white rounded-2xl border border-gray-100 shadow-sm">
-          <CalendarDays className="w-10 h-10 text-gray-300 mx-auto mb-3" />
-          <p className="text-gray-500 text-sm">No leave requests yet</p>
+        <div className="rounded-2xl border border-gray-100 bg-white py-16 text-center shadow-sm">
+          <CalendarDays className="mx-auto mb-3 h-10 w-10 text-gray-300" />
+          <p className="text-sm text-gray-500">No leave requests yet</p>
         </div>
       ) : (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+        <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
           <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-gray-50">
-                {['Staff Name', 'Role', 'Leave Type', 'From Date', 'To Date', 'Reason', 'Status', 'Actions'].map((h) => (
-                  <th key={h} className="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((leave) => {
-                const meta = STATUS_META[leave.status];
-                const isPending = leave.status === 'PENDING';
-                const isMutating = approveMutation.isPending || rejectMutation.isPending || dismissMutation.isPending;
-                return (
-                  <tr key={leave.id} className="border-b border-gray-50 last:border-0 hover:bg-gray-50/50">
-                    <td className="px-5 py-3">
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-full bg-primary-100 flex items-center justify-center shrink-0">
-                          <span className="text-primary-600 text-xs font-semibold">
-                            {leave.staff.name.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()}
-                          </span>
-                        </div>
-                        <span className="font-medium text-gray-900">{leave.staff.name}</span>
-                      </div>
-                    </td>
-                    <td className="px-5 py-3 text-gray-500 text-xs capitalize">{leave.staff.role ?? '—'}</td>
-                    <td className="px-5 py-3 text-gray-700 capitalize">{leave.leaveType?.toLowerCase().replace('_', ' ') ?? '—'}</td>
-                    <td className="px-5 py-3 text-gray-600 text-xs whitespace-nowrap">{formatDate(leave.fromDate)}</td>
-                    <td className="px-5 py-3 text-gray-600 text-xs whitespace-nowrap">{formatDate(leave.toDate)}</td>
-                    <td className="px-5 py-3 text-gray-600 max-w-xs">
-                      <p className="truncate" title={leave.reason}>{leave.reason || '—'}</p>
-                    </td>
-                    <td className="px-5 py-3">
-                      <span className={cn('text-xs font-medium px-2.5 py-1 rounded-full', meta.color)}>
-                        {meta.label}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3">
-                      <div className="flex flex-col gap-1.5">
-                        {isPending && (
-                          <div className="flex gap-2">
-                            <button
-                              onClick={() => handleApprove(leave.id, leave.staff.name)}
-                              disabled={isMutating}
-                              className="text-xs bg-green-500 hover:bg-green-600 text-white px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50 whitespace-nowrap"
-                            >
-                              Approve
-                            </button>
-                            <button
-                              onClick={() => handleReject(leave.id, leave.staff.name)}
-                              disabled={isMutating}
-                              className="text-xs bg-red-500 hover:bg-red-600 text-white px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50 whitespace-nowrap"
-                            >
-                              Reject
-                            </button>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-gray-50">
+                  {[
+                    'Staff Name',
+                    'Role',
+                    'Leave Type',
+                    'From Date',
+                    'To Date',
+                    'Reason',
+                    'Status',
+                    'Actions',
+                  ].map((h) => (
+                    <th
+                      key={h}
+                      className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500"
+                    >
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((leave) => {
+                  const meta = STATUS_META[leave.status];
+                  const isPending = leave.status === 'PENDING';
+                  const isMutating =
+                    approveMutation.isPending ||
+                    rejectMutation.isPending ||
+                    dismissMutation.isPending;
+                  return (
+                    <tr
+                      key={leave.id}
+                      className="border-b border-gray-50 last:border-0 hover:bg-gray-50/50"
+                    >
+                      <td className="px-5 py-3">
+                        <div className="flex items-center gap-2.5">
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-100">
+                            <span className="text-xs font-semibold text-primary-600">
+                              {leave.staff.name
+                                .split(' ')
+                                .map((n) => n[0])
+                                .join('')
+                                .slice(0, 2)
+                                .toUpperCase()}
+                            </span>
                           </div>
-                        )}
-                        {isResignationType(leave.leaveType) && (leave.staff.id || leave.staffId) && (
-                          <button
-                            onClick={() => handleDismiss((leave.staff.id || leave.staffId)!, leave.staff.name)}
-                            disabled={dismissMutation.isPending}
-                            className="text-xs bg-orange-500 hover:bg-orange-600 text-white px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50 whitespace-nowrap"
-                          >
-                            Mark as Left Society
-                          </button>
-                        )}
-                        {!isPending && leave.adminNote && (
-                          <p className="text-xs text-gray-400 truncate max-w-[120px]" title={leave.adminNote}>
-                            {leave.adminNote}
-                          </p>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                          <span className="font-medium text-gray-900">{leave.staff.name}</span>
+                        </div>
+                      </td>
+                      <td className="px-5 py-3 text-xs capitalize text-gray-500">
+                        {leave.staff.role ?? '—'}
+                      </td>
+                      <td className="px-5 py-3 capitalize text-gray-700">
+                        {leave.leaveType?.toLowerCase().replace('_', ' ') ?? '—'}
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-3 text-xs text-gray-600">
+                        {formatDate(leave.fromDate)}
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-3 text-xs text-gray-600">
+                        {formatDate(leave.toDate)}
+                      </td>
+                      <td className="max-w-xs px-5 py-3 text-gray-600">
+                        <p className="truncate" title={leave.reason}>
+                          {leave.reason || '—'}
+                        </p>
+                      </td>
+                      <td className="px-5 py-3">
+                        <span
+                          className={cn('rounded-full px-2.5 py-1 text-xs font-medium', meta.color)}
+                        >
+                          {meta.label}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3">
+                        <div className="flex flex-col gap-1.5">
+                          {isPending && (
+                            <div className="flex gap-2">
+                              <button
+                                onClick={() => handleApprove(leave.id, leave.staff.name)}
+                                disabled={isMutating}
+                                className="whitespace-nowrap rounded-lg bg-green-500 px-3 py-1.5 text-xs text-white transition-colors hover:bg-green-600 disabled:opacity-50"
+                              >
+                                Approve
+                              </button>
+                              <button
+                                onClick={() => handleReject(leave.id, leave.staff.name)}
+                                disabled={isMutating}
+                                className="whitespace-nowrap rounded-lg bg-red-500 px-3 py-1.5 text-xs text-white transition-colors hover:bg-red-600 disabled:opacity-50"
+                              >
+                                Reject
+                              </button>
+                            </div>
+                          )}
+                          {isResignationType(leave.leaveType) &&
+                            (leave.staff.id || leave.staffId) && (
+                              <button
+                                onClick={() =>
+                                  handleDismiss(
+                                    (leave.staff.id || leave.staffId)!,
+                                    leave.staff.name,
+                                  )
+                                }
+                                disabled={dismissMutation.isPending}
+                                className="whitespace-nowrap rounded-lg bg-orange-500 px-3 py-1.5 text-xs text-white transition-colors hover:bg-orange-600 disabled:opacity-50"
+                              >
+                                Mark as Left Society
+                              </button>
+                            )}
+                          {!isPending && leave.adminNote && (
+                            <p
+                              className="max-w-[120px] truncate text-xs text-gray-400"
+                              title={leave.adminNote}
+                            >
+                              {leave.adminNote}
+                            </p>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         </div>
       )}

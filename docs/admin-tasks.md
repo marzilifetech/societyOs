@@ -1,4 +1,5 @@
 # SocietyOS Admin Portal — Feature Inventory & Micro-Task Breakdown
+
 > Source of truth: `docs/BRD.pdf` (§5 Admin Portal, §6.3 Admin User Stories)
 > Last updated: 2026-05-01
 
@@ -6,18 +7,18 @@
 
 ## Current State: Admin Web Pages
 
-| Page | Route | Backend route | Status |
-|---|---|---|---|
-| Dashboard | /dashboard | GET /admin/dashboard/stats, financial, activity, events, pending residents, service-requests, /sos/active | ✅ Connected (see `admin.controller.ts`) |
-| Residents | /residents | GET /admin/residents, pending, approve/reject | ✅ Partial — detail derives from list, no `GET :id` |
-| Staff | /staff | GET /admin/staff, leaves approve/reject | ✅ Partial — attendance log / perf reports thin |
-| Visitors | /visitors | GET /admin/visitors, check-in/out | ✅ |
-| Service Requests | /service-requests | GET /service-requests, assign, status | ✅ |
-| Complaints | /complaints | Admin list + status; detail may call `GET /admin/complaints/:id` — verify deploy | ⚠️ Verify contract |
-| Maintenance | /maintenance | GET /admin/maintenance/bills, remind, generate | ✅ Partial |
-| Notices | /notices | GET/POST /notices | ✅ |
-| Events | /events | GET /events, admin create/cancel/attendees — confirm PATCH/feedback/notify | ⚠️ Partial |
-| SOS Alerts | /sos | GET /sos/active, ack/resolve, /admin/sos/log | ✅ Partial — config UI may be thin |
+| Page             | Route             | Backend route                                                                                             | Status                                              |
+| ---------------- | ----------------- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Dashboard        | /dashboard        | GET /admin/dashboard/stats, financial, activity, events, pending residents, service-requests, /sos/active | ✅ Connected (see `admin.controller.ts`)            |
+| Residents        | /residents        | GET /admin/residents, pending, approve/reject                                                             | ✅ Partial — detail derives from list, no `GET :id` |
+| Staff            | /staff            | GET /admin/staff, leaves approve/reject                                                                   | ✅ Partial — attendance log / perf reports thin     |
+| Visitors         | /visitors         | GET /admin/visitors, check-in/out                                                                         | ✅                                                  |
+| Service Requests | /service-requests | GET /service-requests, assign, status                                                                     | ✅                                                  |
+| Complaints       | /complaints       | Admin list + status; detail may call `GET /admin/complaints/:id` — verify deploy                          | ⚠️ Verify contract                                  |
+| Maintenance      | /maintenance      | GET /admin/maintenance/bills, remind, generate                                                            | ✅ Partial                                          |
+| Notices          | /notices          | GET/POST /notices                                                                                         | ✅                                                  |
+| Events           | /events           | GET /events, admin create/cancel/attendees — confirm PATCH/feedback/notify                                | ⚠️ Partial                                          |
+| SOS Alerts       | /sos              | GET /sos/active, ack/resolve, /admin/sos/log                                                              | ✅ Partial — config UI may be thin                  |
 
 > Last full review: 2026-05-01. Older ❌ markers below in BRD checklist are being retired in favor of this table + `implementation-plan.md` “Verified as-built status”.
 
@@ -26,6 +27,7 @@
 ## BRD-Defined Admin Features (§5, source of truth)
 
 ### 5.1 Dashboard & Analytics
+
 - [ ] Stat cards: total residents, active complaints, pending SRs, upcoming events, today's attendance
 - [ ] Financial snapshot: dues collected, outstanding maintenance, recent transactions
 - [ ] Activity feed: real-time latest events across all modules
@@ -33,6 +35,7 @@
 - [ ] Trend charts: complaint resolution time, service ratings, canteen usage, payment compliance %
 
 ### 5.2 Resident Management
+
 - [ ] Onboard residents: link to flat, verify identity, set tenant/owner type
 - [ ] View resident activity, payment history, complaint history (detail drawer)
 - [ ] Deactivate accounts (vacated/sold flats)
@@ -41,6 +44,7 @@
 - [ ] Pending approval queue (approve/reject new residents)
 
 ### 5.3 Staff Management
+
 - [ ] Add, edit, deactivate staff profiles
 - [ ] Assign staff to service categories
 - [ ] Real-time attendance log view
@@ -51,6 +55,7 @@
 - [ ] Staff document upload/view
 
 ### 5.4 Service Request Management
+
 - [ ] Priority queue view (all incoming SRs)
 - [ ] One-click staff assignment
 - [ ] Status tracking (Open → Assigned → In Progress → Completed → Disputed)
@@ -61,6 +66,7 @@
 - [ ] Export SR reports (CSV, date range, category, staff)
 
 ### 5.5 Canteen Management
+
 - [ ] Create/update daily menu (Breakfast, Lunch, Snacks, Dinner)
 - [ ] Weekly menu grid editor (7 days × 4 meal types)
 - [ ] Dish detail: name, price, calories, allergens, isVeg
@@ -69,6 +75,7 @@
 - [ ] Pre-order slot management
 
 ### 5.6 Event Management
+
 - [x] Create, edit, cancel events — cancel path wired: `PATCH /admin/events/:id/cancel` → `EventService.cancelEvent` (`event.controller.ts`, `event.service.ts`)
 - [ ] Registration limits + waitlist management
 - [ ] Attendee list with flat numbers
@@ -77,6 +84,7 @@
 - [ ] Export event reports (CSV)
 
 ### 5.7 Medical Module Administration
+
 - [ ] Medical staff list (doctors, nurses, visiting schedule)
 - [ ] Add/edit/remove medical staff
 - [ ] Appointment slot configuration per doctor
@@ -85,6 +93,7 @@
 - [ ] Appointment booking records view
 
 ### 5.8 Complaints Administration
+
 - [ ] All complaints view with status/category/priority filter (partial ✅ UI, ❌ backend)
 - [ ] Assign complaint to staff/committee member
 - [ ] Status update + resolution notes
@@ -93,6 +102,7 @@
 - [ ] Complaint resolution reports (CSV)
 
 ### 5.9 Financial Management
+
 - [ ] Maintenance charge configuration (base, parking, water, penalty rates)
 - [ ] Itemised billing setup per flat type
 - [ ] Payments overview: received / pending / overdue tabs (**UI** may exist; **aggregate API** fidelity — verify against `GET /admin/maintenance/bills` + financial snapshot)
@@ -103,6 +113,7 @@
 - [ ] Refund approval and processing
 
 ### 5.10 Property & Travel Management
+
 - [ ] Property sale listings queue (approve/reject)
 - [ ] Community property board (approved listings)
 - [ ] Buyer-seller introduction facilitation
@@ -111,6 +122,7 @@
 - [ ] Billing adjustment for residents on travel pause
 
 ### 5.11 Notices, Polls & Communication
+
 - [ ] Post notices (partial ✅ UI + backend, needs target audience filter)
 - [ ] Create polls + real-time results (pie/bar chart)
 - [ ] Targeted push notification composer
@@ -121,79 +133,84 @@
 
 ## 20+ Additional Features (Beyond BRD, Enhancing Admin UX)
 
-| # | Feature | Rationale |
-|---|---|---|
-| 1 | **Audit Log Viewer** | BRD §5.12 mandates audit trail — needs UI; shows who did what |
-| 2 | **Society Settings & Config** | Feature flags (telehealth on/off, canteen on/off), society info, logo |
-| 3 | **Role-Based Access UI** | BRD §5.12: Super Admin, Manager, Finance Admin, Canteen Admin, Medical Admin — needs management UI |
-| 4 | **Staff Attendance Heatmap** | Monthly calendar with colour-coded presence/absence/late |
-| 5 | **Bulk Bill Generation** | Auto-generate bills for all flats for a selected month |
-| 6 | **SLA Configuration Panel** | Visual UI to set SLA days per service/complaint category |
-| 7 | **Service Catalog Management** | Admin controls which services appear in resident app |
-| 8 | **Event Waitlist Promotion** | When attendee cancels, auto-promote from waitlist with notification |
-| 9 | **Financial Dashboard Charts** | Collection rate trend (line), outstanding by block (bar), via Recharts |
-| 10 | **CSV/PDF Export on every table** | One-click export button on all list views |
-| 11 | **Resident Approval Workflow** | Dedicated tab: pending residents → verify flat → approve/reject |
-| 12 | **Push Notification Composer** | Target: ALL / block / resident-type / individual; preview before send |
-| 13 | **Real-time Activity Feed** | Live stream: visitor checkins, SOS triggers, new complaints (Socket.io) |
-| 14 | **Inline Staff Assignment** | On SR detail view: assign to staff via dropdown without leaving page |
-| 15 | **Complaint Escalation Config** | Visual rule builder: "if unresolved after N days in status X, escalate" |
-| 16 | **Canteen Weekly Grid Editor** | 7-col × 4-row editable grid (drag-drop or inline edit per cell) |
-| 17 | **Medical Staff Schedule Builder** | Visual availability picker: days of week + time slot matrix |
-| 18 | **Poll Results Dashboard** | Live vote counts, percentage breakdown, voter list (if non-anonymous) |
-| 19 | **Property Listing Board** | Admin-facing kanban: Under Review / Approved / Listed / Sold |
-| 20 | **Travel Pause Billing UI** | One-click activate/deactivate pause, shows adjusted bill preview |
-| 21 | **Staff Payroll Summary** | Monthly salary disbursement view, attendance-based deductions |
-| 22 | **Global Search** | Header search bar: residents, staff, SRs, complaints by name/flat/ID |
-| 23 | **Notification Center** | In-app bell icon with unread count, feed of recent admin-relevant events |
-| 24 | **Dark Mode** | System-preference-aware theme toggle |
-| 25 | **Multi-Society Switcher** | Super-admin: dropdown to switch between societies without re-login |
+| #   | Feature                            | Rationale                                                                                          |
+| --- | ---------------------------------- | -------------------------------------------------------------------------------------------------- |
+| 1   | **Audit Log Viewer**               | BRD §5.12 mandates audit trail — needs UI; shows who did what                                      |
+| 2   | **Society Settings & Config**      | Feature flags (telehealth on/off, canteen on/off), society info, logo                              |
+| 3   | **Role-Based Access UI**           | BRD §5.12: Super Admin, Manager, Finance Admin, Canteen Admin, Medical Admin — needs management UI |
+| 4   | **Staff Attendance Heatmap**       | Monthly calendar with colour-coded presence/absence/late                                           |
+| 5   | **Bulk Bill Generation**           | Auto-generate bills for all flats for a selected month                                             |
+| 6   | **SLA Configuration Panel**        | Visual UI to set SLA days per service/complaint category                                           |
+| 7   | **Service Catalog Management**     | Admin controls which services appear in resident app                                               |
+| 8   | **Event Waitlist Promotion**       | When attendee cancels, auto-promote from waitlist with notification                                |
+| 9   | **Financial Dashboard Charts**     | Collection rate trend (line), outstanding by block (bar), via Recharts                             |
+| 10  | **CSV/PDF Export on every table**  | One-click export button on all list views                                                          |
+| 11  | **Resident Approval Workflow**     | Dedicated tab: pending residents → verify flat → approve/reject                                    |
+| 12  | **Push Notification Composer**     | Target: ALL / block / resident-type / individual; preview before send                              |
+| 13  | **Real-time Activity Feed**        | Live stream: visitor checkins, SOS triggers, new complaints (Socket.io)                            |
+| 14  | **Inline Staff Assignment**        | On SR detail view: assign to staff via dropdown without leaving page                               |
+| 15  | **Complaint Escalation Config**    | Visual rule builder: "if unresolved after N days in status X, escalate"                            |
+| 16  | **Canteen Weekly Grid Editor**     | 7-col × 4-row editable grid (drag-drop or inline edit per cell)                                    |
+| 17  | **Medical Staff Schedule Builder** | Visual availability picker: days of week + time slot matrix                                        |
+| 18  | **Poll Results Dashboard**         | Live vote counts, percentage breakdown, voter list (if non-anonymous)                              |
+| 19  | **Property Listing Board**         | Admin-facing kanban: Under Review / Approved / Listed / Sold                                       |
+| 20  | **Travel Pause Billing UI**        | One-click activate/deactivate pause, shows adjusted bill preview                                   |
+| 21  | **Staff Payroll Summary**          | Monthly salary disbursement view, attendance-based deductions                                      |
+| 22  | **Global Search**                  | Header search bar: residents, staff, SRs, complaints by name/flat/ID                               |
+| 23  | **Notification Center**            | In-app bell icon with unread count, feed of recent admin-relevant events                           |
+| 24  | **Dark Mode**                      | System-preference-aware theme toggle                                                               |
+| 25  | **Multi-Society Switcher**         | Super-admin: dropdown to switch between societies without re-login                                 |
 
 ---
 
 ## Schema ↔ Frontend Type Mapping (Critical for backend)
 
 ### LeaveRequest
-| DB field | Frontend type field |
-|---|---|
-| `type: String` | `leaveType: LeaveType` |
-| `startDate: DateTime` | `fromDate: string` |
-| `endDate: DateTime` | `toDate: string` |
+
+| DB field              | Frontend type field    |
+| --------------------- | ---------------------- |
+| `type: String`        | `leaveType: LeaveType` |
+| `startDate: DateTime` | `fromDate: string`     |
+| `endDate: DateTime`   | `toDate: string`       |
 
 ### MaintenanceBill
-| DB field | Frontend type field |
-|---|---|
-| `total: Decimal` | `amount: number` |
-| `PaymentStatus.SUCCESS` | `'PAID'` |
-| `PaymentStatus.PENDING` | `'PENDING'` |
-| `PaymentStatus.FAILED` | `'OVERDUE'` |
-| *(no month/year fields)* | parsed from `period: String` (format `"YYYY-MM"`) |
+
+| DB field                 | Frontend type field                               |
+| ------------------------ | ------------------------------------------------- |
+| `total: Decimal`         | `amount: number`                                  |
+| `PaymentStatus.SUCCESS`  | `'PAID'`                                          |
+| `PaymentStatus.PENDING`  | `'PENDING'`                                       |
+| `PaymentStatus.FAILED`   | `'OVERDUE'`                                       |
+| _(no month/year fields)_ | parsed from `period: String` (format `"YYYY-MM"`) |
 
 ### Visitor
-| DB field | Frontend type field |
-|---|---|
-| `validUntil: DateTime` | `validTill: string` |
-| `entryAt: DateTime` | `checkedInAt: string` |
-| `exitAt: DateTime` | `checkedOutAt: string` |
-| `vehicleNo: String` | `vehicleNumber: string` |
-| `status EXPECTED` | maps to frontend `PENDING` |
+
+| DB field               | Frontend type field        |
+| ---------------------- | -------------------------- |
+| `validUntil: DateTime` | `validTill: string`        |
+| `entryAt: DateTime`    | `checkedInAt: string`      |
+| `exitAt: DateTime`     | `checkedOutAt: string`     |
+| `vehicleNo: String`    | `vehicleNumber: string`    |
+| `status EXPECTED`      | maps to frontend `PENDING` |
 
 ### Event (DB has no `category` or `endAt`)
-| DB field | Frontend type field |
-|---|---|
-| `date: DateTime` | `startAt: string` |
-| `capacity: Int` | `maxAttendees: number` |
-| `_count.registrations` | `registeredCount: number` |
-| *(no category)* | return `'OTHER'` as default until migration |
-| *(no endAt)* | return `date + 2h` as default until migration |
+
+| DB field               | Frontend type field                           |
+| ---------------------- | --------------------------------------------- |
+| `date: DateTime`       | `startAt: string`                             |
+| `capacity: Int`        | `maxAttendees: number`                        |
+| `_count.registrations` | `registeredCount: number`                     |
+| _(no category)_        | return `'OTHER'` as default until migration   |
+| _(no endAt)_           | return `date + 2h` as default until migration |
 
 ### StaffMember
-| DB field | Frontend type field |
-|---|---|
-| `designation: String` | `role: string` (frontend calls it role) |
-| `staffMember.user.name` | `name: string` |
-| `staffMember.user.phone` | `phone: string` |
-| `staffMember.categories` | *(extra, not in type yet)* |
+
+| DB field                 | Frontend type field                     |
+| ------------------------ | --------------------------------------- |
+| `designation: String`    | `role: string` (frontend calls it role) |
+| `staffMember.user.name`  | `name: string`                          |
+| `staffMember.user.phone` | `phone: string`                         |
+| `staffMember.categories` | _(extra, not in type yet)_              |
 
 ---
 
@@ -202,9 +219,11 @@
 ---
 
 ### Agent A: Backend Admin Module (50 tasks)
+
 **Scope:** Create `backend/src/modules/admin/` with all `/admin/*` routes. Fix `EventService.cancelEvent`. Register in `app.module.ts`. Fix service-requests page URL.
 
 #### Admin Module Core (tasks 1-10)
+
 1. Create dir `backend/src/modules/admin/`
 2. Create `admin.module.ts` importing `PrismaModule`
 3. Create `admin.service.ts` with `PrismaService` injected
@@ -216,16 +235,19 @@
 9. Fix `apps/admin-web/src/app/service-requests/page.tsx` URL: `/service-requests/society` → `/service-requests`
 
 #### Dashboard Stats (tasks 10-15)
+
 10. `getDashboardStats(societyId)` — parallel `Promise.all`: count active residents, pending SRs, open complaints, upcoming events, today's visitor checkins, overdue bills, active SOS alerts, flats/occupied for occupancy rate
 11. `GET /admin/dashboard/stats` route — `@SocietyId()` param
 
 #### Residents (tasks 12-15)
+
 12. `getResidents(societyId)` — `prisma.resident.findMany` with `user` + `flat` joins, map to `{ id, name: r.user.name, phone: r.user.phone, status: r.user.status, unit: { flatNumber: flat.number, tower: flat.block }, createdAt: r.createdAt }`
 13. `GET /admin/residents` route
 14. `approveResident(userId)` — update `user.status = ACTIVE`
 15. `PATCH /admin/residents/:id/approve` route
 
 #### Staff & Leaves (tasks 16-24)
+
 16. `getStaff(societyId)` — `staffMember.findMany` with `user` join, map to `{ id: sm.id, name: sm.user.name, phone: sm.user.phone, role: sm.designation, department: sm.categories[0] ?? null, societyId, createdAt: sm.user.createdAt }`
 17. `GET /admin/staff` route
 18. `getLeaves(societyId, status?)` — `leaveRequest.findMany` filtered by status if provided, include `staff.user`, map `type→leaveType`, `startDate→fromDate`, `endDate→toDate`, attach `staff: { name, role: designation }`
@@ -237,18 +259,21 @@
 24. Add societyId scoping to leave queries via `staff.societyId`
 
 #### Visitors (tasks 25-28)
+
 25. `getVisitors(societyId)` — `visitor.findMany` with `resident.user` + `resident.flat` join, map `validUntil→validTill`, `entryAt→checkedInAt`, `exitAt→checkedOutAt`, `vehicleNo→vehicleNumber`, `EXPECTED→PENDING`, attach `resident: { name, unit: { flatNumber } }`
 26. `GET /admin/visitors` route — scope by querying residents of societyId
 27. `GET /admin/visitors?status=` filter support
 28. `GET /admin/visitors?date=today` support (filter by createdAt)
 
 #### Complaints (tasks 29-32)
+
 29. `getComplaints(societyId, status?)` — `complaint.findMany` with `resident.user` join, filtered by status
 30. `GET /admin/complaints` route (query: `?status=`)
 31. `updateComplaintStatus(id, status, adminNote?)` — update complaint
 32. `PATCH /admin/complaints/:id/status` route (body: `{ status, adminNote? }`)
 
 #### Maintenance (tasks 33-38)
+
 33. `getMaintenanceBills(societyId, year, month)` — parse `period` field (format `"YYYY-MM"`), filter, include `resident.user` + `flat`, map `total→amount` (Number()), map PaymentStatus: `SUCCESS→PAID`, `FAILED→OVERDUE`, `PENDING→PENDING`, `REFUNDED→PAID`
 34. `GET /admin/maintenance/bills` route (query: `?year=&month=`)
 35. `sendPaymentReminder(billId)` — find bill+resident, log intent (FCM stub: just return `{ sent: true }` for now)
@@ -257,6 +282,7 @@
 38. `POST /admin/maintenance/bills/generate` route (body: `{ year, month }`)
 
 #### Events (tasks 39-45)
+
 39. `getAdminEvents(societyId)` — all statuses, include `_count.registrations`, map `date→startAt`, `capacity→maxAttendees`, `_count.registrations→registeredCount`, add `category: 'OTHER'`, add `endAt: new Date(date.getTime() + 2*3600000).toISOString()`
 40. `GET /admin/events` route
 41. `createEvent(societyId, dto)` — map `startAt→date`, `maxAttendees→capacity`, set status `PUBLISHED`
@@ -267,6 +293,7 @@
 46. `GET /admin/events/:id/attendees` route
 
 #### Final cleanup (tasks 47-50)
+
 47. Add proper `@Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)` to every route (or class-level)
 48. Add `@HttpCode(HttpStatus.OK)` where needed
 49. Verify all imports compile (no missing imports)
@@ -275,9 +302,11 @@
 ---
 
 ### Agent B: Backend Domain Extensions (50 tasks)
+
 **Scope:** Add admin endpoints to existing canteen, medical, notice/poll, property, travel modules. No changes to app.module.ts (all these modules are already registered).
 
 #### Canteen Admin (tasks 1-15)
+
 1. Read `backend/src/modules/canteen/canteen.service.ts` and `canteen.controller.ts`
 2. Add `createMenu(societyId, dto)` to canteen service — create `CanteenMenu` with dishes
 3. Add `updateMenu(menuId, dto)` — upsert dishes
@@ -295,6 +324,7 @@
 15. Add `GET /admin/canteen/analytics` route
 
 #### Medical Admin (tasks 16-28)
+
 16. Read `backend/src/modules/medical/medical.service.ts` and `medical.controller.ts`
 17. Add `createMedicalStaff(societyId, dto)` — create `MedicalStaff` record
 18. Add `updateMedicalStaff(id, dto)` — update schedule/availability
@@ -310,6 +340,7 @@
 28. Add `PUT /admin/sos/config` route
 
 #### Polls (tasks 29-36)
+
 29. Read `backend/src/modules/notice/notice.service.ts` (polls may be there or standalone)
 30. Add `createPoll(societyId, dto)` — create `Poll` with options JSON
 31. Add `getPollResults(pollId)` — aggregate `PollVote` by option, return counts + percentages
@@ -321,6 +352,7 @@
 37. Add `PATCH /admin/polls/:id/close` route
 
 #### Property & Travel Admin (tasks 37-44)
+
 38. Read `backend/src/modules/` for property and travel modules — check if they exist or if endpoints are in resident module
 39. Add `getPropertyListings(societyId, status?)` — with resident + flat info
 40. Add `approvePropertyListing(id)` — update status to ACTIVE
@@ -330,6 +362,7 @@
 44. Add `PATCH /admin/property/listings/:id/reject` route
 
 #### Travel Pause Admin (tasks 45-50)
+
 45. Add `getTravelPauses(societyId, status?)` — with resident + flat info
 46. Add `approveTravelPause(id)` — update status to ACTIVE
 47. Add `rejectTravelPause(id)` — update status to CANCELLED
@@ -340,16 +373,19 @@
 ---
 
 ### Agent C: Admin Web — New Feature Pages (50 tasks)
+
 **Scope:** Create 6 new admin pages + update Sidebar. All pages follow the same UI pattern as existing pages (bg-white rounded-2xl shadow-sm border border-gray-100).
 
 **Design system:** Primary color `primary-500` (#3B3FBF), Tailwind only, rounded-2xl cards, `cn()` from `@/lib/cn`.
 
 #### Sidebar (tasks 1-3)
+
 1. Add canteen, medical, polls, property, travel, settings nav items to `Sidebar.tsx`
 2. Use icons: 🍽️ Canteen, 🏥 Medical, 📊 Polls, 🏢 Property, ✈️ Travel, ⚙️ Settings
 3. Add section dividers: "Operations" group (canteen, medical), "Community" group (polls, property, travel), "Admin" group (settings)
 
 #### Canteen Management Page (tasks 4-13)
+
 4. Create `apps/admin-web/src/app/canteen/layout.tsx` (copy dashboard layout pattern)
 5. Create `apps/admin-web/src/app/canteen/page.tsx`
 6. Date picker to select day (prev/next day navigation)
@@ -362,6 +398,7 @@
 13. Popular dishes section: top 5 rated dishes from analytics endpoint
 
 #### Medical Admin Page (tasks 14-22)
+
 14. Create `apps/admin-web/src/app/medical/layout.tsx`
 15. Create `apps/admin-web/src/app/medical/page.tsx` with 3 tabs: Doctors, Appointments, SOS Log
 16. Doctors tab: list of `MedicalStaff` with name, designation, availability status
@@ -373,6 +410,7 @@
 22. SOS config: designate alert recipients (list of phone numbers, save to society config)
 
 #### Polls Page (tasks 23-30)
+
 23. Create `apps/admin-web/src/app/polls/layout.tsx`
 24. Create `apps/admin-web/src/app/polls/page.tsx`
 25. Polls list: shows question, deadline, total votes, status (active/closed)
@@ -383,6 +421,7 @@
 30. Voter list (if non-anonymous): expandable section showing who voted
 
 #### Property & Travel Page (tasks 31-40)
+
 31. Create `apps/admin-web/src/app/property/layout.tsx`
 32. Create `apps/admin-web/src/app/property/page.tsx` with 2 tabs: Property Listings, Travel Pauses
 33. Property listings tab: table with flat, resident, asking price, status, submitted date
@@ -395,6 +434,7 @@
 40. Filter tabs: Pending / Active / Completed
 
 #### Settings Page (tasks 41-50)
+
 41. Create `apps/admin-web/src/app/settings/layout.tsx`
 42. Create `apps/admin-web/src/app/settings/page.tsx` with 4 sections: Society Info, Feature Flags, Billing Config, SOS Config
 43. Society Info section: name, address, city, pincode (read-only display for now)
@@ -409,9 +449,11 @@
 ---
 
 ### Agent D: Admin Web — Dashboard & Existing Page Enhancements (50 tasks)
+
 **Scope:** Enhance existing 10 pages with charts, better UX, new flows. Do NOT modify Sidebar.tsx (Agent C owns that).
 
 #### Dashboard Enhancements (tasks 1-18)
+
 1. Install `recharts` if not already in `apps/admin-web/package.json`
 2. Add `AreaChart` (Recharts) for "Payment Compliance % last 6 months" to dashboard
 3. Add `BarChart` for "Complaints by Category" (top 5 categories)
@@ -432,6 +474,7 @@
 18. Add `<Suspense>` boundaries with skeleton fallbacks
 
 #### Residents Page Enhancements (tasks 19-24)
+
 19. Add "Pending Approval" tab alongside the main table (residents with `status = PENDING`)
 20. Pending tab: show flat assignment input + Approve / Reject buttons per resident
 21. `PATCH /admin/residents/:id/approve` mutation on approve
@@ -440,6 +483,7 @@
 24. Add Status filter dropdown (Active, Pending, Inactive)
 
 #### Staff Page Enhancements (tasks 25-30)
+
 25. Add attendance section below leave requests: calendar heatmap for current month
 26. Staff row: make clickable to expand staff detail panel (designation, categories, joining date)
 27. Add "Add Staff" button placeholder (shows "Coming Soon" modal)
@@ -448,6 +492,7 @@
 30. Add filter tabs to leave section: All / Pending / Approved / Rejected
 
 #### Service Requests Enhancements (tasks 31-35)
+
 31. Add staff assignment dropdown in SR row expand panel — calls `PATCH /service-requests/:id/assign`
 32. Add priority indicator: requests > 48h old get amber badge, > 96h get red badge
 33. Add photo viewer modal for requests that have photos
@@ -455,12 +500,14 @@
 35. SR count badge in filter tabs
 
 #### Complaints Enhancements (tasks 36-39)
+
 36. Add assignee field in complaint detail expand panel
 37. Add resolution notes textarea shown when moving to RESOLVED
 38. Add complaint trend mini-chart (last 30 days, line chart) at top of page
 39. Complaint count badges on filter tabs
 
 #### Events Enhancements (tasks 40-44)
+
 40. Add attendees count clickable link on each event card — opens modal with attendee table
 41. Attendee modal: flat, resident name, registration date, waitlisted badge
 42. Add export attendees CSV button in modal
@@ -468,12 +515,14 @@
 44. Show event status badge (PUBLISHED / CANCELLED / COMPLETED)
 
 #### Maintenance Enhancements (tasks 45-48)
+
 45. Add "Generate Bills" button → modal to select year/month → calls generate endpoint
 46. Total collection progress bar: paidAmount / totalAmount as % with color (green ≥80%, amber ≥50%, red <50%)
 47. Add "Export CSV" button for current month's bills
 48. Overdue bill rows get red left border highlight
 
 #### Notices Enhancements (tasks 49-50)
+
 49. Add target audience selector in create form: All / Residents / Owners / Tenants / Staff
 50. Add "Archive" / "Unpin" inline actions on each notice card
 

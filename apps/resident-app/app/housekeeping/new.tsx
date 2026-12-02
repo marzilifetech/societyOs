@@ -28,8 +28,14 @@ export default function NewHousekeepingScreen() {
   });
 
   const handleSubmit = () => {
-    if (!type) { Alert.alert('Required', 'Please select a cleaning type.'); return; }
-    if (!scheduledAt.trim()) { Alert.alert('Required', 'Please enter a date and time.'); return; }
+    if (!type) {
+      Alert.alert('Required', 'Please select a cleaning type.');
+      return;
+    }
+    if (!scheduledAt.trim()) {
+      Alert.alert('Required', 'Please enter a date and time.');
+      return;
+    }
     mutation.mutate({
       type,
       scheduledAt: scheduledAt.trim(),
@@ -40,13 +46,19 @@ export default function NewHousekeepingScreen() {
   return (
     <SafeAreaView className="flex-1 bg-white">
       <View className="px-6 pt-4 pb-2 flex-row items-center">
-        <TouchableOpacity onPress={() => router.back()} className="mr-3 min-h-[48px] justify-center">
+        <TouchableOpacity
+          onPress={() => router.back()}
+          className="mr-3 min-h-[48px] justify-center"
+        >
           <Ionicons name="chevron-back" size={24} color="#111827" />
         </TouchableOpacity>
         <Text className="text-2xl font-bold text-gray-900 flex-1">Book Housekeeping</Text>
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 80 }}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 80 }}
+      >
         <Text className="text-gray-500 text-xs font-semibold mb-2.5 mt-2">CLEANING TYPE *</Text>
         <View className="flex-row flex-wrap gap-2.5 mb-6">
           {TYPES.map((tp) => (
@@ -55,13 +67,23 @@ export default function NewHousekeepingScreen() {
               onPress={() => setType(tp)}
               className={`rounded-xl px-3.5 py-2.5 min-h-[48px] justify-center border ${type === tp ? 'bg-primary-500 border-primary-500' : 'bg-gray-100 border-gray-200'}`}
             >
-              <Text className={`font-semibold text-sm ${type === tp ? 'text-white' : 'text-gray-700'}`}>{tp}</Text>
+              <Text
+                className={`font-semibold text-sm ${type === tp ? 'text-white' : 'text-gray-700'}`}
+              >
+                {tp}
+              </Text>
             </TouchableOpacity>
           ))}
         </View>
 
         <View className="mb-6">
-          <DateField label="Date & Time *" value={scheduledAt} onChange={setScheduledAt} mode="datetime" minimumDate={new Date()} />
+          <DateField
+            label="Date & Time *"
+            value={scheduledAt}
+            onChange={setScheduledAt}
+            mode="datetime"
+            minimumDate={new Date()}
+          />
         </View>
 
         <Text className="text-gray-500 text-xs font-semibold mb-2">NOTES (OPTIONAL)</Text>

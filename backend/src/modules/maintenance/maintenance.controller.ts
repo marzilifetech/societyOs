@@ -1,5 +1,19 @@
-import { Controller, Get, Post, Param, Body, UseGuards, ForbiddenException, Headers, RawBodyRequest, Req, Query, Header, StreamableFile } from '@nestjs/common';
-import { ApiTags, ApiBearerAuth , ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  Controller,
+  Get,
+  Post,
+  Param,
+  Body,
+  UseGuards,
+  ForbiddenException,
+  Headers,
+  RawBodyRequest,
+  Req,
+  Query,
+  Header,
+  StreamableFile,
+} from '@nestjs/common';
+import { ApiTags, ApiBearerAuth, ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
 import { IsString, IsOptional, IsBoolean } from 'class-validator';
 
@@ -131,10 +145,7 @@ export class MaintenanceController {
 
     // Legacy fallback for old clients posting JSON without raw-body capture.
     if (body?.razorpay_order_id && body?.razorpay_payment_id && body?.razorpay_signature) {
-      const fakeRaw = Buffer.from(
-        `${body.razorpay_order_id}|${body.razorpay_payment_id}`,
-        'utf-8',
-      );
+      const fakeRaw = Buffer.from(`${body.razorpay_order_id}|${body.razorpay_payment_id}`, 'utf-8');
       const computedHeader = require('crypto')
         .createHmac('sha256', process.env.RAZORPAY_WEBHOOK_SECRET || '')
         .update(fakeRaw)

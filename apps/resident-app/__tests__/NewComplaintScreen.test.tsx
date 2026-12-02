@@ -33,7 +33,9 @@ jest.mock('expo-router', () => ({
   Link: ({ children }: any) => children,
 }));
 
-const mockApiPost = jest.fn().mockResolvedValue({ id: 'cmp-1', createdAt: new Date().toISOString() });
+const mockApiPost = jest
+  .fn()
+  .mockResolvedValue({ id: 'cmp-1', createdAt: new Date().toISOString() });
 jest.mock('../src/lib/api', () => ({
   api: { post: (...args: any[]) => mockApiPost(...args), get: jest.fn(), patch: jest.fn() },
 }));
@@ -105,10 +107,13 @@ describe('NewComplaintScreen (2026 redesign)', () => {
     fireEvent.press(submit);
 
     await waitFor(() => {
-      expect(mockApiPost).toHaveBeenCalledWith('/complaints', expect.objectContaining({
-        category: 'NOISE',
-        isAnonymous: false,
-      }));
+      expect(mockApiPost).toHaveBeenCalledWith(
+        '/complaints',
+        expect.objectContaining({
+          category: 'NOISE',
+          isAnonymous: false,
+        }),
+      );
     });
   });
 
@@ -124,11 +129,14 @@ describe('NewComplaintScreen (2026 redesign)', () => {
     fireEvent.press(submit);
 
     await waitFor(() => {
-      expect(mockApiPost).toHaveBeenCalledWith('/complaints', expect.objectContaining({
-        category: 'NOISE',
-        description: 'Loud music from Flat 3C after midnight every day',
-        isAnonymous: false,
-      }));
+      expect(mockApiPost).toHaveBeenCalledWith(
+        '/complaints',
+        expect.objectContaining({
+          category: 'NOISE',
+          description: 'Loud music from Flat 3C after midnight every day',
+          isAnonymous: false,
+        }),
+      );
     });
   });
 

@@ -3,13 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  ScrollView,
-  ActivityIndicator,
-} from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { flatLabel, type ServiceRequest } from '@societyos/api-client';
@@ -51,7 +45,14 @@ export default function StaffHomeScreen() {
   const { t } = useTranslation(undefined, { i18n: i18nInstance });
   const user = useAuthStore((s) => s.user);
 
-  const { data: summary, isLoading: loadingSummary, isError: summaryError, error: summaryErr, isFetching: fetchingSummary, refetch: refetchSummary } = useQuery({
+  const {
+    data: summary,
+    isLoading: loadingSummary,
+    isError: summaryError,
+    error: summaryErr,
+    isFetching: fetchingSummary,
+    refetch: refetchSummary,
+  } = useQuery({
     queryKey: ['staff-summary'],
     queryFn: () => getUnwrapped<StaffHomeSummary>('/staff/summary'),
     enabled: !!user,
@@ -69,9 +70,16 @@ export default function StaffHomeScreen() {
     refetchOnWindowFocus: true,
   });
 
-  const { data: staffProfile } = useQuery<{ designation?: string; categories?: string[]; department?: string }>({
+  const { data: staffProfile } = useQuery<{
+    designation?: string;
+    categories?: string[];
+    department?: string;
+  }>({
     queryKey: ['staff-profile-brief'],
-    queryFn: () => getUnwrapped<{ designation?: string; categories?: string[]; department?: string }>('/staff/profile'),
+    queryFn: () =>
+      getUnwrapped<{ designation?: string; categories?: string[]; department?: string }>(
+        '/staff/profile',
+      ),
     enabled: !!user,
     staleTime: 1000 * 60 * 5,
   });
@@ -86,7 +94,14 @@ export default function StaffHomeScreen() {
     refetchInterval: 60_000,
   });
 
-  const { data: myTasks = [], isLoading: loadingTasks, isError: tasksError, error: tasksErr, isFetching: fetchingTasks, refetch: refetchTasks } = useQuery({
+  const {
+    data: myTasks = [],
+    isLoading: loadingTasks,
+    isError: tasksError,
+    error: tasksErr,
+    isFetching: fetchingTasks,
+    refetch: refetchTasks,
+  } = useQuery({
     queryKey: ['my-tasks'],
     queryFn: () => getUnwrappedArray<AssignedTask>('/service-requests/assigned'),
     enabled: !!user,
@@ -135,7 +150,9 @@ export default function StaffHomeScreen() {
     (j) => j.status !== 'COMPLETED' && j.status !== 'CANCELLED',
   ).length;
 
-  const pendingTasks = myTasks.filter((task) => task.status !== 'COMPLETED' && task.status !== 'REJECTED');
+  const pendingTasks = myTasks.filter(
+    (task) => task.status !== 'COMPLETED' && task.status !== 'REJECTED',
+  );
   const doneToday = myTasks.filter((task) => {
     // `resolvedAt` is the completion time the API sends; this read
     // `completedAt`, which it never did, so "done today" was always 0.
@@ -153,8 +170,7 @@ export default function StaffHomeScreen() {
     // a trap: it can never succeed, and the real fix is to sign in with a
     // staff number. Observed on device with a RESIDENT-designation account,
     // where the screen said only "Your home screen couldn't be loaded".
-    const forbidden =
-      (summaryErr as any)?.status === 403 || (tasksErr as any)?.status === 403;
+    const forbidden = (summaryErr as any)?.status === 403 || (tasksErr as any)?.status === 403;
 
     if (forbidden) {
       return (
@@ -180,7 +196,10 @@ export default function StaffHomeScreen() {
       <ErrorCard
         message={t('home.loadError')}
         detail={(summaryErr as any)?.message ?? (tasksErr as any)?.message ?? undefined}
-        onRetry={() => { refetchSummary(); refetchTasks(); }}
+        onRetry={() => {
+          refetchSummary();
+          refetchTasks();
+        }}
       />
     );
   }
@@ -220,7 +239,10 @@ export default function StaffHomeScreen() {
             accessibilityRole="button"
             accessibilityLabel={
               unreadInbox > 0
-                ? t('notifications.bell.unread', { count: unreadInbox, defaultValue: `Notifications, ${unreadInbox} unread` })
+                ? t('notifications.bell.unread', {
+                    count: unreadInbox,
+                    defaultValue: `Notifications, ${unreadInbox} unread`,
+                  })
                 : t('notifications.inbox.title', 'Notifications')
             }
             style={{
@@ -267,7 +289,9 @@ export default function StaffHomeScreen() {
             <Ionicons name="alert-circle" size={28} color="#FFFFFF" />
             <View className="flex-1 ml-3">
               <Text className="text-white font-heading text-base">
-                {sosNeedingHelp === 1 ? 'SOS — someone needs help' : `${sosNeedingHelp} SOS alerts need help`}
+                {sosNeedingHelp === 1
+                  ? 'SOS — someone needs help'
+                  : `${sosNeedingHelp} SOS alerts need help`}
               </Text>
               <Text className="text-red-100 text-xs mt-0.5">Tap to see who and where</Text>
             </View>
@@ -279,7 +303,9 @@ export default function StaffHomeScreen() {
         <View className="px-6 -mt-4 mb-4">
           <Card>
             <View className="flex-row items-center justify-between mb-3">
-              <Text className="font-heading text-sm text-gray-900 dark:text-gray-100">{t('home.briefingTitle')}</Text>
+              <Text className="font-heading text-sm text-gray-900 dark:text-gray-100">
+                {t('home.briefingTitle')}
+              </Text>
               <Text className="text-2xl">{weatherIcon}</Text>
             </View>
             {loadingSummary ? (
@@ -310,7 +336,11 @@ export default function StaffHomeScreen() {
             <View className="flex-row gap-3">
               <MiniStat label={t('home.statTasks')} value={String(totalToday)} />
               <MiniStat label={t('home.statDone')} value={String(doneToday)} tone="green" />
-              <MiniStat label={t('home.statPending')} value={String(pendingTasks.length)} tone="amber" />
+              <MiniStat
+                label={t('home.statPending')}
+                value={String(pendingTasks.length)}
+                tone="amber"
+              />
             </View>
           )}
         </View>
@@ -348,7 +378,9 @@ export default function StaffHomeScreen() {
         {todayShift && (
           <View className="px-6 mb-4">
             <View className="bg-primary-50 dark:bg-primary-900/40 rounded-2xl p-4 border border-primary-100 dark:border-primary-800">
-              <Text className="text-xs text-primary-600 dark:text-primary-200 font-semibold mb-1">{t('home.upcomingShift')}</Text>
+              <Text className="text-xs text-primary-600 dark:text-primary-200 font-semibold mb-1">
+                {t('home.upcomingShift')}
+              </Text>
               <Text className="text-base font-bold text-gray-900 dark:text-gray-100">
                 {todayShift.role ?? t('home.shiftFallback')}
               </Text>
@@ -359,7 +391,9 @@ export default function StaffHomeScreen() {
                 className="mt-3 self-start"
                 onPress={() => router.push('/attendance/shifts' as any)}
               >
-                <Text className="text-xs font-semibold text-primary-600 dark:text-primary-300">{t('home.viewAllShifts')}</Text>
+                <Text className="text-xs font-semibold text-primary-600 dark:text-primary-300">
+                  {t('home.viewAllShifts')}
+                </Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -367,11 +401,25 @@ export default function StaffHomeScreen() {
 
         {/* Quick actions grid (Task 3) */}
         <View className="px-6 mb-4">
-          <Text className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">{t('home.quickActions')}</Text>
+          <Text className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">
+            {t('home.quickActions')}
+          </Text>
           <View className="flex-row flex-wrap gap-3">
-            <QuickAction icon="time-outline" label={t('home.actionCheckIn')} onPress={() => router.push('/(tabs)/attendance' as any)} />
-            <QuickAction icon="construct-outline" label={t('home.actionViewTasks')} onPress={() => router.push('/(tabs)/tasks' as any)} />
-            <QuickAction icon="hand-left-outline" label={t('helpRequests.title')} onPress={() => router.push('/help-requests' as never)} />
+            <QuickAction
+              icon="time-outline"
+              label={t('home.actionCheckIn')}
+              onPress={() => router.push('/(tabs)/attendance' as any)}
+            />
+            <QuickAction
+              icon="construct-outline"
+              label={t('home.actionViewTasks')}
+              onPress={() => router.push('/(tabs)/tasks' as any)}
+            />
+            <QuickAction
+              icon="hand-left-outline"
+              label={t('helpRequests.title')}
+              onPress={() => router.push('/help-requests' as never)}
+            />
             {openHousekeeping > 0 ? (
               <QuickAction
                 icon="sparkles-outline"
@@ -379,7 +427,11 @@ export default function StaffHomeScreen() {
                 onPress={() => router.push('/housekeeping' as never)}
               />
             ) : null}
-            <QuickAction icon="qr-code-outline" label={t('home.actionGateScan')} onPress={() => router.push('/scan/qr' as any)} />
+            <QuickAction
+              icon="qr-code-outline"
+              label={t('home.actionGateScan')}
+              onPress={() => router.push('/scan/qr' as any)}
+            />
             {isSecurity && (
               <QuickAction
                 icon="shield-checkmark-outline"
@@ -387,9 +439,21 @@ export default function StaffHomeScreen() {
                 onPress={() => router.push('/visitors' as any)}
               />
             )}
-            <QuickAction icon="calendar-outline" label={t('home.actionApplyLeave')} onPress={() => router.push('/leave/new' as any)} />
-            <QuickAction icon="star-outline" label={t('home.actionMyReviews')} onPress={() => router.push('/reviews' as any)} />
-            <QuickAction icon="megaphone-outline" label="Notices" onPress={() => router.push('/welfare' as any)} />
+            <QuickAction
+              icon="calendar-outline"
+              label={t('home.actionApplyLeave')}
+              onPress={() => router.push('/leave/new' as any)}
+            />
+            <QuickAction
+              icon="star-outline"
+              label={t('home.actionMyReviews')}
+              onPress={() => router.push('/reviews' as any)}
+            />
+            <QuickAction
+              icon="megaphone-outline"
+              label="Notices"
+              onPress={() => router.push('/welfare' as any)}
+            />
           </View>
         </View>
 
@@ -402,7 +466,9 @@ export default function StaffHomeScreen() {
             >
               <View>
                 <Text className="text-white font-heading text-base">Doctor Portal</Text>
-                <Text className="text-primary-100 text-xs font-body mt-0.5">Appointments & availability</Text>
+                <Text className="text-primary-100 text-xs font-body mt-0.5">
+                  Appointments & availability
+                </Text>
               </View>
               <Ionicons name="medkit-outline" size={24} color="#FFFFFF" />
             </TouchableOpacity>
@@ -411,7 +477,9 @@ export default function StaffHomeScreen() {
 
         {/* Active tasks */}
         <View className="px-6 pb-32">
-          <Text className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">{t('home.activeTasks')}</Text>
+          <Text className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">
+            {t('home.activeTasks')}
+          </Text>
           {loadingTasks ? (
             <ActivityIndicator color={colors.primary[500]} />
           ) : pendingTasks.length === 0 ? (
@@ -454,7 +522,15 @@ export default function StaffHomeScreen() {
   );
 }
 
-function MiniStat({ label, value, tone }: { label: string; value: string; tone?: 'green' | 'amber' }) {
+function MiniStat({
+  label,
+  value,
+  tone,
+}: {
+  label: string;
+  value: string;
+  tone?: 'green' | 'amber';
+}) {
   const bg =
     tone === 'green'
       ? 'bg-green-50 dark:bg-green-950/50'
@@ -468,14 +544,24 @@ function MiniStat({ label, value, tone }: { label: string; value: string; tone?:
         ? 'text-amber-700 dark:text-amber-400'
         : 'text-gray-900 dark:text-gray-100';
   return (
-    <View className={`flex-1 rounded-2xl p-3 shadow-sm border border-black/5 dark:border-gray-800 ${bg}`}>
+    <View
+      className={`flex-1 rounded-2xl p-3 shadow-sm border border-black/5 dark:border-gray-800 ${bg}`}
+    >
       <Text className={`text-xl font-heading ${txt}`}>{value}</Text>
       <Text className="text-xs font-body text-gray-500 dark:text-gray-400 mt-0.5">{label}</Text>
     </View>
   );
 }
 
-function QuickAction({ icon, label, onPress }: { icon: QuickActionIcon; label: string; onPress: () => void }) {
+function QuickAction({
+  icon,
+  label,
+  onPress,
+}: {
+  icon: QuickActionIcon;
+  label: string;
+  onPress: () => void;
+}) {
   return (
     <TouchableOpacity
       className="bg-white dark:bg-gray-900 rounded-2xl items-center py-4 shadow-sm border border-black/5 dark:border-gray-800"
@@ -498,8 +584,12 @@ function TaskCard({ task }: { task: AssignedTask }) {
     <TouchableOpacity onPress={() => router.push(`/tasks/${task.id}` as any)}>
       <Card className="flex-row items-center gap-3">
         <View className="flex-1">
-          <Text className="text-sm font-semibold text-gray-900 dark:text-gray-100">{task.category}</Text>
-          <Text className="text-xs text-gray-400 dark:text-gray-500 mt-0.5" numberOfLines={1}>{task.description}</Text>
+          <Text className="text-sm font-semibold text-gray-900 dark:text-gray-100">
+            {task.category}
+          </Text>
+          <Text className="text-xs text-gray-400 dark:text-gray-500 mt-0.5" numberOfLines={1}>
+            {task.description}
+          </Text>
           {flatLabel(task.resident?.flat) ? (
             <Text className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
               {t('home.flat', { number: flatLabel(task.resident?.flat) })}

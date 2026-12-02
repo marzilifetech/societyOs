@@ -1,7 +1,15 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { View, Text, TouchableOpacity, Linking, Alert, ScrollView, ActivityIndicator } from 'react-native';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  Linking,
+  Alert,
+  ScrollView,
+  ActivityIndicator,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api } from '../../src/lib/api';
@@ -28,7 +36,9 @@ export default function SecurityScreen() {
 
   const callNumber = (number: string, label: string) => {
     const url = `tel:${number.replace(/\s/g, '')}`;
-    Linking.openURL(url).catch(() => Alert.alert('Cannot call', `Please call ${label} at ${number}.`));
+    Linking.openURL(url).catch(() =>
+      Alert.alert('Cannot call', `Please call ${label} at ${number}.`),
+    );
   };
 
   const row = (contact: EmergencyContact, icon: IoniconName) => (
@@ -79,23 +89,33 @@ export default function SecurityScreen() {
           </Text>
         </View>
 
-        <Text className="text-gray-500 text-xs font-semibold mb-3 tracking-wider">YOUR SOCIETY</Text>
+        <Text className="text-gray-500 text-xs font-semibold mb-3 tracking-wider">
+          YOUR SOCIETY
+        </Text>
         {isLoading ? (
           <ActivityIndicator color="#821A52" style={{ marginVertical: 16 }} />
         ) : isError ? (
           <TouchableOpacity onPress={() => refetch()} accessibilityRole="button" className="mb-4">
-            <Text className="text-gray-500 text-sm">Couldn't load your society's numbers. Tap to retry.</Text>
+            <Text className="text-gray-500 text-sm">
+              Couldn't load your society's numbers. Tap to retry.
+            </Text>
           </TouchableOpacity>
         ) : society.length === 0 ? (
           <Text className="text-gray-500 text-sm mb-4">
             Your society hasn't added its security numbers yet. Ask the office to add them.
           </Text>
         ) : (
-          society.map((c) => row(c, /security|guard|gate/i.test(c.label) ? 'shield-checkmark' : 'call'))
+          society.map((c) =>
+            row(c, /security|guard|gate/i.test(c.label) ? 'shield-checkmark' : 'call'),
+          )
         )}
 
-        <Text className="text-gray-500 text-xs font-semibold mt-4 mb-3 tracking-wider">NATIONAL NUMBERS</Text>
-        {NATIONAL_EMERGENCY_NUMBERS.map((c, i) => row(c, (['alert-circle', 'car-sport', 'flame', 'medkit'] as IoniconName[])[i]))}
+        <Text className="text-gray-500 text-xs font-semibold mt-4 mb-3 tracking-wider">
+          NATIONAL NUMBERS
+        </Text>
+        {NATIONAL_EMERGENCY_NUMBERS.map((c, i) =>
+          row(c, (['alert-circle', 'car-sport', 'flame', 'medkit'] as IoniconName[])[i]),
+        )}
       </ScrollView>
     </SafeAreaView>
   );

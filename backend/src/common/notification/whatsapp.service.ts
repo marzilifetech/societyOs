@@ -44,7 +44,10 @@ export class WhatsAppService {
     }
   }
 
-  async broadcastToSociety(phones: string[], body: string): Promise<{ sent: number; failed: number }> {
+  async broadcastToSociety(
+    phones: string[],
+    body: string,
+  ): Promise<{ sent: number; failed: number }> {
     let sent = 0;
     let failed = 0;
     for (const phone of phones) {

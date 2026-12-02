@@ -28,7 +28,8 @@ import { registerDeviceToken, unregisterDeviceToken } from '../src/lib/push';
 
 const post = api.post as jest.Mock;
 const devicePosts = () => post.mock.calls.filter(([path]) => path === '/notifications/devices');
-const releases = () => post.mock.calls.filter(([path]) => path === '/notifications/devices/release');
+const releases = () =>
+  post.mock.calls.filter(([path]) => path === '/notifications/devices/release');
 
 function signIn(id: string) {
   mockAuth.token = `tok-${id}`;
@@ -46,7 +47,11 @@ it('registers once per user+token, and again when another resident signs in', as
   await registerDeviceToken();
   await registerDeviceToken(); // e.g. every sign-in effect run
   expect(devicePosts()).toHaveLength(1);
-  expect(devicePosts()[0][1]).toEqual({ token: 'fcm-1', platform: expect.any(String), appType: 'resident' });
+  expect(devicePosts()[0][1]).toEqual({
+    token: 'fcm-1',
+    platform: expect.any(String),
+    appType: 'resident',
+  });
 
   signIn('resB'); // same phone, same FCM token
   await registerDeviceToken();
@@ -92,7 +97,10 @@ it('a registration waits for a release still in flight, so the release cannot de
   await registerDeviceToken();
   let finishRelease: () => void = () => {};
   post.mockImplementationOnce(
-    () => new Promise((resolve) => { finishRelease = () => resolve({}); }),
+    () =>
+      new Promise((resolve) => {
+        finishRelease = () => resolve({});
+      }),
   );
   const release = unregisterDeviceToken();
   signIn('resB');

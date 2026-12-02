@@ -12,17 +12,23 @@ import {
 
 describe('requestLocationPermission', () => {
   it('returns true when status is "granted"', async () => {
-    (Location.requestForegroundPermissionsAsync as jest.Mock).mockResolvedValueOnce({ status: 'granted' });
+    (Location.requestForegroundPermissionsAsync as jest.Mock).mockResolvedValueOnce({
+      status: 'granted',
+    });
     expect(await requestLocationPermission()).toBe(true);
   });
 
   it('returns false when status is "denied"', async () => {
-    (Location.requestForegroundPermissionsAsync as jest.Mock).mockResolvedValueOnce({ status: 'denied' });
+    (Location.requestForegroundPermissionsAsync as jest.Mock).mockResolvedValueOnce({
+      status: 'denied',
+    });
     expect(await requestLocationPermission()).toBe(false);
   });
 
   it('returns false when requestForegroundPermissionsAsync throws', async () => {
-    (Location.requestForegroundPermissionsAsync as jest.Mock).mockRejectedValueOnce(new Error('HW unavailable'));
+    (Location.requestForegroundPermissionsAsync as jest.Mock).mockRejectedValueOnce(
+      new Error('HW unavailable'),
+    );
     expect(await requestLocationPermission()).toBe(false);
   });
 });
@@ -99,7 +105,10 @@ describe('pointInPolygon', () => {
   });
 
   it('returns false for a polygon with fewer than 3 vertices', () => {
-    const line = [{ lat: 0, lng: 0 }, { lat: 1, lng: 1 }];
+    const line = [
+      { lat: 0, lng: 0 },
+      { lat: 1, lng: 1 },
+    ];
     expect(pointInPolygon({ lat: 0.5, lng: 0.5 }, line)).toBe(false);
   });
 
@@ -149,23 +158,37 @@ describe('checkGeofence', () => {
   const circle = { geofenceCenter: { lat: 19.076, lng: 72.8777 }, geofenceRadius: 100 };
 
   it('allows when the society has no geofence', () => {
-    expect(checkGeofence({ lat: 5, lng: 5 }, {})).toEqual({ configured: false, inside: true, distance: null });
+    expect(checkGeofence({ lat: 5, lng: 5 }, {})).toEqual({
+      configured: false,
+      inside: true,
+      distance: null,
+    });
     expect(checkGeofence(null, null)).toEqual({ configured: false, inside: true, distance: null });
   });
 
   it('withholds when a geofence exists but there is no fix', () => {
-    expect(checkGeofence(null, circle)).toEqual({ configured: true, inside: false, distance: null });
+    expect(checkGeofence(null, circle)).toEqual({
+      configured: true,
+      inside: false,
+      distance: null,
+    });
   });
 
   it('judges a polygon', () => {
-    expect(checkGeofence({ lat: 0.5, lng: 0.5 }, { geofence: square })).toMatchObject({ inside: true, distance: 0 });
+    expect(checkGeofence({ lat: 0.5, lng: 0.5 }, { geofence: square })).toMatchObject({
+      inside: true,
+      distance: 0,
+    });
     const out = checkGeofence({ lat: 2, lng: 2 }, { geofence: square });
     expect(out.inside).toBe(false);
     expect(out.distance).toBeGreaterThan(0);
   });
 
   it('judges a circle, reporting metres beyond the edge', () => {
-    expect(checkGeofence({ lat: 19.076, lng: 72.8777 }, circle)).toMatchObject({ inside: true, distance: 0 });
+    expect(checkGeofence({ lat: 19.076, lng: 72.8777 }, circle)).toMatchObject({
+      inside: true,
+      distance: 0,
+    });
     const out = checkGeofence({ lat: 19.086, lng: 72.8777 }, circle);
     expect(out.inside).toBe(false);
     expect(out.distance).toBeGreaterThan(900);

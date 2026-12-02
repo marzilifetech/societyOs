@@ -1,4 +1,10 @@
-import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 
 import { CreatePreOrderDto, UpdatePreOrderStatusDto } from './dto/pre-order.dto';
 import { PushService } from '../../common/notification/push.service';
@@ -9,7 +15,10 @@ import { PrismaService } from '../../prisma/prisma.service';
 @Injectable()
 export class CanteenService {
   private readonly logger = new Logger(CanteenService.name);
-  constructor(private prisma: PrismaService, private push: PushService) {}
+  constructor(
+    private prisma: PrismaService,
+    private push: PushService,
+  ) {}
 
   /**
    * Menus for a date. Returns an ARRAY — one entry per meal type — which is the
@@ -46,9 +55,13 @@ export class CanteenService {
     });
     if (!dish) throw new NotFoundException('Dish not found');
 
-    const all = await this.prisma.dishRating.findMany({ where: { dishId: id }, select: { rating: true } });
+    const all = await this.prisma.dishRating.findMany({
+      where: { dishId: id },
+      select: { rating: true },
+    });
     const ratingCount = all.length;
-    const avgRating = ratingCount === 0 ? 0 : all.reduce((s, r) => s + Number(r.rating), 0) / ratingCount;
+    const avgRating =
+      ratingCount === 0 ? 0 : all.reduce((s, r) => s + Number(r.rating), 0) / ratingCount;
 
     // The raw rating rows carried each reviewer's whole user record (phone,
     // email); only the mapped `reviews` below go out.
@@ -139,12 +152,19 @@ export class CanteenService {
       });
     }
 
-    return this.prisma.canteenMenu.findUnique({ where: { id: menu.id }, include: { dishes: true } });
+    return this.prisma.canteenMenu.findUnique({
+      where: { id: menu.id },
+      include: { dishes: true },
+    });
   }
 
   async updateMenu(menuId: string, dto: any) {
     await this.prisma.canteenMenu.findUniqueOrThrow({ where: { id: menuId } });
-    return this.prisma.canteenMenu.update({ where: { id: menuId }, data: dto, include: { dishes: true } });
+    return this.prisma.canteenMenu.update({
+      where: { id: menuId },
+      data: dto,
+      include: { dishes: true },
+    });
   }
 
   async deleteMenu(menuId: string) {
@@ -186,7 +206,11 @@ export class CanteenService {
       if (menu.dishes.length > 0) {
         await this.prisma.canteenDish.createMany({
           data: menu.dishes.map(({ name, price, calories, allergens, isVeg, isAvailable }) => ({
-            name, price, calories, allergens, isVeg,
+            name,
+            price,
+            calories,
+            allergens,
+            isVeg,
             isAvailable: isAvailable ?? true,
             menuId: newMenu.id,
           })),
@@ -199,7 +223,10 @@ export class CanteenService {
     return { copied };
   }
 
-  async addDish(menuId: string, dto: { name: string; price: number; calories?: number; allergens?: string[]; isVeg: boolean }) {
+  async addDish(
+    menuId: string,
+    dto: { name: string; price: number; calories?: number; allergens?: string[]; isVeg: boolean },
+  ) {
     await this.prisma.canteenMenu.findUniqueOrThrow({ where: { id: menuId } });
     return this.prisma.canteenDish.create({ data: { ...dto, menuId } });
   }
@@ -312,8 +339,10 @@ export class CanteenService {
     const resident = await requireResidentByUserId(this.prisma, userId);
     const order = await this.prisma.canteenPreOrder.findUnique({ where: { id } });
 
-    if (!order || order.residentId !== resident.id) throw new NotFoundException('Pre-order not found');
-    if (order.status !== 'PENDING') throw new ForbiddenException('Only PENDING orders can be cancelled');
+    if (!order || order.residentId !== resident.id)
+      throw new NotFoundException('Pre-order not found');
+    if (order.status !== 'PENDING')
+      throw new ForbiddenException('Only PENDING orders can be cancelled');
 
     return this.prisma.canteenPreOrder.update({ where: { id }, data: { status: 'CANCELLED' } });
   }
@@ -321,7 +350,10 @@ export class CanteenService {
   async updatePreOrderStatus(id: string, dto: UpdatePreOrderStatusDto) {
     const order = await this.prisma.canteenPreOrder.findUnique({ where: { id } });
     if (!order) throw new NotFoundException('Pre-order not found');
-    const updated = await this.prisma.canteenPreOrder.update({ where: { id }, data: { status: dto.status as any } });
+    const updated = await this.prisma.canteenPreOrder.update({
+      where: { id },
+      data: { status: dto.status as any },
+    });
 
     const bodyByStatus: Record<string, { type: string; body: string }> = {
       READY: { type: 'CANTEEN_READY', body: 'Your canteen order is ready for pickup.' },
@@ -336,7 +368,12 @@ export class CanteenService {
           if (!userId) return;
           return this.push.send(
             userId,
-            { title: 'Canteen update', body: mapped.body, category: 'daily_help', collapseKey: `canteen:${id}` },
+            {
+              title: 'Canteen update',
+              body: mapped.body,
+              category: 'daily_help',
+              collapseKey: `canteen:${id}`,
+            },
             { type: mapped.type, entityId: id, preOrderId: id, status: String(dto.status) },
           );
         })
@@ -407,12 +444,7 @@ export class CanteenService {
     };
   }
 
-  async listAdminDishReviews(
-    dishId: string,
-    societyId: string,
-    page = 1,
-    limit = 20,
-  ) {
+  async listAdminDishReviews(dishId: string, societyId: string, page = 1, limit = 20) {
     const dish = await this.prisma.canteenDish.findFirst({
       where: { id: dishId, menu: { societyId } },
     });
@@ -482,7 +514,8 @@ export class CanteenService {
     return {
       topDishes: validRatings.slice(0, 5),
       bottomDishes: validRatings.slice(-5).reverse(),
-      message: validRatings.length > 0 ? 'Analytics retrieved successfully' : 'No ratings available yet',
+      message:
+        validRatings.length > 0 ? 'Analytics retrieved successfully' : 'No ratings available yet',
     };
   }
 }

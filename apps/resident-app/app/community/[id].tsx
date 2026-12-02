@@ -3,8 +3,15 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState, useRef } from 'react';
 import {
-  View, Text, FlatList, TextInput, TouchableOpacity,
-  ActivityIndicator, KeyboardAvoidingView, Platform, Alert,
+  View,
+  Text,
+  FlatList,
+  TextInput,
+  TouchableOpacity,
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -35,7 +42,12 @@ export default function PostDetailScreen() {
   const [commentText, setCommentText] = useState('');
   const inputRef = useRef<TextInput>(null);
 
-  const { data: post, isLoading: postLoading, isError: postError, refetch: refetchPost } = useQuery<Post>({
+  const {
+    data: post,
+    isLoading: postLoading,
+    isError: postError,
+    refetch: refetchPost,
+  } = useQuery<Post>({
     queryKey: ['community-post', id],
     queryFn: () => api.get<Post>(`/community/posts/${id}`),
     enabled: !!id,
@@ -58,8 +70,7 @@ export default function PostDetailScreen() {
   });
 
   const commentMutation = useMutation({
-    mutationFn: (content: string) =>
-      api.post(`/community/posts/${id}/comments`, { content }),
+    mutationFn: (content: string) => api.post(`/community/posts/${id}/comments`, { content }),
     onSuccess: () => {
       setCommentText('');
       qc.invalidateQueries({ queryKey: ['community-comments', id] });
@@ -99,7 +110,12 @@ export default function PostDetailScreen() {
           ) : null}
         </View>
         <Text className="text-gray-400 text-[11px] mb-1">
-          {new Date(item.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+          {new Date(item.createdAt).toLocaleDateString('en-IN', {
+            day: 'numeric',
+            month: 'short',
+            hour: '2-digit',
+            minute: '2-digit',
+          })}
         </Text>
         <Text className="text-gray-700 text-sm leading-5">{item.content}</Text>
       </View>
@@ -128,19 +144,28 @@ export default function PostDetailScreen() {
               ) : null}
             </View>
             <Text className="text-gray-500 text-xs mt-0.5">
-              {new Date(post.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+              {new Date(post.createdAt).toLocaleDateString('en-IN', {
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+              })}
             </Text>
           </View>
           <View style={{ backgroundColor: `${catColor}1A` }} className="rounded-lg px-2 py-1">
-            <Text style={{ color: catColor }} className="text-[11px] font-semibold">{cat}</Text>
+            <Text style={{ color: catColor }} className="text-[11px] font-semibold">
+              {cat}
+            </Text>
           </View>
         </View>
 
-        <Text className="text-gray-700 text-[15px] leading-[22px] px-4 pb-4">
-          {post.content}
-        </Text>
+        <Text className="text-gray-700 text-[15px] leading-[22px] px-4 pb-4">{post.content}</Text>
 
-        <View className="flex-row items-center px-4 py-3 border-t border-gray-200" style={{ gap: 20 }}>
+        <View
+          className="flex-row items-center px-4 py-3 border-t border-gray-200"
+          style={{ gap: 20 }}
+        >
           <TouchableOpacity
             className="flex-row items-center"
             style={{ gap: 6 }}
@@ -151,12 +176,19 @@ export default function PostDetailScreen() {
           </TouchableOpacity>
           <View className="flex-row items-center" style={{ gap: 6 }}>
             <Ionicons name="chatbubble-outline" size={18} color="#6B7280" />
-            <Text className="text-gray-500 text-[13px] font-medium">{post._count.comments} comments</Text>
+            <Text className="text-gray-500 text-[13px] font-medium">
+              {post._count.comments} comments
+            </Text>
           </View>
         </View>
 
         <View className="px-4 py-2.5 border-t border-gray-200 bg-white">
-          <Text className="text-gray-400 text-[11px] font-semibold uppercase" style={{ letterSpacing: 0.8 }}>Comments</Text>
+          <Text
+            className="text-gray-400 text-[11px] font-semibold uppercase"
+            style={{ letterSpacing: 0.8 }}
+          >
+            Comments
+          </Text>
         </View>
       </View>
     );
@@ -178,7 +210,10 @@ export default function PostDetailScreen() {
         {isLoading ? (
           <ActivityIndicator size="large" color="#821A52" style={{ marginTop: 80 }} />
         ) : postError && !post ? (
-          <ErrorCard message="This post couldn't be loaded. Please try again." onRetry={() => refetchPost()} />
+          <ErrorCard
+            message="This post couldn't be loaded. Please try again."
+            onRetry={() => refetchPost()}
+          />
         ) : (
           <FlatList
             data={comments}
@@ -193,7 +228,10 @@ export default function PostDetailScreen() {
             keyboardShouldPersistTaps="handled"
             ListEmptyComponent={
               commentsError ? (
-                <ErrorCard message="Comments couldn't be loaded. Please try again." onRetry={() => refetchComments()} />
+                <ErrorCard
+                  message="Comments couldn't be loaded. Please try again."
+                  onRetry={() => refetchComments()}
+                />
               ) : (
                 <View className="items-center py-10">
                   <View className="w-16 h-16 rounded-full bg-primary-50 items-center justify-center mb-3">
@@ -206,7 +244,10 @@ export default function PostDetailScreen() {
           />
         )}
 
-        <View className="flex-row items-end px-4 py-3 bg-white border-t border-gray-200" style={{ gap: 12 }}>
+        <View
+          className="flex-row items-end px-4 py-3 bg-white border-t border-gray-200"
+          style={{ gap: 12 }}
+        >
           <TextInput
             ref={inputRef}
             className="flex-1 bg-gray-100 rounded-full px-4 text-sm text-gray-900"

@@ -45,8 +45,11 @@ function fmtDateTime(iso?: string): string {
   if (!iso) return '';
   const d = new Date(iso);
   if (isNaN(d.getTime())) return '';
-  return `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) 
-    }, ${  d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
+  return `${d.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  })}, ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
 }
 
 export default function ComplaintHistoryScreen() {
@@ -81,8 +84,12 @@ export default function ComplaintHistoryScreen() {
         />
       ) : all.length === 0 ? (
         /* Empty state */
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 }}>
-          <Display size="lg" align="center">No complaints yet</Display>
+        <View
+          style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 }}
+        >
+          <Display size="lg" align="center">
+            No complaints yet
+          </Display>
           <Text
             style={{
               textAlign: 'center',
@@ -104,7 +111,11 @@ export default function ComplaintHistoryScreen() {
         </View>
       ) : (
         <ScrollView
-          contentContainerStyle={{ paddingHorizontal: t.screenPadding, paddingTop: 16, paddingBottom: 32 }}
+          contentContainerStyle={{
+            paddingHorizontal: t.screenPadding,
+            paddingTop: 16,
+            paddingBottom: 32,
+          }}
           showsVerticalScrollIndicator={false}
         >
           <SegmentedTabs
@@ -139,18 +150,35 @@ export default function ComplaintHistoryScreen() {
                         marginBottom: 6,
                       }}
                     >
-                      <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary, flex: 1, marginRight: 10 }}>
+                      <Text
+                        style={{
+                          fontSize: t.fontBase,
+                          fontWeight: '700',
+                          color: t.textPrimary,
+                          flex: 1,
+                          marginRight: 10,
+                        }}
+                      >
                         {complaintCategoryLabel(item.category) ?? item.title ?? 'Complaint'}
                       </Text>
                       <View style={{ alignItems: 'flex-end', gap: 4 }}>
                         <StatusPill label={label} tone={tone} />
                         {item.rating ? (
-                          <Text style={{ fontSize: t.fontXs, color: rd.amberInk }}>★{item.rating}</Text>
+                          <Text style={{ fontSize: t.fontXs, color: rd.amberInk }}>
+                            ★{item.rating}
+                          </Text>
                         ) : null}
                       </View>
                     </View>
 
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: item.description ? 6 : 0 }}>
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 6,
+                        marginBottom: item.description ? 6 : 0,
+                      }}
+                    >
                       <Ionicons name="calendar-outline" size={13} color={t.textMuted} />
                       <Text style={{ fontSize: t.fontXs, color: t.textMuted }}>
                         {fmtDateTime(item.createdAt)}
@@ -161,7 +189,11 @@ export default function ComplaintHistoryScreen() {
                     {item.description ? (
                       <Text
                         numberOfLines={1}
-                        style={{ fontSize: t.fontSm, color: t.textSecondary, marginBottom: active ? 14 : 0 }}
+                        style={{
+                          fontSize: t.fontSm,
+                          color: t.textSecondary,
+                          marginBottom: active ? 14 : 0,
+                        }}
                       >
                         {item.description}
                       </Text>

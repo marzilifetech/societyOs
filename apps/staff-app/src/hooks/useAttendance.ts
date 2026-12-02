@@ -8,7 +8,13 @@ import { useTranslation } from 'react-i18next';
 import { Alert, Platform } from 'react-native';
 
 import { api } from '../lib/api';
-import { getPosition, checkGeofence, type Geofence, type LatLng, type PositionFailure } from '../lib/geo';
+import {
+  getPosition,
+  checkGeofence,
+  type Geofence,
+  type LatLng,
+  type PositionFailure,
+} from '../lib/geo';
 import i18nInstance from '../lib/i18n';
 import { ensurePermission } from '../lib/permissions';
 import { getUnwrapped, getUnwrappedArray } from '../lib/unwrapped-get';

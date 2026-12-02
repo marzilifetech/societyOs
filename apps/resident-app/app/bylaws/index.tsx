@@ -43,7 +43,10 @@ export default function BylawsScreen() {
   return (
     <SafeAreaView className="flex-1 bg-white">
       <View className="px-6 pt-4 pb-2 flex-row items-center">
-        <TouchableOpacity onPress={() => router.back()} className="min-h-[48px] justify-center mr-3 flex-row items-center">
+        <TouchableOpacity
+          onPress={() => router.back()}
+          className="min-h-[48px] justify-center mr-3 flex-row items-center"
+        >
           <Ionicons name="chevron-back" size={20} color="#821A52" />
           <Text className="text-primary-500 text-base ml-1">Back</Text>
         </TouchableOpacity>
@@ -66,17 +69,23 @@ export default function BylawsScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />
+        }
         contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 80 }}
       >
-        {isLoading && [1, 2, 3, 4].map((i) => (
-          <View key={i} className="bg-gray-50 rounded-2xl mb-2.5" style={{ height: 64 }} />
-        ))}
+        {isLoading &&
+          [1, 2, 3, 4].map((i) => (
+            <View key={i} className="bg-gray-50 rounded-2xl mb-2.5" style={{ height: 64 }} />
+          ))}
 
         {isError && (
           <View className="bg-gray-50 rounded-2xl border border-gray-200 p-6 items-center">
             <Text className="text-gray-700 text-base mb-3">Could not load bylaws</Text>
-            <TouchableOpacity onPress={() => refetch()} className="bg-primary-500 rounded-2xl px-6 py-3 min-h-[48px] justify-center">
+            <TouchableOpacity
+              onPress={() => refetch()}
+              className="bg-primary-500 rounded-2xl px-6 py-3 min-h-[48px] justify-center"
+            >
               <Text className="text-white font-semibold">Retry</Text>
             </TouchableOpacity>
           </View>
@@ -88,12 +97,16 @@ export default function BylawsScreen() {
               <Ionicons name="library" size={32} color="#821A52" />
             </View>
             <Text className="text-gray-900 text-lg font-semibold">Bylaws not uploaded yet</Text>
-            <Text className="text-gray-500 text-sm text-center mt-2">Society bylaws will appear here once added</Text>
+            <Text className="text-gray-500 text-sm text-center mt-2">
+              Society bylaws will appear here once added
+            </Text>
           </View>
         )}
 
         {!isLoading && !isError && data && data.length > 0 && filtered.length === 0 && (
-          <Text className="text-gray-400 text-sm text-center py-6">No bylaws match your search</Text>
+          <Text className="text-gray-400 text-sm text-center py-6">
+            No bylaws match your search
+          </Text>
         )}
 
         {filtered.map((bylaw: Bylaw) => {
@@ -124,7 +137,12 @@ export default function BylawsScreen() {
                 <View className="px-4 pb-4 border-t border-gray-200">
                   <Text className="text-gray-700 text-sm leading-6 mt-3">{bylaw.content}</Text>
                   <Text className="text-gray-400 text-xs mt-2.5">
-                    Last updated: {new Date(bylaw.updatedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}
+                    Last updated:{' '}
+                    {new Date(bylaw.updatedAt).toLocaleDateString('en-IN', {
+                      day: 'numeric',
+                      month: 'long',
+                      year: 'numeric',
+                    })}
                   </Text>
                 </View>
               )}

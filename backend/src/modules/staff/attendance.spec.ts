@@ -8,7 +8,9 @@ const ist = (s: string) => new Date(`${s}+05:30`);
 function setup(society: { config?: unknown } = {}, shiftTemplateId: string | null = null) {
   const prisma: any = {
     staffMember: {
-      findUnique: jest.fn().mockResolvedValue({ id: 'sm1', userId: 'u1', shiftTemplateId, society }),
+      findUnique: jest
+        .fn()
+        .mockResolvedValue({ id: 'sm1', userId: 'u1', shiftTemplateId, society }),
     },
     staffAttendance: {
       upsert: jest.fn(async (a) => a.create),
@@ -45,14 +47,18 @@ describe('checkIn', () => {
   });
 
   it('requires a location when the society has a geofence', async () => {
-    const { svc } = setup({ config: { geofence: { center: { lat: 12.9, lng: 77.6 }, radius: 200 } } });
+    const { svc } = setup({
+      config: { geofence: { center: { lat: 12.9, lng: 77.6 }, radius: 200 } },
+    });
     await expect(svc.checkIn('u1')).rejects.toMatchObject({
       response: expect.objectContaining({ code: 'LOCATION_REQUIRED' }),
     });
   });
 
   it('refuses a check-in outside the geofence', async () => {
-    const { svc } = setup({ config: { geofence: { center: { lat: 12.9, lng: 77.6 }, radius: 200 } } });
+    const { svc } = setup({
+      config: { geofence: { center: { lat: 12.9, lng: 77.6 }, radius: 200 } },
+    });
     await expect(svc.checkIn('u1', 13.5, 77.6)).rejects.toMatchObject({
       response: expect.objectContaining({ code: 'OUTSIDE_GEOFENCE' }),
     });
@@ -68,7 +74,7 @@ describe('checkOut', () => {
 
     const out = await svc.checkOut('u1');
 
-    const {where} = prisma.staffAttendance.findFirst.mock.calls[0][0];
+    const { where } = prisma.staffAttendance.findFirst.mock.calls[0][0];
     expect(where.date.gte.toISOString()).toBe('2026-10-10T00:00:00.000Z');
     expect(where.checkOut).toBeNull();
     expect(prisma.staffAttendance.update.mock.calls[0][0].where).toEqual({ id: 'att-yesterday' });

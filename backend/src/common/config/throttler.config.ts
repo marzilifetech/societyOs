@@ -1,10 +1,6 @@
 import { ExecutionContext, Injectable } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import {
-  ThrottlerAsyncOptions,
-  ThrottlerModuleOptions,
-  ThrottlerGuard,
-} from '@nestjs/throttler';
+import { ThrottlerAsyncOptions, ThrottlerModuleOptions, ThrottlerGuard } from '@nestjs/throttler';
 import { verify } from 'jsonwebtoken';
 
 /**
@@ -41,11 +37,7 @@ export class AppThrottlerGuard extends ThrottlerGuard {
 
     // OTP / auth routes: composite IP+phone (so NAT users don't share quota).
     if (path.includes('/auth/') || path.includes('/otp')) {
-      const phone =
-        req.body?.phone ??
-        req.body?.phoneNumber ??
-        req.body?.mobile ??
-        '';
+      const phone = req.body?.phone ?? req.body?.phoneNumber ?? req.body?.mobile ?? '';
       return `${ip}|${phone}`;
     }
 
@@ -69,11 +61,7 @@ export class AppThrottlerGuard extends ThrottlerGuard {
     const req = context.switchToHttp().getRequest();
     const path: string | undefined = req?.path ?? req?.url;
     if (!path) return false;
-    if (
-      path === '/health' ||
-      path === '/readyz' ||
-      path.startsWith('/api/docs')
-    ) {
+    if (path === '/health' || path === '/readyz' || path.startsWith('/api/docs')) {
       return true;
     }
     return super.shouldSkip(context);
@@ -96,9 +84,7 @@ export const throttlerOptions: ThrottlerAsyncOptions = {
     // THROTTLE_LIMIT_AUTH / THROTTLE_LIMIT_SOS env vars are retained in
     // env.validation for backwards compat but no longer consumed.
     return {
-      throttlers: [
-        { name: 'default', ttl: ttlMs, limit: limitDefault },
-      ],
+      throttlers: [{ name: 'default', ttl: ttlMs, limit: limitDefault }],
     };
   },
 };

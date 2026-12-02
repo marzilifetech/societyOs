@@ -290,7 +290,12 @@ export default function NotificationsInbox() {
 
       <View style={styles.headerBlock}>
         <Display size="lg">Notifications</Display>
-        <SegmentedTabs options={FILTERS} value={filter} onChange={setFilter} style={{ marginTop: 14 }} />
+        <SegmentedTabs
+          options={FILTERS}
+          value={filter}
+          onChange={setFilter}
+          style={{ marginTop: 14 }}
+        />
       </View>
 
       {isLoading ? (
@@ -311,7 +316,11 @@ export default function NotificationsInbox() {
           stickySectionHeadersEnabled={false}
           contentContainerStyle={sections.length === 0 ? styles.emptyContainer : styles.listContent}
           refreshControl={
-            <RefreshControl refreshing={isRefetching} onRefresh={() => refetch()} tintColor={BRAND} />
+            <RefreshControl
+              refreshing={isRefetching}
+              onRefresh={() => refetch()}
+              tintColor={BRAND}
+            />
           }
           ListEmptyComponent={
             <View style={styles.emptyWrap}>
@@ -327,7 +336,9 @@ export default function NotificationsInbox() {
           onEndReached={() => hasNextPage && fetchNextPage()}
           onEndReachedThreshold={0.4}
           ListFooterComponent={
-            isFetchingNextPage ? <ActivityIndicator color={BRAND} style={{ paddingVertical: 14 }} /> : null
+            isFetchingNextPage ? (
+              <ActivityIndicator color={BRAND} style={{ paddingVertical: 14 }} />
+            ) : null
           }
           renderSectionHeader={({ section }) => (
             <Text style={styles.sectionTitle}>{section.title}</Text>
@@ -395,7 +406,12 @@ const styles = StyleSheet.create({
   skeletonWrap: { paddingHorizontal: 16, paddingTop: 4 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
   errorText: { fontSize: 16, color: '#374151', textAlign: 'center', marginBottom: 16 },
-  retryBtn: { backgroundColor: BRAND, paddingHorizontal: 20, paddingVertical: 12, borderRadius: 12 },
+  retryBtn: {
+    backgroundColor: BRAND,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 12,
+  },
   retryText: { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },
   listContent: { paddingBottom: 24 },
   emptyContainer: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 40 },

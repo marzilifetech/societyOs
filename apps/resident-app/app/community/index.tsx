@@ -3,8 +3,13 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import {
-  View, Text, FlatList, TouchableOpacity,
-  ActivityIndicator, RefreshControl, Alert,
+  View,
+  Text,
+  FlatList,
+  TouchableOpacity,
+  ActivityIndicator,
+  RefreshControl,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -28,7 +33,8 @@ export default function CommunityFeedScreen() {
 
   const { data, isLoading, isError, isRefetching, refetch } = useQuery({
     queryKey: ['community-posts', page],
-    queryFn: () => api.get<{ posts: Post[]; total: number }>(`/community/posts?page=${page}&limit=20`),
+    queryFn: () =>
+      api.get<{ posts: Post[]; total: number }>(`/community/posts?page=${page}&limit=20`),
   });
 
   const reactMutation = useMutation({
@@ -57,7 +63,12 @@ export default function CommunityFeedScreen() {
               {item.isAnonymous ? 'Anonymous' : (item.resident?.user?.name ?? 'Neighbour')}
             </Text>
             <Text className="text-gray-500 text-xs">
-              {new Date(item.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+              {new Date(item.createdAt).toLocaleDateString('en-IN', {
+                day: 'numeric',
+                month: 'short',
+                hour: '2-digit',
+                minute: '2-digit',
+              })}
             </Text>
           </View>
         </View>
@@ -117,7 +128,10 @@ export default function CommunityFeedScreen() {
           }
           ListEmptyComponent={
             isError && !data ? (
-              <ErrorCard message="Posts couldn't be loaded. Please try again." onRetry={() => refetch()} />
+              <ErrorCard
+                message="Posts couldn't be loaded. Please try again."
+                onRetry={() => refetch()}
+              />
             ) : (
               <View className="items-center mt-20">
                 <View className="w-20 h-20 rounded-full bg-primary-50 items-center justify-center mb-4">
@@ -137,7 +151,10 @@ export default function CommunityFeedScreen() {
         className="absolute bottom-8 right-6 bg-primary-500 rounded-full w-14 h-14 items-center justify-center"
         style={{
           elevation: 6,
-          shadowColor: '#821A52', shadowOpacity: 0.4, shadowRadius: 8, shadowOffset: { width: 0, height: 4 },
+          shadowColor: '#821A52',
+          shadowOpacity: 0.4,
+          shadowRadius: 8,
+          shadowOffset: { width: 0, height: 4 },
         }}
         onPress={() => router.push('/community/new' as any)}
         accessibilityRole="button"

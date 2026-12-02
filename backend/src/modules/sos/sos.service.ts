@@ -1,4 +1,9 @@
-import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SosStatus, UserRole } from '@prisma/client';
 
@@ -119,7 +124,10 @@ export class SosService {
     const alert = await this.prisma.sosAlert.findUnique({ where: { id: alertId } });
     if (!alert) throw new NotFoundException('SOS alert not found');
     if (alert.residentId !== actor.sub) {
-      throw new ForbiddenException({ code: 'SOS_NOT_OWNER', message: 'Only the person who sent this SOS can add a note' });
+      throw new ForbiddenException({
+        code: 'SOS_NOT_OWNER',
+        message: 'Only the person who sent this SOS can add a note',
+      });
     }
     if (alert.status !== SosStatus.ACTIVE && alert.status !== SosStatus.ACKNOWLEDGED) {
       throw new ConflictException({
@@ -187,7 +195,10 @@ export class SosService {
   async resolve(alertId: string, societyId: string, actor?: Pick<JwtPayload, 'sub' | 'role'>) {
     const alert = await this.findInSociety(alertId, societyId);
     if (actor && !isResponder(actor) && alert.residentId !== actor.sub) {
-      throw new ForbiddenException({ code: 'SOS_NOT_OWNER', message: 'Only the person who sent this SOS can close it' });
+      throw new ForbiddenException({
+        code: 'SOS_NOT_OWNER',
+        message: 'Only the person who sent this SOS can close it',
+      });
     }
     if (alert.status === SosStatus.RESOLVED || alert.status === SosStatus.FALSE_ALARM) return alert;
     const updated = await this.prisma.sosAlert.update({
@@ -199,7 +210,12 @@ export class SosService {
   }
 
   /** Tell responders and the sender that an alert is no longer open. */
-  private announceClosed(alert: { id: string; societyId: string; residentId: string; status: SosStatus }) {
+  private announceClosed(alert: {
+    id: string;
+    societyId: string;
+    residentId: string;
+    status: SosStatus;
+  }) {
     this.realtime.emitSosAlert(alert.societyId, alert);
     this.realtime.emitSosToOwner(alert.societyId, alert.residentId, `sos:${alert.id}:closed`, {
       alertId: alert.id,
@@ -221,7 +237,7 @@ export class SosService {
       createdAt: a.createdAt,
       durationSec: a.resolvedAt
         ? Math.max(0, Math.floor((a.resolvedAt.getTime() - a.createdAt.getTime()) / 1000))
-        : a.responseTimeSecs ?? null,
+        : (a.responseTimeSecs ?? null),
     }));
   }
 
@@ -242,7 +258,10 @@ export class SosService {
     }
 
     if (!isResponder(actor) && alert.residentId !== actor.sub) {
-      throw new ForbiddenException({ code: 'SOS_NOT_OWNER', message: 'Only the alerting resident can cancel' });
+      throw new ForbiddenException({
+        code: 'SOS_NOT_OWNER',
+        message: 'Only the alerting resident can cancel',
+      });
     }
     if (alert.status !== SosStatus.ACTIVE && alert.status !== SosStatus.ACKNOWLEDGED) {
       throw new ConflictException({
@@ -311,7 +330,9 @@ export class SosService {
     if (!society) throw new NotFoundException('Society not found');
     const cfg = (society.config as Record<string, unknown> | null) ?? {};
     const ids = cfg.sosResponders;
-    return Array.isArray(ids) ? (ids as unknown[]).filter((x): x is string => typeof x === 'string') : [];
+    return Array.isArray(ids)
+      ? (ids as unknown[]).filter((x): x is string => typeof x === 'string')
+      : [];
   }
 
   private async saveResponderIds(societyId: string, ids: string[]) {
@@ -339,7 +360,12 @@ export class SosService {
     if (!user || user.societyId !== societyId) {
       throw new NotFoundException('User not found in this society');
     }
-    const allowed: UserRole[] = [UserRole.ADMIN, UserRole.SUPER_ADMIN, UserRole.STAFF, UserRole.BUILDING_ADMIN];
+    const allowed: UserRole[] = [
+      UserRole.ADMIN,
+      UserRole.SUPER_ADMIN,
+      UserRole.STAFF,
+      UserRole.BUILDING_ADMIN,
+    ];
     if (!allowed.includes(user.role)) {
       throw new ForbiddenException('Only admin or staff users can be SOS responders');
     }

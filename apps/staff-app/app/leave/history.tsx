@@ -27,7 +27,7 @@ const TYPE_LABELS: Record<string, string> = {
 };
 
 const FILTERS = ['All', 'Pending', 'Approved', 'Rejected'] as const;
-type Filter = typeof FILTERS[number];
+type Filter = (typeof FILTERS)[number];
 
 export default function LeaveHistoryScreen() {
   const { t } = useTranslation(undefined, { i18n: i18nInstance });
@@ -94,8 +94,10 @@ export default function LeaveHistoryScreen() {
                     </Text>
                     <Text className="text-xs text-gray-400 mt-0.5">
                       {from.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
-                      {days > 1 ? ` – ${to.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}` : ''}
-                      {' '}· {days} day{days !== 1 ? 's' : ''}
+                      {days > 1
+                        ? ` – ${to.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`
+                        : ''}{' '}
+                      · {days} day{days !== 1 ? 's' : ''}
                     </Text>
                   </View>
                   <View className={`rounded-full px-2.5 py-1 ${meta.bg}`}>
@@ -103,7 +105,9 @@ export default function LeaveHistoryScreen() {
                   </View>
                 </View>
                 {item.reason && (
-                  <Text className="text-sm text-gray-500 leading-5" numberOfLines={2}>{item.reason}</Text>
+                  <Text className="text-sm text-gray-500 leading-5" numberOfLines={2}>
+                    {item.reason}
+                  </Text>
                 )}
                 {item.status === 'REJECTED' && item.adminNote && (
                   <View className="mt-2 bg-red-50 rounded-xl px-3 py-2">

@@ -1,4 +1,15 @@
-import { Controller, Get, Post, Put, Patch, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
+  Patch,
+  Delete,
+  Body,
+  Param,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { AppointmentStatus, UserRole } from '@prisma/client';
 
@@ -10,7 +21,6 @@ import { SocietyId } from '../../common/decorators/society.decorator';
 import { ActiveUserGuard } from '../../common/guards/active-user.guard';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
-
 
 @ApiTags('medical')
 @ApiBearerAuth()
@@ -108,7 +118,10 @@ export class MedicalController {
   }
 
   @Post('doctor/slots')
-  setDoctorSlots(@CurrentUser() user: JwtPayload, @Body() dto: { availableDays: string[]; timeSlots: string[] }) {
+  setDoctorSlots(
+    @CurrentUser() user: JwtPayload,
+    @Body() dto: { availableDays: string[]; timeSlots: string[] },
+  ) {
     return this.medicalService.setDoctorSlots(user.sub, dto);
   }
 
@@ -118,7 +131,11 @@ export class MedicalController {
   }
 
   @Patch('appointments/:id/notes')
-  addAppointmentNotes(@Param('id') id: string, @CurrentUser() user: JwtPayload, @Body() body: { notes: string }) {
+  addAppointmentNotes(
+    @Param('id') id: string,
+    @CurrentUser() user: JwtPayload,
+    @Body() body: { notes: string },
+  ) {
     return this.medicalService.addAppointmentNotes(id, user.sub, body.notes);
   }
 
@@ -128,7 +145,8 @@ export class MedicalController {
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
   createMedicalStaff(
     @SocietyId() societyId: string,
-    @Body() dto: { name: string; designation: string; availableDays?: string[]; timeSlots?: string[] },
+    @Body()
+    dto: { name: string; designation: string; availableDays?: string[]; timeSlots?: string[] },
   ) {
     return this.medicalService.createMedicalStaff(societyId, dto);
   }

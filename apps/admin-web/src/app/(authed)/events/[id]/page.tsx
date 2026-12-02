@@ -49,7 +49,13 @@ export default function EventDetailPage() {
   const [notifyMsg, setNotifyMsg] = useState('');
   const [showNotify, setShowNotify] = useState(false);
 
-  const { data: event, isLoading, isError, refetch, error } = useQuery<EventDetail>({
+  const {
+    data: event,
+    isLoading,
+    isError,
+    refetch,
+    error,
+  } = useQuery<EventDetail>({
     queryKey: ['event', id],
     queryFn: () => api.get<EventDetail>(`/events/${id}`),
     retry: (count, err: Error) => !/not found/i.test(err.message) && count < 2,
@@ -117,55 +123,92 @@ export default function EventDetailPage() {
     onError: (err: Error) => toast.error(err.message),
   });
 
-  if (isLoading) return <div className="p-6 lg:p-8 text-gray-400">Loading…</div>;
+  if (isLoading) return <div className="p-6 text-gray-400 lg:p-8">Loading…</div>;
   const notFound = isError && /not found/i.test((error as Error)?.message ?? '');
   if (notFound || (!isLoading && !isError && !event)) {
     return (
       <div className="p-6 lg:p-8">
-        <Link href="/events" className="text-sm text-gray-500 hover:text-gray-700 mb-4 inline-flex items-center gap-1">
-          <ArrowLeft className="w-4 h-4" />
+        <Link
+          href="/events"
+          className="mb-4 inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700"
+        >
+          <ArrowLeft className="h-4 w-4" />
           Back to Events
         </Link>
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm py-16 flex flex-col items-center text-center">
+        <div className="flex flex-col items-center rounded-2xl border border-gray-100 bg-white py-16 text-center shadow-sm">
           <p className="text-lg font-semibold text-gray-700">Event not found</p>
-          <p className="text-sm text-gray-400 mt-1">It may have been deleted or the link is incorrect.</p>
+          <p className="mt-1 text-sm text-gray-400">
+            It may have been deleted or the link is incorrect.
+          </p>
         </div>
       </div>
     );
   }
-  if (isError) return <div className="p-6 lg:p-8"><ErrorState onRetry={refetch} message="Event details couldn't be loaded. Your data is safe — please try again." /></div>;
+  if (isError)
+    return (
+      <div className="p-6 lg:p-8">
+        <ErrorState
+          onRetry={refetch}
+          message="Event details couldn't be loaded. Your data is safe — please try again."
+        />
+      </div>
+    );
   if (!event) return null;
 
   return (
     <div className="p-6 lg:p-8">
       <div className="mb-6">
-        <Link href="/events" className="text-sm text-gray-500 hover:text-gray-700 mb-2 inline-flex items-center gap-1">
-          <ArrowLeft className="w-4 h-4" />
+        <Link
+          href="/events"
+          className="mb-2 inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700"
+        >
+          <ArrowLeft className="h-4 w-4" />
           Back to Events
         </Link>
         <div className="flex items-center justify-between">
           <h1 className="text-2xl font-bold text-gray-900">{event.title}</h1>
           <div className="flex gap-2">
             {!editing ? (
-              <button onClick={() => setEditing(true)} className="bg-white border border-gray-200 text-gray-700 px-4 py-2 rounded-xl text-sm font-medium hover:bg-gray-50">Edit</button>
+              <button
+                onClick={() => setEditing(true)}
+                className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+              >
+                Edit
+              </button>
             ) : (
               <>
                 <button
                   onClick={() => updateMutation.mutate()}
-                  disabled={updateMutation.isPending || !form?.title.trim() || !form?.description.trim() || !form?.venue.trim()}
-                  className="bg-primary-500 text-white px-4 py-2 rounded-xl text-sm font-semibold disabled:opacity-40"
+                  disabled={
+                    updateMutation.isPending ||
+                    !form?.title.trim() ||
+                    !form?.description.trim() ||
+                    !form?.venue.trim()
+                  }
+                  className="rounded-xl bg-primary-500 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"
                 >
                   {updateMutation.isPending ? 'Saving…' : 'Save'}
                 </button>
-                <button onClick={() => setEditing(false)} className="bg-white border border-gray-200 text-gray-600 px-4 py-2 rounded-xl text-sm">Cancel</button>
+                <button
+                  onClick={() => setEditing(false)}
+                  className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm text-gray-600"
+                >
+                  Cancel
+                </button>
               </>
             )}
-            <button onClick={() => setShowNotify(true)} className="bg-white border border-gray-200 text-gray-700 px-4 py-2 rounded-xl text-sm font-medium hover:bg-gray-50">
+            <button
+              onClick={() => setShowNotify(true)}
+              className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+            >
               Notify Registrants
             </button>
             {event.status === 'PUBLISHED' && (
-              <button onClick={() => cancelMutation.mutate()} disabled={cancelMutation.isPending}
-                className="border border-red-200 text-red-500 px-4 py-2 rounded-xl text-sm font-medium hover:bg-red-50 disabled:opacity-40">
+              <button
+                onClick={() => cancelMutation.mutate()}
+                disabled={cancelMutation.isPending}
+                className="rounded-xl border border-red-200 px-4 py-2 text-sm font-medium text-red-500 hover:bg-red-50 disabled:opacity-40"
+              >
                 Cancel Event
               </button>
             )}
@@ -173,112 +216,175 @@ export default function EventDetailPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-4 mb-6">
+      <div className="mb-6 grid grid-cols-3 gap-4">
         {[
-          { label: 'Date', value: new Date(event.startAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }) },
+          {
+            label: 'Date',
+            value: new Date(event.startAt).toLocaleDateString('en-IN', {
+              day: 'numeric',
+              month: 'long',
+              year: 'numeric',
+            }),
+          },
           { label: 'Venue', value: event.venue },
-          { label: 'Registrations', value: `${event.registeredCount}${event.maxAttendees ? ` / ${event.maxAttendees}` : ''}` },
+          {
+            label: 'Registrations',
+            value: `${event.registeredCount}${event.maxAttendees ? ` / ${event.maxAttendees}` : ''}`,
+          },
         ].map((s) => (
-          <div key={s.label} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
-            <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">{s.label}</p>
+          <div key={s.label} className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
+            <p className="mb-1 text-xs uppercase tracking-wide text-gray-500">{s.label}</p>
             <p className="font-semibold text-gray-900">{s.value}</p>
           </div>
         ))}
       </div>
 
       {editing && form && (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 mb-6">
-          <h2 className="font-semibold text-gray-900 mb-4">Edit Event</h2>
+        <div className="mb-6 rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+          <h2 className="mb-4 font-semibold text-gray-900">Edit Event</h2>
           <div className="space-y-3">
             <label className="block">
-              <span className="text-xs text-gray-500 mb-1 block">Title *</span>
-              <input className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-primary-400" placeholder="Title"
-                value={form.title} onChange={(e) => setForm((f) => f && ({ ...f, title: e.target.value }))} />
+              <span className="mb-1 block text-xs text-gray-500">Title *</span>
+              <input
+                className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-primary-400"
+                placeholder="Title"
+                value={form.title}
+                onChange={(e) => setForm((f) => f && { ...f, title: e.target.value })}
+              />
             </label>
             <label className="block">
-              <span className="text-xs text-gray-500 mb-1 block">Description *</span>
-              <textarea className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none resize-none min-h-[80px] focus:border-primary-400" placeholder="Description"
-                value={form.description} onChange={(e) => setForm((f) => f && ({ ...f, description: e.target.value }))} />
+              <span className="mb-1 block text-xs text-gray-500">Description *</span>
+              <textarea
+                className="min-h-[80px] w-full resize-none rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-primary-400"
+                placeholder="Description"
+                value={form.description}
+                onChange={(e) => setForm((f) => f && { ...f, description: e.target.value })}
+              />
             </label>
             <label className="block">
-              <span className="text-xs text-gray-500 mb-1 block">Venue *</span>
-              <input className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-primary-400" placeholder="Venue"
-                value={form.venue} onChange={(e) => setForm((f) => f && ({ ...f, venue: e.target.value }))} />
+              <span className="mb-1 block text-xs text-gray-500">Venue *</span>
+              <input
+                className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-primary-400"
+                placeholder="Venue"
+                value={form.venue}
+                onChange={(e) => setForm((f) => f && { ...f, venue: e.target.value })}
+              />
             </label>
             <label className="block">
-              <span className="text-xs text-gray-500 mb-1 block">Max attendees</span>
-              <input type="number" min={1} className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-primary-400" placeholder="Optional"
-                value={form.maxAttendees} onChange={(e) => setForm((f) => f && ({ ...f, maxAttendees: e.target.value }))} />
+              <span className="mb-1 block text-xs text-gray-500">Max attendees</span>
+              <input
+                type="number"
+                min={1}
+                className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-primary-400"
+                placeholder="Optional"
+                value={form.maxAttendees}
+                onChange={(e) => setForm((f) => f && { ...f, maxAttendees: e.target.value })}
+              />
             </label>
           </div>
         </div>
       )}
 
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden mb-4">
-        <div className="px-5 py-4 border-b border-gray-100">
+      <div className="mb-4 overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
+        <div className="border-b border-gray-100 px-5 py-4">
           <h2 className="font-semibold text-gray-900">Attendee List ({attendees?.length ?? 0})</h2>
         </div>
         {!attendees?.length ? (
-          <div className="py-12 flex flex-col items-center justify-center text-center">
-            <Users className="w-10 h-10 text-gray-300 mb-3" />
+          <div className="flex flex-col items-center justify-center py-12 text-center">
+            <Users className="mb-3 h-10 w-10 text-gray-300" />
             <p className="font-medium text-gray-700">No registrations yet</p>
-            <p className="text-sm text-gray-400 mt-1">Residents who register will be listed here.</p>
+            <p className="mt-1 text-sm text-gray-400">
+              Residents who register will be listed here.
+            </p>
           </div>
         ) : (
           <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-gray-100">
-                {['Flat No', 'Resident Name', 'Registered On'].map((h) => (
-                  <th key={h} className="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-50">
-              {attendees.map((a, i) => (
-                <tr key={i} className="hover:bg-gray-50">
-                  <td className="px-5 py-3 text-gray-700">{a.flatNumber ?? '—'}</td>
-                  <td className="px-5 py-3 font-medium text-gray-900">{a.name ?? '—'}</td>
-                  <td className="px-5 py-3 text-gray-400 text-xs">
-                    {a.registeredAt ? new Date(a.registeredAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
-                  </td>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-gray-100">
+                  {['Flat No', 'Resident Name', 'Registered On'].map((h) => (
+                    <th
+                      key={h}
+                      className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500"
+                    >
+                      {h}
+                    </th>
+                  ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-gray-50">
+                {attendees.map((a, i) => (
+                  <tr key={i} className="hover:bg-gray-50">
+                    <td className="px-5 py-3 text-gray-700">{a.flatNumber ?? '—'}</td>
+                    <td className="px-5 py-3 font-medium text-gray-900">{a.name ?? '—'}</td>
+                    <td className="px-5 py-3 text-xs text-gray-400">
+                      {a.registeredAt
+                        ? new Date(a.registeredAt).toLocaleDateString('en-IN', {
+                            day: 'numeric',
+                            month: 'short',
+                            year: 'numeric',
+                          })
+                        : '—'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
       </div>
 
       {feedback && (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-          <h2 className="font-semibold text-gray-900 mb-3">Post-Event Feedback</h2>
-          <div className="flex items-center gap-4 mb-3">
-            <p className="text-3xl font-bold text-gray-900">{feedback.avgRating?.toFixed(1) ?? '—'}<span className="text-lg font-normal text-gray-500">/5</span></p>
+        <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+          <h2 className="mb-3 font-semibold text-gray-900">Post-Event Feedback</h2>
+          <div className="mb-3 flex items-center gap-4">
+            <p className="text-3xl font-bold text-gray-900">
+              {feedback.avgRating?.toFixed(1) ?? '—'}
+              <span className="text-lg font-normal text-gray-500">/5</span>
+            </p>
             <p className="text-sm text-gray-500">{feedback.reviewCount} responses</p>
           </div>
           {feedback.reviews?.map((r, i) => (
             <div key={i} className="border-t border-gray-100 py-3">
               <p className="text-sm text-gray-600">{r.comment}</p>
-              <p className="text-xs text-gray-400 mt-1">{r.rating}/5 · {r.residentName}</p>
+              <p className="mt-1 text-xs text-gray-400">
+                {r.rating}/5 · {r.residentName}
+              </p>
             </div>
           ))}
         </div>
       )}
 
       {showNotify && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={() => setShowNotify(false)}>
-          <div className="bg-white rounded-2xl shadow-xl p-6 w-full max-w-md mx-4" onClick={(e) => e.stopPropagation()}>
-            <h3 className="font-semibold text-gray-900 mb-4">Notify Registrants</h3>
-            <textarea className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none resize-none min-h-[100px] mb-4"
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
+          onClick={() => setShowNotify(false)}
+        >
+          <div
+            className="mx-4 w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="mb-4 font-semibold text-gray-900">Notify Registrants</h3>
+            <textarea
+              className="mb-4 min-h-[100px] w-full resize-none rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none"
               placeholder="Message to send to all registrants…"
-              value={notifyMsg} onChange={(e) => setNotifyMsg(e.target.value)} />
+              value={notifyMsg}
+              onChange={(e) => setNotifyMsg(e.target.value)}
+            />
             <div className="flex gap-3">
-              <button onClick={() => notifyMutation.mutate()} disabled={!notifyMsg || notifyMutation.isPending}
-                className="flex-1 bg-primary-500 text-white py-2.5 rounded-xl text-sm font-semibold disabled:opacity-40">
+              <button
+                onClick={() => notifyMutation.mutate()}
+                disabled={!notifyMsg || notifyMutation.isPending}
+                className="flex-1 rounded-xl bg-primary-500 py-2.5 text-sm font-semibold text-white disabled:opacity-40"
+              >
                 {notifyMutation.isPending ? 'Sending…' : 'Send Notification'}
               </button>
-              <button onClick={() => setShowNotify(false)} className="flex-1 border border-gray-200 text-gray-600 py-2.5 rounded-xl text-sm">Cancel</button>
+              <button
+                onClick={() => setShowNotify(false)}
+                className="flex-1 rounded-xl border border-gray-200 py-2.5 text-sm text-gray-600"
+              >
+                Cancel
+              </button>
             </div>
           </div>
         </div>

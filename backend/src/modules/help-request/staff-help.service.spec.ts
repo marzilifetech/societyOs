@@ -9,11 +9,17 @@ function setup() {
       findMany: jest.fn().mockResolvedValue([]),
       findFirst: jest.fn(),
       updateMany: jest.fn(),
-      update: jest.fn(async ({ data }: any) => ({ id: 'hr-1', ...data, resident: { userId: 'u-res' } })),
+      update: jest.fn(async ({ data }: any) => ({
+        id: 'hr-1',
+        ...data,
+        resident: { userId: 'u-res' },
+      })),
     },
   };
   const push: any = { send: jest.fn().mockResolvedValue({ ok: true }) };
-  const s3: any = { publicUrlFor: (k: string) => (k.startsWith('https://') ? k : `https://bucket/${k}`) };
+  const s3: any = {
+    publicUrlFor: (k: string) => (k.startsWith('https://') ? k : `https://bucket/${k}`),
+  };
   const realtime: any = { emit: jest.fn() };
   return { prisma, push, svc: new StaffHelpService(prisma, push, s3, realtime) };
 }
@@ -22,7 +28,7 @@ describe('StaffHelpService', () => {
   it('lists requests assigned to me plus open ones I can pick up — from concierge requests', async () => {
     const { prisma, svc } = setup();
     await svc.list('u-staff', 'soc-1');
-    const {where} = prisma.conciergeRequest.findMany.mock.calls[0][0];
+    const { where } = prisma.conciergeRequest.findMany.mock.calls[0][0];
     expect(where.societyId).toBe('soc-1');
     expect(where.OR).toEqual(
       expect.arrayContaining([
@@ -77,7 +83,11 @@ describe('StaffHelpService', () => {
 
   it("refuses to complete someone else's request", async () => {
     const { prisma, svc } = setup();
-    prisma.conciergeRequest.findFirst.mockResolvedValue({ id: 'hr-1', assignedStaffId: 'sm-2', status: 'ACCEPTED' });
+    prisma.conciergeRequest.findFirst.mockResolvedValue({
+      id: 'hr-1',
+      assignedStaffId: 'sm-2',
+      status: 'ACCEPTED',
+    });
     await expect(svc.complete('u-staff', 'hr-1', 'soc-1', {})).rejects.toThrow(ForbiddenException);
     expect(prisma.conciergeRequest.update).not.toHaveBeenCalled();
   });
@@ -90,25 +100,40 @@ describe('StaffHelpService', () => {
       status: 'IN_PROGRESS',
       residentId: 'r1',
     });
-    await svc.complete('u-staff', 'hr-1', 'soc-1', { photoUrl: 'https://cdn/x.jpg', notes: ' Delivered to door ' });
+    await svc.complete('u-staff', 'hr-1', 'soc-1', {
+      photoUrl: 'https://cdn/x.jpg',
+      notes: ' Delivered to door ',
+    });
     expect(prisma.conciergeRequest.update.mock.calls[0][0].data).toEqual({
       status: 'COMPLETED',
       completionPhotoUrl: 'https://cdn/x.jpg',
       completionNotes: 'Delivered to door',
     });
-    expect(push.send).toHaveBeenCalledWith('u-res', expect.any(Object), expect.objectContaining({ status: 'COMPLETED' }));
+    expect(push.send).toHaveBeenCalledWith(
+      'u-res',
+      expect.any(Object),
+      expect.objectContaining({ status: 'COMPLETED' }),
+    );
   });
 
   it('decline hands my request back to the pool and ignores ones that are not mine', async () => {
     const { prisma, svc } = setup();
-    prisma.conciergeRequest.findFirst.mockResolvedValueOnce({ id: 'hr-1', assignedStaffId: 'sm-1', status: 'ACCEPTED' });
+    prisma.conciergeRequest.findFirst.mockResolvedValueOnce({
+      id: 'hr-1',
+      assignedStaffId: 'sm-1',
+      status: 'ACCEPTED',
+    });
     await svc.decline('u-staff', 'hr-1', 'soc-1');
     expect(prisma.conciergeRequest.update).toHaveBeenCalledWith({
       where: { id: 'hr-1' },
       data: { assignedStaffId: null, status: 'PENDING' },
     });
 
-    prisma.conciergeRequest.findFirst.mockResolvedValueOnce({ id: 'hr-2', assignedStaffId: 'sm-9', status: 'ACCEPTED' });
+    prisma.conciergeRequest.findFirst.mockResolvedValueOnce({
+      id: 'hr-2',
+      assignedStaffId: 'sm-9',
+      status: 'ACCEPTED',
+    });
     await svc.decline('u-staff', 'hr-2', 'soc-1');
     expect(prisma.conciergeRequest.update).toHaveBeenCalledTimes(1);
   });

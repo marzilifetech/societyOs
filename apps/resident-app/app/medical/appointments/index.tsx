@@ -2,7 +2,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, View, Text, TouchableOpacity, ActivityIndicator, RefreshControl } from 'react-native';
+import {
+  ScrollView,
+  View,
+  Text,
+  TouchableOpacity,
+  ActivityIndicator,
+  RefreshControl,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -66,7 +73,12 @@ export default function AppointmentHistoryScreen() {
   const [tab, setTab] = useState<Tab>('all');
   const [refreshing, setRefreshing] = useState(false);
 
-  const { data: appointments, isLoading, isError, refetch } = useQuery<Appointment[]>({
+  const {
+    data: appointments,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery<Appointment[]>({
     queryKey: ['my-appointments'],
     queryFn: async () => {
       try {
@@ -100,20 +112,43 @@ export default function AppointmentHistoryScreen() {
           <ActivityIndicator color={t.accentPrimary} size="large" />
         </View>
       ) : isError ? (
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 }}>
+        <View
+          style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 }}
+        >
           <IconCircle size={64} bg={rd.amberSoft}>
             <Ionicons name="warning" size={32} color="#B45309" />
           </IconCircle>
-          <Text style={{ color: t.textPrimary, fontSize: t.fontLg, fontWeight: '700', marginTop: 16, marginBottom: 16 }}>
+          <Text
+            style={{
+              color: t.textPrimary,
+              fontSize: t.fontLg,
+              fontWeight: '700',
+              marginTop: 16,
+              marginBottom: 16,
+            }}
+          >
             Failed to load appointments
           </Text>
           <PillButton label="Retry" tone="dark" onPress={() => refetch()} fullWidth={false} />
         </View>
       ) : items.length === 0 ? (
         /* Empty state */
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 }}>
-          <Display size="lg" align="center">No appointments yet</Display>
-          <Text style={{ textAlign: 'center', color: t.textMuted, fontSize: t.fontBase, marginTop: 10, lineHeight: t.fontBase * 1.5, marginBottom: 28 }}>
+        <View
+          style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 }}
+        >
+          <Display size="lg" align="center">
+            No appointments yet
+          </Display>
+          <Text
+            style={{
+              textAlign: 'center',
+              color: t.textMuted,
+              fontSize: t.fontBase,
+              marginTop: 10,
+              lineHeight: t.fontBase * 1.5,
+              marginBottom: 28,
+            }}
+          >
             Book an appointment and it will show up here.
           </Text>
           <PillButton
@@ -126,8 +161,18 @@ export default function AppointmentHistoryScreen() {
       ) : (
         <ScrollView
           showsVerticalScrollIndicator={false}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={t.accentPrimary} />}
-          contentContainerStyle={{ paddingHorizontal: t.screenPadding, paddingTop: 16, paddingBottom: 32 }}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={handleRefresh}
+              tintColor={t.accentPrimary}
+            />
+          }
+          contentContainerStyle={{
+            paddingHorizontal: t.screenPadding,
+            paddingTop: 16,
+            paddingBottom: 32,
+          }}
         >
           <SegmentedTabs
             value={tab}
@@ -142,7 +187,9 @@ export default function AppointmentHistoryScreen() {
 
           {filtered.length === 0 ? (
             <View style={{ alignItems: 'center', paddingVertical: 40 }}>
-              <Text style={{ color: t.textMuted, fontSize: t.fontBase }}>No appointments in this category</Text>
+              <Text style={{ color: t.textMuted, fontSize: t.fontBase }}>
+                No appointments in this category
+              </Text>
             </View>
           ) : (
             <View style={{ gap: 14 }}>
@@ -158,30 +205,71 @@ export default function AppointmentHistoryScreen() {
                     onPress={() => router.push(`/medical/appointments/${apt.id}` as any)}
                   >
                     {/* Header row */}
-                    <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 8 }}>
-                      <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary, flex: 1, marginRight: 12 }}>
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'flex-start',
+                        justifyContent: 'space-between',
+                        marginBottom: 8,
+                      }}
+                    >
+                      <Text
+                        style={{
+                          fontSize: t.fontBase,
+                          fontWeight: '700',
+                          color: t.textPrimary,
+                          flex: 1,
+                          marginRight: 12,
+                        }}
+                      >
                         Medical Appointment
                       </Text>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                         <StatusPill label={status.label} tone={status.tone} />
                         {done && apt.rating ? (
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: rd.greenSoft, borderRadius: rd.radiusPill, paddingHorizontal: 8, paddingVertical: 4 }}>
+                          <View
+                            style={{
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              gap: 3,
+                              backgroundColor: rd.greenSoft,
+                              borderRadius: rd.radiusPill,
+                              paddingHorizontal: 8,
+                              paddingVertical: 4,
+                            }}
+                          >
                             <Ionicons name="star" size={12} color={rd.green} />
-                            <Text style={{ fontSize: t.fontXs, fontWeight: '700', color: rd.green }}>{apt.rating}</Text>
+                            <Text
+                              style={{ fontSize: t.fontXs, fontWeight: '700', color: rd.green }}
+                            >
+                              {apt.rating}
+                            </Text>
                           </View>
                         ) : null}
                       </View>
                     </View>
 
                     {/* Date + time */}
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 6,
+                        marginBottom: 6,
+                      }}
+                    >
                       <Ionicons name="calendar-outline" size={14} color={t.textMuted} />
-                      <Text style={{ fontSize: t.fontSm, color: t.textMuted }}>{fmtDateTime(apt.date, apt.timeSlot)}</Text>
+                      <Text style={{ fontSize: t.fontSm, color: t.textMuted }}>
+                        {fmtDateTime(apt.date, apt.timeSlot)}
+                      </Text>
                     </View>
 
                     {/* Note / reason */}
-                    {(apt.reason || apt.notes) ? (
-                      <Text style={{ fontSize: t.fontSm, color: t.textSecondary, marginBottom: 8 }} numberOfLines={1}>
+                    {apt.reason || apt.notes ? (
+                      <Text
+                        style={{ fontSize: t.fontSm, color: t.textSecondary, marginBottom: 8 }}
+                        numberOfLines={1}
+                      >
                         {apt.reason ?? apt.notes}
                       </Text>
                     ) : null}
@@ -190,7 +278,10 @@ export default function AppointmentHistoryScreen() {
                     {upcoming ? (
                       <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
                         <TouchableOpacity
-                          onPress={(e) => { e.stopPropagation?.(); router.push(`/medical/appointments/${apt.id}` as any); }}
+                          onPress={(e) => {
+                            e.stopPropagation?.();
+                            router.push(`/medical/appointments/${apt.id}` as any);
+                          }}
                           style={{
                             flex: 1,
                             minHeight: t.touchTarget,
@@ -203,10 +294,20 @@ export default function AppointmentHistoryScreen() {
                           accessibilityRole="button"
                           accessibilityLabel="Cancel appointment"
                         >
-                          <Text style={{ fontSize: t.fontSm, fontWeight: '700', color: rd.crimson }}>Cancel</Text>
+                          <Text
+                            style={{ fontSize: t.fontSm, fontWeight: '700', color: rd.crimson }}
+                          >
+                            Cancel
+                          </Text>
                         </TouchableOpacity>
                         <TouchableOpacity
-                          onPress={(e) => { e.stopPropagation?.(); router.push({ pathname: '/medical/appointments/reschedule', params: { id: apt.id } } as any); }}
+                          onPress={(e) => {
+                            e.stopPropagation?.();
+                            router.push({
+                              pathname: '/medical/appointments/reschedule',
+                              params: { id: apt.id },
+                            } as any);
+                          }}
                           style={{
                             flex: 1,
                             minHeight: t.touchTarget,
@@ -218,12 +319,17 @@ export default function AppointmentHistoryScreen() {
                           accessibilityRole="button"
                           accessibilityLabel="Reschedule appointment"
                         >
-                          <Text style={{ fontSize: t.fontSm, fontWeight: '700', color: '#FFFFFF' }}>Reschedule</Text>
+                          <Text style={{ fontSize: t.fontSm, fontWeight: '700', color: '#FFFFFF' }}>
+                            Reschedule
+                          </Text>
                         </TouchableOpacity>
                       </View>
                     ) : (
                       <TouchableOpacity
-                        onPress={(e) => { e.stopPropagation?.(); router.push('/medical/book' as any); }}
+                        onPress={(e) => {
+                          e.stopPropagation?.();
+                          router.push('/medical/book' as any);
+                        }}
                         style={{
                           marginTop: 10,
                           minHeight: t.touchTarget,
@@ -236,7 +342,11 @@ export default function AppointmentHistoryScreen() {
                         accessibilityRole="button"
                         accessibilityLabel="Book Again"
                       >
-                        <Text style={{ fontSize: t.fontSm, fontWeight: '700', color: t.textPrimary }}>Book Again</Text>
+                        <Text
+                          style={{ fontSize: t.fontSm, fontWeight: '700', color: t.textPrimary }}
+                        >
+                          Book Again
+                        </Text>
                       </TouchableOpacity>
                     )}
                   </RoundCard>

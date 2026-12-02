@@ -5,7 +5,10 @@ describe('ServiceRequestReminderScheduler', () => {
   it('runs sendDueReminders on interval and logs failures', async () => {
     jest.useFakeTimers();
     const srService = {
-      sendDueReminders: jest.fn().mockRejectedValueOnce(new Error('boom')).mockResolvedValue(undefined),
+      sendDueReminders: jest
+        .fn()
+        .mockRejectedValueOnce(new Error('boom'))
+        .mockResolvedValue(undefined),
     } as unknown as ServiceRequestService;
 
     const scheduler = new ServiceRequestReminderScheduler(srService);

@@ -5,9 +5,18 @@
  * refusal) requesting an already-blocked permission resolves immediately
  * having shown the user nothing at all.
  */
-const mockCamera = { getCameraPermissionsAsync: jest.fn(), requestCameraPermissionsAsync: jest.fn() };
-const mockLocation = { getForegroundPermissionsAsync: jest.fn(), requestForegroundPermissionsAsync: jest.fn() };
-const mockPicker = { getMediaLibraryPermissionsAsync: jest.fn(), requestMediaLibraryPermissionsAsync: jest.fn() };
+const mockCamera = {
+  getCameraPermissionsAsync: jest.fn(),
+  requestCameraPermissionsAsync: jest.fn(),
+};
+const mockLocation = {
+  getForegroundPermissionsAsync: jest.fn(),
+  requestForegroundPermissionsAsync: jest.fn(),
+};
+const mockPicker = {
+  getMediaLibraryPermissionsAsync: jest.fn(),
+  requestMediaLibraryPermissionsAsync: jest.fn(),
+};
 const mockNotif = { getPermissionsAsync: jest.fn(), requestPermissionsAsync: jest.fn() };
 const mockOpenSettings = jest.fn().mockResolvedValue(undefined);
 let alertButtons: any[] = [];
@@ -27,7 +36,6 @@ jest.mock('react-native', () => ({
   },
 }));
 
- 
 const perms = require('../src/lib/permissions') as typeof import('../src/lib/permissions');
 
 beforeEach(() => {
@@ -37,20 +45,32 @@ beforeEach(() => {
 
 describe('checkPermission outcomes', () => {
   it('reports granted', async () => {
-    mockCamera.getCameraPermissionsAsync.mockResolvedValue({ status: 'granted', canAskAgain: true });
+    mockCamera.getCameraPermissionsAsync.mockResolvedValue({
+      status: 'granted',
+      canAskAgain: true,
+    });
     expect(await perms.checkPermission('camera')).toEqual({ outcome: 'granted', granted: true });
   });
 
   it('treats undetermined as askable, not as a refusal', async () => {
-    mockCamera.getCameraPermissionsAsync.mockResolvedValue({ status: 'undetermined', canAskAgain: true });
+    mockCamera.getCameraPermissionsAsync.mockResolvedValue({
+      status: 'undetermined',
+      canAskAgain: true,
+    });
     expect(await perms.checkPermission('camera')).toEqual({ outcome: 'denied', granted: false });
   });
 
   it('separates a re-askable refusal from a permanent one', async () => {
-    mockLocation.getForegroundPermissionsAsync.mockResolvedValue({ status: 'denied', canAskAgain: true });
+    mockLocation.getForegroundPermissionsAsync.mockResolvedValue({
+      status: 'denied',
+      canAskAgain: true,
+    });
     expect((await perms.checkPermission('location')).outcome).toBe('denied');
 
-    mockLocation.getForegroundPermissionsAsync.mockResolvedValue({ status: 'denied', canAskAgain: false });
+    mockLocation.getForegroundPermissionsAsync.mockResolvedValue({
+      status: 'denied',
+      canAskAgain: false,
+    });
     expect((await perms.checkPermission('location')).outcome).toBe('blocked');
   });
 
@@ -69,7 +89,10 @@ describe('checkPermission outcomes', () => {
 
 describe('ensurePermission', () => {
   it('short-circuits when already granted — no dialog at all', async () => {
-    mockCamera.getCameraPermissionsAsync.mockResolvedValue({ status: 'granted', canAskAgain: true });
+    mockCamera.getCameraPermissionsAsync.mockResolvedValue({
+      status: 'granted',
+      canAskAgain: true,
+    });
     const r = await perms.ensurePermission('camera');
     expect(r.granted).toBe(true);
     expect(mockCamera.requestCameraPermissionsAsync).not.toHaveBeenCalled();
@@ -77,8 +100,14 @@ describe('ensurePermission', () => {
   });
 
   it('prompts the OS when a refusal can still be re-asked', async () => {
-    mockCamera.getCameraPermissionsAsync.mockResolvedValue({ status: 'undetermined', canAskAgain: true });
-    mockCamera.requestCameraPermissionsAsync.mockResolvedValue({ status: 'granted', canAskAgain: true });
+    mockCamera.getCameraPermissionsAsync.mockResolvedValue({
+      status: 'undetermined',
+      canAskAgain: true,
+    });
+    mockCamera.requestCameraPermissionsAsync.mockResolvedValue({
+      status: 'granted',
+      canAskAgain: true,
+    });
     const r = await perms.ensurePermission('camera');
     expect(mockCamera.requestCameraPermissionsAsync).toHaveBeenCalled();
     expect(r.granted).toBe(true);
@@ -90,7 +119,10 @@ describe('ensurePermission', () => {
   const flush = () => new Promise((r) => setImmediate(r));
 
   it('does NOT re-request when blocked — that shows nothing and looks broken', async () => {
-    mockCamera.getCameraPermissionsAsync.mockResolvedValue({ status: 'denied', canAskAgain: false });
+    mockCamera.getCameraPermissionsAsync.mockResolvedValue({
+      status: 'denied',
+      canAskAgain: false,
+    });
     const p = perms.ensurePermission('camera');
     await flush();
 
@@ -103,7 +135,10 @@ describe('ensurePermission', () => {
   });
 
   it('opens OS settings when the user accepts that offer', async () => {
-    mockCamera.getCameraPermissionsAsync.mockResolvedValue({ status: 'denied', canAskAgain: false });
+    mockCamera.getCameraPermissionsAsync.mockResolvedValue({
+      status: 'denied',
+      canAskAgain: false,
+    });
     const p = perms.ensurePermission('camera');
     await flush();
 
@@ -113,7 +148,10 @@ describe('ensurePermission', () => {
   });
 
   it('lets the user decline the rationale without an OS prompt firing', async () => {
-    mockLocation.getForegroundPermissionsAsync.mockResolvedValue({ status: 'undetermined', canAskAgain: true });
+    mockLocation.getForegroundPermissionsAsync.mockResolvedValue({
+      status: 'undetermined',
+      canAskAgain: true,
+    });
     const p = perms.ensurePermission('location', { withRationale: true });
     await flush();
 
@@ -127,7 +165,7 @@ describe('ensurePermission', () => {
   it('reports notifications as unavailable off-device instead of pretending', async () => {
     jest.resetModules();
     jest.doMock('expo-constants', () => ({ isDevice: false }));
-     
+
     const p2 = require('../src/lib/permissions') as typeof import('../src/lib/permissions');
     expect((await p2.checkPermission('notifications')).outcome).toBe('unavailable');
   });

@@ -46,13 +46,21 @@ describe('VisitorService.createAtGate — guest vs delivery', () => {
       { userId: 'spouse-user' },
     ]);
 
-    await service.createAtGate('guard-1', 'soc1', { residentId: 'r1', name: 'Courier', phone: '+919999000009' });
+    await service.createAtGate('guard-1', 'soc1', {
+      residentId: 'r1',
+      name: 'Courier',
+      phone: '+919999000009',
+    });
     await new Promise((r) => setImmediate(r));
 
     expect(mockPrisma.resident.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         // Approved, current members only — never a pending sign-up on that flat.
-        where: expect.objectContaining({ flatId: 'flat-1', deletedAt: null, user: { status: 'ACTIVE' } }),
+        where: expect.objectContaining({
+          flatId: 'flat-1',
+          deletedAt: null,
+          user: { status: 'ACTIVE' },
+        }),
       }),
     );
     const recipients = mockPush.send.mock.calls.map(([uid]) => uid).sort();
@@ -162,7 +170,7 @@ describe('VisitorService.createAtGate — guest vs delivery', () => {
         residentId: 'r1',
         name: 'Courier',
         type: 'DELIVERY',
-        deliveryPartner: `Other: ${  'x'.repeat(200)}`,
+        deliveryPartner: `Other: ${'x'.repeat(200)}`,
       }),
     ).rejects.toThrow(BadRequestException);
   });

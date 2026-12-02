@@ -42,9 +42,7 @@ describe('BottomActionBar', () => {
 
   it('calls primary onPress', () => {
     const onPress = jest.fn();
-    const { getByLabelText } = render(
-      <BottomActionBar primary={{ label: 'Send SOS', onPress }} />,
-    );
+    const { getByLabelText } = render(<BottomActionBar primary={{ label: 'Send SOS', onPress }} />);
     fireEvent.press(getByLabelText('Send SOS'));
     expect(onPress).toHaveBeenCalledTimes(1);
   });

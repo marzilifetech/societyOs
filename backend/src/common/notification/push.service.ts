@@ -241,7 +241,9 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
       // request that sent a push during quiet hours hung with it.
       this.redisConn = new IORedis(url, { maxRetriesPerRequest: null });
       this.producerConn = new IORedis(url, { maxRetriesPerRequest: 1, enableOfflineQueue: false });
-      this.producerConn.on('error', (e) => this.logger.debug(`[push] producer redis: ${e.message}`));
+      this.producerConn.on('error', (e) =>
+        this.logger.debug(`[push] producer redis: ${e.message}`),
+      );
       // bullmq bundles its own ioredis types, so the app's IORedis instance is
       // structurally identical but nominally incompatible — cast is safe.
       const connection = this.producerConn as unknown as ConnectionOptions;
@@ -447,19 +449,19 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
     const category = notification.category ? getCategory(notification.category) : undefined;
     const channelId: string = notification.critical
       ? 'emergency_sos'
-      : category?.channelId ??
-        (ntype === 'EMERGENCY' ? 'emergency_sos'
-        : ntype === 'DELIVERY' ? 'deliveries'
-        : 'community');
+      : (category?.channelId ??
+        (ntype === 'EMERGENCY'
+          ? 'emergency_sos'
+          : ntype === 'DELIVERY'
+            ? 'deliveries'
+            : 'community'));
 
     // iOS interruption level: EMERGENCY uses 'critical' (needs the critical-alerts
     // entitlement to actually break through silent mode; harmless otherwise),
     // DELIVERY uses 'time-sensitive' (bypasses Focus modes when the user has
     // granted Time Sensitive Notifications), MARKETING stays 'active' (default).
     const apnsInterruptionLevel: 'critical' | 'time-sensitive' | 'active' =
-      ntype === 'EMERGENCY' ? 'critical'
-      : ntype === 'DELIVERY' ? 'time-sensitive'
-      : 'active';
+      ntype === 'EMERGENCY' ? 'critical' : ntype === 'DELIVERY' ? 'time-sensitive' : 'active';
 
     // iOS sound: until the apps bundle custom .caf files, every type gets the
     // OS default — differentiation comes from interruption level + apns headers.
@@ -495,9 +497,7 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
     // was offline for half an hour.
     if (hasActions && notification.category && GATE_PROMPT_CATEGORIES.has(notification.category)) {
       android.ttl = GATE_PROMPT_TTL_MS;
-      apnsHeaders['apns-expiration'] = String(
-        Math.floor((Date.now() + GATE_PROMPT_TTL_MS) / 1000),
-      );
+      apnsHeaders['apns-expiration'] = String(Math.floor((Date.now() + GATE_PROMPT_TTL_MS) / 1000));
     }
 
     const message: admin.messaging.MulticastMessage = {
@@ -617,10 +617,7 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
    * Prefers the registry category key passed to send(), then the legacy
    * free-form data.type, then the coarse pipeline type.
    */
-  private resolveLogType(
-    notification: PushNotification,
-    data?: Record<string, string>,
-  ): string {
+  private resolveLogType(notification: PushNotification, data?: Record<string, string>): string {
     return (
       notification.category ?? data?.type ?? (notification.critical ? 'EMERGENCY' : 'MARKETING')
     );
@@ -751,7 +748,10 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
 
       const invalidTokens: string[] = [];
       res.responses.forEach((r, i) => {
-        if (r.error && isDeadTokenError((r.error as any)?.errorInfo?.code ?? r.error.code, r.error.message)) {
+        if (
+          r.error &&
+          isDeadTokenError((r.error as any)?.errorInfo?.code ?? r.error.code, r.error.message)
+        ) {
           invalidTokens.push(tokens[i]);
         }
       });
@@ -881,9 +881,7 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
       // notification is worse than a late-night buzz, and time-sensitive
       // pushes already bypass this path — so fall through to an immediate
       // send rather than losing it entirely.
-      this.logger.warn(
-        `[push] quiet-hours queue unavailable, sending immediately user=${userId}`,
-      );
+      this.logger.warn(`[push] quiet-hours queue unavailable, sending immediately user=${userId}`);
       return this.sendNow(userId, notification, data);
     }
 
@@ -938,7 +936,7 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
     }
 
     // Batch eligibility (no per-user queries — avoids N+1 on a society broadcast).
-    const {category} = notification;
+    const { category } = notification;
     const bypass =
       notification.critical === true ||
       requiresResponse(notification) ||
@@ -1010,7 +1008,10 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
 
         const invalidTokens: string[] = [];
         res.responses.forEach((r, i) => {
-          if (r.error && isDeadTokenError((r.error as any)?.errorInfo?.code ?? r.error.code, r.error.message)) {
+          if (
+            r.error &&
+            isDeadTokenError((r.error as any)?.errorInfo?.code ?? r.error.code, r.error.message)
+          ) {
             invalidTokens.push(batchTokens[i]);
           }
         });

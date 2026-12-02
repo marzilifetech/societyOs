@@ -80,7 +80,9 @@ describe('VisitorService gate flows', () => {
       visitorRow({ approvalStatus: 'PENDING', createdByStaffId: 'guard-user' }),
     );
 
-    await expect(service.checkIn({ qrToken: 'ABCD1234' }, 'guard-user', 'socA')).rejects.toMatchObject({
+    await expect(
+      service.checkIn({ qrToken: 'ABCD1234' }, 'guard-user', 'socA'),
+    ).rejects.toMatchObject({
       response: expect.objectContaining({ code: 'VISITOR_PENDING_APPROVAL' }),
     });
     expect(prisma.visitor.update).not.toHaveBeenCalled();
@@ -118,11 +120,11 @@ describe('VisitorService gate flows', () => {
   });
 
   it('checkIn rejects REJECTED approval with VISITOR_REJECTED', async () => {
-    prisma.visitor.findUnique.mockResolvedValue(
-      visitorRow({ approvalStatus: 'REJECTED' }),
-    );
+    prisma.visitor.findUnique.mockResolvedValue(visitorRow({ approvalStatus: 'REJECTED' }));
 
-    await expect(service.checkIn({ qrToken: 'ABCD1234' }, 'guard-user', 'socA')).rejects.toMatchObject({
+    await expect(
+      service.checkIn({ qrToken: 'ABCD1234' }, 'guard-user', 'socA'),
+    ).rejects.toMatchObject({
       response: expect.objectContaining({ code: 'VISITOR_REJECTED' }),
     });
   });
@@ -344,7 +346,10 @@ describe('VisitorService gate flows', () => {
   });
 
   it('findById lets another member of the same flat act on the visit', async () => {
-    const row = visitorRow({ residentId: 'spouse-res', resident: { flatId: 'f1', flat: { societyId: 'socA' } } });
+    const row = visitorRow({
+      residentId: 'spouse-res',
+      resident: { flatId: 'f1', flat: { societyId: 'socA' } },
+    });
     prisma.visitor.findUnique.mockResolvedValue(row);
     prisma.resident.findUnique.mockResolvedValue({
       id: 'r1',
@@ -489,30 +494,44 @@ describe('VisitorService gate flows', () => {
   describe('recurring passes', () => {
     it('lets a recurring visitor back in after checking out', async () => {
       prisma.visitor.findUnique.mockResolvedValue(
-        visitorRow({ status: VisitorStatus.CHECKED_OUT, isRecurring: true, recurringSchedule: null }),
+        visitorRow({
+          status: VisitorStatus.CHECKED_OUT,
+          isRecurring: true,
+          recurringSchedule: null,
+        }),
       );
       prisma.visitor.update.mockResolvedValue(visitorRow({ status: VisitorStatus.CHECKED_IN }));
 
       await service.checkIn({ qrToken: 'ABCD1234' }, 'guard-user', 'socA');
 
       expect(prisma.visitor.update).toHaveBeenCalledWith(
-        expect.objectContaining({ data: expect.objectContaining({ status: VisitorStatus.CHECKED_IN, exitAt: null }) }),
+        expect.objectContaining({
+          data: expect.objectContaining({ status: VisitorStatus.CHECKED_IN, exitAt: null }),
+        }),
       );
     });
 
     it('refuses a recurring pass on a day it is not for', async () => {
-      const notToday = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].filter((d) => d !== istWeekday(new Date()));
+      const notToday = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].filter(
+        (d) => d !== istWeekday(new Date()),
+      );
       prisma.visitor.findUnique.mockResolvedValue(
         visitorRow({ isRecurring: true, recurringSchedule: { days: notToday.slice(0, 1) } }),
       );
-      await expect(service.checkIn({ qrToken: 'ABCD1234' }, 'guard-user', 'socA')).rejects.toMatchObject({
+      await expect(
+        service.checkIn({ qrToken: 'ABCD1234' }, 'guard-user', 'socA'),
+      ).rejects.toMatchObject({
         response: expect.objectContaining({ code: 'QR_NOT_TODAY' }),
       });
     });
 
     it('still ends a one-off pass at checkout', async () => {
-      prisma.visitor.findUnique.mockResolvedValue(visitorRow({ status: VisitorStatus.CHECKED_OUT }));
-      await expect(service.checkIn({ qrToken: 'ABCD1234' }, 'guard-user', 'socA')).rejects.toBeInstanceOf(GoneException);
+      prisma.visitor.findUnique.mockResolvedValue(
+        visitorRow({ status: VisitorStatus.CHECKED_OUT }),
+      );
+      await expect(
+        service.checkIn({ qrToken: 'ABCD1234' }, 'guard-user', 'socA'),
+      ).rejects.toBeInstanceOf(GoneException);
     });
 
     it('computes IST weekdays and end of day', () => {

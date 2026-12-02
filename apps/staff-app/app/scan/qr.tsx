@@ -19,7 +19,6 @@ import { AppHeader, Card } from '../../src/components/ui';
 import { api } from '../../src/lib/api';
 import { checkPermission, ensurePermission } from '../../src/lib/permissions';
 
-
 type Visitor = {
   id: string;
   name: string;
@@ -279,7 +278,11 @@ export default function QrScanScreen() {
             accessibilityLabel={torch ? 'Turn off flashlight' : 'Turn on flashlight'}
             accessibilityState={{ selected: torch }}
           >
-            <Ionicons name={torch ? 'flashlight' : 'flashlight-outline'} size={20} color={torch ? '#111827' : '#FFFFFF'} />
+            <Ionicons
+              name={torch ? 'flashlight' : 'flashlight-outline'}
+              size={20}
+              color={torch ? '#111827' : '#FFFFFF'}
+            />
           </TouchableOpacity>
         </View>
 
@@ -318,7 +321,13 @@ function ScanFrame({ active }: { active: boolean }) {
       {[
         { top: 0, left: 0, borderTopWidth: 4, borderLeftWidth: 4, borderTopLeftRadius: 16 },
         { top: 0, right: 0, borderTopWidth: 4, borderRightWidth: 4, borderTopRightRadius: 16 },
-        { bottom: 0, left: 0, borderBottomWidth: 4, borderLeftWidth: 4, borderBottomLeftRadius: 16 },
+        {
+          bottom: 0,
+          left: 0,
+          borderBottomWidth: 4,
+          borderLeftWidth: 4,
+          borderBottomLeftRadius: 16,
+        },
         {
           bottom: 0,
           right: 0,
@@ -368,7 +377,9 @@ function VisitorDecision({
   return (
     <>
       <Card padding="lg">
-        <Text className="font-body text-xs text-gray-400 dark:text-gray-500 uppercase">Visitor</Text>
+        <Text className="font-body text-xs text-gray-400 dark:text-gray-500 uppercase">
+          Visitor
+        </Text>
         <Text className="font-heading text-2xl text-gray-900 dark:text-gray-100 mt-1 mb-4">
           {visitor.name}
         </Text>
@@ -411,8 +422,14 @@ function VisitorDecision({
         </View>
       )}
 
-      <TouchableOpacity className="mt-6 self-center py-2" onPress={onRescan} accessibilityRole="button">
-        <Text className="text-gray-500 dark:text-gray-400 font-body text-sm">Scan another pass</Text>
+      <TouchableOpacity
+        className="mt-6 self-center py-2"
+        onPress={onRescan}
+        accessibilityRole="button"
+      >
+        <Text className="text-gray-500 dark:text-gray-400 font-body text-sm">
+          Scan another pass
+        </Text>
       </TouchableOpacity>
     </>
   );
@@ -493,7 +510,11 @@ function ResultScreen({
             Scan next visitor
           </Text>
         </TouchableOpacity>
-        <TouchableOpacity className="py-3 items-center" onPress={() => router.back()} accessibilityRole="button">
+        <TouchableOpacity
+          className="py-3 items-center"
+          onPress={() => router.back()}
+          accessibilityRole="button"
+        >
           <Text className="text-white/90 font-body">Done</Text>
         </TouchableOpacity>
       </View>

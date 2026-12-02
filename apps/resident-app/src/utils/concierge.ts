@@ -24,7 +24,10 @@ export function isConciergeActive(status: string | null | undefined): boolean {
   return !isConciergeCompleted(status) && !isConciergeCancelled(status);
 }
 
-export function conciergeStatus(status: string | null | undefined): { tone: ConciergeTone; label: string } {
+export function conciergeStatus(status: string | null | undefined): {
+  tone: ConciergeTone;
+  label: string;
+} {
   switch (norm(status)) {
     case 'PENDING':
       return { tone: 'pending', label: 'Requested' };

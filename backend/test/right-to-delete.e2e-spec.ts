@@ -8,7 +8,11 @@ describe('Right-to-delete (C1)', () => {
 
   it('C1: erases PII but keeps anonymised audit log entries', async () => {
     prisma.user.update.mockResolvedValue({
-      id: 'u1', name: '[REDACTED]', phone: null, email: null, deletedAt: new Date(),
+      id: 'u1',
+      name: '[REDACTED]',
+      phone: null,
+      email: null,
+      deletedAt: new Date(),
     });
     prisma.auditLog.findMany.mockResolvedValue([
       { id: 'al1', userId: 'u1', action: 'USER_LOGIN', meta: { redacted: true } },
@@ -26,5 +30,7 @@ describe('Right-to-delete (C1)', () => {
     expect(trail[0].action).toBe('USER_LOGIN');
   });
 
-  it.todo('cascades anonymisation across related entities — unblocks when P3 lands DataExportService');
+  it.todo(
+    'cascades anonymisation across related entities — unblocks when P3 lands DataExportService',
+  );
 });

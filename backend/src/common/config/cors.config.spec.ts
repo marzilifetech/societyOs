@@ -148,9 +148,7 @@ describe('buildCorsOptions — wired origin callback', () => {
     const opts = buildCorsOptions('*.marzitech.in', true) as any;
     await expect(
       new Promise((resolve, reject) =>
-        opts.origin('https://evil.com', (e: any, ok: any) =>
-          e ? reject(e) : resolve(ok),
-        ),
+        opts.origin('https://evil.com', (e: any, ok: any) => (e ? reject(e) : resolve(ok))),
       ),
     ).rejects.toThrow(/CORS: origin .* not allowed/);
     // eslint just doesn't like the unused promise, keep it readable.

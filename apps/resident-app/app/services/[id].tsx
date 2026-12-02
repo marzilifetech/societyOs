@@ -44,8 +44,8 @@ import { canRate } from '../../src/lib/serviceStatus';
 //   Utility Service-4.jpg  → Booking Cancelled (red beacon)
 
 type UIPhase =
-  | 'tracking'   // PENDING / ASSIGNED / IN_PROGRESS
-  | 'completed'  // COMPLETED — green beacon + Rate Service
+  | 'tracking' // PENDING / ASSIGNED / IN_PROGRESS
+  | 'completed' // COMPLETED — green beacon + Rate Service
   | 'cancelled'; // CANCELLED — red beacon
 
 const CANCEL_REASONS = [
@@ -79,8 +79,12 @@ function mapUiPhase(status: string): UIPhase {
  * createdAt (requested), acceptedAt (the provider accepted the job) and
  * resolvedAt (done). There is no separate "started" time.
  */
-function stepTime(sr: { createdAt?: string; acceptedAt?: string | null; resolvedAt?: string | null }, idx: number) {
-  const iso = idx === 0 ? sr.createdAt : idx === 1 ? sr.acceptedAt : idx === 3 ? sr.resolvedAt : null;
+function stepTime(
+  sr: { createdAt?: string; acceptedAt?: string | null; resolvedAt?: string | null },
+  idx: number,
+) {
+  const iso =
+    idx === 0 ? sr.createdAt : idx === 1 ? sr.acceptedAt : idx === 3 ? sr.resolvedAt : null;
   return iso ? fmtDateTime(iso) : '';
 }
 
@@ -112,7 +116,12 @@ export default function ServiceDetailScreen() {
   const [ratingNote, setRatingNote] = useState('');
   const [ratingSubmitted, setRatingSubmitted] = useState(false);
 
-  const { data: sr, isLoading, isError, refetch } = useQuery({
+  const {
+    data: sr,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ['service-request', id],
     queryFn: () => api.get<any>(`/service-requests/${id}`),
   });
@@ -171,7 +180,9 @@ export default function ServiceDetailScreen() {
     return (
       <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
         <ScreenHeader title="Track Request" />
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 }}>
+        <View
+          style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 }}
+        >
           <Text style={{ color: t.textMuted, fontSize: t.fontBase }}>Request not found</Text>
         </View>
       </View>
@@ -180,27 +191,20 @@ export default function ServiceDetailScreen() {
 
   const uiPhase = mapUiPhase(sr.status);
   const canRateNow = canRate(sr.status, !!sr.rating) && !ratingSubmitted;
-  const providerName =
-    sr.assignedTo?.user?.name ?? sr.assignedTo?.name ?? 'Not Assigned';
+  const providerName = sr.assignedTo?.user?.name ?? sr.assignedTo?.name ?? 'Not Assigned';
   const bookingRows = [
     {
       label: 'Date & Time:',
       value: sr.scheduledTime
         ? fmtDateTime(sr.scheduledTime)
-        : sr.preferredTime ?? fmtDateTime(sr.createdAt),
+        : (sr.preferredTime ?? fmtDateTime(sr.createdAt)),
     },
     { label: 'Service:', value: `${sr.category} Service` },
     { label: 'Provider:', value: providerName },
   ];
 
   // Beacon component (inline)
-  function BeaconCore({
-    tone,
-    children,
-  }: {
-    tone: 'green' | 'red';
-    children: React.ReactNode;
-  }) {
+  function BeaconCore({ tone, children }: { tone: 'green' | 'red'; children: React.ReactNode }) {
     const base = tone === 'green' ? '46,158,91' : '196,40,71';
     const coreColors: [string, string] =
       tone === 'green' ? ['#5FB983', '#1F7A45'] : ['#D6537A', '#A81B3C'];
@@ -364,9 +368,7 @@ export default function ServiceDetailScreen() {
               activeOpacity={1}
               onPress={() => setShowRatingSheet(false)}
             />
-            <KeyboardAvoidingView
-              behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-            >
+            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
               <View
                 style={{
                   backgroundColor: '#FFFFFF',
@@ -651,16 +653,8 @@ export default function ServiceDetailScreen() {
             const pending = idx > currentStep;
             const isLast = idx === STEPPER_STEPS.length - 1;
 
-            const circleColor = done
-              ? rd.green
-              : current
-              ? '#FFFFFF'
-              : '#FFFFFF';
-            const circleBorder = done
-              ? rd.green
-              : current
-              ? rd.ink
-              : rd.cardBorder;
+            const circleColor = done ? rd.green : current ? '#FFFFFF' : '#FFFFFF';
+            const circleBorder = done ? rd.green : current ? rd.ink : rd.cardBorder;
             const circleBg = done ? rd.green : current ? '#FFFFFF' : '#FFFFFF';
             const lineColor = idx < currentStep ? rd.green : rd.cardBorder;
 
@@ -782,9 +776,7 @@ export default function ServiceDetailScreen() {
             activeOpacity={1}
             onPress={() => setShowCancel(false)}
           />
-          <KeyboardAvoidingView
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          >
+          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
             <SafeAreaView
               edges={['bottom']}
               style={{
@@ -843,9 +835,7 @@ export default function ServiceDetailScreen() {
                         >
                           {reason}
                         </Text>
-                        {selected && (
-                          <Ionicons name="checkmark" size={20} color={t.textPrimary} />
-                        )}
+                        {selected && <Ionicons name="checkmark" size={20} color={t.textPrimary} />}
                       </TouchableOpacity>
                     );
                   })}

@@ -23,7 +23,7 @@ const STATUS_META: Record<ComplaintStatus, { label: string; color: string }> = {
 const ALL_STATUSES: ComplaintStatus[] = ['OPEN', 'UNDER_REVIEW', 'RESOLVED', 'REJECTED', 'CLOSED'];
 
 const FILTER_OPTIONS = ['ALL', 'OPEN', 'UNDER_REVIEW', 'RESOLVED', 'REJECTED', 'CLOSED'] as const;
-type FilterOption = typeof FILTER_OPTIONS[number];
+type FilterOption = (typeof FILTER_OPTIONS)[number];
 
 type StaffMember = { id: string; name: string; role: string };
 type ComplaintWithResident = Complaint & {
@@ -39,10 +39,16 @@ function buildTrendData(complaints: ComplaintWithResident[]): { date: string; co
   const days: { date: string; count: number }[] = [];
   for (let i = 13; i >= 0; i--) {
     const d = new Date(now - i * msPerDay);
-    days.push({ date: d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }), count: 0 });
+    days.push({
+      date: d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }),
+      count: 0,
+    });
   }
   complaints.forEach((c) => {
-    const dayLabel = new Date(c.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+    const dayLabel = new Date(c.createdAt).toLocaleDateString('en-IN', {
+      day: 'numeric',
+      month: 'short',
+    });
     const entry = days.find((d) => d.date === dayLabel);
     if (entry) entry.count += 1;
   });
@@ -52,12 +58,18 @@ function buildTrendData(complaints: ComplaintWithResident[]): { date: string; co
 function TrendChart({ complaints }: { complaints: ComplaintWithResident[] }) {
   const data = useMemo(() => buildTrendData(complaints), [complaints]);
   return (
-    <div className="mb-6 rounded-2xl border border-gray-200 bg-white shadow-sm px-4 pt-3 pb-2">
-      <p className="text-xs text-gray-500 font-medium mb-1">Complaints — last 14 days</p>
+    <div className="mb-6 rounded-2xl border border-gray-200 bg-white px-4 pb-2 pt-3 shadow-sm">
+      <p className="mb-1 text-xs font-medium text-gray-500">Complaints — last 14 days</p>
       <ResponsiveContainer width="100%" height={80}>
         <LineChart data={data}>
           <Tooltip
-            contentStyle={{ background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: 8, color: '#1f2937', fontSize: 11 }}
+            contentStyle={{
+              background: '#ffffff',
+              border: '1px solid #e5e7eb',
+              borderRadius: 8,
+              color: '#1f2937',
+              fontSize: 11,
+            }}
             formatter={(v: number) => [v, 'complaints']}
             labelFormatter={(l: string) => l}
           />
@@ -100,60 +112,74 @@ function ComplaintCard({
   }
 
   return (
-    <div key={c.id} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-      <div className="flex items-start justify-between mb-2">
-        <div className="flex-1 min-w-0 mr-4">
-          <div className="flex items-center gap-2 mb-1 flex-wrap">
-            <span className="text-xs bg-gray-100 text-gray-600 px-2.5 py-1 rounded-full">{c.category}</span>
+    <div key={c.id} className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+      <div className="mb-2 flex items-start justify-between">
+        <div className="mr-4 min-w-0 flex-1">
+          <div className="mb-1 flex flex-wrap items-center gap-2">
+            <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs text-gray-600">
+              {c.category}
+            </span>
             {c.isAnonymous && (
-              <span className="text-xs bg-gray-100 text-gray-500 px-2.5 py-1 rounded-full">Anonymous</span>
+              <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs text-gray-500">
+                Anonymous
+              </span>
             )}
-            <span className={cn('text-xs font-medium px-2.5 py-1 rounded-full', meta.color)}>
+            <span className={cn('rounded-full px-2.5 py-1 text-xs font-medium', meta.color)}>
               {meta.label}
             </span>
             {assignedName && (
-              <span className="text-xs bg-primary-50 text-primary-600 px-2.5 py-1 rounded-full">
+              <span className="rounded-full bg-primary-50 px-2.5 py-1 text-xs text-primary-600">
                 Assigned: {assignedName}
               </span>
             )}
           </div>
           <h3 className="font-semibold text-gray-900">{c.title}</h3>
-          <p className="text-sm text-gray-500 mt-1 line-clamp-2">{c.description}</p>
+          <p className="mt-1 line-clamp-2 text-sm text-gray-500">{c.description}</p>
           {c.adminNote && !assignedName && (
-            <p className="text-xs text-gray-400 mt-2 italic border-l-2 border-gray-200 pl-2">
+            <p className="mt-2 border-l-2 border-gray-200 pl-2 text-xs italic text-gray-400">
               Admin note: {c.adminNote}
             </p>
           )}
         </div>
-        <div className="text-right shrink-0">
+        <div className="shrink-0 text-right">
           {!c.isAnonymous && c.resident && (
-            <p className="text-xs text-gray-600 font-medium">{c.resident.name}</p>
+            <p className="text-xs font-medium text-gray-600">{c.resident.name}</p>
           )}
           {c.resident?.unit && (
             <p className="text-xs text-gray-400">{c.resident.unit.flatNumber}</p>
           )}
-          <p className="text-xs text-gray-400 mt-1">
-            {new Date(c.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+          <p className="mt-1 text-xs text-gray-400">
+            {new Date(c.createdAt).toLocaleDateString('en-IN', {
+              day: 'numeric',
+              month: 'short',
+              year: 'numeric',
+            })}
           </p>
         </div>
       </div>
 
       {/* Inline status update */}
-      <div className="mt-3 pt-3 border-t border-gray-50 space-y-2">
-        <div className="flex items-center gap-2 flex-wrap">
+      <div className="mt-3 space-y-2 border-t border-gray-50 pt-3">
+        <div className="flex flex-wrap items-center gap-2">
           <select
             value={selectedStatus}
             onChange={(e) => setSelectedStatus(e.target.value as ComplaintStatus)}
-            className="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5 outline-none focus:border-primary-400"
+            className="rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs outline-none focus:border-primary-400"
           >
             {ALL_STATUSES.map((s) => (
-              <option key={s} value={s}>{STATUS_META[s]?.label ?? s}</option>
+              <option key={s} value={s}>
+                {STATUS_META[s]?.label ?? s}
+              </option>
             ))}
           </select>
           <button
-            className="text-xs bg-primary-500 hover:bg-primary-600 text-white px-3 py-1.5 rounded-lg transition-colors"
+            className="rounded-lg bg-primary-500 px-3 py-1.5 text-xs text-white transition-colors hover:bg-primary-600"
             onClick={() => {
-              if (selectedStatus === 'REJECTED' && !window.confirm('Reject this complaint? This will close it without resolution.')) return;
+              if (
+                selectedStatus === 'REJECTED' &&
+                !window.confirm('Reject this complaint? This will close it without resolution.')
+              )
+                return;
               const note = showNote ? adminNote.trim() : undefined;
               onUpdate(c.id, selectedStatus, note || undefined);
             }}
@@ -162,7 +188,7 @@ function ComplaintCard({
           </button>
           {staff.length > 0 && (
             <button
-              className="text-xs border border-primary-200 text-primary-600 hover:bg-primary-50 px-3 py-1.5 rounded-lg transition-colors"
+              className="rounded-lg border border-primary-200 px-3 py-1.5 text-xs text-primary-600 transition-colors hover:bg-primary-50"
               onClick={() => setShowAssign((v) => !v)}
             >
               {assignedName ? 'Reassign' : 'Assign Staff'}
@@ -174,7 +200,7 @@ function ComplaintCard({
             value={adminNote}
             onChange={(e) => setAdminNote(e.target.value)}
             placeholder="Resolution notes…"
-            className="w-full text-xs border border-gray-200 rounded-lg px-2.5 py-2 outline-none focus:border-primary-400 resize-none min-h-[60px]"
+            className="min-h-[60px] w-full resize-none rounded-lg border border-gray-200 px-2.5 py-2 text-xs outline-none focus:border-primary-400"
           />
         )}
         {showAssign && (
@@ -182,22 +208,24 @@ function ComplaintCard({
             <select
               value={selectedStaffId}
               onChange={(e) => setSelectedStaffId(e.target.value)}
-              className="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5 outline-none focus:border-primary-400 flex-1"
+              className="flex-1 rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs outline-none focus:border-primary-400"
             >
               <option value="">Select staff…</option>
               {staff.map((s) => (
-                <option key={s.id} value={s.id}>{s.name} — {s.role}</option>
+                <option key={s.id} value={s.id}>
+                  {s.name} — {s.role}
+                </option>
               ))}
             </select>
             <button
-              className="text-xs bg-primary-500 hover:bg-primary-600 text-white px-3 py-1.5 rounded-lg transition-colors disabled:opacity-40"
+              className="rounded-lg bg-primary-500 px-3 py-1.5 text-xs text-white transition-colors hover:bg-primary-600 disabled:opacity-40"
               onClick={handleAssign}
               disabled={!selectedStaffId}
             >
               Confirm
             </button>
             <button
-              className="text-xs text-gray-500 hover:text-gray-700 px-2 py-1.5"
+              className="px-2 py-1.5 text-xs text-gray-500 hover:text-gray-700"
               onClick={() => setShowAssign(false)}
             >
               Cancel
@@ -213,10 +241,17 @@ export default function ComplaintsPage() {
   const qc = useQueryClient();
   const [filter, setFilter] = useState<FilterOption>('ALL');
 
-  const { data: complaints, isLoading, isError, refetch } = useQuery({
+  const {
+    data: complaints,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ['admin-complaints', filter],
     queryFn: () =>
-      api.get<ComplaintWithResident[]>(`/admin/complaints${filter !== 'ALL' ? `?status=${filter}` : ''}`),
+      api.get<ComplaintWithResident[]>(
+        `/admin/complaints${filter !== 'ALL' ? `?status=${filter}` : ''}`,
+      ),
   });
 
   // Fetch all for counts and trend chart
@@ -231,7 +266,15 @@ export default function ComplaintsPage() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, status, adminNote }: { id: string; status: ComplaintStatus; adminNote?: string }) =>
+    mutationFn: ({
+      id,
+      status,
+      adminNote,
+    }: {
+      id: string;
+      status: ComplaintStatus;
+      adminNote?: string;
+    }) =>
       api.patch(`/admin/complaints/${id}/status`, { status, ...(adminNote ? { adminNote } : {}) }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-complaints'] });
@@ -255,21 +298,19 @@ export default function ComplaintsPage() {
   const countFor = (f: FilterOption) => {
     if (!allComplaints) return null;
     if (f === 'ALL') return allComplaints.length;
-    return allComplaints.filter(c => c.status === f).length;
+    return allComplaints.filter((c) => c.status === f).length;
   };
 
   return (
     <div className="p-6 lg:p-8">
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-gray-900">Complaints</h1>
-        <p className="text-gray-500 text-sm mt-1">{complaints?.length ?? 0} complaints</p>
+        <p className="mt-1 text-sm text-gray-500">{complaints?.length ?? 0} complaints</p>
       </div>
 
-      {allComplaints && allComplaints.length > 0 && (
-        <TrendChart complaints={allComplaints} />
-      )}
+      {allComplaints && allComplaints.length > 0 && <TrendChart complaints={allComplaints} />}
 
-      <div className="flex gap-2 mb-6 flex-wrap">
+      <div className="mb-6 flex flex-wrap gap-2">
         {FILTER_OPTIONS.map((f) => {
           const count = countFor(f);
           return (
@@ -277,15 +318,20 @@ export default function ComplaintsPage() {
               key={f}
               onClick={() => setFilter(f)}
               className={cn(
-                'px-4 py-1.5 rounded-full text-sm font-medium border transition-colors flex items-center gap-1.5',
+                'flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors',
                 filter === f
-                  ? 'bg-primary-500 border-primary-500 text-white'
-                  : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300',
+                  ? 'border-primary-500 bg-primary-500 text-white'
+                  : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300',
               )}
             >
-              {f === 'ALL' ? 'All' : STATUS_META[f as ComplaintStatus]?.label ?? f}
+              {f === 'ALL' ? 'All' : (STATUS_META[f as ComplaintStatus]?.label ?? f)}
               {count !== null && (
-                <span className={cn('text-xs rounded-full px-1.5 py-0.5 font-semibold', filter === f ? 'bg-white text-primary-600' : 'bg-gray-100 text-gray-600')}>
+                <span
+                  className={cn(
+                    'rounded-full px-1.5 py-0.5 text-xs font-semibold',
+                    filter === f ? 'bg-white text-primary-600' : 'bg-gray-100 text-gray-600',
+                  )}
+                >
                   {count}
                 </span>
               )}
@@ -298,12 +344,17 @@ export default function ComplaintsPage() {
         {isLoading ? (
           <div className="py-16 text-center text-gray-400">Loading…</div>
         ) : isError ? (
-          <ErrorState onRetry={refetch} message="Complaints couldn't be loaded. Your data is safe — please try again." />
+          <ErrorState
+            onRetry={refetch}
+            message="Complaints couldn't be loaded. Your data is safe — please try again."
+          />
         ) : !complaints?.length ? (
-          <div className="py-16 flex flex-col items-center text-center bg-white rounded-2xl border border-gray-200">
-            <Inbox className="w-10 h-10 text-gray-300 mb-3" />
-            <p className="text-gray-500 font-medium">No complaints yet</p>
-            <p className="text-gray-400 text-sm mt-1">Complaints submitted by residents will appear here.</p>
+          <div className="flex flex-col items-center rounded-2xl border border-gray-200 bg-white py-16 text-center">
+            <Inbox className="mb-3 h-10 w-10 text-gray-300" />
+            <p className="font-medium text-gray-500">No complaints yet</p>
+            <p className="mt-1 text-sm text-gray-400">
+              Complaints submitted by residents will appear here.
+            </p>
           </div>
         ) : (
           complaints.map((c) => (
@@ -312,7 +363,9 @@ export default function ComplaintsPage() {
               c={c}
               staff={staff}
               onUpdate={(id, status, adminNote) => updateMutation.mutate({ id, status, adminNote })}
-              onAssign={(id, staffId, staffName) => assignMutation.mutate({ id, staffId, staffName })}
+              onAssign={(id, staffId, staffName) =>
+                assignMutation.mutate({ id, staffId, staffName })
+              }
             />
           ))
         )}

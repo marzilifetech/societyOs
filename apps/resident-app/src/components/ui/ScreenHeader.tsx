@@ -41,8 +41,8 @@ export function ScreenHeader({
     onBack === null
       ? false
       : typeof onBack === 'function'
-      ? true
-      : !isTabRoot && router.canGoBack();
+        ? true
+        : !isTabRoot && router.canGoBack();
 
   const handleBack = () => {
     if (typeof onBack === 'function') return onBack();

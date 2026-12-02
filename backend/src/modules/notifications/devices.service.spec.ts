@@ -122,7 +122,10 @@ describe('DevicesService.releaseDevice', () => {
     const { DevicesService } = require('./devices.service');
     const out = await new DevicesService(prisma).releaseDevice('tok-1');
     expect(prisma.device.deleteMany).toHaveBeenCalledWith({ where: { token: 'tok-1' } });
-    expect(prisma.user.updateMany).toHaveBeenCalledWith({ where: { fcmToken: 'tok-1' }, data: { fcmToken: null } });
+    expect(prisma.user.updateMany).toHaveBeenCalledWith({
+      where: { fcmToken: 'tok-1' },
+      data: { fcmToken: null },
+    });
     expect(out).toEqual({ released: true });
   });
 });

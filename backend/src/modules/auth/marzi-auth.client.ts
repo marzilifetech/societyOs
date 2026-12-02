@@ -1,10 +1,5 @@
 import { HttpService } from '@nestjs/axios';
-import {
-  Injectable,
-  Logger,
-  HttpException,
-  ServiceUnavailableException,
-} from '@nestjs/common';
+import { Injectable, Logger, HttpException, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AxiosError } from 'axios';
 import { firstValueFrom } from 'rxjs';
@@ -122,7 +117,7 @@ export class MarziAuthClient {
     } catch (err) {
       const ax = err as AxiosError<{ error?: { code?: string; message?: string } }>;
       if (ax.response) {
-        const {status} = ax.response;
+        const { status } = ax.response;
         const ext = ax.response.data?.error;
         throw new HttpException(
           { code: ext?.code || 'MARZI_REFRESH_FAILED', message: ext?.message },
@@ -141,8 +136,7 @@ export class MarziAuthClient {
    * New clients should read the top-level `accessToken`/`refreshToken`.
    */
   private normalisePair(raw: Record<string, any>): MarziTokenPair {
-    const accessToken =
-      raw.accessToken ?? raw.access ?? raw.data?.access ?? raw.data?.accessToken;
+    const accessToken = raw.accessToken ?? raw.access ?? raw.data?.access ?? raw.data?.accessToken;
     const refreshToken =
       raw.refreshToken ?? raw.refresh ?? raw.data?.refresh ?? raw.data?.refreshToken;
     if (!accessToken || !refreshToken) {
@@ -177,7 +171,7 @@ export class MarziAuthClient {
     } catch (err) {
       const ax = err as AxiosError<{ error?: { code?: string; message?: string } }>;
       if (ax.response) {
-        const {status} = ax.response;
+        const { status } = ax.response;
         const ext = ax.response.data?.error;
         // Re-raise with the external error code so callers can branch on it.
         throw new HttpException(

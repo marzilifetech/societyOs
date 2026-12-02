@@ -9,7 +9,9 @@ import { AppPolicyService } from './app-policy.service';
 // both the mock and the tests below reach in. Ugly but standard jest dance.
 jest.mock('firebase-admin', () => ({
   __esModule: true,
-  get apps() { return (globalThis as any).__fbApps__ ?? []; },
+  get apps() {
+    return (globalThis as any).__fbApps__ ?? [];
+  },
   remoteConfig: () => ({
     getTemplate: () => (globalThis as any).__fbGetTemplate__(),
   }),

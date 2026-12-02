@@ -19,33 +19,29 @@ export class PackageController {
 
   @Post()
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN, UserRole.STAFF)
-  logArrival(@CurrentUser() user: JwtPayload, @Body() dto: {
-    residentId: string;
-    courierName: string;
-    trackingNumber?: string;
-    description?: string;
-    photoUrl: string;
-  }) {
+  logArrival(
+    @CurrentUser() user: JwtPayload,
+    @Body()
+    dto: {
+      residentId: string;
+      courierName: string;
+      trackingNumber?: string;
+      description?: string;
+      photoUrl: string;
+    },
+  ) {
     return this.packageService.logArrival(user.sub, user.societyId, dto);
   }
 
   @Get('my')
   @Roles(UserRole.RESIDENT)
-  myPackages(
-    @CurrentUser() user: JwtPayload,
-    @Query('page') page = 1,
-    @Query('limit') limit = 20,
-  ) {
+  myPackages(@CurrentUser() user: JwtPayload, @Query('page') page = 1, @Query('limit') limit = 20) {
     return this.packageService.findByResident(user.sub, user.societyId, +page, +limit);
   }
 
   @Get()
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN, UserRole.STAFF)
-  bySociety(
-    @CurrentUser() user: JwtPayload,
-    @Query('page') page = 1,
-    @Query('limit') limit = 20,
-  ) {
+  bySociety(@CurrentUser() user: JwtPayload, @Query('page') page = 1, @Query('limit') limit = 20) {
     return this.packageService.findBySociety(user.societyId, +page, +limit);
   }
 

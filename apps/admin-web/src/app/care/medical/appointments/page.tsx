@@ -7,16 +7,18 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 
 import { CareHeader } from '@/components/care/chrome';
-import { Button, EmptyState, StatusPill, Modal, Field, Textarea, cn } from '@/components/primitives';
+import {
+  Button,
+  EmptyState,
+  StatusPill,
+  Modal,
+  Field,
+  Textarea,
+  cn,
+} from '@/components/primitives';
 import { careApi } from '@/lib/care-api';
 
-import {
-  type Appointment,
-  statusMeta,
-  isUpcoming,
-  fmtDateTime,
-  StarRating,
-} from "../_components";
+import { type Appointment, statusMeta, isUpcoming, fmtDateTime, StarRating } from '../_components';
 
 type Tab = 'all' | 'upcoming' | 'past';
 
@@ -61,17 +63,17 @@ function AppointmentCard({
           go();
         }
       }}
-      className="rounded-2xl bg-white border border-gray-100 shadow-sm p-4 active:bg-gray-50 transition-colors cursor-pointer"
+      className="cursor-pointer rounded-2xl border border-gray-100 bg-white p-4 shadow-sm transition-colors active:bg-gray-50"
     >
-      <div className="flex items-start justify-between gap-2 mb-1.5">
+      <div className="mb-1.5 flex items-start justify-between gap-2">
         <p className="text-[15px] font-semibold text-gray-950">
           Dr. {apt.doctor?.name ?? 'Appointment'}
         </p>
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex shrink-0 items-center gap-1.5">
           <StatusPill tone={meta.tone}>{meta.label}</StatusPill>
           {done && typeof apt.rating === 'number' && (
-            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-1 rounded-full">
-              <Star className="w-3 h-3 fill-emerald-500 text-emerald-500" />
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-700">
+              <Star className="h-3 w-3 fill-emerald-500 text-emerald-500" />
               {apt.rating}
             </span>
           )}
@@ -79,21 +81,21 @@ function AppointmentCard({
       </div>
 
       <div className="flex items-center gap-1.5 text-[13px] text-gray-500">
-        <CalendarDays className="w-3.5 h-3.5" />
+        <CalendarDays className="h-3.5 w-3.5" />
         {fmtDateTime(apt.date, apt.timeSlot)}
       </div>
 
       {(apt.reason || apt.notes) && (
-        <p className="text-[13px] text-gray-600 mt-1.5 truncate">{apt.reason ?? apt.notes}</p>
+        <p className="mt-1.5 truncate text-[13px] text-gray-600">{apt.reason ?? apt.notes}</p>
       )}
 
       {/* Actions */}
       {upcoming ? (
-        <div className="flex gap-2.5 mt-3">
+        <div className="mt-3 flex gap-2.5">
           <Button
             variant="secondary"
             fullWidth
-            className="h-11 rounded-xl text-red-600 border-red-200 hover:bg-red-50 hover:border-red-300"
+            className="h-11 rounded-xl border-red-200 text-red-600 hover:border-red-300 hover:bg-red-50"
             onClick={(e) => {
               e.stopPropagation();
               onCancel(apt);
@@ -114,7 +116,7 @@ function AppointmentCard({
           </Button>
         </div>
       ) : done ? (
-        <div className="flex gap-2.5 mt-3">
+        <div className="mt-3 flex gap-2.5">
           {typeof apt.rating !== 'number' && (
             <Button
               variant="secondary"
@@ -135,9 +137,7 @@ function AppointmentCard({
             onClick={(e) => {
               e.stopPropagation();
               router.push(
-                apt.doctorId
-                  ? `/care/medical/book?doctorId=${apt.doctorId}`
-                  : '/care/medical/book',
+                apt.doctorId ? `/care/medical/book?doctorId=${apt.doctorId}` : '/care/medical/book',
               );
             }}
           >
@@ -148,7 +148,7 @@ function AppointmentCard({
         <Button
           variant="secondary"
           fullWidth
-          className="h-11 rounded-xl mt-3"
+          className="mt-3 h-11 rounded-xl"
           onClick={(e) => {
             e.stopPropagation();
             router.push(
@@ -243,19 +243,19 @@ export default function AppointmentHistory() {
   return (
     <>
       <CareHeader title="My appointments" back />
-      <main className="px-4 pt-4 pb-28">
+      <main className="px-4 pb-28 pt-4">
         {isLoading ? (
           <div className="space-y-3">
             {[0, 1, 2].map((i) => (
               <div
                 key={i}
-                className="h-32 rounded-2xl bg-white border border-gray-100 shadow-sm animate-pulse"
+                className="h-32 animate-pulse rounded-2xl border border-gray-100 bg-white shadow-sm"
               />
             ))}
           </div>
         ) : isError ? (
           <EmptyState
-            icon={<AlertCircle className="w-5 h-5" />}
+            icon={<AlertCircle className="h-5 w-5" />}
             title="Couldn't load appointments"
             description="Something went wrong. Please try again."
             action={
@@ -266,7 +266,7 @@ export default function AppointmentHistory() {
           />
         ) : items.length === 0 ? (
           <EmptyState
-            icon={<CalendarDays className="w-5 h-5" />}
+            icon={<CalendarDays className="h-5 w-5" />}
             title="No appointments yet"
             description="Book an appointment and it will show up here."
             action={
@@ -278,14 +278,14 @@ export default function AppointmentHistory() {
         ) : (
           <>
             {/* Tabs */}
-            <div className="flex gap-1 p-1 rounded-xl bg-gray-100 mb-4">
+            <div className="mb-4 flex gap-1 rounded-xl bg-gray-100 p-1">
               {tabs.map((tb) => (
                 <button
                   key={tb.key}
                   type="button"
                   onClick={() => setTab(tb.key)}
                   className={cn(
-                    'flex-1 h-9 rounded-lg text-[13px] font-medium transition-colors',
+                    'h-9 flex-1 rounded-lg text-[13px] font-medium transition-colors',
                     tab === tb.key
                       ? 'bg-white text-gray-950 shadow-sm'
                       : 'text-gray-500 hover:text-gray-700',
@@ -347,14 +347,14 @@ export default function AppointmentHistory() {
                 type="button"
                 onClick={() => setCancelReason(reason)}
                 className={cn(
-                  'w-full flex items-center justify-between px-4 h-11 rounded-xl border text-[14px] text-left transition-colors',
+                  'flex h-11 w-full items-center justify-between rounded-xl border px-4 text-left text-[14px] transition-colors',
                   selected
-                    ? 'bg-white border-gray-900 font-semibold text-gray-950'
-                    : 'bg-gray-50 border-transparent text-gray-700 hover:bg-gray-100',
+                    ? 'border-gray-900 bg-white font-semibold text-gray-950'
+                    : 'border-transparent bg-gray-50 text-gray-700 hover:bg-gray-100',
                 )}
               >
                 {reason}
-                {selected && <Check className="w-4 h-4" />}
+                {selected && <Check className="h-4 w-4" />}
               </button>
             );
           })}
@@ -394,7 +394,7 @@ export default function AppointmentHistory() {
           </>
         }
       >
-        <div className="flex justify-center mb-4">
+        <div className="mb-4 flex justify-center">
           <StarRating value={rating} onChange={setRating} />
         </div>
         <Field label="Write a review" hint="Optional">

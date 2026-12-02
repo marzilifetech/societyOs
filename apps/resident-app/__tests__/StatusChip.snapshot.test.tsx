@@ -39,7 +39,9 @@ describe('StatusChip', () => {
   });
 
   it('renders icon when provided', () => {
-    const tree = render(<StatusChip label="Dispatched" tone="success" icon="checkmark-circle" />).toJSON();
+    const tree = render(
+      <StatusChip label="Dispatched" tone="success" icon="checkmark-circle" />,
+    ).toJSON();
     expect(tree).toMatchSnapshot();
   });
 

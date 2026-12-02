@@ -1,6 +1,14 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsString, IsOptional, IsBoolean, IsObject, IsDateString, IsIn, MaxLength } from 'class-validator';
+import {
+  IsString,
+  IsOptional,
+  IsBoolean,
+  IsObject,
+  IsDateString,
+  IsIn,
+  MaxLength,
+} from 'class-validator';
 
 export class PermissionsDto {
   @IsBoolean()

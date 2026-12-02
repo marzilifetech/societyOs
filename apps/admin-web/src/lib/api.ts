@@ -46,8 +46,7 @@ function friendlyError(status: number, serverMsg?: string, serverCode?: string):
   // in the browser console — see senior-frontend review (2026-05-28).
   if (status === 429) {
     const e: Error & { code?: string } = new Error(
-      serverMsg ||
-        'Too many requests — please wait a few seconds and try again.',
+      serverMsg || 'Too many requests — please wait a few seconds and try again.',
     );
     e.code = serverCode ?? 'RATE_LIMITED';
     return e;
@@ -98,12 +97,7 @@ function extractHttpErrorFields(err: any): {
     if (typeof e.code === 'string') code = e.code;
   }
   const rawMsg = err?.message;
-  if (
-    !message &&
-    typeof rawMsg === 'string' &&
-    rawMsg &&
-    !/^Request failed: \d+$/.test(rawMsg)
-  ) {
+  if (!message && typeof rawMsg === 'string' && rawMsg && !/^Request failed: \d+$/.test(rawMsg)) {
     message = rawMsg;
   }
   if (!code && typeof err?.code === 'string') {
@@ -126,13 +120,8 @@ class AdminApiClient extends ApiClient {
       // previously every network-class failure (real offline, server down,
       // CORS reject, browser block) showed the same opaque "check your
       // internet" line.
-      if (
-        err instanceof TypeError ||
-        err?.code === 'ECONNABORTED' ||
-        err?.code === 'ERR_NETWORK'
-      ) {
-        const browserOffline =
-          typeof navigator !== 'undefined' && navigator.onLine === false;
+      if (err instanceof TypeError || err?.code === 'ECONNABORTED' || err?.code === 'ERR_NETWORK') {
+        const browserOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
         if (browserOffline) {
           throw new Error(
             "You're offline. The dashboard will retry automatically once you're back online.",
@@ -143,11 +132,13 @@ class AdminApiClient extends ApiClient {
         );
       }
       const msg: string = err?.message ?? '';
-      const { status: errStatus, message: envelopeMsg, code: envelopeCode } =
-        extractHttpErrorFields(err);
+      const {
+        status: errStatus,
+        message: envelopeMsg,
+        code: envelopeCode,
+      } = extractHttpErrorFields(err);
       const statusMatch = msg.match(/^Request failed: (\d+)/);
-      const status =
-        errStatus ?? (statusMatch ? Number(statusMatch[1]) : undefined);
+      const status = errStatus ?? (statusMatch ? Number(statusMatch[1]) : undefined);
 
       if (status !== undefined) {
         throw friendlyError(status, envelopeMsg, envelopeCode);

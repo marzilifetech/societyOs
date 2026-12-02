@@ -36,7 +36,6 @@ type OtpVerifyModule = {
 let RNOtpVerify: OtpVerifyModule | null = null;
 if (Platform.OS === 'android') {
   try {
-     
     const mod = require('react-native-otp-verify');
     RNOtpVerify = (mod?.default ?? mod) as OtpVerifyModule;
   } catch {

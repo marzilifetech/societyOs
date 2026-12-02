@@ -65,7 +65,12 @@ export default function PollsPage() {
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [form, setForm] = useState(defaultForm);
 
-  const { data: polls, isLoading: pollsLoading, isError: pollsError, refetch: refetchPolls } = useQuery({
+  const {
+    data: polls,
+    isLoading: pollsLoading,
+    isError: pollsError,
+    refetch: refetchPolls,
+  } = useQuery({
     queryKey: ['admin-polls'],
     queryFn: () => api.get<Poll[]>('/notices/admin/polls'),
   });
@@ -150,19 +155,27 @@ export default function PollsPage() {
         <h1 className="text-2xl font-bold text-gray-900">Polls</h1>
         <button
           onClick={() => setShowCreateForm((v) => !v)}
-          className="bg-primary-500 text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-primary-600 transition-colors inline-flex items-center gap-1.5"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-primary-500 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-600"
         >
-          {showCreateForm ? <><X className="w-4 h-4" /> Cancel</> : <><Plus className="w-4 h-4" /> Create Poll</>}
+          {showCreateForm ? (
+            <>
+              <X className="h-4 w-4" /> Cancel
+            </>
+          ) : (
+            <>
+              <Plus className="h-4 w-4" /> Create Poll
+            </>
+          )}
         </button>
       </div>
 
       {/* Create form */}
       {showCreateForm && (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 mb-6">
-          <h2 className="font-semibold text-gray-900 mb-4">New Poll</h2>
+        <div className="mb-6 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+          <h2 className="mb-4 font-semibold text-gray-900">New Poll</h2>
           <div className="space-y-4">
             <textarea
-              className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-primary-400 min-h-[80px] resize-none"
+              className="min-h-[80px] w-full resize-none rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-primary-400"
               placeholder="Poll question *"
               value={form.question}
               onChange={(e) => setForm((f) => ({ ...f, question: e.target.value }))}
@@ -172,7 +185,7 @@ export default function PollsPage() {
               {form.options.map((opt, idx) => (
                 <div key={idx} className="flex gap-2">
                   <input
-                    className="flex-1 border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-primary-400"
+                    className="flex-1 rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-primary-400"
                     placeholder={`Option ${idx + 1}`}
                     value={opt}
                     onChange={(e) => updateOption(idx, e.target.value)}
@@ -180,29 +193,29 @@ export default function PollsPage() {
                   {form.options.length > 2 && (
                     <button
                       onClick={() => removeOption(idx)}
-                      className="text-gray-400 hover:text-red-500 px-2"
+                      className="px-2 text-gray-400 hover:text-red-500"
                       aria-label="Remove option"
                     >
-                      <X className="w-4 h-4" />
+                      <X className="h-4 w-4" />
                     </button>
                   )}
                 </div>
               ))}
               <button
                 onClick={addOption}
-                className="text-sm text-primary-600 hover:underline inline-flex items-center gap-1"
+                className="inline-flex items-center gap-1 text-sm text-primary-600 hover:underline"
               >
-                <Plus className="w-4 h-4" /> Add Option
+                <Plus className="h-4 w-4" /> Add Option
               </button>
             </div>
             <div className="flex gap-3">
               <input
                 type="datetime-local"
-                className="flex-1 border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-primary-400"
+                className="flex-1 rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-primary-400"
                 value={form.deadline}
                 onChange={(e) => setForm((f) => ({ ...f, deadline: e.target.value }))}
               />
-              <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+              <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-700">
                 <input
                   type="checkbox"
                   checked={form.isAnonymous}
@@ -214,8 +227,13 @@ export default function PollsPage() {
             </div>
             <button
               onClick={() => createMutation.mutate()}
-              disabled={!form.question || form.options.filter((o) => o.trim()).length < 2 || !form.deadline || createMutation.isPending}
-              className="bg-primary-500 text-white px-6 py-2.5 rounded-xl text-sm font-semibold disabled:opacity-40"
+              disabled={
+                !form.question ||
+                form.options.filter((o) => o.trim()).length < 2 ||
+                !form.deadline ||
+                createMutation.isPending
+              }
+              className="rounded-xl bg-primary-500 px-6 py-2.5 text-sm font-semibold text-white disabled:opacity-40"
             >
               {createMutation.isPending ? 'Creating…' : 'Create Poll'}
             </button>
@@ -229,17 +247,22 @@ export default function PollsPage() {
           {pollsLoading ? (
             <div className="py-16 text-center text-gray-400">Loading…</div>
           ) : pollsError ? (
-            <ErrorState onRetry={refetchPolls} message="Polls couldn't be loaded. Your data is safe — please try again." />
+            <ErrorState
+              onRetry={refetchPolls}
+              message="Polls couldn't be loaded. Your data is safe — please try again."
+            />
           ) : !polls?.length ? (
-            <div className="py-16 flex flex-col items-center text-center bg-white rounded-2xl border border-gray-200">
-              <BarChart3 className="w-10 h-10 text-gray-300 mb-3" />
-              <p className="text-gray-500 font-medium">No polls yet</p>
-              <p className="text-gray-400 text-sm mt-1">Create your first poll to gather resident input.</p>
+            <div className="flex flex-col items-center rounded-2xl border border-gray-200 bg-white py-16 text-center">
+              <BarChart3 className="mb-3 h-10 w-10 text-gray-300" />
+              <p className="font-medium text-gray-500">No polls yet</p>
+              <p className="mt-1 text-sm text-gray-400">
+                Create your first poll to gather resident input.
+              </p>
               <button
                 onClick={() => setShowCreateForm(true)}
-                className="mt-4 bg-primary-500 text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-primary-600 inline-flex items-center gap-1.5"
+                className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-primary-500 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-600"
               >
-                <Plus className="w-4 h-4" /> Create Poll
+                <Plus className="h-4 w-4" /> Create Poll
               </button>
             </div>
           ) : (
@@ -249,22 +272,34 @@ export default function PollsPage() {
                   key={poll.id}
                   onClick={() => setSelectedPollId(poll.id)}
                   className={cn(
-                    'w-full text-left bg-white rounded-2xl border p-4 shadow-sm transition-colors',
+                    'w-full rounded-2xl border bg-white p-4 text-left shadow-sm transition-colors',
                     selectedPollId === poll.id
                       ? 'border-primary-300 bg-primary-50'
                       : 'border-gray-100 hover:border-gray-200',
                   )}
                 >
-                  <div className="flex items-start justify-between gap-2 mb-2">
-                    <p className="text-sm font-medium text-gray-900 line-clamp-2">{poll.question}</p>
-                    <span className={cn('shrink-0 text-xs font-medium px-2 py-0.5 rounded-full', pollIsClosed(poll) ? 'bg-gray-100 text-gray-500' : 'bg-green-100 text-green-700')}>
+                  <div className="mb-2 flex items-start justify-between gap-2">
+                    <p className="line-clamp-2 text-sm font-medium text-gray-900">
+                      {poll.question}
+                    </p>
+                    <span
+                      className={cn(
+                        'shrink-0 rounded-full px-2 py-0.5 text-xs font-medium',
+                        pollIsClosed(poll)
+                          ? 'bg-gray-100 text-gray-500'
+                          : 'bg-green-100 text-green-700',
+                      )}
+                    >
                       {pollIsClosed(poll) ? 'CLOSED' : 'ACTIVE'}
                     </span>
                   </div>
                   <p className="text-xs text-gray-400">
                     {pollVoteCount(poll)} vote{pollVoteCount(poll) !== 1 ? 's' : ''} ·{' '}
                     {pollIsClosed(poll) ? 'Closed' : 'Closes'}{' '}
-                    {new Date(poll.deadline).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                    {new Date(poll.deadline).toLocaleDateString('en-IN', {
+                      day: 'numeric',
+                      month: 'short',
+                    })}
                   </p>
                 </button>
               ))}
@@ -275,22 +310,22 @@ export default function PollsPage() {
         {/* Results panel */}
         <div className="w-2/3">
           {!selectedPollId ? (
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm py-20 flex items-center justify-center text-gray-400 text-sm">
+            <div className="flex items-center justify-center rounded-2xl border border-gray-100 bg-white py-20 text-sm text-gray-400 shadow-sm">
               Select a poll to view results
             </div>
           ) : resultsLoading ? (
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm py-20 flex items-center justify-center text-gray-400">
+            <div className="flex items-center justify-center rounded-2xl border border-gray-100 bg-white py-20 text-gray-400 shadow-sm">
               Loading…
             </div>
           ) : results ? (
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-              <div className="flex items-start justify-between mb-5">
-                <h2 className="font-semibold text-gray-900 flex-1 pr-4">{results.question}</h2>
+            <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+              <div className="mb-5 flex items-start justify-between">
+                <h2 className="flex-1 pr-4 font-semibold text-gray-900">{results.question}</h2>
                 {isPollActive && (
                   <button
                     onClick={() => confirmClose(results.id)}
                     disabled={closeMutation.isPending}
-                    className="shrink-0 text-sm px-4 py-2 rounded-xl bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 disabled:opacity-40"
+                    className="shrink-0 rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-600 hover:bg-red-100 disabled:opacity-40"
                   >
                     Close Poll
                   </button>
@@ -319,9 +354,9 @@ export default function PollsPage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-gray-100 text-gray-500">
-                    <th className="text-left py-2 font-medium">Option</th>
-                    <th className="text-right py-2 font-medium">Votes</th>
-                    <th className="text-right py-2 font-medium">%</th>
+                    <th className="py-2 text-left font-medium">Option</th>
+                    <th className="py-2 text-right font-medium">Votes</th>
+                    <th className="py-2 text-right font-medium">%</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50">

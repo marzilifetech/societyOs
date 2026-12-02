@@ -26,11 +26,15 @@ jest.mock('expo-secure-store', () => ({
 }));
 
 function getInternals() {
-   
   const mod = require('../src/lib/api');
   const { ApiClient } = require('@societyos/api-client');
   const mockClientInstance = ApiClient.mock.results[0].value;
-  return { api: mod.api, setApiToken: mod.setApiToken, loadApiToken: mod.loadApiToken, mockClientInstance };
+  return {
+    api: mod.api,
+    setApiToken: mod.setApiToken,
+    loadApiToken: mod.loadApiToken,
+    mockClientInstance,
+  };
 }
 
 describe('api — normal responses', () => {
@@ -40,7 +44,13 @@ describe('api — normal responses', () => {
   beforeEach(() => {
     jest.resetModules();
     jest.mock('@societyos/api-client', () => {
-      const inst = { get: jest.fn(), post: jest.fn(), patch: jest.fn(), put: jest.fn(), delete: jest.fn() };
+      const inst = {
+        get: jest.fn(),
+        post: jest.fn(),
+        patch: jest.fn(),
+        put: jest.fn(),
+        delete: jest.fn(),
+      };
       return { ApiClient: jest.fn(() => inst) };
     });
     jest.mock('expo-router', () => ({ router: { replace: jest.fn() } }));
@@ -88,7 +98,13 @@ describe('withTimeout', () => {
     jest.resetModules();
     jest.useFakeTimers();
     jest.mock('@societyos/api-client', () => {
-      const inst = { get: jest.fn(), post: jest.fn(), patch: jest.fn(), put: jest.fn(), delete: jest.fn() };
+      const inst = {
+        get: jest.fn(),
+        post: jest.fn(),
+        patch: jest.fn(),
+        put: jest.fn(),
+        delete: jest.fn(),
+      };
       return { ApiClient: jest.fn(() => inst) };
     });
     jest.mock('expo-router', () => ({ router: { replace: jest.fn() } }));
@@ -136,7 +152,13 @@ describe('mapError — already-timeout message passthrough', () => {
     jest.useFakeTimers();
     jest.resetModules();
     jest.mock('@societyos/api-client', () => {
-      const inst = { get: jest.fn(), post: jest.fn(), patch: jest.fn(), put: jest.fn(), delete: jest.fn() };
+      const inst = {
+        get: jest.fn(),
+        post: jest.fn(),
+        patch: jest.fn(),
+        put: jest.fn(),
+        delete: jest.fn(),
+      };
       return { ApiClient: jest.fn(() => inst) };
     });
     jest.mock('expo-router', () => ({ router: { replace: jest.fn() } }));
@@ -155,7 +177,9 @@ describe('mapError — already-timeout message passthrough', () => {
   });
 
   it('re-throws timeout errors as-is', async () => {
-    const timeoutErr = new Error('The request is taking longer than expected. Please check your connection and try again.');
+    const timeoutErr = new Error(
+      'The request is taking longer than expected. Please check your connection and try again.',
+    );
     mockClient.get.mockRejectedValue(timeoutErr);
     await expect(api.get('/x')).rejects.toThrow('The request is taking longer than expected');
   });
@@ -212,7 +236,13 @@ describe('setApiToken / loadApiToken', () => {
   beforeEach(() => {
     jest.resetModules();
     jest.mock('@societyos/api-client', () => ({
-      ApiClient: jest.fn(() => ({ get: jest.fn(), post: jest.fn(), patch: jest.fn(), put: jest.fn(), delete: jest.fn() })),
+      ApiClient: jest.fn(() => ({
+        get: jest.fn(),
+        post: jest.fn(),
+        patch: jest.fn(),
+        put: jest.fn(),
+        delete: jest.fn(),
+      })),
     }));
     jest.mock('expo-router', () => ({ router: { replace: jest.fn() } }));
     jest.mock('expo-secure-store', () => ({
@@ -245,11 +275,20 @@ describe('handleUnauthorized (onUnauthorized callback)', () => {
     jest.mock('@societyos/api-client', () => ({
       ApiClient: jest.fn((opts: any) => {
         capturedOnUnauthorized = opts.onUnauthorized;
-        return { get: jest.fn(), post: jest.fn(), patch: jest.fn(), put: jest.fn(), delete: jest.fn() };
+        return {
+          get: jest.fn(),
+          post: jest.fn(),
+          patch: jest.fn(),
+          put: jest.fn(),
+          delete: jest.fn(),
+        };
       }),
     }));
     jest.mock('expo-router', () => ({ router: { replace: jest.fn() } }));
-    jest.mock('expo-secure-store', () => ({ getItemAsync: jest.fn().mockResolvedValue(null), setItemAsync: jest.fn() }));
+    jest.mock('expo-secure-store', () => ({
+      getItemAsync: jest.fn().mockResolvedValue(null),
+      setItemAsync: jest.fn(),
+    }));
     const mockClearAuth = jest.fn().mockResolvedValue(undefined);
     jest.mock('../src/store/auth.store', () => ({
       useAuthStore: { getState: () => ({ token: 'live', clearAuth: mockClearAuth }) },
@@ -270,11 +309,20 @@ describe('getToken callback', () => {
     jest.mock('@societyos/api-client', () => ({
       ApiClient: jest.fn((opts: any) => {
         capturedGetToken = opts.getToken;
-        return { get: jest.fn(), post: jest.fn(), patch: jest.fn(), put: jest.fn(), delete: jest.fn() };
+        return {
+          get: jest.fn(),
+          post: jest.fn(),
+          patch: jest.fn(),
+          put: jest.fn(),
+          delete: jest.fn(),
+        };
       }),
     }));
     jest.mock('expo-router', () => ({ router: { replace: jest.fn() } }));
-    jest.mock('expo-secure-store', () => ({ getItemAsync: jest.fn().mockResolvedValue(null), setItemAsync: jest.fn() }));
+    jest.mock('expo-secure-store', () => ({
+      getItemAsync: jest.fn().mockResolvedValue(null),
+      setItemAsync: jest.fn(),
+    }));
     const { setApiToken } = require('../src/lib/api');
     setApiToken('my-token');
     expect(capturedGetToken!()).toBe('my-token');
@@ -286,11 +334,20 @@ describe('getToken callback', () => {
     jest.mock('@societyos/api-client', () => ({
       ApiClient: jest.fn((opts: any) => {
         capturedGetToken = opts.getToken;
-        return { get: jest.fn(), post: jest.fn(), patch: jest.fn(), put: jest.fn(), delete: jest.fn() };
+        return {
+          get: jest.fn(),
+          post: jest.fn(),
+          patch: jest.fn(),
+          put: jest.fn(),
+          delete: jest.fn(),
+        };
       }),
     }));
     jest.mock('expo-router', () => ({ router: { replace: jest.fn() } }));
-    jest.mock('expo-secure-store', () => ({ getItemAsync: jest.fn().mockResolvedValue(null), setItemAsync: jest.fn() }));
+    jest.mock('expo-secure-store', () => ({
+      getItemAsync: jest.fn().mockResolvedValue(null),
+      setItemAsync: jest.fn(),
+    }));
     require('../src/lib/api');
     expect(capturedGetToken!()).toBeNull();
   });

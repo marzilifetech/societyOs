@@ -1,4 +1,11 @@
-import { Injectable, NotFoundException, BadRequestException, ForbiddenException, GoneException, ConflictException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+  ForbiddenException,
+  GoneException,
+  ConflictException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 
 import { BroadcastDto, UpdateNoticeDto } from './dto/notice.dto';
@@ -43,10 +50,7 @@ export class NoticeService {
     private whatsapp: WhatsAppService,
   ) {}
 
-  async getNotices(
-    societyId: string,
-    opts?: { onlyPinned?: boolean; limit?: number },
-  ) {
+  async getNotices(societyId: string, opts?: { onlyPinned?: boolean; limit?: number }) {
     return this.prisma.notice.findMany({
       where: {
         societyId,
@@ -101,7 +105,10 @@ export class NoticeService {
       .then((users) => {
         const phones = users.map((u) => u.phone).filter(Boolean) as string[];
         if (phones.length > 0) {
-          const body = `[${category ?? 'Notice'}] ${notice.title}: ${notice.body ?? ''}`.slice(0, 1000);
+          const body = `[${category ?? 'Notice'}] ${notice.title}: ${notice.body ?? ''}`.slice(
+            0,
+            1000,
+          );
           void this.whatsapp.broadcastToSociety(phones, body);
         }
       });
@@ -183,7 +190,8 @@ export class NoticeService {
         for (const idx of sel) counts[idx] = (counts[idx] ?? 0) + 1;
       }
       const mine = myResident ? pollVotes.find((v) => v.residentId === myResident.id) : null;
-      const mineSel = mine && Array.isArray(mine.selectedOptions) ? (mine.selectedOptions as number[]) : [];
+      const mineSel =
+        mine && Array.isArray(mine.selectedOptions) ? (mine.selectedOptions as number[]) : [];
       return {
         id: poll.id,
         question: poll.question,
@@ -205,13 +213,19 @@ export class NoticeService {
 
     const resident = await requireResidentByUserId(this.prisma, userId);
     if (resident.user.societyId !== societyId) {
-      throw new ForbiddenException({ code: 'RESIDENT_SOCIETY_MISMATCH', message: 'Resident is not in this society context' });
+      throw new ForbiddenException({
+        code: 'RESIDENT_SOCIETY_MISMATCH',
+        message: 'Resident is not in this society context',
+      });
     }
 
     const poll = await this.prisma.poll.findUnique({ where: { id: pollId } });
     if (!poll) throw new NotFoundException('Poll not found');
     if (poll.societyId !== societyId) {
-      throw new ForbiddenException({ code: 'POLL_SOCIETY_MISMATCH', message: 'Poll belongs to another society' });
+      throw new ForbiddenException({
+        code: 'POLL_SOCIETY_MISMATCH',
+        message: 'Poll belongs to another society',
+      });
     }
     if (poll.deadline.getTime() <= Date.now()) {
       throw new GoneException({ code: 'POLL_CLOSED', message: 'Voting has closed for this poll' });
@@ -244,7 +258,10 @@ export class NoticeService {
     const poll = await this.prisma.poll.findUnique({ where: { id: pollId } });
     if (!poll) throw new NotFoundException('Poll not found');
     if (poll.societyId !== societyId) {
-      throw new ForbiddenException({ code: 'POLL_SOCIETY_MISMATCH', message: 'Poll belongs to another society' });
+      throw new ForbiddenException({
+        code: 'POLL_SOCIETY_MISMATCH',
+        message: 'Poll belongs to another society',
+      });
     }
     const options = Array.isArray(poll.options) ? (poll.options as string[]) : [];
     const votes = await this.prisma.pollVote.findMany({ where: { pollId } });
@@ -252,7 +269,9 @@ export class NoticeService {
 
     const counts: Record<number, number> = {};
     for (const vote of votes) {
-      const selected = Array.isArray(vote.selectedOptions) ? (vote.selectedOptions as number[]) : [];
+      const selected = Array.isArray(vote.selectedOptions)
+        ? (vote.selectedOptions as number[])
+        : [];
       for (const idx of selected) {
         counts[idx] = (counts[idx] ?? 0) + 1;
       }
@@ -270,14 +289,16 @@ export class NoticeService {
   async deleteNotice(id: string, societyId: string) {
     const notice = await this.prisma.notice.findUnique({ where: { id } });
     if (!notice) throw new NotFoundException('Notice not found');
-    if (notice.societyId !== societyId) throw new ForbiddenException('Notice belongs to another society');
+    if (notice.societyId !== societyId)
+      throw new ForbiddenException('Notice belongs to another society');
     return this.prisma.notice.delete({ where: { id } });
   }
 
   async updateNotice(id: string, societyId: string, dto: UpdateNoticeDto) {
     const notice = await this.prisma.notice.findUnique({ where: { id } });
     if (!notice) throw new NotFoundException('Notice not found');
-    if (notice.societyId !== societyId) throw new ForbiddenException('Notice belongs to another society');
+    if (notice.societyId !== societyId)
+      throw new ForbiddenException('Notice belongs to another society');
     const { category, ...rest } = dto as any;
     return this.prisma.notice.update({
       where: { id },
@@ -295,7 +316,8 @@ export class NoticeService {
   async pinNotice(id: string, societyId: string) {
     const notice = await this.prisma.notice.findUnique({ where: { id } });
     if (!notice) throw new NotFoundException('Notice not found');
-    if (notice.societyId !== societyId) throw new ForbiddenException('Notice belongs to another society');
+    if (notice.societyId !== societyId)
+      throw new ForbiddenException('Notice belongs to another society');
     return this.prisma.notice.update({
       where: { id },
       data: { isPinned: true },
@@ -437,7 +459,10 @@ export class NoticeService {
     const startDate = new Date(dto.startDate);
     const returnDate = new Date(dto.returnDate);
     if (Number.isNaN(startDate.getTime()) || Number.isNaN(returnDate.getTime())) {
-      throw new BadRequestException({ code: 'INVALID_DATE', message: 'Invalid start or return date' });
+      throw new BadRequestException({
+        code: 'INVALID_DATE',
+        message: 'Invalid start or return date',
+      });
     }
     if (returnDate < startDate) {
       throw new BadRequestException({
@@ -548,7 +573,10 @@ export class NoticeService {
     const listing = await this.prisma.propertyListing.findUnique({ where: { id: listingId } });
     if (!listing) throw new NotFoundException('Listing not found');
     if (listing.societyId !== societyId) {
-      throw new ForbiddenException({ code: 'LISTING_OTHER_SOCIETY', message: 'Listing is in another society' });
+      throw new ForbiddenException({
+        code: 'LISTING_OTHER_SOCIETY',
+        message: 'Listing is in another society',
+      });
     }
     if (listing.status !== 'ACTIVE') {
       throw new GoneException({

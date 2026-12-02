@@ -76,11 +76,7 @@ export class ConciergeRequestsController {
 
   @Get(':id')
   @Roles(UserRole.RESIDENT)
-  getOne(
-    @CurrentUser() user: JwtPayload,
-    @SocietyId() societyId: string,
-    @Param('id') id: string,
-  ) {
+  getOne(@CurrentUser() user: JwtPayload, @SocietyId() societyId: string, @Param('id') id: string) {
     return this.conciergeService.getMyRequest(user.sub, id, societyId);
   }
 

@@ -1,4 +1,10 @@
-import { BadRequestException, Injectable, ForbiddenException, Logger, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  ForbiddenException,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { LaundryBookingStatus, LaundryType } from '@prisma/client';
 
 import { PushService } from '../../common/notification/push.service';
@@ -19,10 +25,17 @@ const TYPE_ALIASES: Record<string, LaundryType> = {
 };
 
 export function laundryTypeOf(input: string): LaundryType {
-  const key = input.trim().toUpperCase().replace(/[^A-Z]+/g, '_');
+  const key = input
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z]+/g, '_');
   if ((Object.values(LaundryType) as string[]).includes(key)) return key as LaundryType;
   const aliased = TYPE_ALIASES[key];
-  if (!aliased) throw new BadRequestException({ code: 'LAUNDRY_TYPE_INVALID', message: 'Pick a laundry service.' });
+  if (!aliased)
+    throw new BadRequestException({
+      code: 'LAUNDRY_TYPE_INVALID',
+      message: 'Pick a laundry service.',
+    });
   return aliased;
 }
 
@@ -42,9 +55,17 @@ export function istParts(at: Date): { date: string; time: string } {
 @Injectable()
 export class LaundryService {
   private readonly logger = new Logger(LaundryService.name);
-  constructor(private prisma: PrismaService, private s3: S3Service, private push: PushService) {}
+  constructor(
+    private prisma: PrismaService,
+    private s3: S3Service,
+    private push: PushService,
+  ) {}
 
-  private notifyResident(booking: { id: string; residentId: string; status: string }, type: string, body: string): void {
+  private notifyResident(
+    booking: { id: string; residentId: string; status: string },
+    type: string,
+    body: string,
+  ): void {
     void this.prisma.resident
       .findUnique({ where: { id: booking.residentId }, select: { userId: true } })
       .then((resident) => {
@@ -52,11 +73,18 @@ export class LaundryService {
         if (!userId) return;
         return this.push.send(
           userId,
-          { title: 'Laundry update', body, category: 'daily_help', collapseKey: `laundry:${booking.id}` },
+          {
+            title: 'Laundry update',
+            body,
+            category: 'daily_help',
+            collapseKey: `laundry:${booking.id}`,
+          },
           { type, entityId: booking.id, bookingId: booking.id, status: String(booking.status) },
         );
       })
-      .catch((e) => this.logger.warn(`laundry push failed id=${booking.id}: ${(e as Error).message}`));
+      .catch((e) =>
+        this.logger.warn(`laundry push failed id=${booking.id}: ${(e as Error).message}`),
+      );
   }
 
   async getBookingById(id: string, societyId: string) {
@@ -144,7 +172,14 @@ export class LaundryService {
   async createBooking(
     userId: string,
     societyId: string,
-    dto: { scheduledAt?: string; date?: string; timeSlot?: string; type: string; itemCount?: number; notes?: string },
+    dto: {
+      scheduledAt?: string;
+      date?: string;
+      timeSlot?: string;
+      type: string;
+      itemCount?: number;
+      notes?: string;
+    },
   ) {
     const resident = await requireResidentByUserId(this.prisma, userId);
     const scheduledAt = dto.scheduledAt
@@ -153,7 +188,10 @@ export class LaundryService {
         ? istInstant(dto.date, dto.timeSlot)
         : null;
     if (!scheduledAt) {
-      throw new BadRequestException({ code: 'SLOT_REQUIRED', message: 'Pick a date and a time slot.' });
+      throw new BadRequestException({
+        code: 'SLOT_REQUIRED',
+        message: 'Pick a date and a time slot.',
+      });
     }
     const created = await this.prisma.laundryBooking.create({
       data: {
@@ -214,8 +252,14 @@ export class LaundryService {
     });
     const bodyByStatus: Record<string, { type: string; body: string }> = {
       [LaundryBookingStatus.READY]: { type: 'LAUNDRY_READY', body: 'Your laundry is ready.' },
-      [LaundryBookingStatus.PICKED_UP]: { type: 'LAUNDRY_PICKED_UP', body: 'Your laundry has been picked up.' },
-      [LaundryBookingStatus.CANCELLED]: { type: 'LAUNDRY_CANCELLED', body: 'Your laundry booking has been cancelled.' },
+      [LaundryBookingStatus.PICKED_UP]: {
+        type: 'LAUNDRY_PICKED_UP',
+        body: 'Your laundry has been picked up.',
+      },
+      [LaundryBookingStatus.CANCELLED]: {
+        type: 'LAUNDRY_CANCELLED',
+        body: 'Your laundry booking has been cancelled.',
+      },
     };
     const mapped = bodyByStatus[status];
     if (mapped) this.notifyResident(updated, mapped.type, mapped.body);

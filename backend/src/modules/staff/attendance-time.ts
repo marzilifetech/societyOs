@@ -66,7 +66,11 @@ function durationOf(shift: ShiftWindow): number {
  * the shift is still running. Works across midnight: for a 22:00–06:00 shift a
  * check-in at 00:30 is 150 minutes late, one at 21:45 is early (not late).
  */
-export function isLateCheckIn(now: Date, shift: ShiftWindow, graceMinutes = DEFAULT_GRACE_MINUTES): boolean {
+export function isLateCheckIn(
+  now: Date,
+  shift: ShiftWindow,
+  graceMinutes = DEFAULT_GRACE_MINUTES,
+): boolean {
   const sinceStart = (istMinutesOfDay(now) - shift.startMin + DAY_MINUTES) % DAY_MINUTES;
   return sinceStart > graceMinutes && sinceStart < durationOf(shift);
 }
@@ -95,6 +99,7 @@ export function resolveShift(
   const grace = Number(cfg.attendance?.graceMinutes);
   return {
     shift: shiftFromTemplate(assigned) ?? DEFAULT_SHIFT,
-    graceMinutes: Number.isFinite(grace) && grace >= 0 && grace <= 240 ? grace : DEFAULT_GRACE_MINUTES,
+    graceMinutes:
+      Number.isFinite(grace) && grace >= 0 && grace <= 240 ? grace : DEFAULT_GRACE_MINUTES,
   };
 }

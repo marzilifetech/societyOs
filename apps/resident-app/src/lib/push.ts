@@ -84,7 +84,6 @@ let releasing: Promise<void> | null = null;
  * the device token), so a top-level import would be a cycle.
  */
 function authStore(): (typeof import('../store/auth.store'))['useAuthStore'] {
-   
   return require('../store/auth.store').useAuthStore;
 }
 
@@ -509,7 +508,11 @@ function str(value: unknown): string | undefined {
  * knows", so the caller can try the next key; `null` means "nowhere" (e.g. a
  * visitor approval without the visit id).
  */
-function hrefForType(type: string, data: PushData, id: string | undefined): string | null | undefined {
+function hrefForType(
+  type: string,
+  data: PushData,
+  id: string | undefined,
+): string | null | undefined {
   // Families of backend event names (SERVICE_REQUEST_CREATED, …_COMPLETED, …).
   if (type.startsWith('SERVICE_REQUEST')) {
     const requestId = str(data.serviceRequestId) ?? id;
@@ -595,7 +598,10 @@ function hrefForType(type: string, data: PushData, id: string | undefined): stri
  * of the two (a service-request update is filed under 'complaints'), so it is
  * tried first. Anything unknown opens the inbox.
  */
-export function hrefForNotification(type: string | undefined | null, data: PushData): string | null {
+export function hrefForNotification(
+  type: string | undefined | null,
+  data: PushData,
+): string | null {
   const id = notificationEntityId(data);
   const specific = notificationType(data);
   for (const key of [specific, type]) {
@@ -647,8 +653,8 @@ async function handleAction(actionIdentifier: string, data: PushData): Promise<v
     actionIdentifier === 'APPROVE'
       ? 'APPROVE'
       : actionIdentifier === 'LEAVE_AT_SECURITY'
-      ? 'LEAVE_AT_SECURITY'
-      : 'REJECT';
+        ? 'LEAVE_AT_SECURITY'
+        : 'REJECT';
   try {
     // The API needs the stored session; a button can be tapped on a cold start.
     await authStore().getState().hydrate();
@@ -673,10 +679,7 @@ const HANDLED_RESPONSE_KEY = 'last_handled_notification_response';
 /** Remember a response so neither this launch nor any later one re-routes on it. */
 async function markResponseHandled(response: Notifications.NotificationResponse) {
   try {
-    await AsyncStorage.setItem(
-      HANDLED_RESPONSE_KEY,
-      response.notification.request.identifier,
-    );
+    await AsyncStorage.setItem(HANDLED_RESPONSE_KEY, response.notification.request.identifier);
   } catch {
     /* non-fatal — worst case we re-route once */
   }
@@ -693,9 +696,7 @@ export function setupTapRouting(): Notifications.Subscription {
       if (!response) return;
 
       const id = response.notification.request.identifier;
-      const alreadyHandled = await AsyncStorage.getItem(HANDLED_RESPONSE_KEY).catch(
-        () => null,
-      );
+      const alreadyHandled = await AsyncStorage.getItem(HANDLED_RESPONSE_KEY).catch(() => null);
       if (alreadyHandled === id) return; // stale replay of an old tap — ignore
       await markResponseHandled(response);
 

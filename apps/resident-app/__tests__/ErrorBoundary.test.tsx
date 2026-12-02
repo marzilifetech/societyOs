@@ -26,7 +26,9 @@ beforeAll(() => {
     originalConsoleError(...args);
   };
 });
-afterAll(() => { console.error = originalConsoleError; });
+afterAll(() => {
+  console.error = originalConsoleError;
+});
 
 function Boom({ message = 'test error' }: { message?: string }): React.ReactElement {
   throw new Error(message);
@@ -43,21 +45,29 @@ describe('ErrorBoundary', () => {
 
   it('renders children when no error', () => {
     const { getByText } = render(
-      <ErrorBoundary><Fine /></ErrorBoundary>,
+      <ErrorBoundary>
+        <Fine />
+      </ErrorBoundary>,
     );
     expect(getByText('All good')).toBeTruthy();
   });
 
   it('renders error UI when child throws', () => {
     const { getByText } = render(
-      <ErrorBoundary><Boom /></ErrorBoundary>,
+      <ErrorBoundary>
+        <Boom />
+      </ErrorBoundary>,
     );
     expect(getByText('Something went wrong')).toBeTruthy();
     expect(getByText('test error')).toBeTruthy();
   });
 
   it('calls Sentry.captureException in componentDidCatch', () => {
-    render(<ErrorBoundary><Boom message="crash!" /></ErrorBoundary>);
+    render(
+      <ErrorBoundary>
+        <Boom message="crash!" />
+      </ErrorBoundary>,
+    );
     expect(mockCaptureException).toHaveBeenCalledWith(
       expect.objectContaining({ message: 'crash!' }),
       expect.objectContaining({ extra: expect.any(Object) }),
@@ -66,21 +76,33 @@ describe('ErrorBoundary', () => {
 
   it('reset() clears the error and shows children again', () => {
     const { getByText, rerender } = render(
-      <ErrorBoundary><Boom /></ErrorBoundary>,
+      <ErrorBoundary>
+        <Boom />
+      </ErrorBoundary>,
     );
     // Swap to non-throwing children while error UI is still shown,
     // so reset() won't trigger a re-throw cycle
-    rerender(<ErrorBoundary><Fine /></ErrorBoundary>);
+    rerender(
+      <ErrorBoundary>
+        <Fine />
+      </ErrorBoundary>,
+    );
     fireEvent.press(getByText('Try again'));
     expect(getByText('All good')).toBeTruthy();
   });
 
   it('report() calls Sentry.captureException with user-report tag then resets', () => {
     const { getByLabelText, rerender } = render(
-      <ErrorBoundary><Boom message="user-visible error" /></ErrorBoundary>,
+      <ErrorBoundary>
+        <Boom message="user-visible error" />
+      </ErrorBoundary>,
     );
     // Swap children before pressing report, so reset() won't trigger a re-throw
-    rerender(<ErrorBoundary><Fine /></ErrorBoundary>);
+    rerender(
+      <ErrorBoundary>
+        <Fine />
+      </ErrorBoundary>,
+    );
     fireEvent.press(getByLabelText('Report issue'));
     expect(mockCaptureException).toHaveBeenCalledWith(
       expect.objectContaining({ message: 'user-visible error' }),
@@ -90,22 +112,40 @@ describe('ErrorBoundary', () => {
 
   it('report() is a no-op when there is no error', () => {
     const ref = React.createRef<ErrorBoundary>();
-    render(<ErrorBoundary ref={ref}><Fine /></ErrorBoundary>);
+    render(
+      <ErrorBoundary ref={ref}>
+        <Fine />
+      </ErrorBoundary>,
+    );
     // Manually call report — should not throw
     expect(() => ref.current?.report()).not.toThrow();
     expect(mockCaptureException).not.toHaveBeenCalled();
   });
 
   it('swallows Sentry errors in componentDidCatch gracefully', () => {
-    mockCaptureException.mockImplementationOnce(() => { throw new Error('Sentry down'); });
-    expect(() => render(<ErrorBoundary><Boom /></ErrorBoundary>)).not.toThrow();
+    mockCaptureException.mockImplementationOnce(() => {
+      throw new Error('Sentry down');
+    });
+    expect(() =>
+      render(
+        <ErrorBoundary>
+          <Boom />
+        </ErrorBoundary>,
+      ),
+    ).not.toThrow();
   });
 
   it('swallows Sentry errors in report() gracefully', () => {
     mockCaptureException
       .mockImplementationOnce(() => {}) // componentDidCatch call is ok
-      .mockImplementationOnce(() => { throw new Error('Sentry down'); }); // report() throws
-    const { getByLabelText } = render(<ErrorBoundary><Boom /></ErrorBoundary>);
+      .mockImplementationOnce(() => {
+        throw new Error('Sentry down');
+      }); // report() throws
+    const { getByLabelText } = render(
+      <ErrorBoundary>
+        <Boom />
+      </ErrorBoundary>,
+    );
     expect(() => fireEvent.press(getByLabelText('Report issue'))).not.toThrow();
   });
 });

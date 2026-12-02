@@ -1,6 +1,14 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { router, Stack } from 'expo-router';
-import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, Alert, RefreshControl } from 'react-native';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  ScrollView,
+  ActivityIndicator,
+  Alert,
+  RefreshControl,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { flatLabel, type ResidentBrief } from '@societyos/api-client';
@@ -46,10 +54,15 @@ function residentFlat(r: VisitorResident | null | undefined): string | null {
 export default function VisitorApprovalsScreen() {
   const qc = useQueryClient();
 
-  const { data: visitors = [], isLoading, isError, refetch, isFetching } = useQuery({
+  const {
+    data: visitors = [],
+    isLoading,
+    isError,
+    refetch,
+    isFetching,
+  } = useQuery({
     queryKey: ['staff-visitors-pending'],
-    queryFn: () =>
-      getUnwrappedArray<VisitorRow>('/staff/visitors?approvalStatus=PENDING'),
+    queryFn: () => getUnwrappedArray<VisitorRow>('/staff/visitors?approvalStatus=PENDING'),
     refetchInterval: 30_000,
   });
 
@@ -102,7 +115,9 @@ export default function VisitorApprovalsScreen() {
       ) : (
         <ScrollView
           className="flex-1 px-5 pt-4"
-          refreshControl={<RefreshControl refreshing={isFetching && !isLoading} onRefresh={refetch} />}
+          refreshControl={
+            <RefreshControl refreshing={isFetching && !isLoading} onRefresh={refetch} />
+          }
         >
           {visitors.length === 0 ? (
             <Card padding="none" className="mt-4">
@@ -128,9 +143,7 @@ export default function VisitorApprovalsScreen() {
                     {v.purpose ? (
                       <Text className="text-sm text-gray-600 mt-2">{v.purpose}</Text>
                     ) : null}
-                    {v.phone ? (
-                      <Text className="text-xs text-gray-400 mt-1">{v.phone}</Text>
-                    ) : null}
+                    {v.phone ? <Text className="text-xs text-gray-400 mt-1">{v.phone}</Text> : null}
 
                     <View className="flex-row gap-3 mt-4">
                       <TouchableOpacity

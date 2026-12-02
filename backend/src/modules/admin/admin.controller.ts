@@ -1,4 +1,18 @@
-import { Controller, Get, Post, Patch, Put, Delete, Param, Query, Body, UseGuards, Header, StreamableFile, Req } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Put,
+  Delete,
+  Param,
+  Query,
+  Body,
+  UseGuards,
+  Header,
+  StreamableFile,
+  Req,
+} from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
 import type { Request } from 'express';
@@ -26,7 +40,6 @@ import {
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { PERMISSIONS } from '../../common/permissions/permissions';
-
 
 @ApiTags('admin')
 @ApiBearerAuth()
@@ -76,10 +89,7 @@ export class AdminController {
 
   @Get('dashboard/sr-trend')
   @RequirePermission(PERMISSIONS.SERVICE_REQUESTS_READ)
-  getServiceRequestTrend(
-    @SocietyId() societyId: string,
-    @Query('days') days?: string,
-  ) {
+  getServiceRequestTrend(@SocietyId() societyId: string, @Query('days') days?: string) {
     return this.adminService.getServiceRequestTrend(
       societyId,
       days ? parseInt(days, 10) : undefined,
@@ -91,10 +101,7 @@ export class AdminController {
   // without breaking the contract.
   @Get('dashboard/birthdays')
   @RequirePermission(PERMISSIONS.RESIDENTS_READ)
-  getBirthdays(
-    @SocietyId() societyId: string,
-    @Query('on') on?: string,
-  ) {
+  getBirthdays(@SocietyId() societyId: string, @Query('on') on?: string) {
     return this.adminService.getBirthdays(societyId, on ?? 'today');
   }
 
@@ -163,7 +170,11 @@ export class AdminController {
   @Patch('leaves/:id/approve')
   @RequirePermission(PERMISSIONS.STAFF_LEAVES_APPROVE)
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
-  approveLeave(@Param('id') id: string, @SocietyId() societyId: string, @Body('adminNote') adminNote?: string) {
+  approveLeave(
+    @Param('id') id: string,
+    @SocietyId() societyId: string,
+    @Body('adminNote') adminNote?: string,
+  ) {
     return this.adminService.approveLeave(id, societyId, adminNote);
   }
 
@@ -185,19 +196,13 @@ export class AdminController {
 
   @Post('staff/import/preview')
   @RequirePermission(PERMISSIONS.STAFF_WRITE)
-  previewStaffImport(
-    @SocietyId() societyId: string,
-    @Body('csv') csv: string,
-  ) {
+  previewStaffImport(@SocietyId() societyId: string, @Body('csv') csv: string) {
     return this.adminService.previewStaffCsv(societyId, csv);
   }
 
   @Post('staff/import')
   @RequirePermission(PERMISSIONS.STAFF_WRITE)
-  importStaff(
-    @SocietyId() societyId: string,
-    @Body('csv') csv: string,
-  ) {
+  importStaff(@SocietyId() societyId: string, @Body('csv') csv: string) {
     return this.adminService.importStaffCsv(societyId, csv, false);
   }
 
@@ -302,7 +307,8 @@ export class AdminController {
   updateStaff(
     @SocietyId() societyId: string,
     @Param('id') id: string,
-    @Body() body: {
+    @Body()
+    body: {
       salaryStructure?: Record<string, any>;
       department?: string;
       designation?: string;
@@ -332,7 +338,13 @@ export class AdminController {
     @Param('id') id: string,
     @Body() body: { documentType: string; fileUrl: string },
   ) {
-    return this.adminService.addStaffDocument(societyId, id, body.documentType, body.fileUrl, 'admin');
+    return this.adminService.addStaffDocument(
+      societyId,
+      id,
+      body.documentType,
+      body.fileUrl,
+      'admin',
+    );
   }
 
   @Delete('staff/:id/documents/:docId')
@@ -444,7 +456,11 @@ export class AdminController {
 
   @Patch('leaves/:id/reject')
   @RequirePermission(PERMISSIONS.STAFF_LEAVES_APPROVE)
-  rejectLeave(@Param('id') id: string, @SocietyId() societyId: string, @Body('adminNote') adminNote?: string) {
+  rejectLeave(
+    @Param('id') id: string,
+    @SocietyId() societyId: string,
+    @Body('adminNote') adminNote?: string,
+  ) {
     return this.adminService.rejectLeave(id, societyId, adminNote);
   }
 
@@ -470,10 +486,7 @@ export class AdminController {
 
   @Patch('visitors/:id/reject')
   @RequirePermission(PERMISSIONS.VISITORS_WRITE)
-  rejectVisitor(
-    @Param('id') id: string,
-    @SocietyId() societyId: string,
-  ) {
+  rejectVisitor(@Param('id') id: string, @SocietyId() societyId: string) {
     return this.adminService.rejectVisitor(id, societyId);
   }
 
@@ -521,10 +534,7 @@ export class AdminController {
 
   @Get('maintenance/reports')
   @RequirePermission(PERMISSIONS.BILLING_READ)
-  getMaintenanceReport(
-    @SocietyId() societyId: string,
-    @Query('year') year?: string,
-  ) {
+  getMaintenanceReport(@SocietyId() societyId: string, @Query('year') year?: string) {
     return this.adminService.getMaintenanceReport(societyId, year ? parseInt(year, 10) : undefined);
   }
 
@@ -616,11 +626,7 @@ export class AdminController {
 
   @Patch('events/:id')
   @RequirePermission(PERMISSIONS.EVENTS_MANAGE)
-  updateEventAdmin(
-    @SocietyId() societyId: string,
-    @Param('id') id: string,
-    @Body() dto: any,
-  ) {
+  updateEventAdmin(@SocietyId() societyId: string, @Param('id') id: string, @Body() dto: any) {
     return this.adminService.updateEventAdmin(societyId, id, dto);
   }
 
@@ -670,10 +676,7 @@ export class AdminController {
 
   @Post('notifications/push')
   @RequirePermission(PERMISSIONS.NOTICES_PUBLISH)
-  sendPushNotification(
-    @SocietyId() societyId: string,
-    @Body() dto: SendPushNotificationDto,
-  ) {
+  sendPushNotification(@SocietyId() societyId: string, @Body() dto: SendPushNotificationDto) {
     return this.adminService.sendPushNotification(societyId, dto);
   }
 
@@ -721,27 +724,21 @@ export class AdminController {
   @RequirePermission(PERMISSIONS.RESIDENTS_WRITE)
   createResident(
     @SocietyId() societyId: string,
-    @Body() dto: { name: string; email?: string; phone: string; flatId: string; type: 'OWNER' | 'TENANT' },
+    @Body()
+    dto: { name: string; email?: string; phone: string; flatId: string; type: 'OWNER' | 'TENANT' },
   ) {
     return this.adminService.createResident(societyId, dto);
   }
 
   @Post('residents/import')
   @RequirePermission(PERMISSIONS.RESIDENTS_WRITE)
-  importResidents(
-    @SocietyId() societyId: string,
-    @Body('csv') csv: string,
-  ) {
+  importResidents(@SocietyId() societyId: string, @Body('csv') csv: string) {
     return this.adminService.importResidentsCsv(societyId, csv);
   }
 
-
   @Post('residents/import/preview')
   @RequirePermission(PERMISSIONS.RESIDENTS_WRITE)
-  previewResidentsImport(
-    @SocietyId() societyId: string,
-    @Body('csv') csv: string,
-  ) {
+  previewResidentsImport(@SocietyId() societyId: string, @Body('csv') csv: string) {
     return this.adminService.previewResidentsCsv(societyId, csv);
   }
 
@@ -753,7 +750,6 @@ export class AdminController {
     const csv = this.adminService.residentsImportTemplate();
     return new StreamableFile(Buffer.from(csv, 'utf8'));
   }
-
 
   @Get('residents/:id')
   @RequirePermission(PERMISSIONS.RESIDENTS_READ)
@@ -772,7 +768,8 @@ export class AdminController {
   updateResident(
     @SocietyId() societyId: string,
     @Param('id') id: string,
-    @Body() body: {
+    @Body()
+    body: {
       dateOfBirth?: string | null;
       roleNote?: string | null;
       emergencyContact?: { name?: string; phone?: string } | null;
@@ -932,19 +929,13 @@ export class AdminController {
 
   @Post('flats/import/preview')
   @RequirePermission(PERMISSIONS.SETTINGS_WRITE)
-  previewFlatsImport(
-    @SocietyId() societyId: string,
-    @Body('csv') csv: string,
-  ) {
+  previewFlatsImport(@SocietyId() societyId: string, @Body('csv') csv: string) {
     return this.adminService.previewFlatsCsv(societyId, csv);
   }
 
   @Post('flats/import')
   @RequirePermission(PERMISSIONS.SETTINGS_WRITE)
-  importFlats(
-    @SocietyId() societyId: string,
-    @Body('csv') csv: string,
-  ) {
+  importFlats(@SocietyId() societyId: string, @Body('csv') csv: string) {
     return this.adminService.importFlatsCsv(societyId, csv, false);
   }
 
@@ -995,10 +986,7 @@ export class AdminController {
 
   @Patch('building-admins/:id/blocks')
   @Roles(UserRole.SUPER_ADMIN)
-  updateManagedBlocks(
-    @Param('id') id: string,
-    @Body() dto: { managedBlocks: string[] },
-  ) {
+  updateManagedBlocks(@Param('id') id: string, @Body() dto: { managedBlocks: string[] }) {
     return this.adminService.updateManagedBlocks(id, dto.managedBlocks);
   }
 
@@ -1034,10 +1022,7 @@ export class AdminController {
 
   @Delete('service-requests/:id')
   @RequirePermission(PERMISSIONS.SERVICE_REQUESTS_ASSIGN)
-  adminDeleteServiceRequest(
-    @Param('id') id: string,
-    @SocietyId() societyId: string,
-  ) {
+  adminDeleteServiceRequest(@Param('id') id: string, @SocietyId() societyId: string) {
     return this.srService.softDelete(id, societyId);
   }
 
@@ -1086,19 +1071,13 @@ export class AdminController {
 
   @Post('infrastructure/import/preview')
   @RequirePermission(PERMISSIONS.SETTINGS_WRITE)
-  previewInfrastructureImport(
-    @SocietyId() societyId: string,
-    @Body('csv') csv: string,
-  ) {
+  previewInfrastructureImport(@SocietyId() societyId: string, @Body('csv') csv: string) {
     return this.adminService.previewInfrastructureCsv(societyId, csv);
   }
 
   @Post('infrastructure/import')
   @RequirePermission(PERMISSIONS.SETTINGS_WRITE)
-  importInfrastructure(
-    @SocietyId() societyId: string,
-    @Body('csv') csv: string,
-  ) {
+  importInfrastructure(@SocietyId() societyId: string, @Body('csv') csv: string) {
     return this.adminService.importInfrastructureCsv(societyId, csv, false);
   }
 }

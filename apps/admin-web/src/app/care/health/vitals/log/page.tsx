@@ -23,7 +23,8 @@ function LogVitalInner() {
   const meta = VITAL_META[type];
 
   const { mutate, isPending } = useMutation({
-    mutationFn: () => careApi.post('/health/vitals', { type, value: value.trim(), notes: notes.trim() }),
+    mutationFn: () =>
+      careApi.post('/health/vitals', { type, value: value.trim(), notes: notes.trim() }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['vitals'] });
       qc.invalidateQueries({ queryKey: ['vitals-history'] });
@@ -51,7 +52,7 @@ function LogVitalInner() {
         <form onSubmit={onSubmit} className="space-y-6">
           {/* Vital type */}
           <div>
-            <p className="text-[13px] font-medium text-gray-800 mb-2">Vital type</p>
+            <p className="mb-2 text-[13px] font-medium text-gray-800">Vital type</p>
             <div className="grid grid-cols-2 gap-2">
               {VITAL_TYPES.map((t) => {
                 const m = VITAL_META[t];
@@ -65,13 +66,13 @@ function LogVitalInner() {
                       setValue('');
                     }}
                     className={cn(
-                      'h-11 rounded-xl border flex items-center justify-center gap-2 transition-colors',
+                      'flex h-11 items-center justify-center gap-2 rounded-xl border transition-colors',
                       active
-                        ? 'bg-primary-600 border-primary-600 text-white'
-                        : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300',
+                        ? 'border-primary-600 bg-primary-600 text-white'
+                        : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300',
                     )}
                   >
-                    <m.Icon className="w-4 h-4" />
+                    <m.Icon className="h-4 w-4" />
                     <span className="text-[13px] font-semibold">{m.label}</span>
                   </button>
                 );
@@ -85,7 +86,7 @@ function LogVitalInner() {
             required
             hint={type === 'bp' ? 'Enter as systolic/diastolic, e.g. 120/80' : undefined}
           >
-            <div className="flex h-12 rounded-xl border border-gray-300 bg-white focus-within:border-primary-500 focus-within:ring-4 focus-within:ring-primary-100 overflow-hidden">
+            <div className="flex h-12 overflow-hidden rounded-xl border border-gray-300 bg-white focus-within:border-primary-500 focus-within:ring-4 focus-within:ring-primary-100">
               <input
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
@@ -94,7 +95,7 @@ function LogVitalInner() {
                 className="flex-1 px-4 text-[18px] font-bold text-gray-900 outline-none"
                 autoFocus
               />
-              <span className="px-4 flex items-center text-[13px] text-gray-500 bg-gray-50 border-l border-gray-200">
+              <span className="flex items-center border-l border-gray-200 bg-gray-50 px-4 text-[13px] text-gray-500">
                 {meta.unit}
               </span>
             </div>

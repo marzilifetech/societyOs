@@ -39,9 +39,9 @@ type MarziNotificationsNative = {
 
 const native: MarziNotificationsNative | null =
   Platform.OS === 'android'
-    ? ((NativeModules as Record<string, unknown>).MarziNotifications as
+    ? (((NativeModules as Record<string, unknown>).MarziNotifications as
         | MarziNotificationsNative
-        | undefined) ?? null
+        | undefined) ?? null)
     : null;
 
 /** True when the Kotlin module is linked into this binary. */
@@ -127,7 +127,20 @@ export const deviceManufacturer = (native?.manufacturer ?? '').toLowerCase();
  * Makers whose Android builds kill swiped-away apps and block their restart
  * unless "auto-start" is allowed — FCM then cannot deliver anything.
  */
-const AUTOSTART_MAKERS = ['xiaomi', 'redmi', 'poco', 'oppo', 'realme', 'oneplus', 'vivo', 'iqoo', 'huawei', 'honor', 'asus', 'letv'];
+const AUTOSTART_MAKERS = [
+  'xiaomi',
+  'redmi',
+  'poco',
+  'oppo',
+  'realme',
+  'oneplus',
+  'vivo',
+  'iqoo',
+  'huawei',
+  'honor',
+  'asus',
+  'letv',
+];
 
 export const needsAutostartStep = AUTOSTART_MAKERS.some((m) => deviceManufacturer.includes(m));
 

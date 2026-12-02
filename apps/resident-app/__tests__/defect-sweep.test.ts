@@ -36,8 +36,14 @@ describe('concierge request category', () => {
     // Anything not in the enum is folded to OTHER server-side, so every value
     // here must at least be an UPPER_SNAKE key the mapper understands.
     const KNOWN = new Set([
-      'COURIER', 'FORM_HELP', 'TAXI', 'PHARMACY', 'OTHER',
-      'HEAVY_LIFTING', 'ELDERLY_ASSIST', 'MINOR_FIX',
+      'COURIER',
+      'FORM_HELP',
+      'TAXI',
+      'PHARMACY',
+      'OTHER',
+      'HEAVY_LIFTING',
+      'ELDERLY_ASSIST',
+      'MINOR_FIX',
     ]);
     for (const c of CATEGORIES) expect(KNOWN.has(c.value)).toBe(true);
   });
@@ -49,8 +55,16 @@ describe('canteen meal grouping', () => {
   type Meal = (typeof MEAL_TYPES)[number];
 
   /** Mirrors the grouping in app/canteen/index.tsx. */
-  function groupByMeal(menus: Array<{ date: string; mealType: string; dishes?: Array<{ id: string }> }>, today: string) {
-    const out: Record<Meal, Array<{ id: string }>> = { BREAKFAST: [], LUNCH: [], SNACKS: [], DINNER: [] };
+  function groupByMeal(
+    menus: Array<{ date: string; mealType: string; dishes?: Array<{ id: string }> }>,
+    today: string,
+  ) {
+    const out: Record<Meal, Array<{ id: string }>> = {
+      BREAKFAST: [],
+      LUNCH: [],
+      SNACKS: [],
+      DINNER: [],
+    };
     for (const m of menus) {
       if (m.date?.startsWith(today) && (MEAL_TYPES as readonly string[]).includes(m.mealType)) {
         out[m.mealType as Meal] = [...out[m.mealType as Meal], ...(m.dishes ?? [])];

@@ -115,9 +115,10 @@ const PREFERRED_TIMES = [
 
 function fmtNow(): string {
   const d = new Date();
-  return `${d.toLocaleDateString('en-IN', { day: 'numeric', month: 'long' }) 
-    }, ${ 
-    d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}`;
+  return `${d.toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'long',
+  })}, ${d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}`;
 }
 
 export default function NewHelpRequestScreen() {
@@ -190,7 +191,11 @@ export default function NewHelpRequestScreen() {
         <ScrollView
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ paddingHorizontal: t.screenPadding, paddingTop: 16, paddingBottom: 24 }}
+          contentContainerStyle={{
+            paddingHorizontal: t.screenPadding,
+            paddingTop: 16,
+            paddingBottom: 24,
+          }}
         >
           {/* Selected category banner */}
           {selectedCat ? (
@@ -212,7 +217,14 @@ export default function NewHelpRequestScreen() {
           ) : (
             /* Category picker (no pre-selection) */
             <View style={{ marginBottom: 24 }}>
-              <Text style={{ fontSize: t.fontSm, fontWeight: '700', color: t.textPrimary, marginBottom: 12 }}>
+              <Text
+                style={{
+                  fontSize: t.fontSm,
+                  fontWeight: '700',
+                  color: t.textPrimary,
+                  marginBottom: 12,
+                }}
+              >
                 Select Category
               </Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
@@ -258,7 +270,14 @@ export default function NewHelpRequestScreen() {
           )}
 
           {/* Description */}
-          <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary, marginBottom: 8 }}>
+          <Text
+            style={{
+              fontSize: t.fontBase,
+              fontWeight: '700',
+              color: t.textPrimary,
+              marginBottom: 8,
+            }}
+          >
             Describe what you need{' '}
             <Text style={{ fontWeight: '400', color: t.textMuted }}>(optional)</Text>
           </Text>
@@ -285,9 +304,15 @@ export default function NewHelpRequestScreen() {
           />
 
           {/* Preferred Time */}
-          <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary, marginBottom: 8 }}>
-            Preferred Time{' '}
-            <Text style={{ fontWeight: '400', color: t.textMuted }}>(Optional)</Text>
+          <Text
+            style={{
+              fontSize: t.fontBase,
+              fontWeight: '700',
+              color: t.textPrimary,
+              marginBottom: 8,
+            }}
+          >
+            Preferred Time <Text style={{ fontWeight: '400', color: t.textMuted }}>(Optional)</Text>
           </Text>
           <TouchableOpacity
             onPress={() => setShowTimePicker(true)}
@@ -334,12 +359,25 @@ export default function NewHelpRequestScreen() {
       </SafeAreaView>
 
       {/* Time picker bottom-sheet */}
-      <Modal visible={showTimePicker} transparent animationType="slide" onRequestClose={() => setShowTimePicker(false)}>
+      <Modal
+        visible={showTimePicker}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowTimePicker(false)}
+      >
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' }}>
-          <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={() => setShowTimePicker(false)} />
+          <TouchableOpacity
+            style={{ flex: 1 }}
+            activeOpacity={1}
+            onPress={() => setShowTimePicker(false)}
+          />
           <SafeAreaView
             edges={['bottom']}
-            style={{ backgroundColor: '#FFFFFF', borderTopLeftRadius: 24, borderTopRightRadius: 24 }}
+            style={{
+              backgroundColor: '#FFFFFF',
+              borderTopLeftRadius: 24,
+              borderTopRightRadius: 24,
+            }}
           >
             <View style={{ paddingHorizontal: t.screenPadding, paddingTop: 24, paddingBottom: 8 }}>
               <Display size="sm" style={{ marginBottom: 16 }}>
@@ -351,7 +389,10 @@ export default function NewHelpRequestScreen() {
                   return (
                     <TouchableOpacity
                       key={time}
-                      onPress={() => { setPreferredTime(time); setShowTimePicker(false); }}
+                      onPress={() => {
+                        setPreferredTime(time);
+                        setShowTimePicker(false);
+                      }}
                       activeOpacity={0.85}
                       style={{
                         minHeight: t.touchTarget,
@@ -365,10 +406,18 @@ export default function NewHelpRequestScreen() {
                         borderColor: rd.ink,
                       }}
                     >
-                      <Text style={{ fontSize: t.fontBase, color: t.textPrimary, fontWeight: selected ? '700' : '400' }}>
+                      <Text
+                        style={{
+                          fontSize: t.fontBase,
+                          color: t.textPrimary,
+                          fontWeight: selected ? '700' : '400',
+                        }}
+                      >
                         {time}
                       </Text>
-                      {selected ? <Ionicons name="checkmark" size={20} color={t.textPrimary} /> : null}
+                      {selected ? (
+                        <Ionicons name="checkmark" size={20} color={t.textPrimary} />
+                      ) : null}
                     </TouchableOpacity>
                   );
                 })}
@@ -383,7 +432,12 @@ export default function NewHelpRequestScreen() {
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' }}>
           <SafeAreaView
             edges={['bottom']}
-            style={{ backgroundColor: '#FFFFFF', borderTopLeftRadius: 28, borderTopRightRadius: 28, overflow: 'hidden' }}
+            style={{
+              backgroundColor: '#FFFFFF',
+              borderTopLeftRadius: 28,
+              borderTopRightRadius: 28,
+              overflow: 'hidden',
+            }}
           >
             {/* Green gradient header */}
             <LinearGradient
@@ -436,15 +490,15 @@ export default function NewHelpRequestScreen() {
               </Display>
 
               {createdAt ? (
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 20 }}>
+                <View
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 20 }}
+                >
                   <Ionicons name="calendar-outline" size={16} color={t.textMuted} />
                   <Text style={{ fontSize: t.fontSm, color: t.textMuted }}>{createdAt}</Text>
                 </View>
               ) : null}
 
-              <View
-                style={{ height: 1, backgroundColor: rd.cardBorder, marginBottom: 20 }}
-              />
+              <View style={{ height: 1, backgroundColor: rd.cardBorder, marginBottom: 20 }} />
 
               <View style={{ gap: 10 }}>
                 <PillButton label="Track Request" tone="dark" onPress={handleTrack} />

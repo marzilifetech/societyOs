@@ -1,5 +1,23 @@
-import { Injectable, Logger, NotFoundException, BadRequestException, ConflictException, ForbiddenException, ServiceUnavailableException } from '@nestjs/common';
-import { UserStatus, UserRole, ComplaintStatus, TravelPauseStatus, InfrastructureType, InfrastructureStatus, EventStatus, IncidentSeverity, VisitorStatus } from '@prisma/client';
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
+import {
+  UserStatus,
+  UserRole,
+  ComplaintStatus,
+  TravelPauseStatus,
+  InfrastructureType,
+  InfrastructureStatus,
+  EventStatus,
+  IncidentSeverity,
+  VisitorStatus,
+} from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 
 import { AuditService } from '../../common/audit/audit.service';
@@ -24,7 +42,11 @@ const PUSH_CONCURRENCY = 25;
 /** Valid admin-driven status moves (corner case SR2: no arbitrary jumps). */
 const COMPLAINT_TRANSITIONS: Record<ComplaintStatus, ComplaintStatus[]> = {
   [ComplaintStatus.OPEN]: [ComplaintStatus.UNDER_REVIEW, ComplaintStatus.REJECTED],
-  [ComplaintStatus.UNDER_REVIEW]: [ComplaintStatus.RESOLVED, ComplaintStatus.REJECTED, ComplaintStatus.OPEN],
+  [ComplaintStatus.UNDER_REVIEW]: [
+    ComplaintStatus.RESOLVED,
+    ComplaintStatus.REJECTED,
+    ComplaintStatus.OPEN,
+  ],
   [ComplaintStatus.RESOLVED]: [ComplaintStatus.CLOSED],
   [ComplaintStatus.REJECTED]: [ComplaintStatus.OPEN, ComplaintStatus.UNDER_REVIEW],
   [ComplaintStatus.CLOSED]: [],
@@ -226,7 +248,10 @@ export class AdminService {
         })
       : [];
     const adminByUserId = new Map(
-      grants.map((g) => [g.userId, { roleKey: g.role.key, roleName: g.role.name, blocks: g.blocks }]),
+      grants.map((g) => [
+        g.userId,
+        { roleKey: g.role.key, roleName: g.role.name, blocks: g.blocks },
+      ]),
     );
 
     return residents.map((r) => ({
@@ -237,7 +262,9 @@ export class AdminService {
       email: r.user.email,
       status: r.user.status,
       type: r.type,
-      flat: r.flat ? { id: r.flat.id, block: r.flat.block, number: r.flat.number, floor: r.flat.floor } : null,
+      flat: r.flat
+        ? { id: r.flat.id, block: r.flat.block, number: r.flat.number, floor: r.flat.floor }
+        : null,
       unit: { flatNumber: r.flat?.number, tower: r.flat?.block },
       moveInDate: r.moveInDate,
       moveOutDate: r.moveOutDate,
@@ -437,7 +464,9 @@ export class AdminService {
           },
           { type: 'LEAVE_APPROVED', entityId: leaveId, leaveId },
         )
-        .catch((e) => this.logger.warn(`leave-approved push failed leave=${leaveId}: ${(e as Error).message}`));
+        .catch((e) =>
+          this.logger.warn(`leave-approved push failed leave=${leaveId}: ${(e as Error).message}`),
+        );
     }
 
     return updated;
@@ -464,7 +493,9 @@ export class AdminService {
           },
           { type: 'LEAVE_REJECTED', entityId: leaveId, leaveId },
         )
-        .catch((e) => this.logger.warn(`leave-rejected push failed leave=${leaveId}: ${(e as Error).message}`));
+        .catch((e) =>
+          this.logger.warn(`leave-rejected push failed leave=${leaveId}: ${(e as Error).message}`),
+        );
     }
 
     return updated;
@@ -550,7 +581,10 @@ export class AdminService {
     const complaint = await this.prisma.complaint.findUnique({ where: { id } });
     if (!complaint) throw new NotFoundException('Complaint not found');
     if (complaint.societyId !== societyId) {
-      throw new ForbiddenException({ code: 'COMPLAINT_SOCIETY_MISMATCH', message: 'Complaint belongs to another society' });
+      throw new ForbiddenException({
+        code: 'COMPLAINT_SOCIETY_MISMATCH',
+        message: 'Complaint belongs to another society',
+      });
     }
 
     const current = complaint.status;
@@ -589,7 +623,10 @@ export class AdminService {
     const complaint = await this.prisma.complaint.findUnique({ where: { id } });
     if (!complaint) throw new NotFoundException('Complaint not found');
     if (complaint.societyId !== societyId) {
-      throw new ForbiddenException({ code: 'COMPLAINT_SOCIETY_MISMATCH', message: 'Complaint belongs to another society' });
+      throw new ForbiddenException({
+        code: 'COMPLAINT_SOCIETY_MISMATCH',
+        message: 'Complaint belongs to another society',
+      });
     }
     // Verify staff exists in this society — defense against cross-tenant
     // assignment via a stale or guessed staffId.
@@ -598,7 +635,10 @@ export class AdminService {
       include: { user: { select: { name: true } } },
     });
     if (!staff) {
-      throw new NotFoundException({ code: 'STAFF_NOT_FOUND', message: 'Staff not found in this society' });
+      throw new NotFoundException({
+        code: 'STAFF_NOT_FOUND',
+        message: 'Staff not found in this society',
+      });
     }
     // H1: write a real assignedToId — never clobber adminNote (admins use
     // that for free-text resolution context).
@@ -631,10 +671,10 @@ export class AdminService {
         bill.status === 'SUCCESS'
           ? 'PAID'
           : bill.status === 'FAILED'
-          ? 'OVERDUE'
-          : bill.status === 'WAIVED'
-          ? 'WAIVED'
-          : 'PENDING',
+            ? 'OVERDUE'
+            : bill.status === 'WAIVED'
+              ? 'WAIVED'
+              : 'PENDING',
       paymentMethod: (bill as any).paymentMethod ?? null,
       resident: {
         name: bill.resident.user.name,
@@ -651,7 +691,10 @@ export class AdminService {
     });
     if (!bill) throw new NotFoundException('Bill not found');
     if (bill.flat.societyId !== societyId) {
-      throw new ForbiddenException({ code: 'BILL_SOCIETY_MISMATCH', message: 'Bill belongs to another society' });
+      throw new ForbiddenException({
+        code: 'BILL_SOCIETY_MISMATCH',
+        message: 'Bill belongs to another society',
+      });
     }
     if (bill.status === 'SUCCESS') {
       return { sent: false, billId, reason: 'already_paid', channel: 'none' as const };
@@ -669,7 +712,9 @@ export class AdminService {
     );
 
     if (!result.ok) {
-      this.logger.warn(`payment reminder bill=${billId} user=${uid} reason=${result.reason ?? 'unknown'}`);
+      this.logger.warn(
+        `payment reminder bill=${billId} user=${uid} reason=${result.reason ?? 'unknown'}`,
+      );
     }
 
     // A reminder is "sent" if it reached the resident by ANY channel. When the
@@ -679,7 +724,11 @@ export class AdminService {
     // is what made this button look broken.
     const deliveredInApp = result.deliveredInApp === true;
     const sent = result.ok || deliveredInApp;
-    const channel = result.ok ? ('push' as const) : deliveredInApp ? ('in_app' as const) : ('none' as const);
+    const channel = result.ok
+      ? ('push' as const)
+      : deliveredInApp
+        ? ('in_app' as const)
+        : ('none' as const);
 
     return {
       sent,
@@ -708,7 +757,12 @@ export class AdminService {
     });
   }
 
-  private async computeTravelPauseCredit(residentId: string, year: number, month: number, baseAmount: number): Promise<{ credit: number; days: number }> {
+  private async computeTravelPauseCredit(
+    residentId: string,
+    year: number,
+    month: number,
+    baseAmount: number,
+  ): Promise<{ credit: number; days: number }> {
     const periodStart = new Date(year, month - 1, 1);
     const periodEnd = new Date(year, month, 1);
     const daysInMonth = (periodEnd.getTime() - periodStart.getTime()) / 86_400_000;
@@ -740,7 +794,8 @@ export class AdminService {
       pausedMs += Math.max(0, end.getTime() - start.getTime());
     }
     const pausedDays = Math.round(pausedMs / 86_400_000);
-    const credit = baseAmount > 0 ? Math.round((pausedDays / daysInMonth) * baseAmount * 100) / 100 : 0;
+    const credit =
+      baseAmount > 0 ? Math.round((pausedDays / daysInMonth) * baseAmount * 100) / 100 : 0;
     return { credit, days: pausedDays };
   }
 
@@ -766,7 +821,9 @@ export class AdminService {
       flatRate: Number(cfg.flatRate ?? 0) || 0,
       ratePerSqft: Number(cfg.ratePerSqft ?? 0) || 0,
       dueDay: Math.min(28, Math.max(1, Number(cfg.dueDay ?? 28) || 28)),
-      overrides: (cfg.overrides && typeof cfg.overrides === 'object' ? cfg.overrides : {}) as Record<string, number>,
+      overrides: (cfg.overrides && typeof cfg.overrides === 'object'
+        ? cfg.overrides
+        : {}) as Record<string, number>,
     };
   }
 
@@ -781,7 +838,8 @@ export class AdminService {
       mode: dto.mode === 'PER_SQFT' || dto.mode === 'FLAT' ? dto.mode : current.mode,
       flatRate: dto.flatRate !== undefined ? Number(dto.flatRate) : current.flatRate,
       ratePerSqft: dto.ratePerSqft !== undefined ? Number(dto.ratePerSqft) : current.ratePerSqft,
-      dueDay: dto.dueDay !== undefined ? Math.min(28, Math.max(1, Number(dto.dueDay))) : current.dueDay,
+      dueDay:
+        dto.dueDay !== undefined ? Math.min(28, Math.max(1, Number(dto.dueDay))) : current.dueDay,
       overrides: dto.overrides !== undefined ? dto.overrides : current.overrides,
     };
     if (next.flatRate < 0 || next.ratePerSqft < 0) {
@@ -803,10 +861,16 @@ export class AdminService {
    */
   private async planBills(societyId: string, year: number, month: number) {
     if (!Number.isInteger(month) || month < 1 || month > 12) {
-      throw new BadRequestException({ code: 'INVALID_MONTH', message: 'month must be between 1 and 12' });
+      throw new BadRequestException({
+        code: 'INVALID_MONTH',
+        message: 'month must be between 1 and 12',
+      });
     }
     if (!Number.isInteger(year) || year < 2000 || year > 2100) {
-      throw new BadRequestException({ code: 'INVALID_YEAR', message: 'year must be between 2000 and 2100' });
+      throw new BadRequestException({
+        code: 'INVALID_YEAR',
+        message: 'year must be between 2000 and 2100',
+      });
     }
 
     const rate = await this.getMaintenanceRateConfig(societyId);
@@ -863,7 +927,9 @@ export class AdminService {
       const primary =
         flat.residents.find((r) => r.type === 'OWNER') ??
         [...flat.residents].sort(
-          (a, b) => (a.moveInDate?.getTime() ?? a.createdAt.getTime()) - (b.moveInDate?.getTime() ?? b.createdAt.getTime()),
+          (a, b) =>
+            (a.moveInDate?.getTime() ?? a.createdAt.getTime()) -
+            (b.moveInDate?.getTime() ?? b.createdAt.getTime()),
         )[0];
       if (!primary) {
         skipped.push({ flatId: flat.id, flat: label, reason: 'no_resident' });
@@ -944,10 +1010,14 @@ export class AdminService {
       skipped: plan.skipped,
       warnings: [
         ...(plan.rate.mode === 'FLAT' && plan.rate.flatRate <= 0
-          ? ['No flat maintenance rate is configured — every bill would be \u20b90. Set a rate before generating.']
+          ? [
+              'No flat maintenance rate is configured — every bill would be \u20b90. Set a rate before generating.',
+            ]
           : []),
         ...(plan.rate.mode === 'PER_SQFT' && plan.rate.ratePerSqft <= 0
-          ? ['No per-sqft rate is configured — every bill would be \u20b90. Set a rate before generating.']
+          ? [
+              'No per-sqft rate is configured — every bill would be \u20b90. Set a rate before generating.',
+            ]
           : []),
         ...(plan.skipped.some((sk) => sk.reason === 'missing_area')
           ? ['Some flats have no area on record and will be skipped in PER_SQFT mode.']
@@ -995,7 +1065,9 @@ export class AdminService {
             },
             { type: 'BILL_GENERATED', period, amount: String(line.total) },
           )
-          .catch((e) => this.logger.warn(`bill push failed user=${line.userId}: ${(e as Error).message}`));
+          .catch((e) =>
+            this.logger.warn(`bill push failed user=${line.userId}: ${(e as Error).message}`),
+          );
       }
     }
 
@@ -1074,9 +1146,7 @@ export class AdminService {
     if (dto.imageUrl !== undefined) data.imageUrl = dto.imageUrl;
     if (dto.maxAttendees !== undefined) {
       data.capacity =
-        dto.maxAttendees === null || dto.maxAttendees === ''
-          ? null
-          : Number(dto.maxAttendees);
+        dto.maxAttendees === null || dto.maxAttendees === '' ? null : Number(dto.maxAttendees);
     } else if (dto.capacity !== undefined) {
       data.capacity = dto.capacity;
     }
@@ -1102,9 +1172,7 @@ export class AdminService {
 
     return registrations.map((r) => ({
       id: r.id,
-      flatNumber: r.resident?.flat
-        ? `${r.resident.flat.block}-${r.resident.flat.number}`
-        : null,
+      flatNumber: r.resident?.flat ? `${r.resident.flat.block}-${r.resident.flat.number}` : null,
       name: r.resident?.user?.name ?? null,
       phone: r.resident?.user?.phone ?? null,
       registeredAt: r.registeredAt,
@@ -1204,7 +1272,8 @@ export class AdminService {
       include: { payments: { where: { status: 'SUCCESS' }, orderBy: { paidAt: 'desc' }, take: 1 } },
     });
 
-    let totalBilled = 0; let totalCollected = 0;
+    let totalBilled = 0;
+    let totalCollected = 0;
     // Each bucket carries BOTH a count and an amount. The Reports page renders
     // `bucket.count` / `fmt(bucket.amount)`; when this returned bare numbers,
     // `undefined.toLocaleString()` threw and the whole page failed to render —
@@ -1239,9 +1308,12 @@ export class AdminService {
       } else if (bill.status === 'PENDING' || bill.status === 'FAILED') {
         const daysOverdue = Math.floor((now.getTime() - bill.dueDate.getTime()) / 86_400_000);
         const bucket =
-          daysOverdue <= 30 ? aging.current
-            : daysOverdue <= 60 ? aging.overdue30
-              : daysOverdue <= 90 ? aging.overdue60
+          daysOverdue <= 30
+            ? aging.current
+            : daysOverdue <= 60
+              ? aging.overdue30
+              : daysOverdue <= 90
+                ? aging.overdue60
                 : aging.overdue90;
         bucket.count += 1;
         bucket.amount += amount;
@@ -1258,7 +1330,8 @@ export class AdminService {
         // kept as an alias so any existing consumer keeps working.
         outstanding: totalOutstanding,
         totalOutstanding,
-        collectionRate: totalBilled > 0 ? Math.round((totalCollected / totalBilled) * 1000) / 10 : 0,
+        collectionRate:
+          totalBilled > 0 ? Math.round((totalCollected / totalBilled) * 1000) / 10 : 0,
         billCount: bills.length,
       },
       agingBuckets: aging,
@@ -1270,7 +1343,11 @@ export class AdminService {
     };
   }
 
-  async exportMaintenanceReportCsv(societyId: string, year?: number, status?: string): Promise<string> {
+  async exportMaintenanceReportCsv(
+    societyId: string,
+    year?: number,
+    status?: string,
+  ): Promise<string> {
     const where: any = { flat: { societyId } };
     if (year) {
       const start = new Date(`${year}-01-01T00:00:00.000Z`);
@@ -1299,7 +1376,14 @@ export class AdminService {
           : '';
         const amount = Number(bill.total).toFixed(2);
         const isOverdue = bill.status === 'PENDING' && bill.dueDate < new Date();
-        const billStatus = status === 'OVERDUE' || bill.status === 'FAILED' ? 'OVERDUE' : isOverdue ? 'OVERDUE' : bill.status === 'SUCCESS' ? 'PAID' : bill.status;
+        const billStatus =
+          status === 'OVERDUE' || bill.status === 'FAILED'
+            ? 'OVERDUE'
+            : isOverdue
+              ? 'OVERDUE'
+              : bill.status === 'SUCCESS'
+                ? 'PAID'
+                : bill.status;
         const dueDate = bill.dueDate.toISOString().split('T')[0];
         const paidDate = bill.payments[0]?.paidAt?.toISOString().split('T')[0] ?? '';
         return [
@@ -1326,7 +1410,7 @@ export class AdminService {
     });
   }
 
-async createStaff(
+  async createStaff(
     societyId: string,
     dto: {
       phone: string;
@@ -1344,7 +1428,9 @@ async createStaff(
     const existing = await this.prisma.user.findFirst({ where: { phone, societyId } });
 
     if (existing) {
-      const existingStaff = await this.prisma.staffMember.findUnique({ where: { userId: existing.id } });
+      const existingStaff = await this.prisma.staffMember.findUnique({
+        where: { userId: existing.id },
+      });
       if (existingStaff) {
         throw new ConflictException('Staff member with this phone already exists in this society');
       }
@@ -1420,7 +1506,10 @@ async createStaff(
       select: { id: true, status: true },
     });
     if (!target) {
-      throw new NotFoundException({ code: 'TARGET_SOCIETY_NOT_FOUND', message: 'Target society does not exist' });
+      throw new NotFoundException({
+        code: 'TARGET_SOCIETY_NOT_FOUND',
+        message: 'Target society does not exist',
+      });
     }
     if (target.status !== 'ACTIVE') {
       throw new BadRequestException({
@@ -1504,7 +1593,9 @@ async createStaff(
         before: { status: before ?? null },
         after: { status: UserStatus.INACTIVE },
       })
-      .catch((e) => this.logger.warn(`staff-deactivate audit failed staff=${staffId}: ${(e as Error).message}`));
+      .catch((e) =>
+        this.logger.warn(`staff-deactivate audit failed staff=${staffId}: ${(e as Error).message}`),
+      );
 
     void this.push
       .send(
@@ -1517,7 +1608,9 @@ async createStaff(
         },
         { type: 'STAFF_DEACTIVATED', entityId: staffId, staffId },
       )
-      .catch((e) => this.logger.warn(`staff-deactivated push failed staff=${staffId}: ${(e as Error).message}`));
+      .catch((e) =>
+        this.logger.warn(`staff-deactivated push failed staff=${staffId}: ${(e as Error).message}`),
+      );
 
     return {
       success: true,
@@ -1563,7 +1656,9 @@ async createStaff(
         before: { status: before ?? null },
         after: { status: UserStatus.ACTIVE },
       })
-      .catch((e) => this.logger.warn(`staff-reactivate audit failed staff=${staffId}: ${(e as Error).message}`));
+      .catch((e) =>
+        this.logger.warn(`staff-reactivate audit failed staff=${staffId}: ${(e as Error).message}`),
+      );
 
     return {
       success: true,
@@ -1587,7 +1682,7 @@ async createStaff(
       where: { staffMemberId: staffId, status: 'PENDING' },
     });
 
-    const {user} = staff;
+    const { user } = staff;
     return {
       id: staff.id,
       name: user.name,
@@ -1598,7 +1693,10 @@ async createStaff(
       designation: staff.designation,
       department: staff.department ?? null,
       categories: staff.categories,
-      salary: staff.salaryStructure && typeof staff.salaryStructure === 'object' ? (staff.salaryStructure as any).base : null,
+      salary:
+        staff.salaryStructure && typeof staff.salaryStructure === 'object'
+          ? (staff.salaryStructure as any).base
+          : null,
       salaryStructure: staff.salaryStructure ?? null,
       joiningDate: staff.joiningDate,
       leavingDate: staff.leavingDate ?? null,
@@ -1638,16 +1736,21 @@ async createStaff(
     const userData: any = {};
 
     if (body.salaryStructure !== undefined) {
-      const existing = (staff.salaryStructure && typeof staff.salaryStructure === 'object') ? staff.salaryStructure as Record<string, any> : {};
+      const existing =
+        staff.salaryStructure && typeof staff.salaryStructure === 'object'
+          ? (staff.salaryStructure as Record<string, any>)
+          : {};
       staffData.salaryStructure = { ...existing, ...body.salaryStructure };
     }
     if (body.department !== undefined) staffData.department = body.department;
     if (body.designation !== undefined) staffData.designation = body.designation;
-    if (body.leavingDate !== undefined) staffData.leavingDate = body.leavingDate ? new Date(body.leavingDate) : null;
+    if (body.leavingDate !== undefined)
+      staffData.leavingDate = body.leavingDate ? new Date(body.leavingDate) : null;
     if (body.familyDetails !== undefined) staffData.familyDetails = body.familyDetails;
     if (body.emergencyContact !== undefined) staffData.emergencyContact = body.emergencyContact;
     if (body.gender !== undefined) userData.gender = body.gender;
-    if (body.dateOfBirth !== undefined) userData.dateOfBirth = body.dateOfBirth ? new Date(body.dateOfBirth) : null;
+    if (body.dateOfBirth !== undefined)
+      userData.dateOfBirth = body.dateOfBirth ? new Date(body.dateOfBirth) : null;
 
     // shiftTemplateId: explicit null clears the assignment, a string assigns
     // it. Validate the id exists in the society's templates BEFORE we
@@ -1677,7 +1780,11 @@ async createStaff(
     if (Object.keys(userData).length > 0) {
       await this.prisma.user.update({ where: { id: staff.userId }, data: userData });
     }
-    return this.prisma.staffMember.update({ where: { id: staffId }, data: staffData, include: { user: true } });
+    return this.prisma.staffMember.update({
+      where: { id: staffId },
+      data: staffData,
+      include: { user: true },
+    });
   }
 
   async getStaffDocuments(societyId: string, staffId: string) {
@@ -1796,7 +1903,9 @@ async createStaff(
         },
         { type: 'STAFF_DISMISSED', entityId: staffId, staffId },
       )
-      .catch((e) => this.logger.warn(`staff-dismissed push failed staff=${staffId}: ${(e as Error).message}`));
+      .catch((e) =>
+        this.logger.warn(`staff-dismissed push failed staff=${staffId}: ${(e as Error).message}`),
+      );
 
     return { ok: true };
   }
@@ -1860,7 +1969,10 @@ async createStaff(
     });
     if (!visitor) throw new NotFoundException('Visitor not found');
     if (visitor.resident.flat.societyId !== societyId) {
-      throw new ForbiddenException({ code: 'VISITOR_SOCIETY_MISMATCH', message: 'Visitor belongs to another society' });
+      throw new ForbiddenException({
+        code: 'VISITOR_SOCIETY_MISMATCH',
+        message: 'Visitor belongs to another society',
+      });
     }
     return this.prisma.visitor.update({
       where: { id: visitorId },
@@ -1879,7 +1991,10 @@ async createStaff(
     });
     if (!visitor) throw new NotFoundException('Visitor not found');
     if (visitor.resident.flat.societyId !== societyId) {
-      throw new ForbiddenException({ code: 'VISITOR_SOCIETY_MISMATCH', message: 'Visitor belongs to another society' });
+      throw new ForbiddenException({
+        code: 'VISITOR_SOCIETY_MISMATCH',
+        message: 'Visitor belongs to another society',
+      });
     }
     return this.prisma.visitor.update({
       where: { id: visitorId },
@@ -1923,9 +2038,7 @@ async createStaff(
 
     return {
       name: resident.user.name,
-      flat: resident.flat
-        ? { block: resident.flat.block, number: resident.flat.number }
-        : null,
+      flat: resident.flat ? { block: resident.flat.block, number: resident.flat.number } : null,
       documentsStatus: resident.documentsStatus,
       aadhaarUrl: signed.aadhaarUrl,
       aadhaarLast4,
@@ -2061,7 +2174,9 @@ async createStaff(
    * region the server happens to run in.
    */
   async getStaffAttendanceToday(societyId: string, date?: string) {
-    const day = date ? new Date(`${date}T00:00:00.000Z`) : new Date(`${formatIstDate(new Date())}T00:00:00.000Z`);
+    const day = date
+      ? new Date(`${date}T00:00:00.000Z`)
+      : new Date(`${formatIstDate(new Date())}T00:00:00.000Z`);
     if (Number.isNaN(day.getTime())) {
       throw new BadRequestException({ code: 'INVALID_DATE', message: 'date must be YYYY-MM-DD' });
     }
@@ -2108,7 +2223,8 @@ async createStaff(
           : ('ABSENT' as const);
       const hoursWorked =
         record?.checkIn && record?.checkOut
-          ? Math.round(((record.checkOut.getTime() - record.checkIn.getTime()) / 3_600_000) * 100) / 100
+          ? Math.round(((record.checkOut.getTime() - record.checkIn.getTime()) / 3_600_000) * 100) /
+            100
           : null;
       return {
         staffId: sm.id,
@@ -2142,7 +2258,8 @@ async createStaff(
       summary: {
         ...summary,
         present,
-        attendanceRate: summary.totalStaff > 0 ? Math.round((present / summary.totalStaff) * 1000) / 10 : 0,
+        attendanceRate:
+          summary.totalStaff > 0 ? Math.round((present / summary.totalStaff) * 1000) / 10 : 0,
       },
       staff: rows,
     };
@@ -2152,7 +2269,8 @@ async createStaff(
     const staff = await this.prisma.staffMember.findFirst({ where: { id: staffId, societyId } });
     if (!staff) throw new NotFoundException('Staff member not found');
 
-    const target = month ?? `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
+    const target =
+      month ?? `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
     const [y, m] = target.split('-').map(Number);
     const start = new Date(y, m - 1, 1);
     const end = new Date(y, m, 1);
@@ -2163,11 +2281,12 @@ async createStaff(
     });
 
     const rows = records.map((r) => {
-      const {checkIn} = r;
-      const {checkOut} = r;
+      const { checkIn } = r;
+      const { checkOut } = r;
       let hoursWorked: number | null = null;
       if (checkIn && checkOut) {
-        hoursWorked = Math.round(((checkOut.getTime() - checkIn.getTime()) / 3_600_000) * 100) / 100;
+        hoursWorked =
+          Math.round(((checkOut.getTime() - checkIn.getTime()) / 3_600_000) * 100) / 100;
       }
       return {
         date: r.date.toISOString().split('T')[0],
@@ -2195,7 +2314,8 @@ async createStaff(
     const staff = await this.prisma.staffMember.findFirst({ where: { id: staffId, societyId } });
     if (!staff) throw new NotFoundException('Staff member not found');
 
-    const target = month ?? `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
+    const target =
+      month ?? `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
     const [y, m] = target.split('-').map(Number);
     const start = new Date(y, m - 1, 1);
     const end = new Date(y, m, 1);
@@ -2211,7 +2331,10 @@ async createStaff(
     let lateCount = 0;
 
     for (const r of records) {
-      if (r.status === 'ABSENT') { daysAbsent += 1; continue; }
+      if (r.status === 'ABSENT') {
+        daysAbsent += 1;
+        continue;
+      }
       daysPresent += 1;
       if (r.isLate) lateCount += 1;
       if (r.checkIn && r.checkOut) {
@@ -2230,11 +2353,16 @@ async createStaff(
     };
   }
 
-  async exportStaffAttendanceCsv(societyId: string, staffId: string, month?: string): Promise<string> {
+  async exportStaffAttendanceCsv(
+    societyId: string,
+    staffId: string,
+    month?: string,
+  ): Promise<string> {
     const staff = await this.prisma.staffMember.findFirst({ where: { id: staffId, societyId } });
     if (!staff) throw new NotFoundException('Staff member not found');
 
-    const target = month ?? `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
+    const target =
+      month ?? `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
     const [y, m] = target.split('-').map(Number);
     const start = new Date(y, m - 1, 1);
     const end = new Date(y, m, 1);
@@ -2245,16 +2373,20 @@ async createStaff(
     });
 
     const header = 'Date,CheckIn,CheckOut,HoursWorked,Status\n';
-    const body = records.map((r) => {
-      const date = r.date.toISOString().split('T')[0];
-      const checkIn = r.checkIn ? r.checkIn.toISOString() : '';
-      const checkOut = r.checkOut ? r.checkOut.toISOString() : '';
-      let hoursWorked = '';
-      if (r.checkIn && r.checkOut) {
-        hoursWorked = (Math.round(((r.checkOut.getTime() - r.checkIn.getTime()) / 3_600_000) * 100) / 100).toString();
-      }
-      return [date, checkIn, checkOut, hoursWorked, r.status].join(',');
-    }).join('\n');
+    const body = records
+      .map((r) => {
+        const date = r.date.toISOString().split('T')[0];
+        const checkIn = r.checkIn ? r.checkIn.toISOString() : '';
+        const checkOut = r.checkOut ? r.checkOut.toISOString() : '';
+        let hoursWorked = '';
+        if (r.checkIn && r.checkOut) {
+          hoursWorked = (
+            Math.round(((r.checkOut.getTime() - r.checkIn.getTime()) / 3_600_000) * 100) / 100
+          ).toString();
+        }
+        return [date, checkIn, checkOut, hoursWorked, r.status].join(',');
+      })
+      .join('\n');
 
     return header + body;
   }
@@ -2280,9 +2412,7 @@ async createStaff(
     }
 
     for (const row of rows) {
-      const idx = Math.floor(
-        (row.createdAt.getTime() - since.getTime()) / 86_400_000,
-      );
+      const idx = Math.floor((row.createdAt.getTime() - since.getTime()) / 86_400_000);
       if (idx >= 0 && idx < buckets.length) buckets[idx].count += 1;
     }
 
@@ -2365,14 +2495,23 @@ async createStaff(
 
     const at = scheduledAt ? new Date(scheduledAt) : null;
     if (at && Number.isNaN(at.getTime())) {
-      throw new BadRequestException({ code: 'INVALID_SCHEDULE', message: 'Pick a valid date and time.' });
+      throw new BadRequestException({
+        code: 'INVALID_SCHEDULE',
+        message: 'Pick a valid date and time.',
+      });
     }
     const isScheduled = !!at && at.getTime() > Date.now();
     if (isScheduled && at!.getTime() - Date.now() > MAX_SCHEDULE_AHEAD_MS) {
-      throw new BadRequestException({ code: 'SCHEDULE_TOO_FAR', message: 'Pushes can be scheduled up to 30 days ahead.' });
+      throw new BadRequestException({
+        code: 'SCHEDULE_TOO_FAR',
+        message: 'Pushes can be scheduled up to 30 days ahead.',
+      });
     }
 
-    const userIds = targetType === 'ALL' ? null : await this.resolvePushRecipients(societyId, targetType, targetIds ?? []);
+    const userIds =
+      targetType === 'ALL'
+        ? null
+        : await this.resolvePushRecipients(societyId, targetType, targetIds ?? []);
     if (userIds && userIds.length === 0) {
       return { scheduled: false, sent: 0, failed: 0 };
     }
@@ -2390,7 +2529,12 @@ async createStaff(
           message: "Scheduling isn't available right now. Send it now, or try again later.",
         });
       }
-      return { scheduled: true, jobId: booked.jobId, scheduledAt: at, recipients: userIds?.length ?? null };
+      return {
+        scheduled: true,
+        jobId: booked.jobId,
+        scheduledAt: at,
+        recipients: userIds?.length ?? null,
+      };
     }
 
     if (!userIds) {
@@ -2416,10 +2560,16 @@ async createStaff(
   ): Promise<string[]> {
     const ids = [...new Set(targetIds.map((t) => t.trim()).filter(Boolean))];
     if (ids.length === 0) return [];
-    const activeInSociety = { societyId, status: { notIn: [UserStatus.INACTIVE, UserStatus.SUSPENDED, UserStatus.REJECTED] } };
+    const activeInSociety = {
+      societyId,
+      status: { notIn: [UserStatus.INACTIVE, UserStatus.SUSPENDED, UserStatus.REJECTED] },
+    };
 
     if (targetType === 'INDIVIDUAL') {
-      const users = await this.prisma.user.findMany({ where: { id: { in: ids }, ...activeInSociety }, select: { id: true } });
+      const users = await this.prisma.user.findMany({
+        where: { id: { in: ids }, ...activeInSociety },
+        select: { id: true },
+      });
       return users.map((u) => u.id);
     }
 
@@ -2431,7 +2581,12 @@ async createStaff(
               const dash = id.lastIndexOf('-');
               // "A-101" is block A, flat 101 — or a flat stored as "A-101".
               return dash > 0
-                ? { OR: [{ block: id.slice(0, dash).trim(), number: id.slice(dash + 1).trim() }, { number: id }] }
+                ? {
+                    OR: [
+                      { block: id.slice(0, dash).trim(), number: id.slice(dash + 1).trim() },
+                      { number: id },
+                    ],
+                  }
                 : { number: id };
             }),
           };
@@ -2530,11 +2685,7 @@ async createStaff(
     return this.processResidentsCsv(societyId, csvText, false);
   }
 
-  private async processResidentsCsv(
-    societyId: string,
-    csvText: string,
-    previewOnly: boolean,
-  ) {
+  private async processResidentsCsv(societyId: string, csvText: string, previewOnly: boolean) {
     return this.processResidentsCsvWithClient(this.prisma, societyId, csvText, previewOnly);
   }
 
@@ -2543,7 +2694,11 @@ async createStaff(
     dto: { residentIds: string[]; message: string; channel: 'PUSH' | 'SMS' },
   ) {
     const { residentIds, message, channel } = dto;
-    const notification = { title: 'Message from Society Admin', body: message, category: 'admin_push' };
+    const notification = {
+      title: 'Message from Society Admin',
+      body: message,
+      category: 'admin_push',
+    };
     let sent = 0;
 
     if (channel === 'PUSH') {
@@ -2564,17 +2719,19 @@ async createStaff(
     return this.prisma.user.findMany({
       where: { societyId, role: { in: [UserRole.ADMIN, UserRole.BUILDING_ADMIN] } },
       select: {
-        id: true, name: true, phone: true, email: true, status: true, role: true,
+        id: true,
+        name: true,
+        phone: true,
+        email: true,
+        status: true,
+        role: true,
         createdAt: true,
       },
       orderBy: { createdAt: 'desc' },
     });
   }
 
-  async createBuildingAdmin(
-    societyId: string,
-    dto: { name: string; phone: string },
-  ) {
+  async createBuildingAdmin(societyId: string, dto: { name: string; phone: string }) {
     const existing = await this.prisma.user.findUnique({
       where: { phone_societyId: { phone: dto.phone, societyId } },
     });
@@ -2593,7 +2750,12 @@ async createStaff(
         managedBlocks: [],
       } as any,
       select: {
-        id: true, name: true, phone: true, email: true, status: true, role: true,
+        id: true,
+        name: true,
+        phone: true,
+        email: true,
+        status: true,
+        role: true,
         createdAt: true,
       },
     });
@@ -2608,7 +2770,10 @@ async createStaff(
       where: { id: userId },
       data: { managedBlocks } as any,
       select: {
-        id: true, name: true, phone: true, managedBlocks: true,
+        id: true,
+        name: true,
+        phone: true,
+        managedBlocks: true,
       },
     });
   }
@@ -2639,7 +2804,12 @@ async createStaff(
       status: resident.user.status,
       type: resident.type,
       flat: resident.flat
-        ? { id: resident.flat.id, block: resident.flat.block, number: resident.flat.number, floor: resident.flat.floor }
+        ? {
+            id: resident.flat.id,
+            block: resident.flat.block,
+            number: resident.flat.number,
+            floor: resident.flat.floor,
+          }
         : null,
       moveInDate: resident.moveInDate,
       moveOutDate: resident.moveOutDate,
@@ -2678,13 +2848,21 @@ async createStaff(
 
   async createResident(
     societyId: string,
-    dto: { name: string; email?: string; phone: string; flatId: string; type: 'OWNER' | 'TENANT'; dateOfBirth?: string | null },
+    dto: {
+      name: string;
+      email?: string;
+      phone: string;
+      flatId: string;
+      type: 'OWNER' | 'TENANT';
+      dateOfBirth?: string | null;
+    },
   ) {
     const flat = await this.prisma.flat.findFirst({ where: { id: dto.flatId, societyId } });
     if (!flat) throw new BadRequestException('Flat not found in this society');
 
     const existing = await this.prisma.user.findFirst({ where: { phone: dto.phone, societyId } });
-    if (existing) throw new ConflictException('A user with this phone already exists in the society');
+    if (existing)
+      throw new ConflictException('A user with this phone already exists in the society');
 
     // Atomic: avoid creating an orphan User row if the Resident create fails
     // (e.g. flat got deleted between checks, FK violation, etc.).
@@ -2791,7 +2969,10 @@ async createStaff(
     });
     if (!bill) throw new NotFoundException('Bill not found');
     if (bill.flat.societyId !== societyId) {
-      throw new ForbiddenException({ code: 'BILL_SOCIETY_MISMATCH', message: 'Bill belongs to another society' });
+      throw new ForbiddenException({
+        code: 'BILL_SOCIETY_MISMATCH',
+        message: 'Bill belongs to another society',
+      });
     }
 
     const current = String(bill.status);
@@ -2799,9 +2980,7 @@ async createStaff(
     if (current !== normalizedStatus) {
       const transitions = AdminService.BILL_TRANSITIONS[current] ?? [];
       const reversingPaid = current === 'SUCCESS' && normalizedStatus === 'PENDING';
-      const allowedNow = reversingPaid
-        ? isSuperAdmin
-        : transitions.includes(normalizedStatus);
+      const allowedNow = reversingPaid ? isSuperAdmin : transitions.includes(normalizedStatus);
       if (!allowedNow) {
         throw new ConflictException({
           code: 'INVALID_BILL_TRANSITION',
@@ -2832,7 +3011,10 @@ async createStaff(
       actorRole: actor.role,
       societyId,
       before: { status: current, paymentMethod: (bill as any).paymentMethod ?? null },
-      after: { status: normalizedStatus, paymentMethod: paymentMethod ?? (bill as any).paymentMethod ?? null },
+      after: {
+        status: normalizedStatus,
+        paymentMethod: paymentMethod ?? (bill as any).paymentMethod ?? null,
+      },
     });
 
     return updated;
@@ -3064,13 +3246,23 @@ async createStaff(
       });
 
       let flatsResult = { created: 0, skipped: 0, errors: [] as { row: number; reason: string }[] };
-      let residentsResult = { created: 0, skipped: 0, errors: [] as { row: number; reason: string }[], valid: [] as unknown[] };
+      let residentsResult = {
+        created: 0,
+        skipped: 0,
+        errors: [] as { row: number; reason: string }[],
+        valid: [] as unknown[],
+      };
 
       if (dto.flatsCsv?.trim()) {
         flatsResult = await this.importFlatsCsvWithClient(tx, society.id, dto.flatsCsv, false);
       }
       if (dto.residentsCsv?.trim()) {
-        residentsResult = await this.processResidentsCsvWithClient(tx, society.id, dto.residentsCsv, false);
+        residentsResult = await this.processResidentsCsvWithClient(
+          tx,
+          society.id,
+          dto.residentsCsv,
+          false,
+        );
       }
 
       return { society, admin, flats: flatsResult, residents: residentsResult };
@@ -3187,7 +3379,7 @@ async createStaff(
 
     const society = await this.prisma.society.findUnique({ where: { id: societyId } });
     if (!society) throw new NotFoundException('Society not found');
-    const {status} = (society as any);
+    const { status } = society as any;
     if (status === 'SUSPENDED') {
       throw new BadRequestException('Society is already suspended');
     }
@@ -3404,7 +3596,14 @@ async createStaff(
     });
     const header = 'block,floor,number,areaSqft\n';
     const body = flats
-      .map((f) => toCsvRow([f.block, String(f.floor), f.number, f.areaSqft != null ? String(f.areaSqft) : '']))
+      .map((f) =>
+        toCsvRow([
+          f.block,
+          String(f.floor),
+          f.number,
+          f.areaSqft != null ? String(f.areaSqft) : '',
+        ]),
+      )
       .join('\n');
     return header + body;
   }
@@ -3502,9 +3701,12 @@ async createStaff(
     const phoneKey = headers.find((h) => ['phone', 'mobile', 'phonenumber'].includes(h)) ?? 'phone';
     const emailKey = headers.find((h) => ['email', 'emailaddress'].includes(h)) ?? 'email';
     const blockKey = headers.find((h) => ['block', 'tower', 'wing'].includes(h)) ?? 'block';
-    const flatKey = headers.find((h) => ['flatnumber', 'flat', 'unit', 'number'].includes(h)) ?? 'flatnumber';
+    const flatKey =
+      headers.find((h) => ['flatnumber', 'flat', 'unit', 'number'].includes(h)) ?? 'flatnumber';
     const typeKey = headers.find((h) => ['type', 'residenttype'].includes(h)) ?? 'type';
-    const dobKey = headers.find((h) => ['dateofbirth', 'dob', 'date_of_birth', 'birthdate', 'birthday'].includes(h));
+    const dobKey = headers.find((h) =>
+      ['dateofbirth', 'dob', 'date_of_birth', 'birthdate', 'birthday'].includes(h),
+    );
 
     let created = 0;
     let skipped = 0;
@@ -3542,7 +3744,10 @@ async createStaff(
         const flat = flatNumber ? await client.flat.findFirst({ where: flatWhere }) : null;
 
         if (flatNumber && !flat) {
-          errors.push({ row: i + 2, reason: `Flat not found: ${block ? `${block}-` : ''}${flatNumber}` });
+          errors.push({
+            row: i + 2,
+            reason: `Flat not found: ${block ? `${block}-` : ''}${flatNumber}`,
+          });
           continue;
         }
 
@@ -3607,7 +3812,10 @@ async createStaff(
       }
 
       const categories = categoriesRaw
-        ? categoriesRaw.split(/[|,]/).map((c) => c.trim()).filter(Boolean)
+        ? categoriesRaw
+            .split(/[|,]/)
+            .map((c) => c.trim())
+            .filter(Boolean)
         : department
           ? [department]
           : ['OTHER'];
@@ -3691,7 +3899,8 @@ async createStaff(
         `Invalid type "${dto.type}". Allowed: ${Object.values(InfrastructureType).join(', ')}`,
       );
     }
-    const status = (dto.status?.toUpperCase() as InfrastructureStatus) || InfrastructureStatus.OPERATIONAL;
+    const status =
+      (dto.status?.toUpperCase() as InfrastructureStatus) || InfrastructureStatus.OPERATIONAL;
     if (!Object.values(InfrastructureStatus).includes(status)) {
       throw new BadRequestException(
         `Invalid status "${dto.status}". Allowed: ${Object.values(InfrastructureStatus).join(', ')}`,
@@ -3751,11 +3960,17 @@ async createStaff(
         continue;
       }
       if (!validTypes.includes(type)) {
-        errors.push({ row: i + 2, reason: `Invalid type "${type}" (allowed: ${validTypes.join(', ')})` });
+        errors.push({
+          row: i + 2,
+          reason: `Invalid type "${type}" (allowed: ${validTypes.join(', ')})`,
+        });
         continue;
       }
       if (!validStatuses.includes(status)) {
-        errors.push({ row: i + 2, reason: `Invalid status "${status}" (allowed: ${validStatuses.join(', ')})` });
+        errors.push({
+          row: i + 2,
+          reason: `Invalid status "${status}" (allowed: ${validStatuses.join(', ')})`,
+        });
         continue;
       }
 

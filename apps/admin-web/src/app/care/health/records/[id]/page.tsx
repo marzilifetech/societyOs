@@ -25,7 +25,7 @@ interface HealthRecord {
 
 function MetaRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-center justify-between py-2.5 border-b border-gray-100 last:border-0">
+    <div className="flex items-center justify-between border-b border-gray-100 py-2.5 last:border-0">
       <span className="text-[13px] text-gray-500">{label}</span>
       <span className="text-[13px] font-medium text-gray-900">{value}</span>
     </div>
@@ -34,7 +34,7 @@ function MetaRow({ label, value }: { label: string; value: string }) {
 
 export default function RecordDetailPage() {
   const params = useParams<{ id: string }>();
-  const {id} = params;
+  const { id } = params;
   const router = useRouter();
   const qc = useQueryClient();
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -71,25 +71,28 @@ export default function RecordDetailPage() {
               <img
                 src={data.url}
                 alt={data.name}
-                className="w-full rounded-2xl mb-4 bg-gray-100 object-contain max-h-80"
+                className="mb-4 max-h-80 w-full rounded-2xl bg-gray-100 object-contain"
               />
             ) : (
               <a
                 href={data.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={cn(cardClass, 'p-8 mb-4 flex flex-col items-center justify-center active:bg-gray-50 transition-colors')}
+                className={cn(
+                  cardClass,
+                  'mb-4 flex flex-col items-center justify-center p-8 transition-colors active:bg-gray-50',
+                )}
               >
-                <div className="w-14 h-14 rounded-2xl bg-primary-50 text-primary-600 flex items-center justify-center mb-3">
-                  <FileText className="w-7 h-7" />
+                <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-50 text-primary-600">
+                  <FileText className="h-7 w-7" />
                 </div>
                 <p className="text-[14px] font-semibold text-gray-900">Open document</p>
-                <p className="text-[12px] text-gray-500 mt-0.5">Opens in a new tab</p>
+                <p className="mt-0.5 text-[12px] text-gray-500">Opens in a new tab</p>
               </a>
             )}
 
             {/* Metadata */}
-            <div className={cn(cardClass, 'px-4 py-2 mb-4')}>
+            <div className={cn(cardClass, 'mb-4 px-4 py-2')}>
               <MetaRow label="Type" value={data.type} />
               <MetaRow label="Date" value={new Date(data.date).toLocaleDateString()} />
               <MetaRow label="Uploaded" value={new Date(data.uploadedAt).toLocaleDateString()} />
@@ -102,15 +105,15 @@ export default function RecordDetailPage() {
                   variant="secondary"
                   fullWidth
                   className="h-12 rounded-xl"
-                  leadingIcon={<ExternalLink className="w-4 h-4" />}
+                  leadingIcon={<ExternalLink className="h-4 w-4" />}
                 >
                   Open
                 </Button>
               </a>
               <Button
                 variant="danger"
-                className="h-12 rounded-xl flex-1"
-                leadingIcon={<Trash2 className="w-4 h-4" />}
+                className="h-12 flex-1 rounded-xl"
+                leadingIcon={<Trash2 className="h-4 w-4" />}
                 onClick={() => setConfirmOpen(true)}
               >
                 Delete

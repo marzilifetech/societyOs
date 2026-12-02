@@ -71,8 +71,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     const res = ctx.getResponse<Response>();
     const req = ctx.getRequest<Request>();
 
-    const requestId =
-      (req as any)?.id ?? (req?.headers?.['x-request-id'] as string | undefined);
+    const requestId = (req as any)?.id ?? (req?.headers?.['x-request-id'] as string | undefined);
 
     let status = HttpStatus.INTERNAL_SERVER_ERROR;
     let code = 'INTERNAL_SERVER_ERROR';
@@ -114,7 +113,8 @@ export class GlobalExceptionFilter implements ExceptionFilter {
         if (typeof o.retryAfter === 'number') retryAfter = o.retryAfter;
         if (o.details !== undefined && status < 500) details = o.details;
       } else {
-        message = status >= 500 ? friendlyMessage(status) : (exception.message ?? friendlyMessage(status));
+        message =
+          status >= 500 ? friendlyMessage(status) : (exception.message ?? friendlyMessage(status));
       }
     } else if (exception instanceof Prisma.PrismaClientKnownRequestError) {
       this.logger.error(`Prisma error ${exception.code}: ${exception.message}`, exception.stack);

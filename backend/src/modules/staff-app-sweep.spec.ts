@@ -14,7 +14,10 @@ import { HousekeepingService } from './housekeeping/housekeeping.service';
 import { LaundryService } from './laundry/laundry.service';
 import { ServiceRequestService } from './service-request/service-request.service';
 
-const noopPush = { send: jest.fn().mockResolvedValue({ ok: true }), sendToSociety: jest.fn() } as any;
+const noopPush = {
+  send: jest.fn().mockResolvedValue({ ok: true }),
+  sendToSociety: jest.fn(),
+} as any;
 const noopGateway = { emitToSociety: jest.fn(), emitToUser: jest.fn() } as any;
 const noopNotify = { notifyUser: jest.fn(), sendToToken: jest.fn() } as any;
 const noopS3 = { getPresignedUploadUrl: jest.fn() } as any;
@@ -66,17 +69,23 @@ describe('ServiceRequestService.acceptTask', () => {
 
   it('refuses a task that is not assigned to this staff member', async () => {
     const prisma: any = makePrisma({ ...base, assignedToIds: ['someone-else'] });
-    await expect(srService(prisma).acceptTask('sr-1', 'u-staff', 'soc-1')).rejects.toThrow(ForbiddenException);
+    await expect(srService(prisma).acceptTask('sr-1', 'u-staff', 'soc-1')).rejects.toThrow(
+      ForbiddenException,
+    );
   });
 
   it('refuses a task from another society', async () => {
     const prisma: any = makePrisma({ ...base, societyId: 'other' });
-    await expect(srService(prisma).acceptTask('sr-1', 'u-staff', 'soc-1')).rejects.toThrow(ForbiddenException);
+    await expect(srService(prisma).acceptTask('sr-1', 'u-staff', 'soc-1')).rejects.toThrow(
+      ForbiddenException,
+    );
   });
 
   it('refuses to accept a task that is no longer ASSIGNED', async () => {
     const prisma: any = makePrisma({ ...base, status: 'COMPLETED' });
-    await expect(srService(prisma).acceptTask('sr-1', 'u-staff', 'soc-1')).rejects.toThrow(ConflictException);
+    await expect(srService(prisma).acceptTask('sr-1', 'u-staff', 'soc-1')).rejects.toThrow(
+      ConflictException,
+    );
   });
 
   it('returns the task to the admin queue when the last assignee declines', async () => {
@@ -108,8 +117,12 @@ describe('ServiceRequestService.acceptTask', () => {
 describe('LaundryService.markPickedUp', () => {
   const makePrisma = () => ({
     laundryBooking: {
-      findUnique: jest.fn().mockResolvedValue({ id: 'lb-1', societyId: 'soc-1', residentId: 'r-1' }),
-      update: jest.fn().mockImplementation(({ data }: any) => Promise.resolve({ id: 'lb-1', ...data })),
+      findUnique: jest
+        .fn()
+        .mockResolvedValue({ id: 'lb-1', societyId: 'soc-1', residentId: 'r-1' }),
+      update: jest
+        .fn()
+        .mockImplementation(({ data }: any) => Promise.resolve({ id: 'lb-1', ...data })),
     },
     resident: { findUnique: jest.fn().mockResolvedValue({ userId: 'u-1' }) },
   });
@@ -120,7 +133,7 @@ describe('LaundryService.markPickedUp', () => {
       photoUrl: 'https://cdn/x.jpg',
       garmentCount: 12,
     });
-    const {data} = prisma.laundryBooking.update.mock.calls[0][0];
+    const { data } = prisma.laundryBooking.update.mock.calls[0][0];
     expect(data).toMatchObject({ pickupPhotoUrl: 'https://cdn/x.jpg', itemCount: 12 });
   });
 
@@ -133,7 +146,7 @@ describe('LaundryService.markPickedUp', () => {
   it('still records the pickup when no photo or count was captured', async () => {
     const prisma: any = makePrisma();
     await new LaundryService(prisma, noopS3, noopPush).markPickedUp('lb-1', 'soc-1', {});
-    const {data} = prisma.laundryBooking.update.mock.calls[0][0];
+    const { data } = prisma.laundryBooking.update.mock.calls[0][0];
     // Refusing the pickup outright would leave the booking stuck.
     expect(data.status).toBe('PICKED_UP');
     expect(data.pickupPhotoUrl).toBeUndefined();
@@ -141,14 +154,18 @@ describe('LaundryService.markPickedUp', () => {
 
   it('ignores a nonsensical garment count rather than writing it', async () => {
     const prisma: any = makePrisma();
-    await new LaundryService(prisma, noopS3, noopPush).markPickedUp('lb-1', 'soc-1', { garmentCount: 0 });
+    await new LaundryService(prisma, noopS3, noopPush).markPickedUp('lb-1', 'soc-1', {
+      garmentCount: 0,
+    });
     expect(prisma.laundryBooking.update.mock.calls[0][0].data.itemCount).toBeUndefined();
   });
 });
 
 // ── Housekeeping completion: 400'd on the photos it was sent ───────────────
 describe('HousekeepingService.updateStatus', () => {
-  const makePrisma = (req: any = { id: 'hk-1', societyId: 'soc-1', completedAt: null, resident: { userId: 'u-1' } }) => ({
+  const makePrisma = (
+    req: any = { id: 'hk-1', societyId: 'soc-1', completedAt: null, resident: { userId: 'u-1' } },
+  ) => ({
     housekeepingRequest: {
       findFirst: jest.fn().mockResolvedValue(req),
       findUnique: jest.fn().mockResolvedValue(req),
@@ -164,7 +181,7 @@ describe('HousekeepingService.updateStatus', () => {
       afterPhotoUrl: 'https://cdn/after.jpg',
       notes: 'Balcony done too',
     });
-    const {data} = prisma.housekeepingRequest.update.mock.calls[0][0];
+    const { data } = prisma.housekeepingRequest.update.mock.calls[0][0];
     expect(data).toMatchObject({
       status: 'COMPLETED',
       beforePhotoUrl: 'https://cdn/before.jpg',
@@ -179,7 +196,7 @@ describe('HousekeepingService.updateStatus', () => {
     await new HousekeepingService(prisma, noopS3, noopPush).updateStatus('hk-1', 'soc-1', {
       status: 'IN_PROGRESS' as any,
     });
-    const {data} = prisma.housekeepingRequest.update.mock.calls[0][0];
+    const { data } = prisma.housekeepingRequest.update.mock.calls[0][0];
     expect('beforePhotoUrl' in data).toBe(false);
     expect('afterPhotoUrl' in data).toBe(false);
   });

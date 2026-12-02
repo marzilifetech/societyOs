@@ -72,7 +72,10 @@ describe('resolveShift', () => {
   };
 
   it("uses the guard's assigned template and the society's grace period", () => {
-    expect(resolveShift(config, 'n')).toEqual({ shift: { startMin: 1320, endMin: 360 }, graceMinutes: 5 });
+    expect(resolveShift(config, 'n')).toEqual({
+      shift: { startMin: 1320, endMin: 360 },
+      graceMinutes: 5,
+    });
   });
 
   it('falls back to 09:00–18:00 and 10 minutes grace', () => {

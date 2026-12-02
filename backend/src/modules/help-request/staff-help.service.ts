@@ -43,7 +43,10 @@ export class StaffHelpService {
   ) {}
 
   private async staffIdOf(userId: string): Promise<string> {
-    const staff = await this.prisma.staffMember.findUnique({ where: { userId }, select: { id: true } });
+    const staff = await this.prisma.staffMember.findUnique({
+      where: { userId },
+      select: { id: true },
+    });
     if (!staff) throw new NotFoundException('Staff profile not found');
     return staff.id;
   }
@@ -64,10 +67,15 @@ export class StaffHelpService {
 
   /** Assigned to this staff member and still open — or a 403 explaining why not. */
   private async mine(requestId: string, staffId: string, societyId: string) {
-    const req = await this.prisma.conciergeRequest.findFirst({ where: { id: requestId, societyId } });
+    const req = await this.prisma.conciergeRequest.findFirst({
+      where: { id: requestId, societyId },
+    });
     if (!req) throw new NotFoundException('Help request not found');
     if (req.assignedStaffId !== staffId) {
-      throw new ForbiddenException({ code: 'NOT_YOUR_REQUEST', message: 'This request is not assigned to you.' });
+      throw new ForbiddenException({
+        code: 'NOT_YOUR_REQUEST',
+        message: 'This request is not assigned to you.',
+      });
     }
     return req;
   }
@@ -124,7 +132,9 @@ export class StaffHelpService {
   /** Hand a request back to the pool. Not yours → no-op (a lockscreen tap on a stale push). */
   async decline(userId: string, requestId: string, societyId: string) {
     const staffId = await this.staffIdOf(userId);
-    const req = await this.prisma.conciergeRequest.findFirst({ where: { id: requestId, societyId } });
+    const req = await this.prisma.conciergeRequest.findFirst({
+      where: { id: requestId, societyId },
+    });
     if (!req) throw new NotFoundException('Help request not found');
     if (req.assignedStaffId !== staffId || !OPEN.includes(req.status)) return req;
     return this.prisma.conciergeRequest.update({
@@ -137,9 +147,15 @@ export class StaffHelpService {
     const req = await this.mine(requestId, await this.staffIdOf(userId), societyId);
     if (req.status === 'IN_PROGRESS') return req;
     if (req.status !== 'ASSIGNED' && req.status !== 'ACCEPTED') {
-      throw new ConflictException({ code: 'INVALID_TRANSITION', message: `This request is ${req.status.toLowerCase()}.` });
+      throw new ConflictException({
+        code: 'INVALID_TRANSITION',
+        message: `This request is ${req.status.toLowerCase()}.`,
+      });
     }
-    return this.prisma.conciergeRequest.update({ where: { id: requestId }, data: { status: 'IN_PROGRESS' } });
+    return this.prisma.conciergeRequest.update({
+      where: { id: requestId },
+      data: { status: 'IN_PROGRESS' },
+    });
   }
 
   /**
@@ -155,7 +171,10 @@ export class StaffHelpService {
     const req = await this.mine(requestId, await this.staffIdOf(userId), societyId);
     if (req.status === 'COMPLETED') return req;
     if (!OPEN.includes(req.status)) {
-      throw new ConflictException({ code: 'INVALID_TRANSITION', message: `This request is ${req.status.toLowerCase()}.` });
+      throw new ConflictException({
+        code: 'INVALID_TRANSITION',
+        message: `This request is ${req.status.toLowerCase()}.`,
+      });
     }
     const updated = await this.prisma.conciergeRequest.update({
       where: { id: requestId },
@@ -171,7 +190,11 @@ export class StaffHelpService {
     return updated;
   }
 
-  private notifyResident(userId: string | undefined, requestId: string, status: 'ACCEPTED' | 'COMPLETED') {
+  private notifyResident(
+    userId: string | undefined,
+    requestId: string,
+    status: 'ACCEPTED' | 'COMPLETED',
+  ) {
     if (!userId) return;
     const body =
       status === 'ACCEPTED'
@@ -180,7 +203,12 @@ export class StaffHelpService {
     void this.push
       .send(
         userId,
-        { title: 'Help request update', body, category: 'daily_help', collapseKey: `concierge:${requestId}` },
+        {
+          title: 'Help request update',
+          body,
+          category: 'daily_help',
+          collapseKey: `concierge:${requestId}`,
+        },
         {
           type: status === 'COMPLETED' ? 'CONCIERGE_COMPLETED' : 'CONCIERGE_UPDATED',
           entityId: requestId,
@@ -188,6 +216,8 @@ export class StaffHelpService {
           status,
         },
       )
-      .catch((e) => this.logger.warn(`help request push failed id=${requestId}: ${(e as Error).message}`));
+      .catch((e) =>
+        this.logger.warn(`help request push failed id=${requestId}: ${(e as Error).message}`),
+      );
   }
 }

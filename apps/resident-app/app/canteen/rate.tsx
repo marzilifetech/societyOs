@@ -2,14 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  TextInput,
-  ScrollView,
-  Alert,
-} from 'react-native';
+import { View, Text, TouchableOpacity, TextInput, ScrollView, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -99,7 +92,14 @@ export default function RateDishScreen() {
     return (
       <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
         <ScreenHeader title="Rate Dish" onBack={null} />
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: t.screenPadding }}>
+        <View
+          style={{
+            flex: 1,
+            alignItems: 'center',
+            justifyContent: 'center',
+            paddingHorizontal: t.screenPadding,
+          }}
+        >
           <IconCircle size={80} bg={rd.amberSoft} style={{ marginBottom: 24 }}>
             <Ionicons name="star" size={44} color="#F59E0B" />
           </IconCircle>
@@ -131,7 +131,11 @@ export default function RateDishScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: t.screenPadding, paddingTop: 24, paddingBottom: 40 }}
+        contentContainerStyle={{
+          paddingHorizontal: t.screenPadding,
+          paddingTop: 24,
+          paddingBottom: 40,
+        }}
       >
         {/* Header */}
         <Display size="md" align="center" style={{ marginBottom: 6 }}>
@@ -163,7 +167,9 @@ export default function RateDishScreen() {
           }}
         >
           Your Review{' '}
-          <Text style={{ fontSize: t.fontSm, fontWeight: '400', color: t.textMuted }}>(optional)</Text>
+          <Text style={{ fontSize: t.fontSm, fontWeight: '400', color: t.textMuted }}>
+            (optional)
+          </Text>
         </Text>
         <TextInput
           value={comment}

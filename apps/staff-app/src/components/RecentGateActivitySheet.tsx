@@ -51,7 +51,12 @@ export function RecentGateActivitySheet({
                 {visitors.length} {visitors.length === 1 ? 'entry' : 'entries'} in the last 24 hours
               </Text>
             </View>
-            <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close">
+            <Pressable
+              onPress={onClose}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel="Close"
+            >
               <View style={styles.closeBtn}>
                 <Ionicons name="close" size={20} color="#374151" />
               </View>
@@ -73,7 +78,13 @@ export function RecentGateActivitySheet({
               windowSize={7}
               contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 16 }}
               ItemSeparatorComponent={() => (
-                <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: '#F3F4F6', marginLeft: 64 }} />
+                <View
+                  style={{
+                    height: StyleSheet.hairlineWidth,
+                    backgroundColor: '#F3F4F6',
+                    marginLeft: 64,
+                  }}
+                />
               )}
               renderItem={({ item }) => (
                 <Row
@@ -98,20 +109,12 @@ function Row({ visitor, onPress }: { visitor: Visitor; onPress: () => void }) {
   const status = visitor.approvalStatus ?? visitor.status ?? '';
   const badge = statusBadge(status);
   return (
-    <Tappable
-      onPress={onPress}
-      style={styles.row}
-      pressedStyle={{ opacity: 0.85 }}
-    >
+    <Tappable onPress={onPress} style={styles.row} pressedStyle={{ opacity: 0.85 }}>
       {visitor.photoUrl ? (
         <Image source={{ uri: visitor.photoUrl }} style={styles.avatar} />
       ) : (
         <View style={[styles.avatar, styles.avatarFallback]}>
-          <Ionicons
-            name={isDelivery ? 'cube' : 'person'}
-            size={22}
-            color="#9CA3AF"
-          />
+          <Ionicons name={isDelivery ? 'cube' : 'person'} size={22} color="#9CA3AF" />
         </View>
       )}
       <View style={{ flex: 1 }}>
@@ -179,51 +182,80 @@ function formatEntryTime(iso: string): string {
 const styles = StyleSheet.create({
   backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(15, 23, 42, 0.55)' },
   sheet: {
-    position: 'absolute', left: 0, right: 0, bottom: 0,
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
     backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 28, borderTopRightRadius: 28,
-    paddingTop: 10, maxHeight: '85%',
-    shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 20,
-    shadowOffset: { width: 0, height: -8 }, elevation: 16,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    paddingTop: 10,
+    maxHeight: '85%',
+    shadowColor: '#000',
+    shadowOpacity: 0.25,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: -8 },
+    elevation: 16,
   },
   handle: {
-    alignSelf: 'center', width: 40, height: 5, borderRadius: 3,
-    backgroundColor: '#E5E7EB', marginBottom: 12,
+    alignSelf: 'center',
+    width: 40,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: '#E5E7EB',
+    marginBottom: 12,
   },
   header: {
-    flexDirection: 'row', alignItems: 'center',
-    paddingHorizontal: 20, paddingBottom: 14,
-    borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#E5E7EB',
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingBottom: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: '#E5E7EB',
   },
   title: { fontSize: 20, fontWeight: '800', color: '#111827', letterSpacing: -0.3 },
   subtitle: { fontSize: 13, color: '#6B7280', marginTop: 2 },
   closeBtn: {
-    width: 32, height: 32, borderRadius: 16,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     backgroundColor: '#F3F4F6',
-    alignItems: 'center', justifyContent: 'center',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   empty: { alignItems: 'center', paddingVertical: 48 },
   emptyTitle: { fontSize: 15, fontWeight: '700', color: '#111827', marginTop: 8 },
   emptySub: { fontSize: 13, color: '#6B7280', marginTop: 4, textAlign: 'center' },
   row: {
-    flexDirection: 'row', alignItems: 'center', gap: 14,
-    paddingVertical: 12, paddingHorizontal: 4, minHeight: 68,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingVertical: 12,
+    paddingHorizontal: 4,
+    minHeight: 68,
   },
   avatar: {
-    width: 50, height: 50, borderRadius: 25,
+    width: 50,
+    height: 50,
+    borderRadius: 25,
     backgroundColor: '#F3F4F6',
   },
   avatarFallback: { alignItems: 'center', justifyContent: 'center' },
   rowTopLine: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   name: { fontSize: 15, fontWeight: '700', color: '#111827', flexShrink: 1 },
   partnerPill: {
-    backgroundColor: '#FEF3C7', paddingHorizontal: 8, paddingVertical: 2,
-    borderRadius: 999, maxWidth: 140,
+    backgroundColor: '#FEF3C7',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+    maxWidth: 140,
   },
   partnerPillText: { fontSize: 10, fontWeight: '800', color: '#92400E', letterSpacing: 0.4 },
   meta: { fontSize: 12, color: '#6B7280', marginTop: 3 },
   statusPill: {
-    paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
   },
   statusPillText: { fontSize: 11, fontWeight: '700' },
 });

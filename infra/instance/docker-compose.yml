@@ -14,7 +14,7 @@ services:
     depends_on:
       - redis
     expose:
-      - "3000" # internal only — reachable by Caddy, never from the internet
+      - '3000' # internal only — reachable by Caddy, never from the internet
 
   # ── Redis ─────────────────────────────────────────────────────────────────
   # Co-located cache/queue store. Ephemeral by design — OTP state, sessions,
@@ -23,7 +23,7 @@ services:
   redis:
     image: redis:7-alpine
     restart: unless-stopped
-    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    command: ['redis-server', '--save', '', '--appendonly', 'no']
 
   # ── Caddy reverse proxy ───────────────────────────────────────────────────
   # Terminates HTTPS on 443 and proxies to the backend. Fetches & auto-renews
@@ -32,8 +32,8 @@ services:
     image: caddy:2-alpine
     restart: unless-stopped
     ports:
-      - "80:80"
-      - "443:443"
+      - '80:80'
+      - '443:443'
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data # persists the issued TLS certificate

@@ -37,7 +37,13 @@ describe('StaffService documents', () => {
 
   it('getMyDocuments reads from StaffDocument table', async () => {
     mockPrisma.staffDocument.findMany.mockResolvedValue([
-      { id: 'd1', documentType: 'AADHAR', fileUrl: 'https://x', uploadedAt: new Date(), verifiedAt: null },
+      {
+        id: 'd1',
+        documentType: 'AADHAR',
+        fileUrl: 'https://x',
+        uploadedAt: new Date(),
+        verifiedAt: null,
+      },
     ]);
 
     const docs = await service.getMyDocuments('user-1');
@@ -52,7 +58,13 @@ describe('StaffService documents', () => {
 
   it('marks privately stored documents as not previewable', async () => {
     mockPrisma.staffDocument.findMany.mockResolvedValue([
-      { id: 'd2', documentType: 'PAN', fileUrl: 'tenant/private/abc.pdf', uploadedAt: new Date(), verifiedAt: null },
+      {
+        id: 'd2',
+        documentType: 'PAN',
+        fileUrl: 'tenant/private/abc.pdf',
+        uploadedAt: new Date(),
+        verifiedAt: null,
+      },
     ]);
     const [doc] = await service.getMyDocuments('user-1');
     expect(doc).toEqual(expect.objectContaining({ fileUrl: null, isPrivate: true }));
@@ -61,7 +73,9 @@ describe('StaffService documents', () => {
   it('refuses a URL in place of an upload key (would be shown as a link to admins)', async () => {
     await expect(
       service.confirmDocumentUpload('user-1', { key: 'https://evil.example/login', type: 'PAN' }),
-    ).rejects.toMatchObject({ response: expect.objectContaining({ code: 'INVALID_DOCUMENT_KEY' }) });
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({ code: 'INVALID_DOCUMENT_KEY' }),
+    });
     expect(mockPrisma.staffDocument.create).not.toHaveBeenCalled();
   });
 

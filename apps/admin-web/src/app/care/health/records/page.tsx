@@ -38,7 +38,12 @@ interface RecordsData {
 }
 
 const CATEGORIES: { key: keyof RecordsData; label: string; Icon: LucideIcon; tint: string }[] = [
-  { key: 'prescriptions', label: 'Prescriptions', Icon: FileText, tint: 'bg-violet-50 text-violet-600' },
+  {
+    key: 'prescriptions',
+    label: 'Prescriptions',
+    Icon: FileText,
+    tint: 'bg-violet-50 text-violet-600',
+  },
   { key: 'labReports', label: 'Lab Reports', Icon: FlaskConical, tint: 'bg-sky-50 text-sky-600' },
   { key: 'scans', label: 'Scans & Imaging', Icon: ScanLine, tint: 'bg-orange-50 text-orange-600' },
   { key: 'vaccination', label: 'Vaccination', Icon: Syringe, tint: 'bg-green-50 text-green-600' },
@@ -60,7 +65,7 @@ export default function RecordsPage() {
         right={
           <Button
             size="sm"
-            leadingIcon={<Upload className="w-4 h-4" />}
+            leadingIcon={<Upload className="h-4 w-4" />}
             onClick={() => router.push('/care/health/records/upload')}
           >
             Upload
@@ -77,9 +82,11 @@ export default function RecordsPage() {
             const records = data[cat.key] ?? [];
             return (
               <section key={cat.key} className="mb-6">
-                <div className="flex items-center gap-2 mb-3">
-                  <span className={cn('w-8 h-8 rounded-lg flex items-center justify-center', cat.tint)}>
-                    <cat.Icon className="w-4 h-4" />
+                <div className="mb-3 flex items-center gap-2">
+                  <span
+                    className={cn('flex h-8 w-8 items-center justify-center rounded-lg', cat.tint)}
+                  >
+                    <cat.Icon className="h-4 w-4" />
                   </span>
                   <h2 className="text-[14px] font-bold text-gray-950">{cat.label}</h2>
                   {records.length > 0 && (
@@ -89,7 +96,9 @@ export default function RecordsPage() {
 
                 {records.length === 0 ? (
                   <div className={cn(cardClass, 'px-4 py-4 text-center')}>
-                    <p className="text-[12px] text-gray-400">No {cat.label.toLowerCase()} uploaded</p>
+                    <p className="text-[12px] text-gray-400">
+                      No {cat.label.toLowerCase()} uploaded
+                    </p>
                   </div>
                 ) : (
                   <ul className="space-y-2">
@@ -97,24 +106,27 @@ export default function RecordsPage() {
                       <li key={rec.id}>
                         <Link
                           href={`/care/health/records/${rec.id}`}
-                          className={cn(cardClass, 'px-4 py-3.5 flex items-center gap-3 active:bg-gray-50 transition-colors')}
+                          className={cn(
+                            cardClass,
+                            'flex items-center gap-3 px-4 py-3.5 transition-colors active:bg-gray-50',
+                          )}
                         >
-                          <span className="w-10 h-10 rounded-xl bg-primary-50 text-primary-600 flex items-center justify-center shrink-0">
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
                             {rec.fileType === 'pdf' ? (
-                              <FileText className="w-5 h-5" />
+                              <FileText className="h-5 w-5" />
                             ) : (
-                              <ImageIcon className="w-5 h-5" />
+                              <ImageIcon className="h-5 w-5" />
                             )}
                           </span>
                           <span className="min-w-0 flex-1">
-                            <span className="block text-[13px] font-semibold text-gray-950 truncate">
+                            <span className="block truncate text-[13px] font-semibold text-gray-950">
                               {rec.name}
                             </span>
-                            <span className="block text-[11px] text-gray-500 mt-0.5">
+                            <span className="mt-0.5 block text-[11px] text-gray-500">
                               {new Date(rec.date).toLocaleDateString()}
                             </span>
                           </span>
-                          <ChevronRight className="w-4 h-4 text-gray-300 shrink-0" />
+                          <ChevronRight className="h-4 w-4 shrink-0 text-gray-300" />
                         </Link>
                       </li>
                     ))}

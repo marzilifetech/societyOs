@@ -1,11 +1,4 @@
-import {
-  Controller,
-  Post,
-  Body,
-  Param,
-  BadRequestException,
-  UseGuards,
-} from '@nestjs/common';
+import { Controller, Post, Body, Param, BadRequestException, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 
 import { MarziMediaClient, MediaVisibility } from './marzi-media.client';

@@ -48,7 +48,12 @@ export function Tappable({ style, pressedStyle, onPressIn, onPressOut, children,
   );
 
   return (
-    <Pressable {...rest} onPressIn={handleIn} onPressOut={handleOut} style={[style, pressed && pressedStyle]}>
+    <Pressable
+      {...rest}
+      onPressIn={handleIn}
+      onPressOut={handleOut}
+      style={[style, pressed && pressedStyle]}
+    >
       {children}
     </Pressable>
   );

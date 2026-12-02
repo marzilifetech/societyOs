@@ -40,7 +40,13 @@ type ResidentOption = {
   walletBalance: number;
 };
 
-function RefundModal({ onClose, onSuccess }: { onClose: () => void; onSuccess: (amount: number) => void }) {
+function RefundModal({
+  onClose,
+  onSuccess,
+}: {
+  onClose: () => void;
+  onSuccess: (amount: number) => void;
+}) {
   const [residentId, setResidentId] = useState('');
   const [residentQuery, setResidentQuery] = useState('');
   const [amount, setAmount] = useState('');
@@ -89,26 +95,29 @@ function RefundModal({ onClose, onSuccess }: { onClose: () => void; onSuccess: (
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-      <div className="bg-white rounded-2xl shadow-xl border border-gray-200 w-full max-w-md mx-4 p-6">
-        <div className="flex items-center justify-between mb-5">
+      <div className="mx-4 w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 shadow-xl">
+        <div className="mb-5 flex items-center justify-between">
           <h2 className="text-lg font-semibold text-gray-900">Issue Refund</h2>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
-            <X className="w-5 h-5" />
+            <X className="h-5 w-5" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-gray-600 mb-1">Resident</label>
+            <label className="mb-1 block text-xs font-medium text-gray-600">Resident</label>
             <input
               type="text"
               value={residentQuery}
-              onChange={(e) => { setResidentQuery(e.target.value); setResidentId(''); }}
+              onChange={(e) => {
+                setResidentQuery(e.target.value);
+                setResidentId('');
+              }}
               placeholder="Search by name, phone or flat…"
-              className="w-full text-sm border border-gray-200 rounded-xl px-3 py-2 outline-none focus:border-primary-400 transition-colors"
+              className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none transition-colors focus:border-primary-400"
             />
             {!selected && (
-              <div className="mt-1 max-h-40 overflow-y-auto border border-gray-100 rounded-xl divide-y divide-gray-50">
+              <div className="mt-1 max-h-40 divide-y divide-gray-50 overflow-y-auto rounded-xl border border-gray-100">
                 {searching && <p className="px-3 py-2 text-xs text-gray-400">Searching…</p>}
                 {!searching && residents.length === 0 && (
                   <p className="px-3 py-2 text-xs text-gray-400">No matching resident.</p>
@@ -117,11 +126,14 @@ function RefundModal({ onClose, onSuccess }: { onClose: () => void; onSuccess: (
                   <button
                     type="button"
                     key={r.id}
-                    onClick={() => { setResidentId(r.id); setResidentQuery(r.name); }}
-                    className="w-full text-left px-3 py-2 hover:bg-gray-50"
+                    onClick={() => {
+                      setResidentId(r.id);
+                      setResidentQuery(r.name);
+                    }}
+                    className="w-full px-3 py-2 text-left hover:bg-gray-50"
                   >
                     <span className="text-sm text-gray-900">{r.name}</span>
-                    <span className="text-xs text-gray-400 ml-2">
+                    <span className="ml-2 text-xs text-gray-400">
                       {[r.flat, r.phone].filter(Boolean).join(' · ')}
                     </span>
                   </button>
@@ -137,7 +149,7 @@ function RefundModal({ onClose, onSuccess }: { onClose: () => void; onSuccess: (
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-600 mb-1">Amount (₹)</label>
+            <label className="mb-1 block text-xs font-medium text-gray-600">Amount (₹)</label>
             <input
               type="number"
               min="1"
@@ -146,30 +158,32 @@ function RefundModal({ onClose, onSuccess }: { onClose: () => void; onSuccess: (
               onChange={(e) => setAmount(e.target.value)}
               required
               placeholder="0.00"
-              className="w-full text-sm border border-gray-200 rounded-xl px-3 py-2 outline-none focus:border-primary-400 transition-colors"
+              className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none transition-colors focus:border-primary-400"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-600 mb-1">Reason</label>
+            <label className="mb-1 block text-xs font-medium text-gray-600">Reason</label>
             <textarea
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               required
               placeholder="Reason for refund…"
               rows={3}
-              className="w-full text-sm border border-gray-200 rounded-xl px-3 py-2 outline-none focus:border-primary-400 transition-colors resize-none"
+              className="w-full resize-none rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none transition-colors focus:border-primary-400"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-600 mb-1">Reference <span className="text-gray-400 font-normal">(optional)</span></label>
+            <label className="mb-1 block text-xs font-medium text-gray-600">
+              Reference <span className="font-normal text-gray-400">(optional)</span>
+            </label>
             <input
               type="text"
               value={reference}
               onChange={(e) => setReference(e.target.value)}
               placeholder="e.g. txn_xyz"
-              className="w-full text-sm border border-gray-200 rounded-xl px-3 py-2 outline-none focus:border-primary-400 transition-colors"
+              className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none transition-colors focus:border-primary-400"
             />
           </div>
 
@@ -177,14 +191,14 @@ function RefundModal({ onClose, onSuccess }: { onClose: () => void; onSuccess: (
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 text-sm border border-gray-200 text-gray-600 hover:bg-gray-50 px-4 py-2 rounded-xl transition-colors"
+              className="flex-1 rounded-xl border border-gray-200 px-4 py-2 text-sm text-gray-600 transition-colors hover:bg-gray-50"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={refundMutation.isPending}
-              className="flex-1 text-sm bg-primary-500 hover:bg-primary-600 text-white px-4 py-2 rounded-xl transition-colors disabled:opacity-50"
+              className="flex-1 rounded-xl bg-primary-500 px-4 py-2 text-sm text-white transition-colors hover:bg-primary-600 disabled:opacity-50"
             >
               {refundMutation.isPending ? 'Processing…' : 'Submit Refund'}
             </button>
@@ -199,7 +213,12 @@ export default function WalletPage() {
   const qc = useQueryClient();
   const [showRefund, setShowRefund] = useState(false);
 
-  const { data: transactions, isLoading, isError, refetch } = useQuery({
+  const {
+    data: transactions,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ['admin-wallet-activity'],
     queryFn: () => api.get<WalletTxn[]>('/admin/wallet/activity'),
   });
@@ -216,96 +235,126 @@ export default function WalletPage() {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold text-gray-900">Wallet Activity</h1>
-            <p className="text-gray-500 text-sm mt-1">Society wallet transactions and refunds</p>
+            <p className="mt-1 text-sm text-gray-500">Society wallet transactions and refunds</p>
           </div>
           <button
             onClick={() => setShowRefund(true)}
-            className="inline-flex items-center gap-2 bg-primary-500 hover:bg-primary-600 text-white px-4 py-2 rounded-xl text-sm font-medium transition-colors"
+            className="inline-flex items-center gap-2 rounded-xl bg-primary-500 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-600"
           >
-            <Plus className="w-5 h-5" />
+            <Plus className="h-5 w-5" />
             Issue Refund
           </button>
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+      <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
         {isLoading ? (
           <div className="py-16 text-center text-gray-400">Loading…</div>
         ) : isError ? (
-          <ErrorState onRetry={refetch} message="Wallet activity couldn't be loaded. Your data is safe — please try again." />
+          <ErrorState
+            onRetry={refetch}
+            message="Wallet activity couldn't be loaded. Your data is safe — please try again."
+          />
         ) : !transactions?.length ? (
-          <div className="py-16 flex flex-col items-center text-center">
-            <Wallet className="w-10 h-10 text-gray-300 mb-3" />
+          <div className="flex flex-col items-center py-16 text-center">
+            <Wallet className="mb-3 h-10 w-10 text-gray-300" />
             <p className="text-sm font-medium text-gray-700">No wallet activity yet</p>
-            <p className="text-xs text-gray-400 mt-1 mb-4">Refunds and credits will appear here</p>
+            <p className="mb-4 mt-1 text-xs text-gray-400">Refunds and credits will appear here</p>
             <button
               onClick={() => setShowRefund(true)}
-              className="inline-flex items-center gap-2 bg-primary-500 hover:bg-primary-600 text-white px-4 py-2 rounded-xl text-sm font-medium transition-colors"
+              className="inline-flex items-center gap-2 rounded-xl bg-primary-500 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-600"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="h-4 w-4" />
               Issue Refund
             </button>
           </div>
         ) : (
           <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead className="bg-gray-50">
-              <tr>
-                {['Resident', 'Flat', 'Type', 'Amount', 'Description', 'Reference', 'Status', 'Date'].map((h) => (
-                  <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide whitespace-nowrap">
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-50">
-              {transactions.map((txn) => {
-                const typeMeta = TYPE_META[txn.type] ?? { label: txn.type, color: 'bg-gray-100 text-gray-600' };
-                const statusMeta = STATUS_META[txn.status] ?? { label: txn.status, color: 'bg-gray-100 text-gray-600' };
-                return (
-                  <tr key={txn.id} className="hover:bg-gray-50">
-                    <td className="px-4 py-3 text-sm font-medium text-gray-900">
-                      {txn.resident?.user?.name ?? '—'}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-gray-600">
-                      {txn.resident?.flat?.flatNumber ?? '—'}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className={cn('text-xs font-medium px-2.5 py-1 rounded-full', typeMeta.color)}>
-                        {typeMeta.label}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-sm font-medium text-gray-900">
-                      ₹{txn.amount.toLocaleString('en-IN')}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-gray-600 max-w-xs truncate">
-                      {txn.description ?? '—'}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-gray-400">
-                      {txn.reference ?? '—'}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className={cn('text-xs font-medium px-2.5 py-1 rounded-full', statusMeta.color)}>
-                        {statusMeta.label}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-sm text-gray-400 whitespace-nowrap">
-                      {new Date(txn.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+            <table className="w-full">
+              <thead className="bg-gray-50">
+                <tr>
+                  {[
+                    'Resident',
+                    'Flat',
+                    'Type',
+                    'Amount',
+                    'Description',
+                    'Reference',
+                    'Status',
+                    'Date',
+                  ].map((h) => (
+                    <th
+                      key={h}
+                      className="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500"
+                    >
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-50">
+                {transactions.map((txn) => {
+                  const typeMeta = TYPE_META[txn.type] ?? {
+                    label: txn.type,
+                    color: 'bg-gray-100 text-gray-600',
+                  };
+                  const statusMeta = STATUS_META[txn.status] ?? {
+                    label: txn.status,
+                    color: 'bg-gray-100 text-gray-600',
+                  };
+                  return (
+                    <tr key={txn.id} className="hover:bg-gray-50">
+                      <td className="px-4 py-3 text-sm font-medium text-gray-900">
+                        {txn.resident?.user?.name ?? '—'}
+                      </td>
+                      <td className="px-4 py-3 text-sm text-gray-600">
+                        {txn.resident?.flat?.flatNumber ?? '—'}
+                      </td>
+                      <td className="px-4 py-3">
+                        <span
+                          className={cn(
+                            'rounded-full px-2.5 py-1 text-xs font-medium',
+                            typeMeta.color,
+                          )}
+                        >
+                          {typeMeta.label}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-sm font-medium text-gray-900">
+                        ₹{txn.amount.toLocaleString('en-IN')}
+                      </td>
+                      <td className="max-w-xs truncate px-4 py-3 text-sm text-gray-600">
+                        {txn.description ?? '—'}
+                      </td>
+                      <td className="px-4 py-3 text-sm text-gray-400">{txn.reference ?? '—'}</td>
+                      <td className="px-4 py-3">
+                        <span
+                          className={cn(
+                            'rounded-full px-2.5 py-1 text-xs font-medium',
+                            statusMeta.color,
+                          )}
+                        >
+                          {statusMeta.label}
+                        </span>
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3 text-sm text-gray-400">
+                        {new Date(txn.createdAt).toLocaleDateString('en-IN', {
+                          day: 'numeric',
+                          month: 'short',
+                          year: 'numeric',
+                        })}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         )}
       </div>
 
       {showRefund && (
-        <RefundModal
-          onClose={() => setShowRefund(false)}
-          onSuccess={handleRefundSuccess}
-        />
+        <RefundModal onClose={() => setShowRefund(false)} onSuccess={handleRefundSuccess} />
       )}
     </div>
   );

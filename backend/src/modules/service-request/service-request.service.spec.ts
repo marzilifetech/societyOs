@@ -1,4 +1,9 @@
-import { ForbiddenException, NotFoundException, ConflictException, BadRequestException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  NotFoundException,
+  ConflictException,
+  BadRequestException,
+} from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ServiceRequestStatus, ServicePhase } from '@prisma/client';
 
@@ -71,14 +76,26 @@ describe('ServiceRequestService', () => {
     jest.clearAllMocks();
     mockPush.send.mockResolvedValue({ ok: true });
     mockPush.sendToSociety.mockResolvedValue({ sent: 0, failed: 0, cleaned: 0 });
-    mockPrisma.$transaction.mockImplementation(async (cb: (tx: any) => Promise<unknown>) => cb(mockPrisma));
+    mockPrisma.$transaction.mockImplementation(async (cb: (tx: any) => Promise<unknown>) =>
+      cb(mockPrisma),
+    );
   });
 
   describe('create', () => {
     it('creates a service request with residentId and societyId', async () => {
       const dto = { category: 'PLUMBING', description: 'Leaking pipe' };
-      const created = { id: 'sr-1', residentId: 'res-1', societyId: 'soc-1', assignedToIds: [], ...dto };
-      mockPrisma.resident.findUnique.mockResolvedValue({ id: 'res-1', userId: 'user-1', flatId: 'flat-1' });
+      const created = {
+        id: 'sr-1',
+        residentId: 'res-1',
+        societyId: 'soc-1',
+        assignedToIds: [],
+        ...dto,
+      };
+      mockPrisma.resident.findUnique.mockResolvedValue({
+        id: 'res-1',
+        userId: 'user-1',
+        flatId: 'flat-1',
+      });
       mockPrisma.flat.findUnique.mockResolvedValue({ id: 'flat-1', societyId: 'soc-1' });
       mockPrisma.serviceRequest.create.mockResolvedValue(created);
 
@@ -124,7 +141,9 @@ describe('ServiceRequestService', () => {
         photos: [],
       });
 
-      await expect(service.findOne('sr-1', { societyId: 'soc-1' })).rejects.toThrow(ForbiddenException);
+      await expect(service.findOne('sr-1', { societyId: 'soc-1' })).rejects.toThrow(
+        ForbiddenException,
+      );
     });
   });
 
@@ -142,7 +161,10 @@ describe('ServiceRequestService', () => {
 
       expect(mockPrisma.serviceRequest.update).toHaveBeenCalledWith({
         where: { id: 'sr-1' },
-        data: expect.objectContaining({ resolvedAt: expect.any(Date), status: ServiceRequestStatus.COMPLETED }),
+        data: expect.objectContaining({
+          resolvedAt: expect.any(Date),
+          status: ServiceRequestStatus.COMPLETED,
+        }),
       });
     });
 
@@ -188,8 +210,15 @@ describe('ServiceRequestService', () => {
     });
 
     it('lets the assigned staff member start work', async () => {
-      mockPrisma.serviceRequest.findUnique.mockResolvedValue(assigned(ServiceRequestStatus.ASSIGNED));
-      await service.updateStatus('sr-1', 'soc-1', { status: ServiceRequestStatus.IN_PROGRESS }, staff);
+      mockPrisma.serviceRequest.findUnique.mockResolvedValue(
+        assigned(ServiceRequestStatus.ASSIGNED),
+      );
+      await service.updateStatus(
+        'sr-1',
+        'soc-1',
+        { status: ServiceRequestStatus.IN_PROGRESS },
+        staff,
+      );
       expect(mockPrisma.serviceRequest.update).toHaveBeenCalled();
     });
 
@@ -204,7 +233,9 @@ describe('ServiceRequestService', () => {
     });
 
     it('refuses reassignment and admin notes', async () => {
-      mockPrisma.serviceRequest.findUnique.mockResolvedValue(assigned(ServiceRequestStatus.ASSIGNED));
+      mockPrisma.serviceRequest.findUnique.mockResolvedValue(
+        assigned(ServiceRequestStatus.ASSIGNED),
+      );
       await expect(
         service.updateStatus(
           'sr-1',
@@ -212,18 +243,24 @@ describe('ServiceRequestService', () => {
           { status: ServiceRequestStatus.ASSIGNED, assignedToIds: ['sm-1', 'sm-2'] },
           staff,
         ),
-      ).rejects.toMatchObject({ response: expect.objectContaining({ code: 'STAFF_FIELD_NOT_ALLOWED' }) });
+      ).rejects.toMatchObject({
+        response: expect.objectContaining({ code: 'STAFF_FIELD_NOT_ALLOWED' }),
+      });
     });
 
     it('sends completion through the photo-proof flow', async () => {
-      mockPrisma.serviceRequest.findUnique.mockResolvedValue(assigned(ServiceRequestStatus.IN_PROGRESS));
+      mockPrisma.serviceRequest.findUnique.mockResolvedValue(
+        assigned(ServiceRequestStatus.IN_PROGRESS),
+      );
       await expect(
         service.updateStatus('sr-1', 'soc-1', { status: ServiceRequestStatus.COMPLETED }, staff),
       ).rejects.toMatchObject({ response: expect.objectContaining({ code: 'USE_COMPLETE_FLOW' }) });
     });
 
     it('refuses closing or rejecting through the status route', async () => {
-      mockPrisma.serviceRequest.findUnique.mockResolvedValue(assigned(ServiceRequestStatus.ASSIGNED));
+      mockPrisma.serviceRequest.findUnique.mockResolvedValue(
+        assigned(ServiceRequestStatus.ASSIGNED),
+      );
       await expect(
         service.updateStatus('sr-1', 'soc-1', { status: ServiceRequestStatus.CLOSED }, staff),
       ).rejects.toThrow(ForbiddenException);
@@ -240,8 +277,16 @@ describe('ServiceRequestService', () => {
         assignedToIds: ['sm-1'],
       });
       mockPrisma.servicePhoto.create.mockResolvedValue({});
-      await service.confirmPhoto('sr-1', 'staff-user', 'soc-1', 'https://cdn.example/p.jpg', 'BEFORE');
-      expect(mockPrisma.servicePhoto.create.mock.calls[0][0].data.url).toBe('https://cdn.example/p.jpg');
+      await service.confirmPhoto(
+        'sr-1',
+        'staff-user',
+        'soc-1',
+        'https://cdn.example/p.jpg',
+        'BEFORE',
+      );
+      expect(mockPrisma.servicePhoto.create.mock.calls[0][0].data.url).toBe(
+        'https://cdn.example/p.jpg',
+      );
     });
   });
 
@@ -281,7 +326,11 @@ describe('ServiceRequestService', () => {
     });
 
     it('saves rating when request is completed and resident matches', async () => {
-      mockPrisma.resident.findUnique.mockResolvedValue({ id: 'res-1', userId: 'user-1', flatId: 'flat-1' });
+      mockPrisma.resident.findUnique.mockResolvedValue({
+        id: 'res-1',
+        userId: 'user-1',
+        flatId: 'flat-1',
+      });
       mockPrisma.flat.findUnique.mockResolvedValue({ id: 'flat-1', societyId: 'soc-1' });
       mockPrisma.serviceRequest.findUnique.mockResolvedValue({
         id: 'sr-1',
@@ -294,7 +343,10 @@ describe('ServiceRequestService', () => {
       });
       mockPrisma.serviceRequest.update.mockResolvedValue({ id: 'sr-1', rating: 5 });
 
-      const result = await service.rate('sr-1', 'user-1', 'soc-1', { rating: 5, note: 'Great work' } as any);
+      const result = await service.rate('sr-1', 'user-1', 'soc-1', {
+        rating: 5,
+        note: 'Great work',
+      } as any);
 
       expect(result).toEqual({ id: 'sr-1', rating: 5 });
       expect(mockPrisma.serviceRequest.update).toHaveBeenCalledWith({
@@ -420,7 +472,13 @@ describe('ServiceRequestService', () => {
   });
 
   describe('assignStaff', () => {
-    const baseReq = { id: 'sr-1', societyId: 'soc-1', status: ServiceRequestStatus.PENDING, category: 'PLUMBING', description: 'Fix' };
+    const baseReq = {
+      id: 'sr-1',
+      societyId: 'soc-1',
+      status: ServiceRequestStatus.PENDING,
+      category: 'PLUMBING',
+      description: 'Fix',
+    };
 
     it('assigns multiple staff and emits gateway events', async () => {
       mockPrisma.staffMember.findMany.mockResolvedValue([
@@ -446,7 +504,9 @@ describe('ServiceRequestService', () => {
     });
 
     it('throws STAFF_OVERLOADED when staff has 3+ active tasks', async () => {
-      mockPrisma.staffMember.findMany.mockResolvedValue([{ id: 's1', societyId: 'soc-1', deletedAt: null }]);
+      mockPrisma.staffMember.findMany.mockResolvedValue([
+        { id: 's1', societyId: 'soc-1', deletedAt: null },
+      ]);
       mockPrisma.serviceRequest.findUnique.mockResolvedValue(baseReq);
       mockPrisma.serviceRequest.count.mockResolvedValue(3);
 
@@ -503,7 +563,9 @@ describe('ServiceRequestService', () => {
 
   describe('assignStaffWithSchedule', () => {
     it('sets scheduledTime after assignment', async () => {
-      mockPrisma.staffMember.findMany.mockResolvedValue([{ id: 's1', societyId: 'soc-1', deletedAt: null }]);
+      mockPrisma.staffMember.findMany.mockResolvedValue([
+        { id: 's1', societyId: 'soc-1', deletedAt: null },
+      ]);
       mockPrisma.serviceRequest.findUnique.mockResolvedValue({
         id: 'sr-1',
         societyId: 'soc-1',
@@ -513,8 +575,17 @@ describe('ServiceRequestService', () => {
       });
       mockPrisma.serviceRequest.count.mockResolvedValue(0);
       mockPrisma.serviceRequest.update
-        .mockResolvedValueOnce({ id: 'sr-1', assignedToIds: ['s1'], category: 'X', description: 'Y' })
-        .mockResolvedValueOnce({ id: 'sr-1', assignedToIds: ['s1'], scheduledTime: new Date('2026-06-01T10:00:00Z') });
+        .mockResolvedValueOnce({
+          id: 'sr-1',
+          assignedToIds: ['s1'],
+          category: 'X',
+          description: 'Y',
+        })
+        .mockResolvedValueOnce({
+          id: 'sr-1',
+          assignedToIds: ['s1'],
+          scheduledTime: new Date('2026-06-01T10:00:00Z'),
+        });
 
       await service.assignStaffWithSchedule('sr-1', 'soc-1', ['s1'], '2026-06-01T10:00:00.000Z');
 
@@ -617,7 +688,9 @@ describe('ServiceRequestService', () => {
 
       expect(rows).toHaveLength(1);
       expect(mockPrisma.serviceRequest.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: expect.objectContaining({ assignedToIds: { has: 's1' } }) }),
+        expect.objectContaining({
+          where: expect.objectContaining({ assignedToIds: { has: 's1' } }),
+        }),
       );
     });
   });
@@ -653,9 +726,11 @@ describe('ServiceRequestService', () => {
     });
 
     it('completeWork marks request COMPLETED with photos', async () => {
-      mockPrisma.serviceRequest.findUnique
-        .mockResolvedValueOnce(assignedSr)
-        .mockResolvedValueOnce({ ...assignedSr, status: ServiceRequestStatus.COMPLETED, deletedAt: null });
+      mockPrisma.serviceRequest.findUnique.mockResolvedValueOnce(assignedSr).mockResolvedValueOnce({
+        ...assignedSr,
+        status: ServiceRequestStatus.COMPLETED,
+        deletedAt: null,
+      });
       mockPrisma.servicePhoto.create.mockResolvedValue({});
       mockPrisma.serviceRequest.update.mockResolvedValue({});
 
@@ -688,7 +763,9 @@ describe('ServiceRequestService', () => {
         ...assignedSr,
         status: ServiceRequestStatus.ASSIGNED,
       });
-      await expect(service.completeWork('sr-1', 'u-staff', 'soc-1', [])).rejects.toThrow(ConflictException);
+      await expect(service.completeWork('sr-1', 'u-staff', 'soc-1', [])).rejects.toThrow(
+        ConflictException,
+      );
     });
 
     it('proof delegates to confirmPhoto with BEFORE phase', async () => {
@@ -838,11 +915,15 @@ describe('ServiceRequestService', () => {
         societyId: 'soc-1',
         status: ServiceRequestStatus.PENDING,
       });
-      await expect(service.assignStaff('sr-1', 'soc-1', ['missing'])).rejects.toThrow(BadRequestException);
+      await expect(service.assignStaff('sr-1', 'soc-1', ['missing'])).rejects.toThrow(
+        BadRequestException,
+      );
     });
 
     it('throws when assigning to completed request', async () => {
-      mockPrisma.staffMember.findMany.mockResolvedValue([{ id: 's1', societyId: 'soc-1', deletedAt: null }]);
+      mockPrisma.staffMember.findMany.mockResolvedValue([
+        { id: 's1', societyId: 'soc-1', deletedAt: null },
+      ]);
       mockPrisma.serviceRequest.findUnique.mockResolvedValue({
         id: 'sr-1',
         societyId: 'soc-1',
@@ -915,7 +996,9 @@ describe('ServiceRequestService', () => {
       mockPrisma.flat.findUnique.mockResolvedValue({ id: 'f1', societyId: 'other' });
       await expect(
         service.create('u1', 'soc-1', { category: 'X', description: 'Y' } as any),
-      ).rejects.toMatchObject({ response: expect.objectContaining({ code: 'RESIDENT_SOCIETY_MISMATCH' }) });
+      ).rejects.toMatchObject({
+        response: expect.objectContaining({ code: 'RESIDENT_SOCIETY_MISMATCH' }),
+      });
     });
 
     it('findByResident throws on society mismatch', async () => {
@@ -955,7 +1038,9 @@ describe('ServiceRequestService', () => {
         societyId: 'soc-1',
         status: ServiceRequestStatus.PENDING,
       });
-      await expect(service.raiseDispute('sr-1', 'u1', 'soc-1', 'bad')).rejects.toThrow(BadRequestException);
+      await expect(service.raiseDispute('sr-1', 'u1', 'soc-1', 'bad')).rejects.toThrow(
+        BadRequestException,
+      );
     });
   });
 
@@ -968,7 +1053,9 @@ describe('ServiceRequestService', () => {
         assignedToIds: [],
         status: ServiceRequestStatus.ASSIGNED,
       });
-      await expect(service.getPhotoUploadUrl('sr-1', 'u-staff', 'soc-1', 'BEFORE')).rejects.toMatchObject({
+      await expect(
+        service.getPhotoUploadUrl('sr-1', 'u-staff', 'soc-1', 'BEFORE'),
+      ).rejects.toMatchObject({
         response: expect.objectContaining({ code: 'NOT_ASSIGNED_STAFF' }),
       });
     });
@@ -1008,7 +1095,11 @@ describe('ServiceRequestService', () => {
 
       expect(mockPrisma.serviceRequest.update).toHaveBeenCalledWith({
         where: { id: 'sr-1' },
-        data: expect.objectContaining({ resolvedAt: null, rejectedReason: null, status: ServiceRequestStatus.IN_PROGRESS }),
+        data: expect.objectContaining({
+          resolvedAt: null,
+          rejectedReason: null,
+          status: ServiceRequestStatus.IN_PROGRESS,
+        }),
       });
     });
 
@@ -1045,9 +1136,11 @@ describe('ServiceRequestService', () => {
       });
       mockPrisma.flat.findUnique.mockResolvedValue({ id: 'f1', societyId: 'other' });
 
-      await expect(service.rate('sr-1', 'u1', 'soc-1', { rating: 5 } as any)).rejects.toMatchObject({
-        response: expect.objectContaining({ code: 'RESIDENT_SOCIETY_MISMATCH' }),
-      });
+      await expect(service.rate('sr-1', 'u1', 'soc-1', { rating: 5 } as any)).rejects.toMatchObject(
+        {
+          response: expect.objectContaining({ code: 'RESIDENT_SOCIETY_MISMATCH' }),
+        },
+      );
     });
   });
 
@@ -1069,7 +1162,9 @@ describe('ServiceRequestService', () => {
 
   describe('assignStaffWithSchedule without schedule', () => {
     it('returns assign result when no scheduledTime', async () => {
-      mockPrisma.staffMember.findMany.mockResolvedValue([{ id: 's1', societyId: 'soc-1', deletedAt: null }]);
+      mockPrisma.staffMember.findMany.mockResolvedValue([
+        { id: 's1', societyId: 'soc-1', deletedAt: null },
+      ]);
       mockPrisma.serviceRequest.findUnique.mockResolvedValue({
         id: 'sr-1',
         societyId: 'soc-1',
@@ -1093,9 +1188,19 @@ describe('ServiceRequestService', () => {
   describe('notifications', () => {
     it('create: pushes SERVICE_REQUEST_CREATED to the resident (category complaints)', async () => {
       const dto = { category: 'PLUMBING', description: 'Leaking pipe' };
-      mockPrisma.resident.findUnique.mockResolvedValue({ id: 'res-1', userId: 'user-1', flatId: 'flat-1' });
+      mockPrisma.resident.findUnique.mockResolvedValue({
+        id: 'res-1',
+        userId: 'user-1',
+        flatId: 'flat-1',
+      });
       mockPrisma.flat.findUnique.mockResolvedValue({ id: 'flat-1', societyId: 'soc-1' });
-      mockPrisma.serviceRequest.create.mockResolvedValue({ id: 'sr-1', residentId: 'res-1', societyId: 'soc-1', assignedToIds: [], category: 'PLUMBING' });
+      mockPrisma.serviceRequest.create.mockResolvedValue({
+        id: 'sr-1',
+        residentId: 'res-1',
+        societyId: 'soc-1',
+        assignedToIds: [],
+        category: 'PLUMBING',
+      });
 
       await service.create('user-1', 'soc-1', dto as any);
       await flush();
@@ -1108,8 +1213,16 @@ describe('ServiceRequestService', () => {
     });
 
     it('assignStaff: pushes TASK_ASSIGNED to staff and SERVICE_REQUEST_ASSIGNED to resident', async () => {
-      const baseReq = { id: 'sr-1', societyId: 'soc-1', status: ServiceRequestStatus.PENDING, category: 'PLUMBING', description: 'Fix' };
-      mockPrisma.staffMember.findMany.mockResolvedValue([{ id: 's1', societyId: 'soc-1', deletedAt: null, userId: 'staff-user-1' }]);
+      const baseReq = {
+        id: 'sr-1',
+        societyId: 'soc-1',
+        status: ServiceRequestStatus.PENDING,
+        category: 'PLUMBING',
+        description: 'Fix',
+      };
+      mockPrisma.staffMember.findMany.mockResolvedValue([
+        { id: 's1', societyId: 'soc-1', deletedAt: null, userId: 'staff-user-1' },
+      ]);
       mockPrisma.serviceRequest.count.mockResolvedValue(0);
       mockPrisma.serviceRequest.findUnique
         .mockResolvedValueOnce(baseReq) // assignStaff initial lookup
@@ -1136,8 +1249,16 @@ describe('ServiceRequestService', () => {
     });
 
     it('assignStaffWithSchedule: also pushes TASK_ASSIGNED to staff', async () => {
-      const baseReq = { id: 'sr-1', societyId: 'soc-1', status: ServiceRequestStatus.PENDING, category: 'PLUMBING', description: 'Fix' };
-      mockPrisma.staffMember.findMany.mockResolvedValue([{ id: 's1', societyId: 'soc-1', deletedAt: null, userId: 'staff-user-1' }]);
+      const baseReq = {
+        id: 'sr-1',
+        societyId: 'soc-1',
+        status: ServiceRequestStatus.PENDING,
+        category: 'PLUMBING',
+        description: 'Fix',
+      };
+      mockPrisma.staffMember.findMany.mockResolvedValue([
+        { id: 's1', societyId: 'soc-1', deletedAt: null, userId: 'staff-user-1' },
+      ]);
       mockPrisma.serviceRequest.count.mockResolvedValue(0);
       mockPrisma.serviceRequest.findUnique
         .mockResolvedValueOnce(baseReq)
@@ -1166,8 +1287,16 @@ describe('ServiceRequestService', () => {
           status: ServiceRequestStatus.IN_PROGRESS,
           acceptedAt: new Date(),
         })
-        .mockResolvedValue({ id: 'sr-1', category: 'PLUMBING', resident: { userId: 'res-user-1' } });
-      mockPrisma.serviceRequest.update.mockResolvedValue({ id: 'sr-1', status: 'COMPLETED', category: 'PLUMBING' });
+        .mockResolvedValue({
+          id: 'sr-1',
+          category: 'PLUMBING',
+          resident: { userId: 'res-user-1' },
+        });
+      mockPrisma.serviceRequest.update.mockResolvedValue({
+        id: 'sr-1',
+        status: 'COMPLETED',
+        category: 'PLUMBING',
+      });
 
       await service.updateStatus('sr-1', 'soc-1', { status: ServiceRequestStatus.COMPLETED });
       await flush();

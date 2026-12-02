@@ -1,9 +1,6 @@
 import { Module } from '@nestjs/common';
 
-import {
-  ComplianceController,
-  AdminAuditLogsController,
-} from './compliance.controller';
+import { ComplianceController, AdminAuditLogsController } from './compliance.controller';
 import { ComplianceService } from './compliance.service';
 import { AuditModule } from '../../common/audit/audit.module';
 import { ConsentModule } from '../../common/consent/consent.module';

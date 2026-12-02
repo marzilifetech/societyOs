@@ -2,7 +2,16 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, View, Text, TouchableOpacity, ActivityIndicator, RefreshControl, Alert, Share } from 'react-native';
+import {
+  FlatList,
+  View,
+  Text,
+  TouchableOpacity,
+  ActivityIndicator,
+  RefreshControl,
+  Alert,
+  Share,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api, getText } from '../../../src/lib/api';
@@ -43,7 +52,12 @@ export default function BillsListScreen() {
     }
   };
 
-  const { data: bills, isLoading, isError, refetch } = useQuery<Bill[]>({
+  const {
+    data: bills,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery<Bill[]>({
     queryKey: ['maintenance-bills'],
     queryFn: () => api.get<Bill[]>('/maintenance/bills'),
   });
@@ -98,7 +112,17 @@ export default function BillsListScreen() {
           maxToRenderPerBatch={10}
           windowSize={7}
           contentContainerStyle={{ padding: 24, paddingBottom: 40 }}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await refetch(); setRefreshing(false); }} tintColor="#821A52" />}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={async () => {
+                setRefreshing(true);
+                await refetch();
+                setRefreshing(false);
+              }}
+              tintColor="#821A52"
+            />
+          }
           ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
           ListEmptyComponent={
             <View className="items-center py-20">
@@ -110,7 +134,10 @@ export default function BillsListScreen() {
             </View>
           }
           renderItem={({ item: bill }) => {
-            const meta = STATUS_META[bill.status] ?? { ...UNKNOWN_META, label: String(bill.status ?? '') };
+            const meta = STATUS_META[bill.status] ?? {
+              ...UNKNOWN_META,
+              label: String(bill.status ?? ''),
+            };
             const isOverdue = bill.status === 'OVERDUE';
             const isPaid = bill.status === 'SUCCESS';
             return (
@@ -118,9 +145,11 @@ export default function BillsListScreen() {
                 onPress={() => router.push(`/maintenance/bills/${bill.id}` as any)}
                 className="bg-gray-50 border border-gray-200 rounded-2xl p-4 flex-row items-center"
                 accessibilityRole="button"
-                accessibilityLabel={`View bill for ${new Date(`${bill.month  }-01`).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}, amount ₹${bill.amount.toLocaleString('en-IN')}, status ${meta.label}`}
+                accessibilityLabel={`View bill for ${new Date(`${bill.month}-01`).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}, amount ₹${bill.amount.toLocaleString('en-IN')}, status ${meta.label}`}
               >
-                <View className={`w-10 h-10 rounded-xl items-center justify-center mr-3 ${isPaid ? 'bg-green-100' : isOverdue ? 'bg-red-100' : 'bg-amber-100'}`}>
+                <View
+                  className={`w-10 h-10 rounded-xl items-center justify-center mr-3 ${isPaid ? 'bg-green-100' : isOverdue ? 'bg-red-100' : 'bg-amber-100'}`}
+                >
                   <Ionicons
                     name={isPaid ? 'checkmark-circle' : isOverdue ? 'alert-circle' : 'receipt'}
                     size={20}
@@ -129,20 +158,33 @@ export default function BillsListScreen() {
                 </View>
                 <View className="flex-1">
                   <Text className="text-gray-900 text-base font-semibold">
-                    {new Date(`${bill.month  }-01`).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}
+                    {new Date(`${bill.month}-01`).toLocaleDateString('en-IN', {
+                      month: 'long',
+                      year: 'numeric',
+                    })}
                   </Text>
-                  <Text className="text-gray-500 text-sm mt-0.5">{bill.description ?? 'Society Maintenance'}</Text>
+                  <Text className="text-gray-500 text-sm mt-0.5">
+                    {bill.description ?? 'Society Maintenance'}
+                  </Text>
                   {bill.dueDate && (
                     <View className="flex-row items-center gap-1 mt-0.5">
                       <Ionicons name="time" size={12} color="#9CA3AF" />
                       <Text className="text-gray-400 text-xs">
-                        Due: {new Date(bill.dueDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                        Due:{' '}
+                        {new Date(bill.dueDate).toLocaleDateString('en-IN', {
+                          day: 'numeric',
+                          month: 'short',
+                        })}
                       </Text>
                     </View>
                   )}
                 </View>
                 <View className="items-end gap-2">
-                  <Text className={`text-lg font-bold ${isOverdue ? 'text-red-600' : 'text-gray-900'}`}>₹{bill.amount.toLocaleString('en-IN')}</Text>
+                  <Text
+                    className={`text-lg font-bold ${isOverdue ? 'text-red-600' : 'text-gray-900'}`}
+                  >
+                    ₹{bill.amount.toLocaleString('en-IN')}
+                  </Text>
                   <View className={`rounded-full px-3 py-0.5 ${meta.bg}`}>
                     <Text className={`text-xs font-semibold ${meta.text}`}>{meta.label}</Text>
                   </View>

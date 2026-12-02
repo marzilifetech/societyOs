@@ -25,7 +25,9 @@ function makeFakeJwt() {
   // full payload through verify() so tests can assert against the same object
   // the production code sees.
   return {
-    sign: jest.fn((payload: any) => `tok.${  Buffer.from(JSON.stringify(payload)).toString('base64')}`),
+    sign: jest.fn(
+      (payload: any) => `tok.${Buffer.from(JSON.stringify(payload)).toString('base64')}`,
+    ),
     verify: jest.fn((token: string) => {
       const b64 = token.replace(/^tok\./, '');
       const json = Buffer.from(b64, 'base64').toString();
@@ -60,9 +62,9 @@ describe('TokenService.rotateRefresh', () => {
 
   function presentRefresh(fid: string, tid: string, sub = 'u1') {
     // Same shape token.service.sign produces — verify() round-trips it.
-    return `tok.${  Buffer.from(
-      JSON.stringify({ sub, fid, tid, typ: 'refresh' }),
-    ).toString('base64')}`;
+    return `tok.${Buffer.from(JSON.stringify({ sub, fid, tid, typ: 'refresh' })).toString(
+      'base64',
+    )}`;
   }
 
   it('happy path: rotates tid, returns new pair, persists new tid in Redis', async () => {
@@ -151,11 +153,11 @@ describe('TokenService.rotateRefresh', () => {
       expect(await redis.get('refresh:revoked:fam-1')).toBe('1');
       expect(await redis.get('refresh:fam-1')).toBeNull();
 
-      await expect(
-        svc.rotateRefresh(presentRefresh('fam-1', 'tid-1'), base),
-      ).rejects.toMatchObject({
-        response: expect.objectContaining({ code: 'REFRESH_REVOKED' }),
-      });
+      await expect(svc.rotateRefresh(presentRefresh('fam-1', 'tid-1'), base)).rejects.toMatchObject(
+        {
+          response: expect.objectContaining({ code: 'REFRESH_REVOKED' }),
+        },
+      );
     });
 
     it('tombstone is checked BEFORE Redis-loss recovery (cannot be bypassed)', async () => {
@@ -163,11 +165,11 @@ describe('TokenService.rotateRefresh', () => {
       await svc.revokeFamily('fam-2');
       await redis.del('refresh:fam-2'); // ensure key is gone (revoke already did this)
 
-      await expect(
-        svc.rotateRefresh(presentRefresh('fam-2', 'tid-1'), base),
-      ).rejects.toMatchObject({
-        response: expect.objectContaining({ code: 'REFRESH_REVOKED' }),
-      });
+      await expect(svc.rotateRefresh(presentRefresh('fam-2', 'tid-1'), base)).rejects.toMatchObject(
+        {
+          response: expect.objectContaining({ code: 'REFRESH_REVOKED' }),
+        },
+      );
       // Should NOT have re-seeded the family entry.
       expect(await redis.get('refresh:fam-2')).toBeNull();
     });
@@ -187,18 +189,16 @@ describe('TokenService.rotateRefresh', () => {
     });
 
     it('non-refresh-typ token → INVALID_REFRESH', async () => {
-      const accessLikeToken = `tok.${  Buffer.from(
+      const accessLikeToken = `tok.${Buffer.from(
         JSON.stringify({ sub: 'u1', fid: 'fam-1', tid: 'tid-1', typ: 'access' }),
       ).toString('base64')}`;
-      await expect(svc.rotateRefresh(accessLikeToken, base)).rejects.toThrow(
-        UnauthorizedException,
-      );
+      await expect(svc.rotateRefresh(accessLikeToken, base)).rejects.toThrow(UnauthorizedException);
     });
   });
 });
 
 describe('TokenService.revokeRefresh (sign-out)', () => {
-  const token = (claims: object) => `tok.${  Buffer.from(JSON.stringify(claims)).toString('base64')}`;
+  const token = (claims: object) => `tok.${Buffer.from(JSON.stringify(claims)).toString('base64')}`;
 
   it("ends the signing-out user's refresh family, so the token can't be rotated again", async () => {
     const redis = makeFakeRedis();
@@ -211,7 +211,12 @@ describe('TokenService.revokeRefresh (sign-out)', () => {
     expect(await redis.get('refresh:fam-1')).toBeNull();
     expect(await redis.get('refresh:revoked:fam-1')).toBe('1');
     await expect(
-      svc.rotateRefresh(refresh, { phone: '+9100', role: 'RESIDENT', societyId: 'soc-1', managedBlocks: [] }),
+      svc.rotateRefresh(refresh, {
+        phone: '+9100',
+        role: 'RESIDENT',
+        societyId: 'soc-1',
+        managedBlocks: [],
+      }),
     ).rejects.toBeTruthy();
   });
 
@@ -220,7 +225,10 @@ describe('TokenService.revokeRefresh (sign-out)', () => {
     const svc = new TokenService(makeFakeJwt(), makeConfig(), redis as any);
     await redis.set('refresh:fam-2', 'tid-2');
     await expect(
-      svc.revokeRefresh(token({ sub: 'someone-else', fid: 'fam-2', tid: 'tid-2', typ: 'refresh' }), 'u1'),
+      svc.revokeRefresh(
+        token({ sub: 'someone-else', fid: 'fam-2', tid: 'tid-2', typ: 'refresh' }),
+        'u1',
+      ),
     ).resolves.toBe(false);
     expect(await redis.get('refresh:fam-2')).toBe('tid-2');
   });

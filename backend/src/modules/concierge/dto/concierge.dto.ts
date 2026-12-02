@@ -84,6 +84,9 @@ const CONCIERGE_TYPE_ALIASES: Record<string, ConciergeRequestType> = {
 
 export function normaliseConciergeType(value: unknown): ConciergeRequestType {
   if (typeof value !== 'string') return ConciergeRequestType.OTHER;
-  const key = value.trim().toUpperCase().replace(/[\s-]+/g, '_');
+  const key = value
+    .trim()
+    .toUpperCase()
+    .replace(/[\s-]+/g, '_');
   return CONCIERGE_TYPE_ALIASES[key] ?? ConciergeRequestType.OTHER;
 }

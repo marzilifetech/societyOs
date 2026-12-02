@@ -31,8 +31,8 @@ export default function AccountDeletionPage() {
       <section>
         <H2>Option 1 — Delete in the app (fastest)</H2>
         <P>
-          <strong>One Community by Marzi:</strong> open the app → tap the <strong>Profile</strong> tab
-          → <strong>Settings</strong> → tap <strong>Delete account</strong> → confirm.
+          <strong>One Community by Marzi:</strong> open the app → tap the <strong>Profile</strong>{' '}
+          tab → <strong>Settings</strong> → tap <strong>Delete account</strong> → confirm.
         </P>
         <P>
           <strong>Marzi Staff App:</strong> open the app → tap the <strong>Profile</strong> tab →

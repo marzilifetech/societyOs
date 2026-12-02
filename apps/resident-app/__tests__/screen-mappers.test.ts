@@ -89,8 +89,12 @@ describe('visitor decisions', () => {
   });
 
   it('describes a visitor that can no longer be decided on', () => {
-    expect(visitorSettledMessage({ status: 'CHECKED_IN', approvalStatus: 'PENDING' }).title).toBe('Already inside');
-    expect(visitorSettledMessage({ status: 'EXPECTED', approvalStatus: 'APPROVED' }).title).toBe('Entry Approved');
+    expect(visitorSettledMessage({ status: 'CHECKED_IN', approvalStatus: 'PENDING' }).title).toBe(
+      'Already inside',
+    );
+    expect(visitorSettledMessage({ status: 'EXPECTED', approvalStatus: 'APPROVED' }).title).toBe(
+      'Entry Approved',
+    );
   });
 
   it('shows a gate pass only while it can still be used', () => {
@@ -118,7 +122,13 @@ describe('billBreakdownRows', () => {
       pausedDays: 4,
       somethingElse: 99,
     });
-    expect(rows.map((r) => r.key)).toEqual(['base', 'areaSqft', 'ratePerSqft', 'travelPauseCredit', 'pausedDays']);
+    expect(rows.map((r) => r.key)).toEqual([
+      'base',
+      'areaSqft',
+      'ratePerSqft',
+      'travelPauseCredit',
+      'pausedDays',
+    ]);
     expect(rows.find((r) => r.key === 'base')!.value).toBe('₹2,500.5');
     expect(rows.find((r) => r.key === 'areaSqft')!.value).toBe('1,200 sq ft');
     expect(rows.every((r) => !r.value.includes('NaN'))).toBe(true);

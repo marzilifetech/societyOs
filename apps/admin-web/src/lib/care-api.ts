@@ -35,7 +35,9 @@ function friendlyError(status: number, serverMsg?: string, serverCode?: string):
     }
     const message =
       (serverCode && AUTH_FRIENDLY_MESSAGES[serverCode]) ??
-      (serverMsg && !/^Unauthorized/.test(serverMsg) ? serverMsg : 'Sign-in failed. Please try again.');
+      (serverMsg && !/^Unauthorized/.test(serverMsg)
+        ? serverMsg
+        : 'Sign-in failed. Please try again.');
     const e: Error & { code?: string } = new Error(message);
     if (serverCode) e.code = serverCode;
     return e;
@@ -50,8 +52,10 @@ function friendlyError(status: number, serverMsg?: string, serverCode?: string):
   }
   if (status === 403) return new Error(serverMsg ?? 'You do not have access to this yet.');
   if (status === 404) return new Error(serverMsg ?? 'Not found.');
-  if (status === 503) return new Error('Service is temporarily unavailable. Please try again shortly.');
-  if (status >= 500) return new Error('Something went wrong on our end. Please try again in a moment.');
+  if (status === 503)
+    return new Error('Service is temporarily unavailable. Please try again shortly.');
+  if (status >= 500)
+    return new Error('Something went wrong on our end. Please try again in a moment.');
   return new Error(serverMsg ?? 'An unexpected error occurred.');
 }
 
@@ -87,7 +91,11 @@ class CareApiClient extends ApiClient {
         );
       }
       const msg: string = err?.message ?? '';
-      const { status: errStatus, message: envelopeMsg, code: envelopeCode } = extractHttpErrorFields(err);
+      const {
+        status: errStatus,
+        message: envelopeMsg,
+        code: envelopeCode,
+      } = extractHttpErrorFields(err);
       const statusMatch = msg.match(/^Request failed: (\d+)/);
       const status = errStatus ?? (statusMatch ? Number(statusMatch[1]) : undefined);
       if (status !== undefined) throw friendlyError(status, envelopeMsg, envelopeCode);

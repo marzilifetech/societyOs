@@ -14,9 +14,13 @@ describe('bearerSubject', () => {
     expect(bearerSubject({ headers: { authorization: jwt({ sub: 'u1' }) } })).toBe('u1');
   });
 
-  it('ignores a forged or wrongly signed token (no filling someone else\'s bucket)', () => {
-    expect(bearerSubject({ headers: { authorization: forged({ sub: 'guard-1' }) } })).toBeUndefined();
-    expect(bearerSubject({ headers: { authorization: `Bearer ${sign({ sub: 'guard-1' }, 'other')}` } })).toBeUndefined();
+  it("ignores a forged or wrongly signed token (no filling someone else's bucket)", () => {
+    expect(
+      bearerSubject({ headers: { authorization: forged({ sub: 'guard-1' }) } }),
+    ).toBeUndefined();
+    expect(
+      bearerSubject({ headers: { authorization: `Bearer ${sign({ sub: 'guard-1' }, 'other')}` } }),
+    ).toBeUndefined();
   });
 
   it.each([
@@ -36,14 +40,24 @@ describe('AppThrottlerGuard tracker', () => {
   const track = (req: object) => (guard as any).getTracker(req) as Promise<string>;
 
   it('buckets signed-in requests per user, so users behind one carrier IP do not share a quota', async () => {
-    const a = await track({ ip: '49.36.1.1', path: '/v1/staff/summary', headers: { authorization: jwt({ sub: 'a' }) } });
-    const b = await track({ ip: '49.36.1.1', path: '/v1/staff/summary', headers: { authorization: jwt({ sub: 'b' }) } });
+    const a = await track({
+      ip: '49.36.1.1',
+      path: '/v1/staff/summary',
+      headers: { authorization: jwt({ sub: 'a' }) },
+    });
+    const b = await track({
+      ip: '49.36.1.1',
+      path: '/v1/staff/summary',
+      headers: { authorization: jwt({ sub: 'b' }) },
+    });
     expect(a).toBe('user:a');
     expect(b).toBe('user:b');
   });
 
   it('buckets anonymous requests per IP', async () => {
-    await expect(track({ ip: '1.2.3.4', path: '/v1/societies', headers: {} })).resolves.toBe('1.2.3.4');
+    await expect(track({ ip: '1.2.3.4', path: '/v1/societies', headers: {} })).resolves.toBe(
+      '1.2.3.4',
+    );
   });
 
   it('keeps IP+phone for OTP routes', async () => {

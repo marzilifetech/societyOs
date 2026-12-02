@@ -1,4 +1,9 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { ParkingSlotType, IncidentType, IncidentSeverity } from '@prisma/client';
 
 import {
@@ -10,7 +15,6 @@ import {
 import { requireResidentByUserId } from '../../common/utils/resident-context';
 import { PrismaService } from '../../prisma/prisma.service';
 
-
 @Injectable()
 export class ParkingService {
   constructor(private prisma: PrismaService) {}
@@ -18,7 +22,9 @@ export class ParkingService {
   async getMySlot(userId: string) {
     const resident = await requireResidentByUserId(this.prisma, userId);
     if (!resident.parkingSlotId) return { slot: null };
-    const slot = await this.prisma.parkingSlot.findUnique({ where: { id: resident.parkingSlotId } });
+    const slot = await this.prisma.parkingSlot.findUnique({
+      where: { id: resident.parkingSlotId },
+    });
     return { slot };
   }
 
@@ -145,14 +151,13 @@ export class ParkingService {
    * `slotId` is omitted the first free VISITOR slot is auto-assigned so the
    * availability counter stays honest.
    */
-  async logGuestParking(
-    societyId: string,
-    loggedById: string,
-    dto: LogGuestParkingDto,
-  ) {
+  async logGuestParking(societyId: string, loggedById: string, dto: LogGuestParkingDto) {
     const plate = dto.vehiclePlate.trim().toUpperCase();
     if (!plate) {
-      throw new BadRequestException({ code: 'PLATE_REQUIRED', message: 'Vehicle plate is required' });
+      throw new BadRequestException({
+        code: 'PLATE_REQUIRED',
+        message: 'Vehicle plate is required',
+      });
     }
 
     // Same plate already parked and not yet exited -> reject rather than
@@ -177,7 +182,10 @@ export class ParkingService {
         throw new NotFoundException({ code: 'SLOT_NOT_FOUND', message: 'Parking slot not found' });
       }
       if (slot.isOccupied) {
-        throw new ConflictException({ code: 'SLOT_OCCUPIED', message: `Slot ${slot.slotNumber} is occupied` });
+        throw new ConflictException({
+          code: 'SLOT_OCCUPIED',
+          message: `Slot ${slot.slotNumber} is occupied`,
+        });
       }
       slotId = slot.id;
     } else {
@@ -221,7 +229,11 @@ export class ParkingService {
   /** Mark a guest vehicle as departed and release its bay. */
   async exitGuestParking(societyId: string, logId: string) {
     const log = await this.prisma.guestParkingLog.findFirst({ where: { id: logId, societyId } });
-    if (!log) throw new NotFoundException({ code: 'LOG_NOT_FOUND', message: 'Guest parking entry not found' });
+    if (!log)
+      throw new NotFoundException({
+        code: 'LOG_NOT_FOUND',
+        message: 'Guest parking entry not found',
+      });
     if (log.exitAt) return { ...log, alreadyExited: true };
 
     const updated = await this.prisma.guestParkingLog.update({

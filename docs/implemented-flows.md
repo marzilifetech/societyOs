@@ -1,6 +1,7 @@
 # SocietyOS - Implemented User Flows
 
 ## Summary
+
 - **Total Production-Ready Flows Found:** 28
 - **Resident App Flows:** 14
 - **Staff App Flows:** 8
@@ -11,6 +12,7 @@
 ## Resident App
 
 ### Flow: User Login with OTP
+
 **As a** resident  
 **I want to** verify my phone number with OTP  
 **So that** I can access the app securely
@@ -21,6 +23,7 @@
 **Status:** ✅ Production Ready
 
 **Steps:**
+
 1. User enters phone number on phone-entry screen
 2. Backend sends OTP via SMS (simulated in dev)
 3. User enters OTP on otp-verify screen
@@ -30,6 +33,7 @@
 ---
 
 ### Flow: Society Selection
+
 **As a** verified user  
 **I want to** select my society from the list  
 **So that** I can access my apartment data
@@ -40,6 +44,7 @@
 **Status:** ✅ Production Ready
 
 **Steps:**
+
 1. User views list of societies they're associated with
 2. User taps on their society
 3. UI fetches resident profile and flat details
@@ -48,6 +53,7 @@
 ---
 
 ### Flow: Submit Service Request
+
 **As a** resident  
 **I want to** request a utility service (plumbing, electrical, cleaning)  
 **So that** my issue gets addressed by society staff
@@ -58,6 +64,7 @@
 **Status:** ✅ Production Ready
 
 **Steps:**
+
 1. User navigates to Services tab
 2. User taps "Request Service" button
 3. User fills category, description, preferred time
@@ -69,6 +76,7 @@
 ---
 
 ### Flow: View Service Request Status
+
 **As a** resident  
 **I want to** track my service request progress  
 **So that** I know when it'll be resolved
@@ -79,6 +87,7 @@
 **Status:** ✅ Production Ready
 
 **Steps:**
+
 1. User taps on a service request in list
 2. UI fetches request details from backend
 3. Display shows status stepper (Pending → Assigned → In Progress → Completed)
@@ -88,6 +97,7 @@
 ---
 
 ### Flow: Rate Service Request
+
 **As a** resident  
 **I want to** rate a completed service  
 **So that** I can provide feedback on the service quality
@@ -98,6 +108,7 @@
 **Status:** ✅ Production Ready
 
 **Steps:**
+
 1. Service status shows "Completed" and no existing rating
 2. User taps "Rate This Service" button
 3. User selects 1-5 stars and optional comment
@@ -108,6 +119,7 @@
 ---
 
 ### Flow: File a Complaint
+
 **As a** resident  
 **I want to** submit a complaint about an issue  
 **So that** management can address it
@@ -118,6 +130,7 @@
 **Status:** ✅ Production Ready
 
 **Steps:**
+
 1. User navigates to Complaints tab
 2. User taps "New Complaint"
 3. User selects category, enters title, description
@@ -130,6 +143,7 @@
 ---
 
 ### Flow: View Complaint Status
+
 **As a** resident  
 **I want to** see my complaint status and resolution  
 **So that** I know what's being done
@@ -140,6 +154,7 @@
 **Status:** ✅ Production Ready
 
 **Steps:**
+
 1. User taps on complaint in list
 2. UI fetches complaint details
 3. Display shows status, timeline, admin notes
@@ -148,6 +163,7 @@
 ---
 
 ### Flow: Add Visitor Pass
+
 **As a** resident  
 **I want to** pre-approve a visitor  
 **So that** they can enter the society smoothly
@@ -158,6 +174,7 @@
 **Status:** ✅ Production Ready
 
 **Steps:**
+
 1. User navigates to Visitors tab
 2. User taps "Add Visitor"
 3. User enters visitor name, phone, purpose, vehicle number
@@ -169,6 +186,7 @@
 ---
 
 ### Flow: View Maintenance Bills
+
 **As a** resident  
 **I want to** see my monthly maintenance bills  
 **So that** I know what I owe
@@ -179,6 +197,7 @@
 **Status:** ✅ Production Ready
 
 **Steps:**
+
 1. User navigates to Maintenance tab
 2. UI fetches bills from backend
 3. User sees list with status (PENDING, PAID, OVERDUE)
@@ -187,6 +206,7 @@
 ---
 
 ### Flow: Pay Maintenance Bill
+
 **As a** resident  
 **I want to** pay my maintenance bill online  
 **So that** I can settle my dues
@@ -197,6 +217,7 @@
 **Status:** ✅ Production Ready
 
 **Steps:**
+
 1. User selects a pending bill
 2. User taps "Pay Now"
 3. Backend creates Razorpay order
@@ -208,6 +229,7 @@
 ---
 
 ### Flow: Trigger SOS Alert
+
 **As a** resident  
 **I want to** send an emergency SOS alert  
 **So that** security and management can respond quickly
@@ -218,6 +240,7 @@
 **Status:** ✅ Production Ready
 
 **Steps:**
+
 1. User navigates to SOS screen
 2. User holds the SOS button for 5 seconds
 3. Backend triggers SOS with user's location
@@ -227,6 +250,7 @@
 ---
 
 ### Flow: Book Medical Appointment
+
 **As a** resident  
 **I want to** book an appointment with society doctor  
 **So that** I can get medical consultation
@@ -237,6 +261,7 @@
 **Status:** ✅ Production Ready
 
 **Steps:**
+
 1. User navigates to Medical → Book Appointment
 2. User sees list of doctors with specialization
 3. User selects a doctor
@@ -247,6 +272,7 @@
 ---
 
 ### Flow: View Canteen Menu
+
 **As a** resident  
 **I want to** see today's canteen menu  
 **So that** I can decide what to order
@@ -257,6 +283,7 @@
 **Status:** ✅ Production Ready
 
 **Steps:**
+
 1. User navigates to Canteen tab
 2. Backend fetches today's menu for the society
 3. UI displays dishes grouped by meal type
@@ -265,6 +292,7 @@
 ---
 
 ### Flow: View Events
+
 **As a** resident  
 **I want to** see upcoming society events  
 **So that** I can register if interested
@@ -275,6 +303,7 @@
 **Status:** ✅ Production Ready
 
 **Steps:**
+
 1. User navigates to Events tab
 2. Backend fetches upcoming events
 3. User sees event cards with title, date, venue
@@ -283,6 +312,7 @@
 ---
 
 ### Flow: Manage Domestic Help
+
 **As a** resident  
 **I want to** add and manage my domestic help staff  
 **So that** I can track their attendance
@@ -293,6 +323,7 @@
 **Status:** ✅ Production Ready
 
 **Steps:**
+
 1. User navigates to Domestic Help tab
 2. User can add new domestic help (name, phone, role)
 3. User can view list of domestic help
@@ -304,6 +335,7 @@
 ## Staff App
 
 ### Flow: Staff Login with PIN
+
 **As a** staff member  
 **I want to** log in using a PIN  
 **So that** I can quickly access my tasks
@@ -314,6 +346,7 @@
 **Status:** ✅ Production Ready
 
 **Steps:**
+
 1. Staff enters phone number and verifies OTP
 2. Staff sets up a PIN (first time) or enters PIN
 3. Backend validates and returns JWT
@@ -322,6 +355,7 @@
 ---
 
 ### Flow: Check In / Check Out
+
 **As a** staff member  
 **I want to** record my daily attendance  
 **So that** my work hours are tracked
@@ -332,6 +366,7 @@
 **Status:** ✅ Production Ready
 
 **Steps:**
+
 1. Staff opens app on society premises
 2. Staff taps "Check In" button
 3. Backend captures check-in time with location (if provided)
@@ -342,6 +377,7 @@
 ---
 
 ### Flow: View Assigned Tasks
+
 **As a** staff member  
 **I want to** see tasks assigned to me  
 **So that** I can complete them
@@ -352,6 +388,7 @@
 **Status:** ✅ Production Ready
 
 **Steps:**
+
 1. Staff opens Tasks tab
 2. Backend fetches tasks assigned to this staff member
 3. UI displays list with status indicators
@@ -360,6 +397,7 @@
 ---
 
 ### Flow: Accept/Reject Task
+
 **As a** staff member  
 **I want to** accept or reject an assigned task  
 **So that** I can manage my workload
@@ -370,6 +408,7 @@
 **Status:** ✅ Production Ready
 
 **Steps:**
+
 1. Staff views task details
 2. Staff can tap "Accept" to start working
 3. Or staff can tap "Reject" and provide reason
@@ -378,6 +417,7 @@
 ---
 
 ### Flow: Complete Task with Photos
+
 **As a** staff member  
 **I want to** mark a task as completed with before/after photos  
 **So that** work completion is documented
@@ -388,6 +428,7 @@
 **Status:** ✅ Production Ready
 
 **Steps:**
+
 1. Staff completes the actual work
 2. Staff opens complete screen
 3. Staff takes photos (before/after phases)
@@ -397,6 +438,7 @@
 ---
 
 ### Flow: Request Leave
+
 **As a** staff member  
 **I want to** apply for leave  
 **So that** my absence is recorded and approved
@@ -407,6 +449,7 @@
 **Status:** ✅ Production Ready
 
 **Steps:**
+
 1. Staff navigates to Leave tab
 2. Staff taps "Apply Leave"
 3. Staff selects leave type, dates, enters reason
@@ -416,6 +459,7 @@
 ---
 
 ### Flow: View Attendance History
+
 **As a** staff member  
 **I want to** see my attendance calendar  
 **So that** I can review my attendance record
@@ -426,6 +470,7 @@
 **Status:** ✅ Production Ready
 
 **Steps:**
+
 1. Staff navigates to Attendance tab
 2. Backend fetches attendance records for the month
 3. UI displays calendar view with check-in/out times
@@ -434,6 +479,7 @@
 ---
 
 ### Flow: View Reviews and Performance
+
 **As a** staff member  
 **I want to** see my ratings and reviews from residents  
 **So that** I can track my performance
@@ -444,6 +490,7 @@
 **Status:** ✅ Production Ready
 
 **Steps:**
+
 1. Staff navigates to Reviews tab
 2. Backend fetches reviews from residents
 3. UI displays rating stats and individual reviews
@@ -454,6 +501,7 @@
 ## Admin Web
 
 ### Flow: Admin Dashboard Overview
+
 **As an** admin  
 **I want to** see key statistics and activity  
 **So that** I can monitor society operations
@@ -464,6 +512,7 @@
 **Status:** ✅ Production Ready
 
 **Steps:**
+
 1. Admin logs into admin portal
 2. Dashboard loads with stats cards (residents, staff, open requests, etc.)
 3. Shows recent service requests
@@ -473,6 +522,7 @@
 ---
 
 ### Flow: Manage Service Requests
+
 **As an** admin  
 **I want to** view and assign service requests to staff  
 **So that** requests are handled properly
@@ -483,6 +533,7 @@
 **Status:** ✅ Production Ready
 
 **Steps:**
+
 1. Admin navigates to Service Requests
 2. Backend fetches all requests for the society
 3. Admin can filter by status
@@ -493,6 +544,7 @@
 ---
 
 ### Flow: Manage Complaints
+
 **As an** admin  
 **I want to** review and resolve resident complaints  
 **So that** issues are addressed
@@ -503,6 +555,7 @@
 **Status:** ✅ Production Ready
 
 **Steps:**
+
 1. Admin navigates to Complaints
 2. Backend fetches all complaints
 3. Admin can filter by status
@@ -513,6 +566,7 @@
 ---
 
 ### Flow: Manage Staff
+
 **As an** admin  
 **I want to** view staff list and manage their details  
 **So that** I can oversee workforce
@@ -523,6 +577,7 @@
 **Status:** ✅ Production Ready
 
 **Steps:**
+
 1. Admin navigates to Staff page
 2. Backend fetches all staff members
 3. Admin can view staff details
@@ -532,6 +587,7 @@
 ---
 
 ### Flow: View Maintenance Bills
+
 **As an** admin  
 **I want to** view billing overview and payment status  
 **So that** I can track society finances
@@ -542,6 +598,7 @@
 **Status:** ⚠️ Partial
 
 **Steps:**
+
 1. Admin navigates to Maintenance
 2. Backend should return all bills for society
 3. Admin can see pending, paid, overdue breakdown
@@ -550,6 +607,7 @@
 ---
 
 ### Flow: Manage Canteen Menu
+
 **As an** admin  
 **I want to** create and manage canteen menu  
 **So that** residents can view daily options
@@ -560,6 +618,7 @@
 **Status:** ✅ Production Ready
 
 **Steps:**
+
 1. Admin navigates to Canteen → Menu
 2. Admin can create menu for a date and meal type
 3. Admin can add dishes with name, price, calories
@@ -570,11 +629,10 @@
 
 ## Summary
 
-| App | Feature Area | Flows Count |
-|-----|--------------|-------------|
-| Resident App | Auth, Services, Complaints, Visitors, Maintenance, SOS, Medical, Canteen, Events, Domestic Help | 14 |
-| Staff App | Auth, Attendance, Tasks, Leave, Reviews | 8 |
-| Admin Web | Dashboard, Service Requests, Complaints, Staff, Maintenance, Canteen | 6 |
+| App          | Feature Area                                                                                    | Flows Count |
+| ------------ | ----------------------------------------------------------------------------------------------- | ----------- |
+| Resident App | Auth, Services, Complaints, Visitors, Maintenance, SOS, Medical, Canteen, Events, Domestic Help | 14          |
+| Staff App    | Auth, Attendance, Tasks, Leave, Reviews                                                         | 8           |
+| Admin Web    | Dashboard, Service Requests, Complaints, Staff, Maintenance, Canteen                            | 6           |
 
 **Total: 28 production-ready flows**
-

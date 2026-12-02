@@ -1,4 +1,10 @@
-import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 
 import { CreateHousekeepingDto } from './dto/create-housekeeping.dto';
 import { RateHousekeepingDto } from './dto/rate-housekeeping.dto';
@@ -13,7 +19,11 @@ import { PrismaService } from '../../prisma/prisma.service';
 @Injectable()
 export class HousekeepingService {
   private readonly logger = new Logger(HousekeepingService.name);
-  constructor(private prisma: PrismaService, private s3: S3Service, private push: PushService) {}
+  constructor(
+    private prisma: PrismaService,
+    private s3: S3Service,
+    private push: PushService,
+  ) {}
 
   async getPhotoUploadUrl(id: string, societyId: string, phase?: string, contentType?: string) {
     // Cross-tenant guard: only mint upload URLs for requests in the caller's society.
@@ -49,8 +59,14 @@ export class HousekeepingService {
       this.prisma.housekeepingRequest.findMany({
         where,
         select: {
-          id: true, type: true, scheduledAt: true, status: true,
-          notes: true, rating: true, review: true, createdAt: true,
+          id: true,
+          type: true,
+          scheduledAt: true,
+          status: true,
+          notes: true,
+          rating: true,
+          review: true,
+          createdAt: true,
         },
         orderBy: { createdAt: 'desc' },
         skip,
@@ -93,8 +109,14 @@ export class HousekeepingService {
       this.prisma.housekeepingRequest.findMany({
         where,
         select: {
-          id: true, type: true, scheduledAt: true, status: true,
-          notes: true, rating: true, createdAt: true, staffId: true,
+          id: true,
+          type: true,
+          scheduledAt: true,
+          status: true,
+          notes: true,
+          rating: true,
+          createdAt: true,
+          staffId: true,
           resident: {
             select: {
               id: true,
@@ -123,7 +145,7 @@ export class HousekeepingService {
       const flat = r.resident?.flat;
       return {
         ...r,
-        staffName: r.staffId ? staffName.get(r.staffId) ?? null : null,
+        staffName: r.staffId ? (staffName.get(r.staffId) ?? null) : null,
         resident: r.resident && {
           ...r.resident,
           name: r.resident.user?.name ?? null,
@@ -135,13 +157,19 @@ export class HousekeepingService {
   }
 
   async findForStaff(userId: string, societyId: string, status?: string, page = 1, limit = 20) {
-    const me = await this.prisma.staffMember.findUnique({ where: { userId }, select: { id: true } });
+    const me = await this.prisma.staffMember.findUnique({
+      where: { userId },
+      select: { id: true },
+    });
     if (!me) throw new NotFoundException('Staff profile not found');
     return this.findForAdmin(societyId, status, undefined, page, limit, me.id);
   }
 
   async findOneAsStaff(id: string, userId: string, societyId: string) {
-    const me = await this.prisma.staffMember.findUnique({ where: { userId }, select: { id: true } });
+    const me = await this.prisma.staffMember.findUnique({
+      where: { userId },
+      select: { id: true },
+    });
     const request = await this.prisma.housekeepingRequest.findFirst({
       where: { id, societyId, ...(me ? { staffId: me.id } : { id: '__none__' }) },
       include: { resident: RESIDENT_BRIEF },
@@ -211,12 +239,21 @@ export class HousekeepingService {
   ) {
     const request = await this.findOneAsAdmin(id, societyId);
     if (actor?.role === 'STAFF') {
-      const me = await this.prisma.staffMember.findUnique({ where: { userId: actor.userId }, select: { id: true } });
+      const me = await this.prisma.staffMember.findUnique({
+        where: { userId: actor.userId },
+        select: { id: true },
+      });
       if (!me || request.staffId !== me.id) {
-        throw new ForbiddenException({ code: 'NOT_YOUR_REQUEST', message: 'This request is not assigned to you.' });
+        throw new ForbiddenException({
+          code: 'NOT_YOUR_REQUEST',
+          message: 'This request is not assigned to you.',
+        });
       }
       if (dto.staffId !== undefined) {
-        throw new ForbiddenException({ code: 'STAFF_FIELD_NOT_ALLOWED', message: 'Staff cannot reassign requests.' });
+        throw new ForbiddenException({
+          code: 'STAFF_FIELD_NOT_ALLOWED',
+          message: 'Staff cannot reassign requests.',
+        });
       }
     }
     let assignTo: { id: string; userId: string } | null = null;
@@ -225,7 +262,11 @@ export class HousekeepingService {
         where: { id: dto.staffId, societyId, deletedAt: null },
         select: { id: true, userId: true },
       });
-      if (!assignTo) throw new BadRequestException({ code: 'STAFF_NOT_FOUND', message: 'Pick a staff member from this society.' });
+      if (!assignTo)
+        throw new BadRequestException({
+          code: 'STAFF_NOT_FOUND',
+          message: 'Pick a staff member from this society.',
+        });
     }
     const isCompleting = String(dto.status) === 'COMPLETED';
     const updated = await this.prisma.housekeepingRequest.update({
@@ -244,9 +285,18 @@ export class HousekeepingService {
     });
 
     const bodyByStatus: Record<string, { type: string; body: string }> = {
-      CONFIRMED: { type: 'HOUSEKEEPING_SCHEDULED', body: 'Your housekeeping request has been scheduled.' },
-      SCHEDULED: { type: 'HOUSEKEEPING_SCHEDULED', body: 'Your housekeeping request has been scheduled.' },
-      COMPLETED: { type: 'HOUSEKEEPING_COMPLETED', body: 'Your housekeeping request has been completed.' },
+      CONFIRMED: {
+        type: 'HOUSEKEEPING_SCHEDULED',
+        body: 'Your housekeeping request has been scheduled.',
+      },
+      SCHEDULED: {
+        type: 'HOUSEKEEPING_SCHEDULED',
+        body: 'Your housekeeping request has been scheduled.',
+      },
+      COMPLETED: {
+        type: 'HOUSEKEEPING_COMPLETED',
+        body: 'Your housekeeping request has been completed.',
+      },
     };
     const mapped = bodyByStatus[String(dto.status)];
     const userId = request.resident?.userId;
@@ -254,10 +304,22 @@ export class HousekeepingService {
       void this.push
         .send(
           userId,
-          { title: 'Housekeeping update', body: mapped.body, category: 'daily_help', collapseKey: `housekeeping:${request.id}` },
-          { type: mapped.type, entityId: request.id, requestId: request.id, status: String(dto.status) },
+          {
+            title: 'Housekeeping update',
+            body: mapped.body,
+            category: 'daily_help',
+            collapseKey: `housekeeping:${request.id}`,
+          },
+          {
+            type: mapped.type,
+            entityId: request.id,
+            requestId: request.id,
+            status: String(dto.status),
+          },
         )
-        .catch((e) => this.logger.warn(`housekeeping push failed id=${request.id}: ${(e as Error).message}`));
+        .catch((e) =>
+          this.logger.warn(`housekeeping push failed id=${request.id}: ${(e as Error).message}`),
+        );
     }
 
     if (assignTo && assignTo.id !== request.staffId) {
@@ -272,7 +334,11 @@ export class HousekeepingService {
           },
           { type: 'HOUSEKEEPING_ASSIGNED', entityId: request.id },
         )
-        .catch((e) => this.logger.warn(`housekeeping assign push failed id=${request.id}: ${(e as Error).message}`));
+        .catch((e) =>
+          this.logger.warn(
+            `housekeeping assign push failed id=${request.id}: ${(e as Error).message}`,
+          ),
+        );
     }
 
     return updated;

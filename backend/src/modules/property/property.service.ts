@@ -92,7 +92,8 @@ export class PropertyService {
   async closeListing(id: string, userId: string) {
     const resident = await requireResidentByUserId(this.prisma, userId);
     const listing = await this.prisma.propertyListing.findUnique({ where: { id } });
-    if (!listing || listing.residentId !== resident.id) throw new NotFoundException('Listing not found');
+    if (!listing || listing.residentId !== resident.id)
+      throw new NotFoundException('Listing not found');
     return this.prisma.propertyListing.update({ where: { id }, data: { status: 'WITHDRAWN' } });
   }
 }

@@ -8,7 +8,8 @@ describe('Bill idempotency', () => {
 
   const generate = (societyId: string, flatId: string, year: number, month: number) => {
     const exists = bills.find(
-      b => b.societyId === societyId && b.flatId === flatId && b.year === year && b.month === month,
+      (b) =>
+        b.societyId === societyId && b.flatId === flatId && b.year === year && b.month === month,
     );
     if (exists) return { created: false, bill: exists };
     const bill = { id: `b${bills.length + 1}`, societyId, flatId, year, month };
@@ -16,7 +17,9 @@ describe('Bill idempotency', () => {
     return { created: true, bill };
   };
 
-  beforeEach(() => { bills.length = 0; });
+  beforeEach(() => {
+    bills.length = 0;
+  });
 
   it('first run creates a bill', () => {
     expect(generate('soc1', 'f1', 2026, 4).created).toBe(true);

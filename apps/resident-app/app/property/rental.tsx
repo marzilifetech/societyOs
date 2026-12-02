@@ -2,7 +2,16 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, View, Text, TouchableOpacity, TextInput, Alert, Switch, RefreshControl } from 'react-native';
+import {
+  ScrollView,
+  View,
+  Text,
+  TouchableOpacity,
+  TextInput,
+  Alert,
+  Switch,
+  RefreshControl,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { DateField } from '../../src/components/common/DateField';
@@ -33,7 +42,12 @@ export default function RentalScreen() {
   const [editing, setEditing] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
-  const { data: existing, isLoading, isError, refetch } = useQuery<RentalListing | null>({
+  const {
+    data: existing,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery<RentalListing | null>({
     queryKey: ['my-rental'],
     queryFn: () => api.get<RentalListing | null>('/property/my-rental'),
   });
@@ -55,8 +69,14 @@ export default function RentalScreen() {
   };
 
   const handleSubmit = () => {
-    if (!rentAmount.trim()) { Alert.alert('Required', 'Please enter the rent amount.'); return; }
-    if (!availableFrom.trim()) { Alert.alert('Required', 'Please enter the available from date.'); return; }
+    if (!rentAmount.trim()) {
+      Alert.alert('Required', 'Please enter the rent amount.');
+      return;
+    }
+    if (!availableFrom.trim()) {
+      Alert.alert('Required', 'Please enter the available from date.');
+      return;
+    }
     mutation.mutate({
       rentAmount: parseInt(rentAmount, 10),
       availableFrom: availableFrom.trim(),
@@ -91,12 +111,17 @@ export default function RentalScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />
+        }
         contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 80, paddingTop: 16 }}
       >
         {/* Existing listing */}
         {isLoading && (
-          <View className="bg-gray-50 border border-gray-200 rounded-2xl mb-6" style={{ height: 120 }} />
+          <View
+            className="bg-gray-50 border border-gray-200 rounded-2xl mb-6"
+            style={{ height: 120 }}
+          />
         )}
 
         {isError && (
@@ -127,8 +152,12 @@ export default function RentalScreen() {
                   ₹{existing.rentAmount.toLocaleString('en-IN')}/mo
                 </Text>
               </View>
-              <View className={`rounded-full px-2.5 py-1 ${STATUS_META[existing.status]?.bg ?? 'bg-gray-100'}`}>
-                <Text className={`text-xs font-bold ${STATUS_META[existing.status]?.text ?? 'text-gray-600'}`}>
+              <View
+                className={`rounded-full px-2.5 py-1 ${STATUS_META[existing.status]?.bg ?? 'bg-gray-100'}`}
+              >
+                <Text
+                  className={`text-xs font-bold ${STATUS_META[existing.status]?.text ?? 'text-gray-600'}`}
+                >
                   {STATUS_META[existing.status]?.label ?? existing.status}
                 </Text>
               </View>
@@ -136,10 +165,18 @@ export default function RentalScreen() {
             <View className="flex-row items-center gap-2 mb-1">
               <Ionicons name="calendar" size={14} color="#6B7280" />
               <Text className="text-gray-500 text-sm">
-                Available from: {new Date(existing.availableFrom).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}
+                Available from:{' '}
+                {new Date(existing.availableFrom).toLocaleDateString('en-IN', {
+                  day: 'numeric',
+                  month: 'long',
+                  year: 'numeric',
+                })}
               </Text>
             </View>
-            <View className="flex-row items-center gap-2" style={{ marginBottom: existing.description ? 10 : 0 }}>
+            <View
+              className="flex-row items-center gap-2"
+              style={{ marginBottom: existing.description ? 10 : 0 }}
+            >
               <Ionicons name="bed" size={14} color="#6B7280" />
               <Text className="text-gray-500 text-sm">
                 {existing.furnished ? 'Furnished' : 'Unfurnished'}
@@ -188,7 +225,13 @@ export default function RentalScreen() {
             />
 
             <View className="mb-5">
-              <DateField label="Available From *" value={availableFrom} onChange={setAvailableFrom} mode="date" minimumDate={new Date()} />
+              <DateField
+                label="Available From *"
+                value={availableFrom}
+                onChange={setAvailableFrom}
+                mode="date"
+                minimumDate={new Date()}
+              />
             </View>
 
             <View className="bg-gray-50 border border-gray-200 rounded-2xl px-4 py-3 flex-row justify-between items-center mb-5">

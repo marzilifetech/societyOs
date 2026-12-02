@@ -20,15 +20,22 @@ type Role = {
 };
 
 const slugify = (name: string) =>
-  name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 32);
+  name
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 32);
 
 export function RolesTab({ onError }: { onError: (m: string | null) => void }) {
   const qc = useQueryClient();
   const [editing, setEditing] = useState<Role | null>(null);
   const [creating, setCreating] = useState(false);
-  const [draft, setDraft] = useState<{ name: string; description: string; permissions: Permission[] }>(
-    { name: '', description: '', permissions: [] },
-  );
+  const [draft, setDraft] = useState<{
+    name: string;
+    description: string;
+    permissions: Permission[];
+  }>({ name: '', description: '', permissions: [] });
 
   const { data: roles = [], isLoading } = useQuery<Role[]>({
     queryKey: ['admin', 'roles'],
@@ -147,7 +154,9 @@ export function RolesTab({ onError }: { onError: (m: string | null) => void }) {
 
           <div className="mt-5 flex items-center gap-3">
             <button
-              onClick={() => (creating ? createRole.mutate() : editing && updateRole.mutate(editing))}
+              onClick={() =>
+                creating ? createRole.mutate() : editing && updateRole.mutate(editing)
+              }
               disabled={!draft.name.trim() || draft.permissions.length === 0}
               className={cn(
                 'rounded-lg px-4 py-2 text-sm font-semibold text-white',

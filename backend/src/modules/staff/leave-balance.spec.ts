@@ -13,8 +13,9 @@ describe('Leave balance — working day calc', () => {
   };
 
   const leaveDays = (from: Date, to: Date, holidays: Date[]) => {
-    const hSet = new Set(holidays.map(h => h.toISOString().slice(0, 10)));
-    return eachDay(from, to).filter(d => !isWeekend(d) && !hSet.has(d.toISOString().slice(0, 10))).length;
+    const hSet = new Set(holidays.map((h) => h.toISOString().slice(0, 10)));
+    return eachDay(from, to).filter((d) => !isWeekend(d) && !hSet.has(d.toISOString().slice(0, 10)))
+      .length;
   };
 
   it('counts only weekdays', () => {

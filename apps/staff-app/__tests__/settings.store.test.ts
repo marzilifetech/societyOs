@@ -13,7 +13,13 @@ function resetStore() {
     dataSaver: false,
     biometricEnabled: false,
     autoLockMinutes: 5,
-    notifications: { tasks: true, reviews: true, leave: true, announcements: true, helpRequests: true },
+    notifications: {
+      tasks: true,
+      reviews: true,
+      leave: true,
+      announcements: true,
+      helpRequests: true,
+    },
     badges: { tasks: 0, reviews: 0, helpRequests: 0 },
     hydrated: false,
   });
@@ -36,25 +42,38 @@ describe('useSettingsStore', () => {
     expect(s.autoLockMinutes).toBe(5);
     expect(s.hydrated).toBe(false);
     expect(s.notifications).toEqual({
-      tasks: true, reviews: true, leave: true, announcements: true, helpRequests: true,
+      tasks: true,
+      reviews: true,
+      leave: true,
+      announcements: true,
+      helpRequests: true,
     });
     expect(s.badges).toEqual({ tasks: 0, reviews: 0, helpRequests: 0 });
   });
 
   // ─── setTheme ──────────────────────────────────────────────────────────────
 
-  it.each<ThemeMode>(['light', 'dark', 'system'])('setTheme(%s) updates state and persists', async (theme) => {
-    await useSettingsStore.getState().setTheme(theme);
-    expect(useSettingsStore.getState().theme).toBe(theme);
-    expect(AsyncStorage.setItem).toHaveBeenCalledWith(SETTINGS_KEY, expect.stringContaining(`"theme":"${theme}"`));
-  });
+  it.each<ThemeMode>(['light', 'dark', 'system'])(
+    'setTheme(%s) updates state and persists',
+    async (theme) => {
+      await useSettingsStore.getState().setTheme(theme);
+      expect(useSettingsStore.getState().theme).toBe(theme);
+      expect(AsyncStorage.setItem).toHaveBeenCalledWith(
+        SETTINGS_KEY,
+        expect.stringContaining(`"theme":"${theme}"`),
+      );
+    },
+  );
 
   // ─── setLargeText ─────────────────────────────────────────────────────────
 
   it('setLargeText(true) updates state and persists', async () => {
     await useSettingsStore.getState().setLargeText(true);
     expect(useSettingsStore.getState().largeText).toBe(true);
-    expect(AsyncStorage.setItem).toHaveBeenCalledWith(SETTINGS_KEY, expect.stringContaining('"largeText":true'));
+    expect(AsyncStorage.setItem).toHaveBeenCalledWith(
+      SETTINGS_KEY,
+      expect.stringContaining('"largeText":true'),
+    );
   });
 
   it('setLargeText(false) updates state', async () => {
@@ -68,7 +87,10 @@ describe('useSettingsStore', () => {
   it('setDataSaver(true) updates state and persists', async () => {
     await useSettingsStore.getState().setDataSaver(true);
     expect(useSettingsStore.getState().dataSaver).toBe(true);
-    expect(AsyncStorage.setItem).toHaveBeenCalledWith(SETTINGS_KEY, expect.stringContaining('"dataSaver":true'));
+    expect(AsyncStorage.setItem).toHaveBeenCalledWith(
+      SETTINGS_KEY,
+      expect.stringContaining('"dataSaver":true'),
+    );
   });
 
   // ─── setBiometricEnabled ──────────────────────────────────────────────────
@@ -90,7 +112,10 @@ describe('useSettingsStore', () => {
   it('setAutoLockMinutes updates state and persists', async () => {
     await useSettingsStore.getState().setAutoLockMinutes(15);
     expect(useSettingsStore.getState().autoLockMinutes).toBe(15);
-    expect(AsyncStorage.setItem).toHaveBeenCalledWith(SETTINGS_KEY, expect.stringContaining('"autoLockMinutes":15'));
+    expect(AsyncStorage.setItem).toHaveBeenCalledWith(
+      SETTINGS_KEY,
+      expect.stringContaining('"autoLockMinutes":15'),
+    );
   });
 
   // ─── setNotificationPref ──────────────────────────────────────────────────
@@ -100,7 +125,7 @@ describe('useSettingsStore', () => {
     const { notifications } = useSettingsStore.getState();
     expect(notifications.tasks).toBe(false);
     expect(notifications.reviews).toBe(true); // unchanged
-    expect(notifications.leave).toBe(true);   // unchanged
+    expect(notifications.leave).toBe(true); // unchanged
   });
 
   it.each(['tasks', 'reviews', 'leave', 'announcements', 'helpRequests'] as const)(
@@ -108,7 +133,7 @@ describe('useSettingsStore', () => {
     async (key) => {
       await useSettingsStore.getState().setNotificationPref(key, false);
       expect(AsyncStorage.setItem).toHaveBeenCalled();
-    }
+    },
   );
 
   // ─── setBadge (sync) ──────────────────────────────────────────────────────
@@ -134,7 +159,13 @@ describe('useSettingsStore', () => {
       largeText: true,
       dataSaver: true,
       autoLockMinutes: 30,
-      notifications: { tasks: false, reviews: true, leave: false, announcements: true, helpRequests: false },
+      notifications: {
+        tasks: false,
+        reviews: true,
+        leave: false,
+        announcements: true,
+        helpRequests: false,
+      },
     };
     (AsyncStorage.getItem as jest.Mock).mockResolvedValueOnce(JSON.stringify(stored));
     (SecureStore.getItemAsync as jest.Mock).mockResolvedValueOnce('1');
@@ -198,9 +229,7 @@ describe('useSettingsStore', () => {
 
   it('hydrate coerces legacy theme "system" to "light" only ONCE', async () => {
     // Pre-migration blob (no themeMigrated marker) → coerced to light.
-    (AsyncStorage.getItem as jest.Mock).mockResolvedValueOnce(
-      JSON.stringify({ theme: 'system' }),
-    );
+    (AsyncStorage.getItem as jest.Mock).mockResolvedValueOnce(JSON.stringify({ theme: 'system' }));
     (SecureStore.getItemAsync as jest.Mock).mockResolvedValueOnce(null);
     await useSettingsStore.getState().hydrate();
     expect(useSettingsStore.getState().theme).toBe('light');

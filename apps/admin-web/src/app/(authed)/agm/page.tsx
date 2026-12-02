@@ -43,11 +43,18 @@ export default function AGMPage() {
   const qc = useQueryClient();
   const [showMeetingForm, setShowMeetingForm] = useState(false);
   const [meetingForm, setMeetingForm] = useState({ title: '', date: '', agenda: '' });
-  const [resolutionForms, setResolutionForms] = useState<Record<string, { title: string; description: string; votingDeadline: string }>>({});
+  const [resolutionForms, setResolutionForms] = useState<
+    Record<string, { title: string; description: string; votingDeadline: string }>
+  >({});
   const [showResolutionForm, setShowResolutionForm] = useState<string | null>(null);
   const [results, setResults] = useState<Record<string, VoteResult[]>>({});
 
-  const { data: meetings, isLoading, isError, refetch } = useQuery<Meeting[]>({
+  const {
+    data: meetings,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery<Meeting[]>({
     queryKey: ['agm-meetings-admin'],
     queryFn: () => api.get<Meeting[]>('/agm/meetings'),
   });
@@ -72,7 +79,11 @@ export default function AGMPage() {
       qc.invalidateQueries({ queryKey: ['agm-meetings-admin'] });
       toast.success('Resolution added');
       setShowResolutionForm(null);
-      setResolutionForms((prev) => { const n = { ...prev }; delete n[vars.meetingId]; return n; });
+      setResolutionForms((prev) => {
+        const n = { ...prev };
+        delete n[vars.meetingId];
+        return n;
+      });
     },
     onError: (err: Error) => toast.error(err.message),
   });
@@ -82,7 +93,13 @@ export default function AGMPage() {
       const data = await api.get<VoteResult[]>(`/agm/meetings/${meetingId}/results`);
       const arr = Array.isArray(data) ? data : [data];
       const filtered = arr.filter((r) => r.resolutionId === resolutionId);
-      setResults((prev) => ({ ...prev, [meetingId]: [...(prev[meetingId] ?? []).filter((r) => r.resolutionId !== resolutionId), ...filtered] }));
+      setResults((prev) => ({
+        ...prev,
+        [meetingId]: [
+          ...(prev[meetingId] ?? []).filter((r) => r.resolutionId !== resolutionId),
+          ...filtered,
+        ],
+      }));
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to load results');
     }
@@ -93,51 +110,60 @@ export default function AGMPage() {
       <div className="mb-6 flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">AGM Management</h1>
-          <p className="text-gray-500 text-sm mt-1">{meetings?.length ?? 0} meetings</p>
+          <p className="mt-1 text-sm text-gray-500">{meetings?.length ?? 0} meetings</p>
         </div>
         <button
           onClick={() => setShowMeetingForm(!showMeetingForm)}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-primary-500 hover:bg-primary-600 text-white rounded-xl text-sm font-medium transition-colors"
+          className="inline-flex items-center gap-2 rounded-xl bg-primary-500 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-600"
         >
-          {showMeetingForm ? 'Cancel' : <><Plus className="w-5 h-5" /> New Meeting</>}
+          {showMeetingForm ? (
+            'Cancel'
+          ) : (
+            <>
+              <Plus className="h-5 w-5" /> New Meeting
+            </>
+          )}
         </button>
       </div>
 
       {showMeetingForm && (
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 mb-6">
-          <h2 className="font-semibold text-gray-900 mb-4">New Meeting</h2>
+        <div className="mb-6 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+          <h2 className="mb-4 font-semibold text-gray-900">New Meeting</h2>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-gray-500 mb-1">Title</label>
+              <label className="mb-1 block text-xs font-medium text-gray-500">Title</label>
               <input
                 value={meetingForm.title}
                 onChange={(e) => setMeetingForm({ ...meetingForm, title: e.target.value })}
                 placeholder="e.g. Annual General Meeting 2026"
-                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-primary-400"
+                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-500 mb-1">Date &amp; time</label>
+              <label className="mb-1 block text-xs font-medium text-gray-500">
+                Date &amp; time
+              </label>
               {/* A meeting has a time, not just a date. A bare date sent
                   midnight, which read as the wrong day in some zones. */}
               <input
                 type="datetime-local"
                 value={meetingForm.date}
                 onChange={(e) => setMeetingForm({ ...meetingForm, date: e.target.value })}
-                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-primary-400"
+                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400"
               />
             </div>
           </div>
           <div className="mt-4">
-            <label className="block text-xs font-medium text-gray-500 mb-1">
-              Agenda <span className="text-gray-400 font-normal">(one item per line, optional)</span>
+            <label className="mb-1 block text-xs font-medium text-gray-500">
+              Agenda{' '}
+              <span className="font-normal text-gray-400">(one item per line, optional)</span>
             </label>
             <textarea
               rows={3}
               value={meetingForm.agenda}
               onChange={(e) => setMeetingForm({ ...meetingForm, agenda: e.target.value })}
               placeholder={'Adoption of accounts\nElection of office bearers'}
-              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-primary-400 resize-none"
+              className="w-full resize-none rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400"
             />
           </div>
           <div className="mt-4 flex justify-end">
@@ -152,8 +178,10 @@ export default function AGMPage() {
                     .filter(Boolean),
                 })
               }
-              disabled={createMeetingMutation.isPending || !meetingForm.title.trim() || !meetingForm.date}
-              className="px-4 py-2 bg-primary-500 hover:bg-primary-600 text-white rounded-lg text-sm font-medium disabled:opacity-50"
+              disabled={
+                createMeetingMutation.isPending || !meetingForm.title.trim() || !meetingForm.date
+              }
+              className="rounded-lg bg-primary-500 px-4 py-2 text-sm font-medium text-white hover:bg-primary-600 disabled:opacity-50"
             >
               {createMeetingMutation.isPending ? 'Creating…' : 'Create Meeting'}
             </button>
@@ -162,18 +190,25 @@ export default function AGMPage() {
       )}
 
       {isLoading && <div className="py-16 text-center text-gray-400">Loading…</div>}
-      {isError && <ErrorState onRetry={refetch} message="Meeting information couldn't be loaded. Your data is safe — please try again." />}
+      {isError && (
+        <ErrorState
+          onRetry={refetch}
+          message="Meeting information couldn't be loaded. Your data is safe — please try again."
+        />
+      )}
 
       {!isLoading && !isError && meetings && meetings.length === 0 && (
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm py-16 flex flex-col items-center text-center">
-          <Vote className="w-10 h-10 text-gray-300 mb-3" />
+        <div className="flex flex-col items-center rounded-2xl border border-gray-200 bg-white py-16 text-center shadow-sm">
+          <Vote className="mb-3 h-10 w-10 text-gray-300" />
           <p className="text-sm font-medium text-gray-700">No AGM meetings yet</p>
-          <p className="text-xs text-gray-400 mt-1 mb-4">Schedule a meeting and add resolutions for residents to vote on</p>
+          <p className="mb-4 mt-1 text-xs text-gray-400">
+            Schedule a meeting and add resolutions for residents to vote on
+          </p>
           <button
             onClick={() => setShowMeetingForm(true)}
-            className="inline-flex items-center gap-2 bg-primary-500 hover:bg-primary-600 text-white px-4 py-2 rounded-xl text-sm font-medium"
+            className="inline-flex items-center gap-2 rounded-xl bg-primary-500 px-4 py-2 text-sm font-medium text-white hover:bg-primary-600"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="h-4 w-4" />
             New Meeting
           </button>
         </div>
@@ -181,57 +216,80 @@ export default function AGMPage() {
 
       <div className="space-y-4">
         {meetings?.map((meeting) => {
-          const rf = resolutionForms[meeting.id] ?? { title: '', description: '', votingDeadline: '' };
+          const rf = resolutionForms[meeting.id] ?? {
+            title: '',
+            description: '',
+            votingDeadline: '',
+          };
           const meetingResults = results[meeting.id] ?? [];
           return (
-            <div key={meeting.id} className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
-              <div className="flex items-start justify-between mb-4">
+            <div
+              key={meeting.id}
+              className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm"
+            >
+              <div className="mb-4 flex items-start justify-between">
                 <div>
                   <h3 className="font-semibold text-gray-900">{meeting.title}</h3>
-                  <p className="text-sm text-gray-500 mt-1">
-                    {new Date(meeting.date).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })}
+                  <p className="mt-1 text-sm text-gray-500">
+                    {new Date(meeting.date).toLocaleDateString('en-IN', {
+                      weekday: 'short',
+                      day: 'numeric',
+                      month: 'long',
+                      year: 'numeric',
+                    })}
                   </p>
                 </div>
-                <span className={`text-xs font-medium px-2.5 py-1 rounded-full ${
-                  meeting.status === 'ONGOING' ? 'bg-green-100 text-green-700' :
-                  meeting.status === 'UPCOMING' ? 'bg-blue-100 text-blue-700' :
-                  'bg-gray-100 text-gray-600'
-                }`}>{meeting.status}</span>
+                <span
+                  className={`rounded-full px-2.5 py-1 text-xs font-medium ${
+                    meeting.status === 'ONGOING'
+                      ? 'bg-green-100 text-green-700'
+                      : meeting.status === 'UPCOMING'
+                        ? 'bg-blue-100 text-blue-700'
+                        : 'bg-gray-100 text-gray-600'
+                  }`}
+                >
+                  {meeting.status}
+                </span>
               </div>
 
               {/* Resolutions */}
               {meeting.resolutions?.length > 0 && (
                 <div className="mb-4">
-                  <p className="text-xs font-semibold text-gray-500 mb-2">RESOLUTIONS</p>
+                  <p className="mb-2 text-xs font-semibold text-gray-500">RESOLUTIONS</p>
                   <div className="space-y-2">
                     {meeting.resolutions.map((r) => {
                       const result = meetingResults.find((res) => res.resolutionId === r.id);
                       return (
-                        <div key={r.id} className="bg-gray-50 rounded-xl p-3">
+                        <div key={r.id} className="rounded-xl bg-gray-50 p-3">
                           <div className="flex items-start justify-between">
                             <div className="flex-1">
                               <p className="text-sm font-medium text-gray-900">{r.title}</p>
-                              <p className="text-xs text-gray-500 mt-0.5 line-clamp-1">{r.description}</p>
+                              <p className="mt-0.5 line-clamp-1 text-xs text-gray-500">
+                                {r.description}
+                              </p>
                               {r.votingDeadline && (
-                                <p className="text-[11px] text-gray-400 mt-0.5">
+                                <p className="mt-0.5 text-[11px] text-gray-400">
                                   Voting closes {formatDateTime(r.votingDeadline)}
                                 </p>
                               )}
                               {(result || r.voteSummary) && (
-                                <div className="flex gap-3 mt-2">
-                                  <span className="text-xs text-green-700 font-medium">
+                                <div className="mt-2 flex gap-3">
+                                  <span className="text-xs font-medium text-green-700">
                                     For: {result?.forCount ?? r.voteSummary?.FOR ?? 0}
                                   </span>
-                                  <span className="text-xs text-red-700 font-medium">
+                                  <span className="text-xs font-medium text-red-700">
                                     Against: {result?.againstCount ?? r.voteSummary?.AGAINST ?? 0}
                                   </span>
-                                  <span className="text-xs text-amber-700 font-medium">
+                                  <span className="text-xs font-medium text-amber-700">
                                     Abstain: {result?.abstainCount ?? r.voteSummary?.ABSTAIN ?? 0}
                                   </span>
                                 </div>
                               )}
                             </div>
-                            <button onClick={() => loadResults(r.id, meeting.id)} className="text-xs text-primary-600 hover:text-primary-800 ml-3 font-medium shrink-0">
+                            <button
+                              onClick={() => loadResults(r.id, meeting.id)}
+                              className="ml-3 shrink-0 text-xs font-medium text-primary-600 hover:text-primary-800"
+                            >
                               View Results
                             </button>
                           </div>
@@ -244,30 +302,50 @@ export default function AGMPage() {
 
               {/* Add Resolution */}
               {showResolutionForm === meeting.id ? (
-                <div className="border border-gray-200 rounded-xl p-4">
-                  <p className="text-xs font-semibold text-gray-500 mb-3">ADD RESOLUTION</p>
+                <div className="rounded-xl border border-gray-200 p-4">
+                  <p className="mb-3 text-xs font-semibold text-gray-500">ADD RESOLUTION</p>
                   <div className="space-y-3">
                     <input
                       value={rf.title}
-                      onChange={(e) => setResolutionForms({ ...resolutionForms, [meeting.id]: { ...rf, title: e.target.value } })}
+                      onChange={(e) =>
+                        setResolutionForms({
+                          ...resolutionForms,
+                          [meeting.id]: { ...rf, title: e.target.value },
+                        })
+                      }
                       placeholder="Resolution title"
-                      className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-primary-400"
+                      className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400"
                     />
                     <textarea
                       value={rf.description}
-                      onChange={(e) => setResolutionForms({ ...resolutionForms, [meeting.id]: { ...rf, description: e.target.value } })}
+                      onChange={(e) =>
+                        setResolutionForms({
+                          ...resolutionForms,
+                          [meeting.id]: { ...rf, description: e.target.value },
+                        })
+                      }
                       placeholder="Description"
                       rows={2}
-                      className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-primary-400 resize-none"
+                      className="w-full resize-none rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400"
                     />
                     <input
                       type="datetime-local"
                       value={rf.votingDeadline}
-                      onChange={(e) => setResolutionForms({ ...resolutionForms, [meeting.id]: { ...rf, votingDeadline: e.target.value } })}
-                      className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-primary-400"
+                      onChange={(e) =>
+                        setResolutionForms({
+                          ...resolutionForms,
+                          [meeting.id]: { ...rf, votingDeadline: e.target.value },
+                        })
+                      }
+                      className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400"
                     />
                     <div className="flex gap-2">
-                      <button onClick={() => setShowResolutionForm(null)} className="text-xs text-gray-500 hover:text-gray-700">Cancel</button>
+                      <button
+                        onClick={() => setShowResolutionForm(null)}
+                        className="text-xs text-gray-500 hover:text-gray-700"
+                      >
+                        Cancel
+                      </button>
                       <button
                         onClick={() =>
                           createResolutionMutation.mutate({
@@ -282,8 +360,12 @@ export default function AGMPage() {
                             },
                           })
                         }
-                        disabled={createResolutionMutation.isPending || !rf.title.trim() || !rf.votingDeadline}
-                        className="px-3 py-1.5 bg-primary-500 text-white rounded-lg text-xs font-medium disabled:opacity-50"
+                        disabled={
+                          createResolutionMutation.isPending ||
+                          !rf.title.trim() ||
+                          !rf.votingDeadline
+                        }
+                        className="rounded-lg bg-primary-500 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
                       >
                         {createResolutionMutation.isPending ? 'Adding…' : 'Add Resolution'}
                       </button>
@@ -293,7 +375,7 @@ export default function AGMPage() {
               ) : (
                 <button
                   onClick={() => setShowResolutionForm(meeting.id)}
-                  className="text-xs text-primary-600 hover:text-primary-800 font-medium"
+                  className="text-xs font-medium text-primary-600 hover:text-primary-800"
                 >
                   + Add Resolution
                 </button>

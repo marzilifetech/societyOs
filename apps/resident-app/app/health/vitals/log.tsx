@@ -10,10 +10,38 @@ import { api } from '../../../src/lib/api';
 type IoniconName = keyof typeof Ionicons.glyphMap;
 type VitalType = 'bp' | 'sugar' | 'weight' | 'spo2';
 
-const TYPES: { key: VitalType; label: string; unit: string; icon: IoniconName; tint: string; placeholder: string }[] = [
-  { key: 'bp', label: 'Blood Pressure', unit: 'mmHg', icon: 'pulse', tint: '#DC2626', placeholder: '120/80' },
-  { key: 'sugar', label: 'Blood Sugar', unit: 'mg/dL', icon: 'water', tint: '#0EA5E9', placeholder: '95' },
-  { key: 'weight', label: 'Weight', unit: 'kg', icon: 'scale', tint: '#16A34A', placeholder: '70.5' },
+const TYPES: {
+  key: VitalType;
+  label: string;
+  unit: string;
+  icon: IoniconName;
+  tint: string;
+  placeholder: string;
+}[] = [
+  {
+    key: 'bp',
+    label: 'Blood Pressure',
+    unit: 'mmHg',
+    icon: 'pulse',
+    tint: '#DC2626',
+    placeholder: '120/80',
+  },
+  {
+    key: 'sugar',
+    label: 'Blood Sugar',
+    unit: 'mg/dL',
+    icon: 'water',
+    tint: '#0EA5E9',
+    placeholder: '95',
+  },
+  {
+    key: 'weight',
+    label: 'Weight',
+    unit: 'kg',
+    icon: 'scale',
+    tint: '#16A34A',
+    placeholder: '70.5',
+  },
   { key: 'spo2', label: 'SpO2', unit: '%', icon: 'fitness', tint: '#7C3AED', placeholder: '98' },
 ];
 
@@ -24,8 +52,7 @@ export default function LogVitalScreen() {
   const [notes, setNotes] = useState('');
 
   const { mutate, isPending } = useMutation({
-    mutationFn: () =>
-      api.post('/health/vitals', { type: selectedType, value, notes }),
+    mutationFn: () => api.post('/health/vitals', { type: selectedType, value, notes }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['vitals'] });
       qc.invalidateQueries({ queryKey: ['health-today'] });
@@ -51,16 +78,24 @@ export default function LogVitalScreen() {
         <Text className="text-2xl font-bold text-gray-900">Log Vital</Text>
       </View>
 
-      <ScrollView contentContainerStyle={{ padding: 24, paddingBottom: 48 }} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={{ padding: 24, paddingBottom: 48 }}
+        showsVerticalScrollIndicator={false}
+      >
         {/* Type selector */}
-        <Text className="text-sm font-semibold text-gray-500 mb-3 uppercase tracking-wide">Vital Type</Text>
+        <Text className="text-sm font-semibold text-gray-500 mb-3 uppercase tracking-wide">
+          Vital Type
+        </Text>
         <View className="flex-row flex-wrap gap-3 mb-6">
           {TYPES.map((type) => {
             const isActive = selectedType === type.key;
             return (
               <TouchableOpacity
                 key={type.key}
-                onPress={() => { setSelectedType(type.key); setValue(''); }}
+                onPress={() => {
+                  setSelectedType(type.key);
+                  setValue('');
+                }}
                 className="rounded-2xl px-4 flex-row items-center gap-2"
                 style={{
                   minHeight: 44,
@@ -72,7 +107,10 @@ export default function LogVitalScreen() {
                 accessibilityLabel={`Select ${type.label} vital type`}
               >
                 <Ionicons name={type.icon} size={16} color={isActive ? '#fff' : type.tint} />
-                <Text className="font-semibold text-sm" style={{ color: isActive ? '#fff' : '#6B7280' }}>
+                <Text
+                  className="font-semibold text-sm"
+                  style={{ color: isActive ? '#fff' : '#6B7280' }}
+                >
                   {type.label}
                 </Text>
               </TouchableOpacity>
@@ -81,7 +119,9 @@ export default function LogVitalScreen() {
         </View>
 
         {/* Value input */}
-        <Text className="text-sm font-semibold text-gray-500 mb-3 uppercase tracking-wide">Reading</Text>
+        <Text className="text-sm font-semibold text-gray-500 mb-3 uppercase tracking-wide">
+          Reading
+        </Text>
         <View className="bg-gray-100 rounded-2xl px-5 py-5 mb-2 flex-row items-center">
           <TextInput
             value={value}
@@ -95,11 +135,15 @@ export default function LogVitalScreen() {
           <Text className="text-gray-500 text-sm ml-3">{selected.unit}</Text>
         </View>
         {selectedType === 'bp' && (
-          <Text className="text-gray-400 text-sm mb-6">Enter as systolic/diastolic (e.g. 120/80)</Text>
+          <Text className="text-gray-400 text-sm mb-6">
+            Enter as systolic/diastolic (e.g. 120/80)
+          </Text>
         )}
 
         {/* Notes */}
-        <Text className="text-sm font-semibold text-gray-500 mb-3 uppercase tracking-wide mt-4">Notes (optional)</Text>
+        <Text className="text-sm font-semibold text-gray-500 mb-3 uppercase tracking-wide mt-4">
+          Notes (optional)
+        </Text>
         <TextInput
           value={notes}
           onChangeText={setNotes}
@@ -114,7 +158,10 @@ export default function LogVitalScreen() {
         {/* Save */}
         <TouchableOpacity
           onPress={() => {
-            if (!value.trim()) { Alert.alert('Required', 'Please enter a value.'); return; }
+            if (!value.trim()) {
+              Alert.alert('Required', 'Please enter a value.');
+              return;
+            }
             mutate();
           }}
           disabled={isPending}
@@ -123,7 +170,9 @@ export default function LogVitalScreen() {
           accessibilityRole="button"
           accessibilityLabel="Save vital reading"
         >
-          <Text className="text-white font-bold text-lg">{isPending ? 'Saving...' : 'Save Reading'}</Text>
+          <Text className="text-white font-bold text-lg">
+            {isPending ? 'Saving...' : 'Save Reading'}
+          </Text>
         </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>

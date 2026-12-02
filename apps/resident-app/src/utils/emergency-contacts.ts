@@ -9,11 +9,14 @@ export type EmergencyContact = { label: string; phone: string };
  * (`{ config: { emergencyContacts: [...] } }`), dropping rows with no number.
  */
 export function readEmergencyContacts(data: unknown): EmergencyContact[] {
-  const list = (data as { config?: { emergencyContacts?: unknown } } | null)?.config?.emergencyContacts;
+  const list = (data as { config?: { emergencyContacts?: unknown } } | null)?.config
+    ?.emergencyContacts;
   if (!Array.isArray(list)) return [];
   return list.flatMap((c) => {
     const phone = typeof c?.phone === 'string' ? c.phone.trim() : '';
-    return phone && !PLACEHOLDER_PHONES.has(phone) ? [{ label: String(c.label || 'Emergency contact'), phone }] : [];
+    return phone && !PLACEHOLDER_PHONES.has(phone)
+      ? [{ label: String(c.label || 'Emergency contact'), phone }]
+      : [];
   });
 }
 

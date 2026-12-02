@@ -22,7 +22,9 @@ describe('ThemedText', () => {
   });
 
   it('subheading variant snapshot', () => {
-    expect(render(<ThemedText variant="subheading">Subheading</ThemedText>).toJSON()).toMatchSnapshot();
+    expect(
+      render(<ThemedText variant="subheading">Subheading</ThemedText>).toJSON(),
+    ).toMatchSnapshot();
   });
 
   it('caption variant snapshot', () => {

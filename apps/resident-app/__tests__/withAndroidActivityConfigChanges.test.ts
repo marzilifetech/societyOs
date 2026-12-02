@@ -3,7 +3,7 @@
  * pop-up view and fold/unfold. Runs at prebuild, so the manifest edit is
  * checked here rather than on a device.
  */
- 
+
 const plugin = require('@societyos/mobile-core/plugins/withAndroidActivityConfigChanges');
 
 const { mergeConfigChanges } = plugin;

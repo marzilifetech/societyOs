@@ -7,7 +7,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ApiBearerAuth, ApiOperation, ApiTags , ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiTags, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsBoolean, IsOptional, IsString } from 'class-validator';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -122,7 +122,6 @@ export class DevController {
     private prisma: PrismaService,
   ) {}
 
-
   @Post('push-test')
   @ApiOperation({ summary: 'Fire a sample push to the current user (dev only).' })
   async pushTest(@CurrentUser() user: JwtPayload, @Body() dto: PushTestDto) {
@@ -168,16 +167,16 @@ export class DevController {
                       { id: 'REJECT', title: 'Reject', destructive: true },
                     ]
                   : fixture.actionGroup === 'help_request'
-                  ? [
-                      { id: 'ACCEPT', title: 'Accept' },
-                      { id: 'DECLINE', title: 'Decline', destructive: true },
-                    ]
-                  : fixture.actionGroup === 'task_assignment'
-                  ? [
-                      { id: 'ACCEPT', title: 'Accept' },
-                      { id: 'REJECT', title: 'Reject', destructive: true },
-                    ]
-                  : [],
+                    ? [
+                        { id: 'ACCEPT', title: 'Accept' },
+                        { id: 'DECLINE', title: 'Decline', destructive: true },
+                      ]
+                    : fixture.actionGroup === 'task_assignment'
+                      ? [
+                          { id: 'ACCEPT', title: 'Accept' },
+                          { id: 'REJECT', title: 'Reject', destructive: true },
+                        ]
+                      : [],
             }
           : {}),
       },
@@ -248,7 +247,7 @@ export class DevPublicController {
       .split(/END\s+\$\$\s*;/i)
       .map((chunk, i, arr) => {
         if (i === arr.length - 1) return chunk.trim();
-        return `${chunk.trim()  }\nEND $$;`;
+        return `${chunk.trim()}\nEND $$;`;
       })
       .filter((b) => b.length > 0 && /\bDO\s+\$\$/i.test(b));
 

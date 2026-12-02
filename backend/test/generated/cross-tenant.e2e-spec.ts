@@ -66,10 +66,7 @@ describe(`cross-tenant reads (${candidates.length} single-param GET routes)`, ()
             const body = JSON.stringify(res.body ?? '');
             // A 200 with an empty/null payload is a scoped-but-permissive handler, not a leak.
             const empty =
-              body === '{}' ||
-              /"data":\s*(null|\[\])/.test(body) ||
-              body === '' ||
-              body === 'null';
+              body === '{}' || /"data":\s*(null|\[\])/.test(body) || body === '' || body === 'null';
             if (!empty) leaks.push(`${url} -> 200 ${body.slice(0, 160)}`);
           }
         }

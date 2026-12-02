@@ -1,6 +1,16 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { DomesticHelpRole, DomesticAttendanceStatus } from '@prisma/client';
-import { IsString, IsOptional, IsEnum, IsDateString, IsBoolean, IsNumber, IsPositive, Max, ValidateIf } from 'class-validator';
+import {
+  IsString,
+  IsOptional,
+  IsEnum,
+  IsDateString,
+  IsBoolean,
+  IsNumber,
+  IsPositive,
+  Max,
+  ValidateIf,
+} from 'class-validator';
 
 import { EnumLabel } from '../../../common/utils/dto-transforms';
 

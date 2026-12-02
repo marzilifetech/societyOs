@@ -42,7 +42,12 @@ export default function VendorsScreen() {
   return (
     <SafeAreaView className="flex-1 bg-white">
       <View className="px-6 pt-4 pb-2 flex-row items-center">
-        <TouchableOpacity onPress={() => router.back()} className="w-10 h-10 items-center justify-center mr-2" accessibilityRole="button" accessibilityLabel="Go back">
+        <TouchableOpacity
+          onPress={() => router.back()}
+          className="w-10 h-10 items-center justify-center mr-2"
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+        >
           <Ionicons name="chevron-back" size={24} color="#374151" />
         </TouchableOpacity>
         <Text className="text-2xl font-bold text-gray-900 flex-1">Vendors</Text>
@@ -61,14 +66,20 @@ export default function VendorsScreen() {
             onPress={() => setFilter(cat)}
             className={`rounded-xl px-4 py-2 min-h-[44px] justify-center border ${filter === cat ? 'bg-primary-500 border-primary-500' : 'bg-gray-50 border-gray-200'}`}
           >
-            <Text className={`font-semibold text-sm ${filter === cat ? 'text-white' : 'text-gray-500'}`}>{cat}</Text>
+            <Text
+              className={`font-semibold text-sm ${filter === cat ? 'text-white' : 'text-gray-500'}`}
+            >
+              {cat}
+            </Text>
           </TouchableOpacity>
         ))}
       </ScrollView>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />
+        }
         contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 80 }}
       >
         {isLoading && (
@@ -81,7 +92,10 @@ export default function VendorsScreen() {
               <Ionicons name="alert-circle" size={32} color="#821A52" />
             </View>
             <Text className="text-gray-500 text-base mb-3">Could not load vendors</Text>
-            <TouchableOpacity onPress={() => refetch()} className="bg-primary-500 rounded-2xl px-6 py-3">
+            <TouchableOpacity
+              onPress={() => refetch()}
+              className="bg-primary-500 rounded-2xl px-6 py-3"
+            >
               <Text className="text-white font-semibold">Retry</Text>
             </TouchableOpacity>
           </View>
@@ -112,14 +126,18 @@ export default function VendorsScreen() {
                 style={{ backgroundColor: avatarBg(vendor.name) }}
                 className="w-12 h-12 rounded-xl items-center justify-center mr-3.5"
               >
-                <Text className="text-white text-xl font-extrabold">{vendor.name.charAt(0).toUpperCase()}</Text>
+                <Text className="text-white text-xl font-extrabold">
+                  {vendor.name.charAt(0).toUpperCase()}
+                </Text>
               </View>
 
               <View className="flex-1">
                 <View className="flex-row items-center gap-2 mb-1 flex-wrap">
                   <Text className="text-gray-900 text-base font-bold">{vendor.name}</Text>
                   <View className="bg-primary-50 rounded-md px-2 py-0.5">
-                    <Text className="text-primary-500 text-[11px] font-bold">{vendor.category}</Text>
+                    <Text className="text-primary-500 text-[11px] font-bold">
+                      {vendor.category}
+                    </Text>
                   </View>
                 </View>
                 <View className="flex-row items-center gap-1.5">

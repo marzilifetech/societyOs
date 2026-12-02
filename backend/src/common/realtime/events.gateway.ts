@@ -33,9 +33,7 @@ interface AuthedSocket extends Socket {
   pingInterval: 25000,
   pingTimeout: 20000,
 })
-export class EventsGateway
-  implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
-{
+export class EventsGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect {
   private readonly logger = new Logger(EventsGateway.name);
 
   @WebSocketServer()
@@ -61,7 +59,9 @@ export class EventsGateway
    * Returns null for anyone who must not have a live connection (unknown,
    * deactivated or suspended users, or a society that isn't active).
    */
-  async roomsFor(userId: string): Promise<{ societyId: string; role: string; rooms: string[] } | null> {
+  async roomsFor(
+    userId: string,
+  ): Promise<{ societyId: string; role: string; rooms: string[] } | null> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: {
@@ -79,7 +79,8 @@ export class EventsGateway
     const sid = user.societyId;
     const role = String(user.role);
     const rooms = [`society:${sid}`];
-    if (['ADMIN', 'BUILDING_ADMIN', 'SUPER_ADMIN'].includes(role)) rooms.push(`society:${sid}:admin`);
+    if (['ADMIN', 'BUILDING_ADMIN', 'SUPER_ADMIN'].includes(role))
+      rooms.push(`society:${sid}:admin`);
     if (SOS_RESPONDER_ROLES.includes(role)) rooms.push(`society:${sid}:responders`);
     if (user.resident && !user.resident.deletedAt) {
       rooms.push(`society:${sid}:resident:${userId}`, `resident:${user.resident.id}`);

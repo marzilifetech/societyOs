@@ -33,7 +33,10 @@ export class PackageService {
       throw new NotFoundException({ code: 'RESIDENT_NOT_FOUND', message: 'Resident not found' });
     }
     if (resident.flat.societyId !== societyId) {
-      throw new ForbiddenException({ code: 'RESIDENT_SOCIETY_MISMATCH', message: 'Resident does not belong to this society' });
+      throw new ForbiddenException({
+        code: 'RESIDENT_SOCIETY_MISMATCH',
+        message: 'Resident does not belong to this society',
+      });
     }
 
     const pkg = await this.prisma.package.create({
@@ -79,7 +82,10 @@ export class PackageService {
   async findByResident(userId: string, societyId: string, page = 1, limit = 20) {
     const resident = await requireResidentByUserId(this.prisma, userId);
     if (resident.flat.societyId !== societyId) {
-      throw new ForbiddenException({ code: 'RESIDENT_SOCIETY_MISMATCH', message: 'Resident does not belong to this society' });
+      throw new ForbiddenException({
+        code: 'RESIDENT_SOCIETY_MISMATCH',
+        message: 'Resident does not belong to this society',
+      });
     }
     const take = Math.min(limit, 100);
     const skip = (page - 1) * take;
@@ -88,9 +94,15 @@ export class PackageService {
       this.prisma.package.findMany({
         where,
         select: {
-          id: true, courierName: true, trackingNumber: true,
-          description: true, photoUrl: true, arrivedAt: true,
-          collectedAt: true, status: true, createdAt: true,
+          id: true,
+          courierName: true,
+          trackingNumber: true,
+          description: true,
+          photoUrl: true,
+          arrivedAt: true,
+          collectedAt: true,
+          status: true,
+          createdAt: true,
         },
         orderBy: { arrivedAt: 'desc' },
         skip,
@@ -113,9 +125,15 @@ export class PackageService {
       this.prisma.package.findMany({
         where,
         select: {
-          id: true, courierName: true, trackingNumber: true,
-          description: true, photoUrl: true, arrivedAt: true,
-          collectedAt: true, status: true, createdAt: true,
+          id: true,
+          courierName: true,
+          trackingNumber: true,
+          description: true,
+          photoUrl: true,
+          arrivedAt: true,
+          collectedAt: true,
+          status: true,
+          createdAt: true,
           resident: {
             select: {
               id: true,
@@ -135,9 +153,13 @@ export class PackageService {
 
   async markCollected(packageId: string, societyId: string) {
     const pkg = await this.prisma.package.findUnique({ where: { id: packageId } });
-    if (!pkg) throw new NotFoundException({ code: 'PACKAGE_NOT_FOUND', message: 'Package not found' });
+    if (!pkg)
+      throw new NotFoundException({ code: 'PACKAGE_NOT_FOUND', message: 'Package not found' });
     if (pkg.societyId !== societyId) {
-      throw new ForbiddenException({ code: 'PACKAGE_SOCIETY_MISMATCH', message: 'Package belongs to another society' });
+      throw new ForbiddenException({
+        code: 'PACKAGE_SOCIETY_MISMATCH',
+        message: 'Package belongs to another society',
+      });
     }
     const updated = await this.prisma.package.update({
       where: { id: packageId },
@@ -158,7 +180,9 @@ export class PackageService {
           { type: 'PACKAGE_COLLECTED', entityId: updated.id, packageId: updated.id },
         )
         .catch((err) => {
-          this.logger.warn(`package collected push failed id=${updated.id}: ${(err as Error).message}`);
+          this.logger.warn(
+            `package collected push failed id=${updated.id}: ${(err as Error).message}`,
+          );
         });
     }
 

@@ -23,7 +23,11 @@ export class DocumentRequestController {
   }
 
   @Post()
-  create(@CurrentUser() user: JwtPayload, @SocietyId() societyId: string, @Body() dto: CreateDocumentRequestDto) {
+  create(
+    @CurrentUser() user: JwtPayload,
+    @SocietyId() societyId: string,
+    @Body() dto: CreateDocumentRequestDto,
+  ) {
     return this.documentRequestService.create(user.sub, societyId, dto);
   }
 
@@ -33,7 +37,11 @@ export class DocumentRequestController {
   }
 
   @Post(':id/rating')
-  rate(@Param('id') id: string, @CurrentUser() user: JwtPayload, @Body() dto: RateDocumentRequestDto) {
+  rate(
+    @Param('id') id: string,
+    @CurrentUser() user: JwtPayload,
+    @Body() dto: RateDocumentRequestDto,
+  ) {
     return this.documentRequestService.rate(id, user.sub, dto);
   }
 
@@ -51,19 +59,13 @@ export class DocumentRequestController {
 
   @Patch(':id/approve')
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
-  approve(
-    @Param('id') id: string,
-    @Body() body: { documentUrl?: string; adminNotes?: string },
-  ) {
+  approve(@Param('id') id: string, @Body() body: { documentUrl?: string; adminNotes?: string }) {
     return this.documentRequestService.approve(id, body.documentUrl, body.adminNotes);
   }
 
   @Patch(':id/reject')
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
-  reject(
-    @Param('id') id: string,
-    @Body('reason') reason: string,
-  ) {
+  reject(@Param('id') id: string, @Body('reason') reason: string) {
     return this.documentRequestService.reject(id, reason);
   }
 }

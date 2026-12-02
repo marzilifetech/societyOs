@@ -10,7 +10,9 @@ const hasAuth = (() => {
   try {
     const f = fs.readFileSync(path.join(__dirname, '.auth/admin.json'), 'utf-8');
     return JSON.parse(f).cookies?.length > 0;
-  } catch { return false; }
+  } catch {
+    return false;
+  }
 })();
 
 test('dashboard route returns < 500', async ({ page }) => {

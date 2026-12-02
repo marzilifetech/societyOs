@@ -59,7 +59,10 @@ describe('AdminAccessService.resolve', () => {
   it('gives SUPER_ADMIN every permission, unscoped, without a grant row', async () => {
     const { svc, prisma } = makeService();
     prisma.user.findUnique.mockResolvedValue({
-      id: 'u1', role: UserRole.SUPER_ADMIN, status: UserStatus.ACTIVE, societyId: 'other',
+      id: 'u1',
+      role: UserRole.SUPER_ADMIN,
+      status: UserStatus.ACTIVE,
+      societyId: 'other',
     });
 
     const access = await svc.resolve('u1', 'soc-1');
@@ -74,7 +77,10 @@ describe('AdminAccessService.resolve', () => {
   it('returns NO permissions for a non-admin with no grant', async () => {
     const { svc, prisma } = makeService();
     prisma.user.findUnique.mockResolvedValue({
-      id: 'u1', role: UserRole.STAFF, status: UserStatus.ACTIVE, societyId: 'soc-1',
+      id: 'u1',
+      role: UserRole.STAFF,
+      status: UserStatus.ACTIVE,
+      societyId: 'soc-1',
     });
     prisma.societyAdmin.findUnique.mockResolvedValue(null);
 
@@ -104,7 +110,11 @@ describe('AdminAccessService.resolve', () => {
   it('falls back to the owner preset for an ADMIN with no grant row', async () => {
     const { svc, prisma } = makeService();
     prisma.user.findUnique.mockResolvedValue({
-      id: 'u1', role: UserRole.ADMIN, status: UserStatus.ACTIVE, societyId: 'soc-1', managedBlocks: [],
+      id: 'u1',
+      role: UserRole.ADMIN,
+      status: UserStatus.ACTIVE,
+      societyId: 'soc-1',
+      managedBlocks: [],
     });
     prisma.societyAdmin.findUnique.mockResolvedValue(null);
 
@@ -117,8 +127,11 @@ describe('AdminAccessService.resolve', () => {
   it('falls back to block_admin, scoped to managedBlocks, for a BUILDING_ADMIN', async () => {
     const { svc, prisma } = makeService();
     prisma.user.findUnique.mockResolvedValue({
-      id: 'u1', role: UserRole.BUILDING_ADMIN, status: UserStatus.ACTIVE,
-      societyId: 'soc-1', managedBlocks: ['C'],
+      id: 'u1',
+      role: UserRole.BUILDING_ADMIN,
+      status: UserStatus.ACTIVE,
+      societyId: 'soc-1',
+      managedBlocks: ['C'],
     });
     prisma.societyAdmin.findUnique.mockResolvedValue(null);
 
@@ -133,7 +146,11 @@ describe('AdminAccessService.resolve', () => {
   it('does NOT fall back for an ADMIN of a DIFFERENT society', async () => {
     const { svc, prisma } = makeService();
     prisma.user.findUnique.mockResolvedValue({
-      id: 'u1', role: UserRole.ADMIN, status: UserStatus.ACTIVE, societyId: 'soc-OTHER', managedBlocks: [],
+      id: 'u1',
+      role: UserRole.ADMIN,
+      status: UserStatus.ACTIVE,
+      societyId: 'soc-OTHER',
+      managedBlocks: [],
     });
     prisma.societyAdmin.findUnique.mockResolvedValue(null);
 
@@ -145,10 +162,16 @@ describe('AdminAccessService.resolve', () => {
   it('an explicit narrow grant beats the legacy ADMIN role', async () => {
     const { svc, prisma } = makeService();
     prisma.user.findUnique.mockResolvedValue({
-      id: 'u1', role: UserRole.ADMIN, status: UserStatus.ACTIVE, societyId: 'soc-1', managedBlocks: [],
+      id: 'u1',
+      role: UserRole.ADMIN,
+      status: UserStatus.ACTIVE,
+      societyId: 'soc-1',
+      managedBlocks: [],
     });
     prisma.societyAdmin.findUnique.mockResolvedValue({
-      isActive: true, blocks: [], role: MANAGER_ROLE,
+      isActive: true,
+      blocks: [],
+      role: MANAGER_ROLE,
     });
 
     // Demotion must actually demote: the fallback fires only when NO row
@@ -161,13 +184,19 @@ describe('AdminAccessService.resolve', () => {
   it('a revoked grant is not resurrected by the legacy fallback', async () => {
     const { svc, prisma } = makeService();
     prisma.user.findUnique.mockResolvedValue({
-      id: 'u1', role: UserRole.ADMIN, status: UserStatus.ACTIVE, societyId: 'soc-1', managedBlocks: [],
+      id: 'u1',
+      role: UserRole.ADMIN,
+      status: UserStatus.ACTIVE,
+      societyId: 'soc-1',
+      managedBlocks: [],
     });
     // revokeAdmin soft-disables rather than deleting, precisely so the row
     // survives to block this path. (It also downgrades User.role to RESIDENT,
     // which is the second, independent barrier.)
     prisma.societyAdmin.findUnique.mockResolvedValue({
-      isActive: false, blocks: [], role: OWNER_ROLE,
+      isActive: false,
+      blocks: [],
+      role: OWNER_ROLE,
     });
 
     await expect(svc.resolve('u1', 'soc-1')).resolves.toMatchObject({ permissions: [] });
@@ -176,7 +205,11 @@ describe('AdminAccessService.resolve', () => {
   it('SUSPENDED outranks the legacy fallback', async () => {
     const { svc, prisma } = makeService();
     prisma.user.findUnique.mockResolvedValue({
-      id: 'u1', role: UserRole.ADMIN, status: UserStatus.SUSPENDED, societyId: 'soc-1', managedBlocks: [],
+      id: 'u1',
+      role: UserRole.ADMIN,
+      status: UserStatus.SUSPENDED,
+      societyId: 'soc-1',
+      managedBlocks: [],
     });
     prisma.societyAdmin.findUnique.mockResolvedValue(null);
 
@@ -186,9 +219,16 @@ describe('AdminAccessService.resolve', () => {
   it('returns no permissions when the grant is deactivated', async () => {
     const { svc, prisma } = makeService();
     prisma.user.findUnique.mockResolvedValue({
-      id: 'u1', role: UserRole.ADMIN, status: UserStatus.ACTIVE, societyId: 'soc-1',
+      id: 'u1',
+      role: UserRole.ADMIN,
+      status: UserStatus.ACTIVE,
+      societyId: 'soc-1',
     });
-    prisma.societyAdmin.findUnique.mockResolvedValue({ isActive: false, blocks: [], role: OWNER_ROLE });
+    prisma.societyAdmin.findUnique.mockResolvedValue({
+      isActive: false,
+      blocks: [],
+      role: OWNER_ROLE,
+    });
 
     await expect(svc.resolve('u1', 'soc-1')).resolves.toMatchObject({ permissions: [] });
   });
@@ -196,9 +236,16 @@ describe('AdminAccessService.resolve', () => {
   it('returns no permissions when the user is SUSPENDED', async () => {
     const { svc, prisma } = makeService();
     prisma.user.findUnique.mockResolvedValue({
-      id: 'u1', role: UserRole.ADMIN, status: UserStatus.SUSPENDED, societyId: 'soc-1',
+      id: 'u1',
+      role: UserRole.ADMIN,
+      status: UserStatus.SUSPENDED,
+      societyId: 'soc-1',
     });
-    prisma.societyAdmin.findUnique.mockResolvedValue({ isActive: true, blocks: [], role: OWNER_ROLE });
+    prisma.societyAdmin.findUnique.mockResolvedValue({
+      isActive: true,
+      blocks: [],
+      role: OWNER_ROLE,
+    });
 
     await expect(svc.resolve('u1', 'soc-1')).resolves.toMatchObject({ permissions: [] });
   });
@@ -206,10 +253,15 @@ describe('AdminAccessService.resolve', () => {
   it('carries the block scope through', async () => {
     const { svc, prisma } = makeService();
     prisma.user.findUnique.mockResolvedValue({
-      id: 'u1', role: UserRole.BUILDING_ADMIN, status: UserStatus.ACTIVE, societyId: 'soc-1',
+      id: 'u1',
+      role: UserRole.BUILDING_ADMIN,
+      status: UserStatus.ACTIVE,
+      societyId: 'soc-1',
     });
     prisma.societyAdmin.findUnique.mockResolvedValue({
-      isActive: true, blocks: ['A', 'B'], role: MANAGER_ROLE,
+      isActive: true,
+      blocks: ['A', 'B'],
+      role: MANAGER_ROLE,
     });
 
     await expect(svc.resolve('u1', 'soc-1')).resolves.toMatchObject({ blocks: ['A', 'B'] });
@@ -236,7 +288,11 @@ describe('AdminAccessService.upsertAdmin — privilege escalation defences', () 
     prisma.adminRole.findFirst.mockResolvedValue(OWNER_ROLE);
     prisma.user.upsert.mockResolvedValue({ id: 'u-new' });
     prisma.societyAdmin.upsert.mockResolvedValue({
-      id: 'g1', blocks: [], isActive: true, role: OWNER_ROLE, user: { id: 'u-new' },
+      id: 'g1',
+      blocks: [],
+      isActive: true,
+      role: OWNER_ROLE,
+      user: { id: 'u-new' },
     });
 
     await expect(
@@ -275,7 +331,11 @@ describe('AdminAccessService.upsertAdmin — privilege escalation defences', () 
     prisma.adminRole.findFirst.mockResolvedValue(MANAGER_ROLE);
     prisma.user.upsert.mockResolvedValue({ id: 'u-new' });
     prisma.societyAdmin.upsert.mockResolvedValue({
-      id: 'g1', blocks: ['A'], isActive: true, role: MANAGER_ROLE, user: { id: 'u-new' },
+      id: 'g1',
+      blocks: ['A'],
+      isActive: true,
+      role: MANAGER_ROLE,
+      user: { id: 'u-new' },
     });
 
     await svc.upsertAdmin('soc-1', SUPER, {
@@ -306,18 +366,22 @@ describe('AdminAccessService.revokeAdmin', () => {
   it('refuses to let an admin remove themselves', async () => {
     const { svc, prisma } = makeService();
     prisma.societyAdmin.findFirst.mockResolvedValue({
-      id: 'g1', userId: 'actor-1', role: OWNER_ROLE,
+      id: 'g1',
+      userId: 'actor-1',
+      role: OWNER_ROLE,
     });
 
-    await expect(
-      svc.revokeAdmin('soc-1', actorWith(ALL_PERMISSIONS), 'g1'),
-    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(svc.revokeAdmin('soc-1', actorWith(ALL_PERMISSIONS), 'g1')).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
   });
 
   it('refuses to remove the last admin who can manage admins', async () => {
     const { svc, prisma } = makeService();
     prisma.societyAdmin.findFirst.mockResolvedValue({
-      id: 'g1', userId: 'someone-else', role: OWNER_ROLE,
+      id: 'g1',
+      userId: 'someone-else',
+      role: OWNER_ROLE,
     });
     // Everyone left lacks admins:manage -> society would be orphaned.
     prisma.societyAdmin.findMany.mockResolvedValue([{ role: MANAGER_ROLE }]);
@@ -328,7 +392,9 @@ describe('AdminAccessService.revokeAdmin', () => {
   it('revokes when another admins:manage holder remains', async () => {
     const { svc, prisma } = makeService();
     prisma.societyAdmin.findFirst.mockResolvedValue({
-      id: 'g1', userId: 'someone-else', role: OWNER_ROLE,
+      id: 'g1',
+      userId: 'someone-else',
+      role: OWNER_ROLE,
     });
     prisma.societyAdmin.findMany.mockResolvedValue([{ role: OWNER_ROLE }]);
 
@@ -342,7 +408,11 @@ describe('AdminAccessService.revokeAdmin', () => {
     // Hardcoding RESIDENT on revoke turned a security supervisor who had been
     // given dashboard access into a resident, losing every /staff route.
     const { svc, prisma } = makeService();
-    prisma.societyAdmin.findFirst.mockResolvedValue({ id: 'g1', userId: 'staff-1', role: OWNER_ROLE });
+    prisma.societyAdmin.findFirst.mockResolvedValue({
+      id: 'g1',
+      userId: 'staff-1',
+      role: OWNER_ROLE,
+    });
     prisma.societyAdmin.findMany.mockResolvedValue([{ role: OWNER_ROLE }]);
     prisma.staffMember.findFirst.mockResolvedValue({ id: 'sm-1' });
 
@@ -354,7 +424,11 @@ describe('AdminAccessService.revokeAdmin', () => {
 
   it('restores RESIDENT for a committee member who lives in the society', async () => {
     const { svc, prisma } = makeService();
-    prisma.societyAdmin.findFirst.mockResolvedValue({ id: 'g1', userId: 'res-1', role: OWNER_ROLE });
+    prisma.societyAdmin.findFirst.mockResolvedValue({
+      id: 'g1',
+      userId: 'res-1',
+      role: OWNER_ROLE,
+    });
     prisma.societyAdmin.findMany.mockResolvedValue([{ role: OWNER_ROLE }]);
     prisma.resident.findFirst.mockResolvedValue({ id: 'r-1' });
 
@@ -366,7 +440,9 @@ describe('AdminAccessService.revokeAdmin', () => {
   it('refuses to remove an admin with broader access than the actor', async () => {
     const { svc, prisma } = makeService();
     prisma.societyAdmin.findFirst.mockResolvedValue({
-      id: 'g1', userId: 'someone-else', role: OWNER_ROLE,
+      id: 'g1',
+      userId: 'someone-else',
+      role: OWNER_ROLE,
     });
 
     await expect(
@@ -387,7 +463,11 @@ describe('AdminAccessService.createRole', () => {
 describe('AdminAccessService.updateRole', () => {
   it('refuses to edit a built-in preset', async () => {
     const { svc, prisma } = makeService();
-    prisma.adminRole.findFirst.mockResolvedValue({ ...OWNER_ROLE, isSystem: true, societyId: null });
+    prisma.adminRole.findFirst.mockResolvedValue({
+      ...OWNER_ROLE,
+      isSystem: true,
+      societyId: null,
+    });
 
     // Presets are re-synced from code on every boot, so an "edit" would be
     // silently reverted by the next deploy.
@@ -399,7 +479,10 @@ describe('AdminAccessService.updateRole', () => {
   it('refuses to add permissions the actor does not hold', async () => {
     const { svc, prisma } = makeService();
     prisma.adminRole.findFirst.mockResolvedValue({
-      id: 'r-custom', isSystem: false, societyId: 'soc-1', permissions: [],
+      id: 'r-custom',
+      isSystem: false,
+      societyId: 'soc-1',
+      permissions: [],
     });
 
     // Editing a role is another way to grant one — same boundary applies.
@@ -413,7 +496,10 @@ describe('AdminAccessService.updateRole', () => {
   it('rejects permissions no route enforces', async () => {
     const { svc, prisma } = makeService();
     prisma.adminRole.findFirst.mockResolvedValue({
-      id: 'r-custom', isSystem: false, societyId: 'soc-1', permissions: [],
+      id: 'r-custom',
+      isSystem: false,
+      societyId: 'soc-1',
+      permissions: [],
     });
 
     await expect(
@@ -426,7 +512,9 @@ describe('AdminAccessService.deleteRole', () => {
   it('refuses while admins still hold the role', async () => {
     const { svc, prisma } = makeService();
     prisma.adminRole.findFirst.mockResolvedValue({
-      id: 'r-custom', isSystem: false, societyId: 'soc-1',
+      id: 'r-custom',
+      isSystem: false,
+      societyId: 'soc-1',
     });
     prisma.societyAdmin.count = jest.fn().mockResolvedValue(2);
 
@@ -438,7 +526,10 @@ describe('AdminAccessService.updateAdmin', () => {
   it('refuses to modify an admin who outranks the actor', async () => {
     const { svc, prisma } = makeService();
     prisma.societyAdmin.findFirst.mockResolvedValue({
-      id: 'g1', userId: 'other', blocks: [], role: OWNER_ROLE,
+      id: 'g1',
+      userId: 'other',
+      blocks: [],
+      role: OWNER_ROLE,
     });
     prisma.adminRole.findFirst.mockResolvedValue(MANAGER_ROLE);
 
@@ -452,7 +543,10 @@ describe('AdminAccessService.updateAdmin', () => {
   it('refuses to demote the last admins:manage holder', async () => {
     const { svc, prisma } = makeService();
     prisma.societyAdmin.findFirst.mockResolvedValue({
-      id: 'g1', userId: 'other', blocks: [], role: OWNER_ROLE,
+      id: 'g1',
+      userId: 'other',
+      blocks: [],
+      role: OWNER_ROLE,
     });
     prisma.adminRole.findFirst.mockResolvedValue(MANAGER_ROLE);
     prisma.societyAdmin.findMany.mockResolvedValue([{ role: MANAGER_ROLE }]);
@@ -465,7 +559,10 @@ describe('AdminAccessService.updateAdmin', () => {
   it('updates role and blocks, keeping User.role in step', async () => {
     const { svc, prisma } = makeService();
     prisma.societyAdmin.findFirst.mockResolvedValue({
-      id: 'g1', userId: 'other', blocks: [], role: MANAGER_ROLE,
+      id: 'g1',
+      userId: 'other',
+      blocks: [],
+      role: MANAGER_ROLE,
     });
     prisma.adminRole.findFirst.mockResolvedValue(MANAGER_ROLE);
     prisma.$transaction.mockResolvedValue([

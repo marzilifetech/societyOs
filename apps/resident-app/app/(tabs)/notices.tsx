@@ -111,13 +111,23 @@ export default function NoticesScreen() {
     if (tabParam === 'polls' || tabParam === 'notices') setTab(tabParam);
   }, [tabParam]);
 
-  const { data: notices, isLoading: noticesLoading, isError: noticesError, refetch: refetchNotices } = useQuery({
+  const {
+    data: notices,
+    isLoading: noticesLoading,
+    isError: noticesError,
+    refetch: refetchNotices,
+  } = useQuery({
     queryKey: ['notices'],
     queryFn: () => api.get<Notice[]>('/notices'),
     enabled: tab === 'notices',
   });
 
-  const { data: polls, isLoading: pollsLoading, isError: pollsError, refetch: refetchPolls } = useQuery({
+  const {
+    data: polls,
+    isLoading: pollsLoading,
+    isError: pollsError,
+    refetch: refetchPolls,
+  } = useQuery({
     queryKey: ['polls'],
     queryFn: () => api.get<Poll[]>('/notices/polls'),
     enabled: tab === 'polls',
@@ -143,7 +153,11 @@ export default function NoticesScreen() {
       <ScreenHeader title="Notice Board" onBack={null} />
 
       <ScrollView
-        contentContainerStyle={{ paddingHorizontal: t.screenPadding, paddingTop: 12, paddingBottom: 32 }}
+        contentContainerStyle={{
+          paddingHorizontal: t.screenPadding,
+          paddingTop: 12,
+          paddingBottom: 32,
+        }}
         showsVerticalScrollIndicator={false}
       >
         <SegmentedTabs
@@ -200,7 +214,9 @@ function NoticesTab({
     return (
       <RoundCard tone="white" padding={t.cardPaddingLg} style={{ marginTop: 8 }}>
         <View style={{ paddingVertical: 48, alignItems: 'center' }}>
-          <Display size="md" align="center">No new notices</Display>
+          <Display size="md" align="center">
+            No new notices
+          </Display>
           <Text
             style={{
               textAlign: 'center',
@@ -228,7 +244,14 @@ function NoticesTab({
       {/* Birthdays section */}
       {allBirthdays.length > 0 && (
         <View style={{ marginTop: 24 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              marginBottom: 14,
+            }}
+          >
             <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary }}>
               {todayBdays.length > 0 ? 'Birthdays Today' : 'Upcoming Birthdays'}
             </Text>
@@ -263,16 +286,31 @@ function NoticeCard({ notice, t }: { notice: Notice; t: ReturnType<typeof useThe
     <RoundCard
       tone="white"
       padding={t.cardPaddingLg}
-      onPress={() => router.push((`/notices/${notice.id}`) as any)}
+      onPress={() => router.push(`/notices/${notice.id}` as any)}
     >
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 14 }}>
-        <IconCircle size={44} bg={rd.crimsonSoft} icon={categoryIcon(notice.category)} color={t.accentPrimary} />
+        <IconCircle
+          size={44}
+          bg={rd.crimsonSoft}
+          icon={categoryIcon(notice.category)}
+          color={t.accentPrimary}
+        />
         <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary, marginBottom: 4 }}>
+          <Text
+            style={{
+              fontSize: t.fontBase,
+              fontWeight: '700',
+              color: t.textPrimary,
+              marginBottom: 4,
+            }}
+          >
             {notice.title}
           </Text>
           {notice.body ? (
-            <Text numberOfLines={2} style={{ fontSize: t.fontSm, color: t.textMuted, lineHeight: t.fontSm * 1.5 }}>
+            <Text
+              numberOfLines={2}
+              style={{ fontSize: t.fontSm, color: t.textMuted, lineHeight: t.fontSm * 1.5 }}
+            >
               {notice.body}
             </Text>
           ) : null}
@@ -310,10 +348,14 @@ function BirthdayRow({
       }}
     >
       <IconCircle size={44} bg={rd.crimsonSoft}>
-        <Text style={{ fontSize: t.fontSm, fontWeight: '700', color: t.accentPrimary }}>{initStr}</Text>
+        <Text style={{ fontSize: t.fontSm, fontWeight: '700', color: t.accentPrimary }}>
+          {initStr}
+        </Text>
       </IconCircle>
       <View style={{ flex: 1 }}>
-        <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary }}>{birthday.name}</Text>
+        <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary }}>
+          {birthday.name}
+        </Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
           <Ionicons name="calendar-outline" size={12} color={t.textMuted} />
           <Text style={{ fontSize: t.fontSm, color: t.textMuted }}>
@@ -333,7 +375,9 @@ function PollsTab({ polls, t }: { polls: Poll[]; t: ReturnType<typeof useTheme> 
     return (
       <RoundCard tone="white" padding={t.cardPaddingLg} style={{ marginTop: 8 }}>
         <View style={{ paddingVertical: 48, alignItems: 'center' }}>
-          <Display size="md" align="center">No active polls</Display>
+          <Display size="md" align="center">
+            No active polls
+          </Display>
           <Text
             style={{
               textAlign: 'center',
@@ -368,8 +412,7 @@ function PollCard({ poll, t }: { poll: Poll; t: ReturnType<typeof useTheme> }) {
   const [voted, setVoted] = useState(poll.votedOptionId != null);
 
   const voteMutation = useMutation({
-    mutationFn: (optionId: string) =>
-      api.post(`/notices/polls/${poll.id}/vote`, { optionId }),
+    mutationFn: (optionId: string) => api.post(`/notices/polls/${poll.id}/vote`, { optionId }),
     // The response is the PollVote row, not the poll — refetch for fresh counts.
     onSuccess: () => {
       setVoted(true);
@@ -380,8 +423,12 @@ function PollCard({ poll, t }: { poll: Poll; t: ReturnType<typeof useTheme> }) {
     },
     onError: (err: any) => {
       // 410 POLL_CLOSED: voting ended while the list was open — refresh it.
-      if (err?.status === 410 || err?.code === 'POLL_CLOSED') qc.invalidateQueries({ queryKey: ['polls'] });
-      Alert.alert('Vote not submitted', err?.message ?? 'Could not submit your vote. Please try again.');
+      if (err?.status === 410 || err?.code === 'POLL_CLOSED')
+        qc.invalidateQueries({ queryKey: ['polls'] });
+      Alert.alert(
+        'Vote not submitted',
+        err?.message ?? 'Could not submit your vote. Please try again.',
+      );
     },
   });
 
@@ -410,7 +457,9 @@ function PollCard({ poll, t }: { poll: Poll; t: ReturnType<typeof useTheme> }) {
       </View>
 
       {/* Question */}
-      <Display size="sm" style={{ marginBottom: 6 }}>{poll.question}</Display>
+      <Display size="sm" style={{ marginBottom: 6 }}>
+        {poll.question}
+      </Display>
 
       {/* Meta */}
       {meta ? (
@@ -461,9 +510,19 @@ function PollCard({ poll, t }: { poll: Poll; t: ReturnType<typeof useTheme> }) {
 
       {/* Footer: either "Submit Vote" or "Vote Submitted" */}
       {voted ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 16 }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 8,
+            marginTop: 16,
+          }}
+        >
           <Ionicons name="checkmark-circle" size={18} color={rd.green} />
-          <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: rd.green }}>Vote Submitted</Text>
+          <Text style={{ fontSize: t.fontBase, fontWeight: '700', color: rd.green }}>
+            Vote Submitted
+          </Text>
         </View>
       ) : (
         <PillButton

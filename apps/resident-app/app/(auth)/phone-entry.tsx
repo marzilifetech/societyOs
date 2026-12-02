@@ -1,7 +1,15 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import { useState, useEffect, useRef } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import {
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  TextInput,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText, ThemedButton } from '../../src/components/ui';
@@ -60,7 +68,10 @@ const SUPPORT_PHONE = '+918047188888';
 
 export default function PhoneEntryScreen() {
   const t = useTheme();
-  const { societyId, societyName } = useLocalSearchParams<{ societyId: string; societyName: string }>();
+  const { societyId, societyName } = useLocalSearchParams<{
+    societyId: string;
+    societyName: string;
+  }>();
   const [phone, setPhone] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -121,7 +132,10 @@ export default function PhoneEntryScreen() {
       await api.post('/auth/send-otp', { phone: formattedPhone, societyId });
       router.push({ pathname: '/(auth)/otp-verify', params: { phone: formattedPhone, societyId } });
     } catch (err: any) {
-      Alert.alert('We could not send the code', err?.message ?? 'Please check your number and try again.');
+      Alert.alert(
+        'We could not send the code',
+        err?.message ?? 'Please check your number and try again.',
+      );
     } finally {
       setLoading(false);
     }
@@ -135,154 +149,165 @@ export default function PhoneEntryScreen() {
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-      {/* Scrolls when the keyboard leaves too little room. A plain View let the
+        {/* Scrolls when the keyboard leaves too little room. A plain View let the
           bottom "Need help" spacer shrink below its content and spill upward
           over "Send code" (seen in App Review's iPad compatibility window and on
           small iPhones). */}
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={{ flexGrow: 1, paddingHorizontal: t.screenPadding, paddingTop: t.sectionGap }}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Back — icon-only button, left-edge aligned with the heading. Using
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{
+            flexGrow: 1,
+            paddingHorizontal: t.screenPadding,
+            paddingTop: t.sectionGap,
+          }}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          {/* Back — icon-only button, left-edge aligned with the heading. Using
             an icon avoids the glyph-metric drift that comes with a leading
             arrow + word, which made the text look indented. */}
-        <Pressable
-          onPress={() => router.back()}
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-          hitSlop={12}
-          style={{
-            width: 44,
-            height: 44,
-            borderRadius: t.radiusMd,
-            borderWidth: 1,
-            borderColor: t.borderSubtle,
-            alignItems: 'center',
-            justifyContent: 'center',
-            marginBottom: t.sectionGap,
-          }}
-        >
-          <ThemedText
-            color={t.textPrimary}
-            style={{ fontSize: 22, lineHeight: 22, marginTop: -2 /* optical centering for arrow glyph */ }}
-          >
-            ←
-          </ThemedText>
-        </Pressable>
-
-        {/* Heading block */}
-        <View style={{ marginBottom: t.sectionGap }}>
-          <ThemedText
-            variant="heading"
-            accessibilityRole="header"
-            style={{ marginBottom: 8 }}
-          >
-            Enter your number
-          </ThemedText>
-          {societyName ? (
-            <ThemedText variant="body" color={t.textSecondary}>
-              Signing in to {societyName}
-            </ThemedText>
-          ) : null}
-        </View>
-
-        {/* Country-code + number input */}
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            backgroundColor: t.bgCard,
-            borderRadius: t.radiusLg,
-            paddingHorizontal: t.cardPadding,
-            paddingVertical: 12,
-            borderWidth: 2,
-            borderColor: isValid ? t.accentPrimary : t.borderSubtle,
-            minHeight: t.touchTargetLg,
-            marginBottom: t.sectionGap,
-          }}
-        >
-          <View
-            style={{
-              backgroundColor: 'rgba(130,26,82,0.10)',
-              borderRadius: t.radiusSm,
-              paddingHorizontal: 14,
-              paddingVertical: 8,
-              marginRight: 14,
-            }}
-          >
-            <ThemedText weight="bold" color={t.accentPrimary} style={{ fontSize: t.fontLg }}>
-              +91
-            </ThemedText>
-          </View>
-          <TextInput
-            value={formatPhoneDisplay(phone)}
-            onChangeText={handlePhoneChange}
-            placeholder="98765 43210"
-            placeholderTextColor={t.textMuted}
-            keyboardType="number-pad"
-            inputMode="numeric"
-            textContentType="none"
-            autoComplete="off"
-            importantForAutofill="no"
-            autoCorrect={false}
-            spellCheck={false}
-            maxLength={11 /* 10 digits + 1 inserted space */}
-            autoFocus
-            accessibilityLabel="Mobile number"
-            accessibilityHint="Enter your 10-digit Indian mobile number"
-            style={{
-              flex: 1,
-              fontSize: t.font2xl,
-              fontWeight: '600',
-              color: t.textPrimary,
-              letterSpacing: 1.5,
-              padding: 0, // some Androids add extra vertical padding
-            }}
-          />
-        </View>
-
-        {/* Helper — readable, not whisper-grey */}
-        <ThemedText variant="body" color={t.textSecondary} style={{ marginBottom: t.sectionGap }}>
-          We will send a 4-digit code to this number so we know it&apos;s you.
-        </ThemedText>
-
-        {/* Primary CTA — large, prominent */}
-        <ThemedButton
-          label={loading ? 'Sending…' : 'Send code'}
-          onPress={handleSend}
-          disabled={!isValid}
-          loading={loading}
-          size="lg"
-          accessibilityLabel="Send verification code"
-          accessibilityHint="Sends a 4-digit code to your mobile number"
-        />
-
-        {/* Need help — bottom anchor when there is room; never overlaps the CTA */}
-        <View style={{ flexGrow: 1, justifyContent: 'flex-end', paddingTop: t.sectionGap, paddingBottom: t.sectionGap }}>
           <Pressable
-            onPress={handleNeedHelp}
+            onPress={() => router.back()}
             accessibilityRole="button"
-            accessibilityLabel="Call support"
-            accessibilityHint="Opens your phone app to call Marzi support"
+            accessibilityLabel="Go back"
             hitSlop={12}
             style={{
-              minHeight: t.touchTargetSm,
-              alignItems: 'center',
-              justifyContent: 'center',
+              width: 44,
+              height: 44,
               borderRadius: t.radiusMd,
               borderWidth: 1,
               borderColor: t.borderSubtle,
-              paddingVertical: 12,
+              alignItems: 'center',
+              justifyContent: 'center',
+              marginBottom: t.sectionGap,
             }}
           >
-            <ThemedText variant="body" weight="semibold" color={t.accentPrimary}>
-              Need help? Tap to call us
+            <ThemedText
+              color={t.textPrimary}
+              style={{
+                fontSize: 22,
+                lineHeight: 22,
+                marginTop: -2 /* optical centering for arrow glyph */,
+              }}
+            >
+              ←
             </ThemedText>
           </Pressable>
-        </View>
-      </ScrollView>
+
+          {/* Heading block */}
+          <View style={{ marginBottom: t.sectionGap }}>
+            <ThemedText variant="heading" accessibilityRole="header" style={{ marginBottom: 8 }}>
+              Enter your number
+            </ThemedText>
+            {societyName ? (
+              <ThemedText variant="body" color={t.textSecondary}>
+                Signing in to {societyName}
+              </ThemedText>
+            ) : null}
+          </View>
+
+          {/* Country-code + number input */}
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              backgroundColor: t.bgCard,
+              borderRadius: t.radiusLg,
+              paddingHorizontal: t.cardPadding,
+              paddingVertical: 12,
+              borderWidth: 2,
+              borderColor: isValid ? t.accentPrimary : t.borderSubtle,
+              minHeight: t.touchTargetLg,
+              marginBottom: t.sectionGap,
+            }}
+          >
+            <View
+              style={{
+                backgroundColor: 'rgba(130,26,82,0.10)',
+                borderRadius: t.radiusSm,
+                paddingHorizontal: 14,
+                paddingVertical: 8,
+                marginRight: 14,
+              }}
+            >
+              <ThemedText weight="bold" color={t.accentPrimary} style={{ fontSize: t.fontLg }}>
+                +91
+              </ThemedText>
+            </View>
+            <TextInput
+              value={formatPhoneDisplay(phone)}
+              onChangeText={handlePhoneChange}
+              placeholder="98765 43210"
+              placeholderTextColor={t.textMuted}
+              keyboardType="number-pad"
+              inputMode="numeric"
+              textContentType="none"
+              autoComplete="off"
+              importantForAutofill="no"
+              autoCorrect={false}
+              spellCheck={false}
+              maxLength={11 /* 10 digits + 1 inserted space */}
+              autoFocus
+              accessibilityLabel="Mobile number"
+              accessibilityHint="Enter your 10-digit Indian mobile number"
+              style={{
+                flex: 1,
+                fontSize: t.font2xl,
+                fontWeight: '600',
+                color: t.textPrimary,
+                letterSpacing: 1.5,
+                padding: 0, // some Androids add extra vertical padding
+              }}
+            />
+          </View>
+
+          {/* Helper — readable, not whisper-grey */}
+          <ThemedText variant="body" color={t.textSecondary} style={{ marginBottom: t.sectionGap }}>
+            We will send a 4-digit code to this number so we know it&apos;s you.
+          </ThemedText>
+
+          {/* Primary CTA — large, prominent */}
+          <ThemedButton
+            label={loading ? 'Sending…' : 'Send code'}
+            onPress={handleSend}
+            disabled={!isValid}
+            loading={loading}
+            size="lg"
+            accessibilityLabel="Send verification code"
+            accessibilityHint="Sends a 4-digit code to your mobile number"
+          />
+
+          {/* Need help — bottom anchor when there is room; never overlaps the CTA */}
+          <View
+            style={{
+              flexGrow: 1,
+              justifyContent: 'flex-end',
+              paddingTop: t.sectionGap,
+              paddingBottom: t.sectionGap,
+            }}
+          >
+            <Pressable
+              onPress={handleNeedHelp}
+              accessibilityRole="button"
+              accessibilityLabel="Call support"
+              accessibilityHint="Opens your phone app to call Marzi support"
+              hitSlop={12}
+              style={{
+                minHeight: t.touchTargetSm,
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderRadius: t.radiusMd,
+                borderWidth: 1,
+                borderColor: t.borderSubtle,
+                paddingVertical: 12,
+              }}
+            >
+              <ThemedText variant="body" weight="semibold" color={t.accentPrimary}>
+                Need help? Tap to call us
+              </ThemedText>
+            </Pressable>
+          </View>
+        </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

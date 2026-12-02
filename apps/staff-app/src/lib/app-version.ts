@@ -6,13 +6,14 @@ import Constants from 'expo-constants';
  * version/build (what the store actually shipped) and falls back to the Expo
  * config so it still works in dev where the native modules report null.
  */
-const version =
-  Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? '1.0.0';
+const version = Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? '1.0.0';
 
 const build =
   Application.nativeBuildVersion ??
-  String((Constants.expoConfig as { android?: { versionCode?: number } } | null)?.android
-    ?.versionCode ?? '');
+  String(
+    (Constants.expoConfig as { android?: { versionCode?: number } } | null)?.android?.versionCode ??
+      '',
+  );
 
 export const APP_VERSION = version;
 export const APP_BUILD = build;

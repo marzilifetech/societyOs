@@ -171,7 +171,9 @@ describe('SosService', () => {
 
     it('refuses to acknowledge a closed alert', async () => {
       mockPrisma.sosAlert.findFirst.mockResolvedValue({ id: 'sos-1', status: SosStatus.RESOLVED });
-      await expect(service.acknowledge('sos-1', 'staff-1', 'soc-1')).rejects.toThrow(ConflictException);
+      await expect(service.acknowledge('sos-1', 'staff-1', 'soc-1')).rejects.toThrow(
+        ConflictException,
+      );
     });
   });
 
@@ -183,12 +185,18 @@ describe('SosService', () => {
     });
 
     it('closes an open alert, and is a no-op on a closed one', async () => {
-      mockPrisma.sosAlert.findFirst.mockResolvedValueOnce({ id: 'sos-1', status: SosStatus.ACKNOWLEDGED });
+      mockPrisma.sosAlert.findFirst.mockResolvedValueOnce({
+        id: 'sos-1',
+        status: SosStatus.ACKNOWLEDGED,
+      });
       mockPrisma.sosAlert.update.mockResolvedValue({ id: 'sos-1', status: SosStatus.RESOLVED });
       await service.resolve('sos-1', 'soc-1');
       expect(mockPrisma.sosAlert.update.mock.calls[0][0].data.status).toBe(SosStatus.RESOLVED);
 
-      mockPrisma.sosAlert.findFirst.mockResolvedValueOnce({ id: 'sos-1', status: SosStatus.RESOLVED });
+      mockPrisma.sosAlert.findFirst.mockResolvedValueOnce({
+        id: 'sos-1',
+        status: SosStatus.RESOLVED,
+      });
       await service.resolve('sos-1', 'soc-1');
       expect(mockPrisma.sosAlert.update).toHaveBeenCalledTimes(1);
     });
@@ -255,20 +263,31 @@ describe('SosService', () => {
         status: SosStatus.ACTIVE,
         createdAt: new Date(),
       });
-      await expect(service.flagFalseAlarm('sos-1', residentActor('res-user-1'), 'soc-1')).rejects.toMatchObject({
+      await expect(
+        service.flagFalseAlarm('sos-1', residentActor('res-user-1'), 'soc-1'),
+      ).rejects.toMatchObject({
         response: expect.objectContaining({ code: 'SOS_NOT_OWNER' }),
       });
     });
 
     it('resident: can resolve their own alert but not another one', async () => {
-      const open = { id: 'sos-1', societyId: 'soc-1', residentId: 'res-user-1', status: SosStatus.ACTIVE };
+      const open = {
+        id: 'sos-1',
+        societyId: 'soc-1',
+        residentId: 'res-user-1',
+        status: SosStatus.ACTIVE,
+      };
       mockPrisma.sosAlert.findFirst.mockResolvedValue(open);
       mockPrisma.sosAlert.update.mockResolvedValue({ ...open, status: SosStatus.RESOLVED });
 
-      await expect(service.resolve('sos-1', 'soc-1', residentActor('res-user-1'))).resolves.toMatchObject({
+      await expect(
+        service.resolve('sos-1', 'soc-1', residentActor('res-user-1')),
+      ).resolves.toMatchObject({
         status: SosStatus.RESOLVED,
       });
-      await expect(service.resolve('sos-1', 'soc-1', residentActor('intruder'))).rejects.toMatchObject({
+      await expect(
+        service.resolve('sos-1', 'soc-1', residentActor('intruder')),
+      ).rejects.toMatchObject({
         response: expect.objectContaining({ code: 'SOS_NOT_OWNER' }),
       });
     });
@@ -319,5 +338,4 @@ describe('SosService', () => {
       jest.useRealTimers();
     });
   });
-
 });

@@ -106,11 +106,7 @@ export function DeliveryApprovalModal({
 
             <View style={styles.photoWrap}>
               {payload.photoUrl ? (
-                <Image
-                  source={{ uri: payload.photoUrl }}
-                  style={styles.photo}
-                  resizeMode="cover"
-                />
+                <Image source={{ uri: payload.photoUrl }} style={styles.photo} resizeMode="cover" />
               ) : (
                 <View style={[styles.photo, styles.photoFallback]}>
                   <Ionicons name="person" size={88} color="#9CA3AF" />
@@ -134,7 +130,10 @@ export function DeliveryApprovalModal({
                 disabled={!!busy}
                 accessibilityRole="button"
                 accessibilityLabel="Approve and let them come up"
-                style={[styles.actionBtn, { backgroundColor: APPROVE_GREEN, opacity: busy ? 0.85 : 1 }]}
+                style={[
+                  styles.actionBtn,
+                  { backgroundColor: APPROVE_GREEN, opacity: busy ? 0.85 : 1 },
+                ]}
                 pressedStyle={{ opacity: 0.85 }}
               >
                 {busy === 'APPROVE' ? (
@@ -152,7 +151,10 @@ export function DeliveryApprovalModal({
                 disabled={!!busy}
                 accessibilityRole="button"
                 accessibilityLabel="Leave at security"
-                style={[styles.actionBtn, { backgroundColor: LEAVE_AMBER, opacity: busy ? 0.85 : 1 }]}
+                style={[
+                  styles.actionBtn,
+                  { backgroundColor: LEAVE_AMBER, opacity: busy ? 0.85 : 1 },
+                ]}
                 pressedStyle={{ opacity: 0.85 }}
               >
                 {busy === 'LEAVE_AT_SECURITY' ? (

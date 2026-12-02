@@ -36,7 +36,6 @@ export function initSentry(config: ConfigService): boolean {
   const dsn = config.get<string>('SENTRY_DSN');
   if (!dsn) return false;
   try {
-
     const Sentry = require('@sentry/node');
     Sentry.init({
       dsn,
@@ -74,7 +73,6 @@ export function initSentry(config: ConfigService): boolean {
 
 export function flushSentry(timeoutMs = 2000): Promise<boolean> {
   try {
-
     const Sentry = require('@sentry/node');
     return Sentry.close ? Sentry.close(timeoutMs) : Promise.resolve(true);
   } catch {

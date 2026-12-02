@@ -40,7 +40,12 @@ const DEFAULT_SERVICE_CATEGORIES = [
  * not connect ("+91-108" is not a dialable form of 108), so a resident in an
  * emergency would call nothing. Filtered out wherever contacts are served.
  */
-export const PLACEHOLDER_EMERGENCY_PHONES = new Set(['+91-9000000099', '+91-9000000088', '+91-108', '+91-101']);
+export const PLACEHOLDER_EMERGENCY_PHONES = new Set([
+  '+91-9000000099',
+  '+91-9000000088',
+  '+91-108',
+  '+91-101',
+]);
 
 @Injectable()
 export class SocietySeederService {

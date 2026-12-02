@@ -121,7 +121,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       // expire on their TTL, and local state is wiped regardless.
       // The refresh token lets the server end this session's whole token
       // family, not just the current access token.
-      const {refreshToken} = get();
+      const { refreshToken } = get();
       const logout = settleWithin(
         swallow(() => api.post('/auth/logout', refreshToken ? { refreshToken } : {})),
         5000,

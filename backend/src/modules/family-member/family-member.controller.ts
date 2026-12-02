@@ -9,7 +9,6 @@ import { Roles } from '../../common/decorators/roles.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 
-
 @ApiTags('family-members')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -29,7 +28,11 @@ export class FamilyMemberController {
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @CurrentUser() user: JwtPayload, @Body() dto: UpdateFamilyMemberDto) {
+  update(
+    @Param('id') id: string,
+    @CurrentUser() user: JwtPayload,
+    @Body() dto: UpdateFamilyMemberDto,
+  ) {
     return this.familyMemberService.update(id, user.sub, dto);
   }
 

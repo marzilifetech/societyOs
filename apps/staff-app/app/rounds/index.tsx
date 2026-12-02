@@ -30,7 +30,12 @@ function formatDuration(sec: number) {
 }
 
 function formatDate(date: Date) {
-  return date.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  return date.toLocaleDateString('en-IN', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
 }
 
 export default function RoundsScreen() {
@@ -39,7 +44,11 @@ export default function RoundsScreen() {
   const [elapsed, setElapsed] = useState(0);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const { data: roundsMeta, isError: roundsError, refetch: refetchRounds } = useQuery({
+  const {
+    data: roundsMeta,
+    isError: roundsError,
+    refetch: refetchRounds,
+  } = useQuery({
     queryKey: ['staff-rounds'],
     queryFn: () => api.get<StaffRoundsResponse>('/staff/rounds'),
   });
@@ -115,7 +124,11 @@ export default function RoundsScreen() {
 
       <AppHeader title="Security Rounds" />
 
-      <ScrollView className="flex-1" contentContainerClassName="p-5 gap-4" showsVerticalScrollIndicator={false}>
+      <ScrollView
+        className="flex-1"
+        contentContainerClassName="p-5 gap-4"
+        showsVerticalScrollIndicator={false}
+      >
         {roundsError ? (
           <ErrorCard
             message="Round details couldn't be loaded. You can still log rounds below."
@@ -139,11 +152,15 @@ export default function RoundsScreen() {
         {/* Active Round / Timer Card */}
         {isActive ? (
           <View className="bg-white rounded-2xl p-5 shadow-sm items-center">
-            <Text className="text-xs text-gray-400 uppercase font-semibold tracking-wide mb-2">Round in Progress</Text>
+            <Text className="text-xs text-gray-400 uppercase font-semibold tracking-wide mb-2">
+              Round in Progress
+            </Text>
             <Text className="text-5xl font-bold text-primary-500 tracking-tight">
               {formatDuration(elapsed)}
             </Text>
-            <Text className="text-xs text-gray-400 mt-1">Started at {formatTime(activeStart!)}</Text>
+            <Text className="text-xs text-gray-400 mt-1">
+              Started at {formatTime(activeStart!)}
+            </Text>
             <View className="flex-row gap-3 mt-5 w-full">
               <TouchableOpacity
                 onPress={handleCompleteRound}
@@ -180,15 +197,22 @@ export default function RoundsScreen() {
           ) : (
             <View className="gap-3">
               {rounds.map((r, i) => (
-                <View key={r.id} className="bg-white rounded-2xl p-4 shadow-sm flex-row items-center justify-between">
+                <View
+                  key={r.id}
+                  className="bg-white rounded-2xl p-4 shadow-sm flex-row items-center justify-between"
+                >
                   <View>
-                    <Text className="text-sm font-semibold text-gray-900">Round {rounds.length - i}</Text>
+                    <Text className="text-sm font-semibold text-gray-900">
+                      Round {rounds.length - i}
+                    </Text>
                     <Text className="text-xs text-gray-400 mt-0.5">
                       {formatTime(r.startedAt)} – {formatTime(r.completedAt)}
                     </Text>
                   </View>
                   <View className="bg-green-100 rounded-full px-3 py-1">
-                    <Text className="text-xs font-semibold text-green-700">{formatDuration(r.durationSec)}</Text>
+                    <Text className="text-xs font-semibold text-green-700">
+                      {formatDuration(r.durationSec)}
+                    </Text>
                   </View>
                 </View>
               ))}

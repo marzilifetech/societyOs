@@ -31,7 +31,7 @@ describe('Admin onboarding (society-wide)', () => {
 
   it('creates a society-wide ADMIN with empty managedBlocks', async () => {
     await service.createBuildingAdmin('soc-1', { name: 'Asha', phone: '+919000000001' });
-    const {data} = prisma.user.create.mock.calls[0][0];
+    const { data } = prisma.user.create.mock.calls[0][0];
     expect(data.role).toBe(UserRole.ADMIN);
     expect(data.managedBlocks).toEqual([]);
     expect(data.societyId).toBe('soc-1');

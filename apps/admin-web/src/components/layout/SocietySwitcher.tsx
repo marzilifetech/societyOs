@@ -72,9 +72,8 @@ export function SocietySwitcher() {
   const [otpCode, setOtpCode] = useState('');
 
   useEffect(() => {
-    const stored = typeof window === 'undefined'
-      ? null
-      : localStorage.getItem('admin_selected_society_id');
+    const stored =
+      typeof window === 'undefined' ? null : localStorage.getItem('admin_selected_society_id');
     setSelectedId(stored ?? user?.societyId ?? '');
   }, [user?.societyId]);
 
@@ -173,28 +172,27 @@ export function SocietySwitcher() {
   };
 
   return (
-    <div className="px-3 pb-3 relative">
-      <label className="block text-[10px] font-semibold tracking-widest uppercase text-gray-400 mb-1.5 px-1">
+    <div className="relative px-3 pb-3">
+      <label className="mb-1.5 block px-1 text-[10px] font-semibold uppercase tracking-widest text-gray-400">
         Active society
       </label>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className={
-          `w-full flex items-center gap-2 pl-2.5 pr-2 py-2 rounded-lg border text-left transition-colors ${ 
+        className={`flex w-full items-center gap-2 rounded-lg border py-2 pl-2.5 pr-2 text-left transition-colors ${
           isOverriding
-            ? 'bg-amber-50/60 border-amber-200 hover:bg-amber-50'
-            : 'bg-gray-50 border-gray-200 hover:bg-gray-100'}`
-        }
+            ? 'border-amber-200 bg-amber-50/60 hover:bg-amber-50'
+            : 'border-gray-200 bg-gray-50 hover:bg-gray-100'
+        }`}
       >
-        <Building2 className="w-4 h-4 text-gray-500 shrink-0" />
-        <span className="text-[13px] text-gray-900 font-medium truncate flex-1">
+        <Building2 className="h-4 w-4 shrink-0 text-gray-500" />
+        <span className="flex-1 truncate text-[13px] font-medium text-gray-900">
           {selected ? selected.name : 'Loading…'}
         </span>
-        <ChevronDown className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+        <ChevronDown className="h-3.5 w-3.5 shrink-0 text-gray-400" />
       </button>
       {isOverriding && (
-        <p className="text-[10px] text-amber-700 mt-1 px-1">
+        <p className="mt-1 px-1 text-[10px] text-amber-700">
           Viewing as super-admin · re-auth confirmed
         </p>
       )}
@@ -230,10 +228,8 @@ export function SocietySwitcher() {
               variant="primary"
               loading={reauthMutation.isPending}
               onClick={submitReauth}
-              leadingIcon={<ShieldCheck className="w-4 h-4" />}
-              disabled={
-                me?.totpEnabled ? totpCode.length !== 6 : otpCode.length < 4
-              }
+              leadingIcon={<ShieldCheck className="h-4 w-4" />}
+              disabled={me?.totpEnabled ? totpCode.length !== 6 : otpCode.length < 4}
             >
               Confirm & switch
             </Button>
@@ -241,10 +237,7 @@ export function SocietySwitcher() {
         }
       >
         {me?.totpEnabled ? (
-          <Field
-            label="Authenticator code"
-            hint="6-digit code from your authenticator app"
-          >
+          <Field label="Authenticator code" hint="6-digit code from your authenticator app">
             <Input
               autoFocus
               inputMode="numeric"
@@ -269,12 +262,8 @@ export function SocietySwitcher() {
 
       {open && (
         <>
-          <button
-            aria-hidden
-            className="fixed inset-0 z-30"
-            onClick={() => setOpen(false)}
-          />
-          <div className="absolute left-3 right-3 mt-1 z-40 max-h-72 overflow-auto bg-white rounded-lg border border-gray-200 shadow-lg py-1">
+          <button aria-hidden className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
+          <div className="absolute left-3 right-3 z-40 mt-1 max-h-72 overflow-auto rounded-lg border border-gray-200 bg-white py-1 shadow-lg">
             {societies.length === 0 ? (
               <p className="px-3 py-2 text-[12px] text-gray-500">No societies.</p>
             ) : (
@@ -289,15 +278,12 @@ export function SocietySwitcher() {
                       setOpen(false);
                       onSwitch(s.id);
                     }}
-                    className={
-                      `w-full flex items-center gap-2 px-3 py-2 text-left text-[13px] ${ 
-                      isSelected
-                        ? 'bg-gray-50 text-gray-950'
-                        : 'text-gray-700 hover:bg-gray-50'}`
-                    }
+                    className={`flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] ${
+                      isSelected ? 'bg-gray-50 text-gray-950' : 'text-gray-700 hover:bg-gray-50'
+                    }`}
                   >
-                    <span className="flex-1 min-w-0">
-                      <span className="font-medium truncate block">{s.name}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium">{s.name}</span>
                       <span className="text-[11px] text-gray-500">{s.city}</span>
                     </span>
                     {status !== 'ACTIVE' && (
@@ -305,7 +291,7 @@ export function SocietySwitcher() {
                         {status.toLowerCase()}
                       </StatusPill>
                     )}
-                    {isSelected && <Check className="w-3.5 h-3.5 text-gray-600" />}
+                    {isSelected && <Check className="h-3.5 w-3.5 text-gray-600" />}
                   </button>
                 );
               })

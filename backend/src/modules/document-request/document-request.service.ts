@@ -7,7 +7,6 @@ import { toEnumKey } from '../../common/utils/dto-transforms';
 import { requireResidentByUserId } from '../../common/utils/resident-context';
 import { PrismaService } from '../../prisma/prisma.service';
 
-
 /** App labels with no DocumentRequestType of their own. */
 const DOCUMENT_TYPE_ALIASES: Record<string, DocumentRequestType> = {
   NO_OBJECTION_CERTIFICATE: DocumentRequestType.NOC,
@@ -21,7 +20,10 @@ const DOCUMENT_TYPE_ALIASES: Record<string, DocumentRequestType> = {
  * when the type alone would lose what was asked for ("Possession Letter" is
  * stored as OTHER).
  */
-export function documentTypeFor(input: string): { type: DocumentRequestType; label: string | null } {
+export function documentTypeFor(input: string): {
+  type: DocumentRequestType;
+  label: string | null;
+} {
   const key = String(toEnumKey(input));
   if ((Object.values(DocumentRequestType) as string[]).includes(key)) {
     return { type: key as DocumentRequestType, label: null };
@@ -72,7 +74,9 @@ export class DocumentRequestService {
           },
         );
       })
-      .catch((e) => this.logger.warn(`document-request push failed id=${requestId}: ${(e as Error).message}`));
+      .catch((e) =>
+        this.logger.warn(`document-request push failed id=${requestId}: ${(e as Error).message}`),
+      );
   }
 
   async create(userId: string, societyId: string, dto: CreateDocumentRequestDto) {
@@ -104,7 +108,8 @@ export class DocumentRequestService {
   async findOne(id: string, userId: string) {
     const resident = await requireResidentByUserId(this.prisma, userId);
     const req = await this.prisma.documentRequest.findUnique({ where: { id } });
-    if (!req || req.residentId !== resident.id) throw new NotFoundException('Document request not found');
+    if (!req || req.residentId !== resident.id)
+      throw new NotFoundException('Document request not found');
     return withAppAliases(req);
   }
 
@@ -132,7 +137,10 @@ export class DocumentRequestService {
       orderBy: { createdAt: 'desc' },
       include: {
         resident: {
-          include: { user: { select: { name: true } }, flat: { select: { block: true, number: true } } },
+          include: {
+            user: { select: { name: true } },
+            flat: { select: { block: true, number: true } },
+          },
         },
       },
     });

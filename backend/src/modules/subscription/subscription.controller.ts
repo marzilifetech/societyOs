@@ -2,7 +2,11 @@ import { Controller, Get, Post, Patch, Body, Param, Query, UseGuards } from '@ne
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
 
-import { CreateSubscriptionDto, PauseSubscriptionDto, CancelSubscriptionDto } from './dto/create-subscription.dto';
+import {
+  CreateSubscriptionDto,
+  PauseSubscriptionDto,
+  CancelSubscriptionDto,
+} from './dto/create-subscription.dto';
 import { SubscriptionService } from './subscription.service';
 import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
@@ -20,11 +24,7 @@ export class SubscriptionController {
   constructor(private subscriptionService: SubscriptionService) {}
 
   @Get()
-  findAll(
-    @CurrentUser() user: JwtPayload,
-    @Query('page') page = 1,
-    @Query('limit') limit = 20,
-  ) {
+  findAll(@CurrentUser() user: JwtPayload, @Query('page') page = 1, @Query('limit') limit = 20) {
     return this.subscriptionService.findAll(user.sub, +page, +limit);
   }
 
@@ -39,12 +39,20 @@ export class SubscriptionController {
   }
 
   @Patch(':id/pause')
-  pause(@Param('id', ParseEntityIdPipe) id: string, @CurrentUser() user: JwtPayload, @Body() dto: PauseSubscriptionDto) {
+  pause(
+    @Param('id', ParseEntityIdPipe) id: string,
+    @CurrentUser() user: JwtPayload,
+    @Body() dto: PauseSubscriptionDto,
+  ) {
     return this.subscriptionService.pause(id, user.sub, dto);
   }
 
   @Patch(':id/cancel')
-  cancel(@Param('id', ParseEntityIdPipe) id: string, @CurrentUser() user: JwtPayload, @Body() dto: CancelSubscriptionDto) {
+  cancel(
+    @Param('id', ParseEntityIdPipe) id: string,
+    @CurrentUser() user: JwtPayload,
+    @Body() dto: CancelSubscriptionDto,
+  ) {
     return this.subscriptionService.cancel(id, user.sub, dto);
   }
 

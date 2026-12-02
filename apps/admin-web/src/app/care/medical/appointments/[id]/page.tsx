@@ -16,7 +16,15 @@ import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
 import { CareHeader } from '@/components/care/chrome';
-import { Button, EmptyState, StatusPill, Modal, Field, Textarea, cn } from '@/components/primitives';
+import {
+  Button,
+  EmptyState,
+  StatusPill,
+  Modal,
+  Field,
+  Textarea,
+  cn,
+} from '@/components/primitives';
 import { careApi } from '@/lib/care-api';
 
 import {
@@ -85,8 +93,7 @@ export default function AppointmentDetail() {
 
   const { data: slots, isLoading: loadingSlots } = useQuery<Slot[]>({
     queryKey: ['medical', 'slots', apt?.doctorId, rDate, 'reschedule'],
-    queryFn: () =>
-      careApi.get<Slot[]>(`/medical/slots?doctorId=${apt?.doctorId}&date=${rDate}`),
+    queryFn: () => careApi.get<Slot[]>(`/medical/slots?doctorId=${apt?.doctorId}&date=${rDate}`),
     enabled: showReschedule && !!apt?.doctorId,
   });
 
@@ -146,9 +153,9 @@ export default function AppointmentDetail() {
     <button
       onClick={() => router.push('/care/medical/appointments')}
       aria-label="Appointment history"
-      className="w-9 h-9 rounded-full flex items-center justify-center text-gray-700 hover:bg-gray-100 active:bg-gray-200 transition-colors"
+      className="flex h-9 w-9 items-center justify-center rounded-full text-gray-700 transition-colors hover:bg-gray-100 active:bg-gray-200"
     >
-      <History className="w-5 h-5" />
+      <History className="h-5 w-5" />
     </button>
   );
 
@@ -156,9 +163,9 @@ export default function AppointmentDetail() {
     return (
       <>
         <CareHeader title="Appointment details" back right={historyBtn} />
-        <main className="px-4 pt-4 space-y-3">
-          <div className="h-40 rounded-2xl bg-white border border-gray-100 shadow-sm animate-pulse" />
-          <div className="h-28 rounded-2xl bg-white border border-gray-100 shadow-sm animate-pulse" />
+        <main className="space-y-3 px-4 pt-4">
+          <div className="h-40 animate-pulse rounded-2xl border border-gray-100 bg-white shadow-sm" />
+          <div className="h-28 animate-pulse rounded-2xl border border-gray-100 bg-white shadow-sm" />
         </main>
       </>
     );
@@ -170,7 +177,7 @@ export default function AppointmentDetail() {
         <CareHeader title="Appointment details" back right={historyBtn} />
         <main className="px-4 pt-4">
           <EmptyState
-            icon={<AlertCircle className="w-5 h-5" />}
+            icon={<AlertCircle className="h-5 w-5" />}
             title="Couldn't load appointment"
             description="Something went wrong. Please try again."
             action={
@@ -212,34 +219,36 @@ export default function AppointmentDetail() {
   return (
     <>
       <CareHeader title="Appointment details" back right={historyBtn} />
-      <main className="px-4 pt-4 pb-32">
+      <main className="px-4 pb-32 pt-4">
         {/* Status beacon */}
-        <div className="flex flex-col items-center text-center py-4">
-          <div className={cn('w-20 h-20 rounded-full flex items-center justify-center', beacon.ring)}>
-            <beacon.Icon className={cn('w-10 h-10', beacon.color)} />
+        <div className="flex flex-col items-center py-4 text-center">
+          <div
+            className={cn('flex h-20 w-20 items-center justify-center rounded-full', beacon.ring)}
+          >
+            <beacon.Icon className={cn('h-10 w-10', beacon.color)} />
           </div>
-          <h2 className="text-[18px] font-semibold text-gray-950 mt-3">{title}</h2>
-          <p className="text-[13px] text-gray-500 mt-1">{subtitle}</p>
+          <h2 className="mt-3 text-[18px] font-semibold text-gray-950">{title}</h2>
+          <p className="mt-1 text-[13px] text-gray-500">{subtitle}</p>
         </div>
 
         {/* Booking details */}
-        <div className="rounded-2xl bg-white border border-gray-100 shadow-sm p-5">
-          <div className="flex items-center justify-between mb-4">
+        <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+          <div className="mb-4 flex items-center justify-between">
             <h3 className="text-[14px] font-semibold text-gray-950">Booking details</h3>
             <StatusPill tone={meta.tone}>{meta.label}</StatusPill>
           </div>
 
           {apt.doctor?.name && (
-            <div className="flex items-center gap-3 pb-4 mb-4 border-b border-gray-100">
-              <div className="w-11 h-11 rounded-xl bg-primary-50 text-primary-700 flex items-center justify-center shrink-0">
-                <Stethoscope className="w-5 h-5" />
+            <div className="mb-4 flex items-center gap-3 border-b border-gray-100 pb-4">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-700">
+                <Stethoscope className="h-5 w-5" />
               </div>
               <div className="min-w-0">
-                <p className="text-[14px] font-semibold text-gray-950 truncate">
+                <p className="truncate text-[14px] font-semibold text-gray-950">
                   Dr. {apt.doctor.name}
                 </p>
                 {doctorSpeciality(apt.doctor) && (
-                  <p className="text-[12px] text-gray-500 truncate">
+                  <p className="truncate text-[12px] text-gray-500">
                     {doctorSpeciality(apt.doctor)}
                   </p>
                 )}
@@ -249,21 +258,21 @@ export default function AppointmentDetail() {
 
           <dl className="space-y-3">
             <div className="flex items-start justify-between gap-4">
-              <dt className="text-[13px] text-gray-500 shrink-0">Date &amp; time</dt>
-              <dd className="text-[13px] font-semibold text-gray-950 text-right">
+              <dt className="shrink-0 text-[13px] text-gray-500">Date &amp; time</dt>
+              <dd className="text-right text-[13px] font-semibold text-gray-950">
                 {fmtDateTime(apt.date, apt.timeSlot)}
               </dd>
             </div>
             {apt.reason && (
               <div className="flex items-start justify-between gap-4">
-                <dt className="text-[13px] text-gray-500 shrink-0">Reason</dt>
-                <dd className="text-[13px] font-semibold text-gray-950 text-right">{apt.reason}</dd>
+                <dt className="shrink-0 text-[13px] text-gray-500">Reason</dt>
+                <dd className="text-right text-[13px] font-semibold text-gray-950">{apt.reason}</dd>
               </div>
             )}
             {alreadyRated && (
               <div className="flex items-start justify-between gap-4">
-                <dt className="text-[13px] text-gray-500 shrink-0">Your rating</dt>
-                <dd className="text-[13px] font-semibold text-gray-950 text-right">
+                <dt className="shrink-0 text-[13px] text-gray-500">Your rating</dt>
+                <dd className="text-right text-[13px] font-semibold text-gray-950">
                   {apt.rating} / 5
                 </dd>
               </div>
@@ -271,16 +280,16 @@ export default function AppointmentDetail() {
           </dl>
 
           {apt.notes && (
-            <div className="mt-4 pt-4 border-t border-gray-100">
-              <p className="text-[13px] text-gray-500 mb-1">Notes for doctor</p>
-              <p className="text-[14px] text-gray-800 leading-relaxed">{apt.notes}</p>
+            <div className="mt-4 border-t border-gray-100 pt-4">
+              <p className="mb-1 text-[13px] text-gray-500">Notes for doctor</p>
+              <p className="text-[14px] leading-relaxed text-gray-800">{apt.notes}</p>
             </div>
           )}
         </div>
       </main>
 
       {/* Sticky footer actions */}
-      <div className="sticky bottom-0 z-10 bg-white/95 backdrop-blur border-t border-gray-100 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] space-y-2.5">
+      <div className="sticky bottom-0 z-10 space-y-2.5 border-t border-gray-100 bg-white/95 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur">
         {booked ? (
           <>
             <Button
@@ -319,7 +328,7 @@ export default function AppointmentDetail() {
               variant={alreadyRated ? 'primary' : 'secondary'}
               fullWidth
               className="h-12 rounded-xl"
-              leadingIcon={<CalendarDays className="w-4 h-4" />}
+              leadingIcon={<CalendarDays className="h-4 w-4" />}
               onClick={() =>
                 router.push(
                   apt.doctorId
@@ -336,7 +345,7 @@ export default function AppointmentDetail() {
             variant="primary"
             fullWidth
             className="h-12 rounded-xl"
-            leadingIcon={<CalendarDays className="w-4 h-4" />}
+            leadingIcon={<CalendarDays className="h-4 w-4" />}
             onClick={() =>
               router.push(
                 apt.doctorId ? `/care/medical/book?doctorId=${apt.doctorId}` : '/care/medical/book',
@@ -379,14 +388,14 @@ export default function AppointmentDetail() {
                 type="button"
                 onClick={() => setCancelReason(reason)}
                 className={cn(
-                  'w-full flex items-center justify-between px-4 h-11 rounded-xl border text-[14px] text-left transition-colors',
+                  'flex h-11 w-full items-center justify-between rounded-xl border px-4 text-left text-[14px] transition-colors',
                   selected
-                    ? 'bg-white border-gray-900 font-semibold text-gray-950'
-                    : 'bg-gray-50 border-transparent text-gray-700 hover:bg-gray-100',
+                    ? 'border-gray-900 bg-white font-semibold text-gray-950'
+                    : 'border-transparent bg-gray-50 text-gray-700 hover:bg-gray-100',
                 )}
               >
                 {reason}
-                {selected && <Check className="w-4 h-4" />}
+                {selected && <Check className="h-4 w-4" />}
               </button>
             );
           })}
@@ -426,7 +435,7 @@ export default function AppointmentDetail() {
           </>
         }
       >
-        <div className="flex justify-center mb-4">
+        <div className="mb-4 flex justify-center">
           <StarRating value={rating} onChange={setRating} />
         </div>
         <Field label="Write a review" hint="Optional">
@@ -482,7 +491,7 @@ export default function AppointmentDetail() {
         ) : (
           <>
             {/* Date strip */}
-            <div className="flex gap-2 overflow-x-auto pb-1 mb-4">
+            <div className="mb-4 flex gap-2 overflow-x-auto pb-1">
               {dateOptions.map((opt) => {
                 const selected = rDate === opt.value;
                 return (
@@ -494,10 +503,10 @@ export default function AppointmentDetail() {
                       setRSlot(null);
                     }}
                     className={cn(
-                      'shrink-0 w-14 h-16 rounded-xl flex flex-col items-center justify-center border transition-colors',
+                      'flex h-16 w-14 shrink-0 flex-col items-center justify-center rounded-xl border transition-colors',
                       selected
-                        ? 'bg-white border-primary-500 ring-1 ring-primary-500'
-                        : 'bg-gray-50 border-gray-100 hover:bg-gray-100',
+                        ? 'border-primary-500 bg-white ring-1 ring-primary-500'
+                        : 'border-gray-100 bg-gray-50 hover:bg-gray-100',
                     )}
                   >
                     <span
@@ -525,11 +534,11 @@ export default function AppointmentDetail() {
             {loadingSlots ? (
               <div className="flex flex-wrap gap-2">
                 {[0, 1, 2, 3].map((i) => (
-                  <div key={i} className="h-10 w-24 rounded-lg bg-gray-100 animate-pulse" />
+                  <div key={i} className="h-10 w-24 animate-pulse rounded-lg bg-gray-100" />
                 ))}
               </div>
             ) : !visibleSlots.length ? (
-              <div className="rounded-xl bg-gray-50 border border-gray-100 p-4 text-center text-[13px] text-gray-500">
+              <div className="rounded-xl border border-gray-100 bg-gray-50 p-4 text-center text-[13px] text-gray-500">
                 No slots available for this date
               </div>
             ) : (
@@ -543,12 +552,12 @@ export default function AppointmentDetail() {
                       disabled={!slot.available}
                       onClick={() => slot.available && setRSlot(slot.timeSlot)}
                       className={cn(
-                        'min-w-[6rem] h-10 px-3 rounded-lg border text-[13px] font-medium transition-colors',
+                        'h-10 min-w-[6rem] rounded-lg border px-3 text-[13px] font-medium transition-colors',
                         selected
-                          ? 'bg-white border-primary-500 ring-1 ring-primary-500 text-primary-700'
+                          ? 'border-primary-500 bg-white text-primary-700 ring-1 ring-primary-500'
                           : slot.available
-                            ? 'bg-gray-50 border-gray-200 text-gray-900 hover:bg-gray-100'
-                            : 'bg-gray-100 border-gray-100 text-gray-400 cursor-not-allowed',
+                            ? 'border-gray-200 bg-gray-50 text-gray-900 hover:bg-gray-100'
+                            : 'cursor-not-allowed border-gray-100 bg-gray-100 text-gray-400',
                       )}
                     >
                       {slot.timeSlot}

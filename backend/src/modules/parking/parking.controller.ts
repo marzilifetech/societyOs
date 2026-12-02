@@ -15,7 +15,6 @@ import { SocietyId } from '../../common/decorators/society.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 
-
 @ApiTags('parking')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -70,13 +69,21 @@ export class ParkingController {
 
   @Post('guest')
   @Roles(UserRole.RESIDENT)
-  requestGuestParking(@CurrentUser() user: JwtPayload, @SocietyId() societyId: string, @Body() dto: RequestGuestParkingDto) {
+  requestGuestParking(
+    @CurrentUser() user: JwtPayload,
+    @SocietyId() societyId: string,
+    @Body() dto: RequestGuestParkingDto,
+  ) {
     return this.parkingService.requestGuestParking(user.sub, societyId, dto);
   }
 
   @Post('report')
   @Roles(UserRole.RESIDENT)
-  reportUnauthorized(@CurrentUser() user: JwtPayload, @SocietyId() societyId: string, @Body() dto: ReportUnauthorizedDto) {
+  reportUnauthorized(
+    @CurrentUser() user: JwtPayload,
+    @SocietyId() societyId: string,
+    @Body() dto: ReportUnauthorizedDto,
+  ) {
     return this.parkingService.reportUnauthorized(user.sub, societyId, dto);
   }
 

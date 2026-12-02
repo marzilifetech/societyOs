@@ -6,8 +6,8 @@
  * Points at a dedicated `societyos_e2e` database. It must never be the dev database: the
  * suite truncates every table between files.
  */
-const DB = process.env.E2E_DATABASE_URL
-  ?? 'postgresql://postgres:postgres@localhost:5432/societyos_e2e';
+const DB =
+  process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@localhost:5432/societyos_e2e';
 
 if (!/(_e2e|_test)(\?|$)/.test(DB)) {
   throw new Error(

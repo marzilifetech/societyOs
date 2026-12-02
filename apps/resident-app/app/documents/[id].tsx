@@ -2,7 +2,16 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, View, Text, TouchableOpacity, ActivityIndicator, Alert, TextInput, Linking } from 'react-native';
+import {
+  ScrollView,
+  View,
+  Text,
+  TouchableOpacity,
+  ActivityIndicator,
+  Alert,
+  TextInput,
+  Linking,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api } from '../../src/lib/api';
@@ -75,20 +84,31 @@ export default function DocumentRequestDetail() {
     );
   }
 
-  const meta = STATUS_META[data.status] ?? { bg: 'bg-gray-100', text: 'text-gray-600', label: data.status };
+  const meta = STATUS_META[data.status] ?? {
+    bg: 'bg-gray-100',
+    text: 'text-gray-600',
+    label: data.status,
+  };
   const isCompleted = data.status === 'COMPLETED' || data.status === 'READY';
   const hasRated = data.rating != null && data.rating > 0;
 
   return (
     <SafeAreaView className="flex-1 bg-white">
       <View className="px-6 pt-4 pb-2 flex-row items-center">
-        <TouchableOpacity onPress={() => router.back()} className="p-2 -ml-2 mr-2" accessibilityRole="button" accessibilityLabel="Go back">
+        <TouchableOpacity
+          onPress={() => router.back()}
+          className="p-2 -ml-2 mr-2"
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+        >
           <Ionicons name="chevron-back" size={24} color="#111827" />
         </TouchableOpacity>
         <Text className="text-2xl font-bold text-gray-900 flex-1">Document Request</Text>
       </View>
 
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 48, paddingTop: 8 }}>
+      <ScrollView
+        contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 48, paddingTop: 8 }}
+      >
         <View className="bg-gray-50 border border-gray-200 rounded-2xl p-5 mb-5">
           <View className="flex-row items-start justify-between mb-3">
             <Text className="text-gray-900 text-lg font-semibold flex-1">{data.type}</Text>
@@ -97,11 +117,21 @@ export default function DocumentRequestDetail() {
             </View>
           </View>
           <Text className="text-gray-500 text-sm">
-            Requested: {new Date(data.requestedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+            Requested:{' '}
+            {new Date(data.requestedAt).toLocaleString('en-IN', {
+              day: 'numeric',
+              month: 'short',
+              year: 'numeric',
+            })}
           </Text>
           {data.completedAt && (
             <Text className="text-gray-500 text-sm mt-1">
-              Completed: {new Date(data.completedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+              Completed:{' '}
+              {new Date(data.completedAt).toLocaleString('en-IN', {
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+              })}
             </Text>
           )}
           {data.notes && (
@@ -128,8 +158,13 @@ export default function DocumentRequestDetail() {
         {data.status === 'COMPLETED' && hasRated && (
           <View className="bg-green-50 border border-green-200 rounded-2xl p-4 mb-5">
             <Text className="text-gray-700 text-sm mb-1">Your rating</Text>
-            <Text className="text-2xl">{'★'.repeat(data.rating ?? 0)}{'☆'.repeat(5 - (data.rating ?? 0))}</Text>
-            {data.ratingComment ? <Text className="text-gray-600 text-sm italic mt-2">{data.ratingComment}</Text> : null}
+            <Text className="text-2xl">
+              {'★'.repeat(data.rating ?? 0)}
+              {'☆'.repeat(5 - (data.rating ?? 0))}
+            </Text>
+            {data.ratingComment ? (
+              <Text className="text-gray-600 text-sm italic mt-2">{data.ratingComment}</Text>
+            ) : null}
           </View>
         )}
 
@@ -156,7 +191,9 @@ export default function DocumentRequestDetail() {
                       accessibilityRole="button"
                       accessibilityLabel={`Rate ${star} stars`}
                     >
-                      <Text className={`text-3xl ${star <= rating ? 'opacity-100' : 'opacity-30'}`}>★</Text>
+                      <Text className={`text-3xl ${star <= rating ? 'opacity-100' : 'opacity-30'}`}>
+                        ★
+                      </Text>
                     </TouchableOpacity>
                   ))}
                 </View>
@@ -178,7 +215,11 @@ export default function DocumentRequestDetail() {
                   {rateMutation.isPending ? (
                     <ActivityIndicator color="#fff" />
                   ) : (
-                    <Text className={`font-semibold ${rating > 0 ? 'text-white' : 'text-gray-400'}`}>Submit Rating</Text>
+                    <Text
+                      className={`font-semibold ${rating > 0 ? 'text-white' : 'text-gray-400'}`}
+                    >
+                      Submit Rating
+                    </Text>
                   )}
                 </TouchableOpacity>
               </View>

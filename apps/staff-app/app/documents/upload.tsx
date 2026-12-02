@@ -50,13 +50,16 @@ export default function DocumentUploadScreen() {
     }
     setUploading(true);
     try {
-      let {uri} = file;
+      let { uri } = file;
       if (!isPdf) {
         // Phone cameras often save HEIC, which the media service rejects; send
         // JPEG — and under its 1 MB image limit, shrinking until it fits.
         const compressed = await compressImageUnder(file.uri, MAX_IMAGE_BYTES);
         if (compressed.size !== null && compressed.size > MAX_IMAGE_BYTES) {
-          Alert.alert('Photo too large', 'Could not make this photo small enough. Try a closer, simpler shot.');
+          Alert.alert(
+            'Photo too large',
+            'Could not make this photo small enough. Try a closer, simpler shot.',
+          );
           return;
         }
         uri = compressed.uri;
@@ -82,7 +85,10 @@ export default function DocumentUploadScreen() {
     <SafeAreaView className="flex-1 bg-gray-50" edges={['top']}>
       <Stack.Screen options={{ headerShown: false }} />
       <View className="bg-primary-500 px-5 py-4 flex-row items-center">
-        <TouchableOpacity onPress={() => router.back()} className="w-10 h-10 items-center justify-center">
+        <TouchableOpacity
+          onPress={() => router.back()}
+          className="w-10 h-10 items-center justify-center"
+        >
           <Text className="text-white text-2xl">‹</Text>
         </TouchableOpacity>
         <Text className="text-white text-lg font-bold ml-2">Upload Document</Text>
@@ -97,7 +103,11 @@ export default function DocumentUploadScreen() {
                 onPress={() => setType(t.key)}
                 className={`px-4 py-2 rounded-full border ${type === t.key ? 'bg-primary-500 border-primary-500' : 'bg-white border-gray-200'}`}
               >
-                <Text className={type === t.key ? 'text-white text-sm font-semibold' : 'text-gray-700 text-sm'}>
+                <Text
+                  className={
+                    type === t.key ? 'text-white text-sm font-semibold' : 'text-gray-700 text-sm'
+                  }
+                >
                   {t.label}
                 </Text>
               </TouchableOpacity>
@@ -105,9 +115,14 @@ export default function DocumentUploadScreen() {
           </View>
         </View>
 
-        <TouchableOpacity onPress={pickFile} className="bg-white rounded-2xl p-6 items-center border-2 border-dashed border-gray-300">
+        <TouchableOpacity
+          onPress={pickFile}
+          className="bg-white rounded-2xl p-6 items-center border-2 border-dashed border-gray-300"
+        >
           <Text className="text-3xl mb-2">{file ? '📄' : '📁'}</Text>
-          <Text className="text-gray-700 font-semibold">{file ? file.name : 'Tap to choose file'}</Text>
+          <Text className="text-gray-700 font-semibold">
+            {file ? file.name : 'Tap to choose file'}
+          </Text>
           <Text className="text-gray-400 text-xs mt-1">PDF or image</Text>
         </TouchableOpacity>
 
@@ -116,7 +131,9 @@ export default function DocumentUploadScreen() {
           disabled={!file || uploading}
           className={`rounded-2xl py-4 items-center ${file && !uploading ? 'bg-primary-500' : 'bg-gray-300'}`}
         >
-          {uploading ? <ActivityIndicator color="#fff" /> : (
+          {uploading ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
             <Text className="text-white font-bold text-base">Upload</Text>
           )}
         </TouchableOpacity>

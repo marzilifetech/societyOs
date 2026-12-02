@@ -41,32 +41,34 @@ function DoctorCard({ doctor }: { doctor: Doctor }) {
           router.push(`/care/medical/${doctor.id}`);
         }
       }}
-      className="text-left w-full rounded-2xl bg-white border border-gray-100 shadow-sm p-4 active:bg-gray-50 transition-colors cursor-pointer"
+      className="w-full cursor-pointer rounded-2xl border border-gray-100 bg-white p-4 text-left shadow-sm transition-colors active:bg-gray-50"
     >
       <div className="flex items-start gap-3">
-        <div className="w-14 h-14 rounded-xl bg-primary-50 text-primary-700 flex items-center justify-center shrink-0 overflow-hidden">
+        <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-primary-50 text-primary-700">
           {doctor.photoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={doctor.photoUrl} alt="" className="w-full h-full object-cover" />
+            <img src={doctor.photoUrl} alt="" className="h-full w-full object-cover" />
           ) : (
-            <Stethoscope className="w-7 h-7" />
+            <Stethoscope className="h-7 w-7" />
           )}
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
-            <p className="text-[15px] font-semibold text-gray-950 truncate">Dr. {doctor.name}</p>
+            <p className="truncate text-[15px] font-semibold text-gray-950">Dr. {doctor.name}</p>
             {typeof doctor.rating === 'number' && (
-              <span className="inline-flex items-center gap-1 shrink-0 text-[12px] font-semibold text-amber-700">
-                <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+              <span className="inline-flex shrink-0 items-center gap-1 text-[12px] font-semibold text-amber-700">
+                <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
                 {doctor.rating.toFixed(1)}
               </span>
             )}
           </div>
-          {speciality && <p className="text-[13px] text-primary-700 mt-0.5 truncate">{speciality}</p>}
-          {qualification && (
-            <p className="text-[12px] text-gray-500 mt-0.5 truncate">{qualification}</p>
+          {speciality && (
+            <p className="mt-0.5 truncate text-[13px] text-primary-700">{speciality}</p>
           )}
-          <div className="flex items-center gap-3 mt-1.5">
+          {qualification && (
+            <p className="mt-0.5 truncate text-[12px] text-gray-500">{qualification}</p>
+          )}
+          <div className="mt-1.5 flex items-center gap-3">
             <span
               className={cn(
                 'inline-flex items-center gap-1 text-[12px] font-medium',
@@ -75,7 +77,7 @@ function DoctorCard({ doctor }: { doctor: Doctor }) {
             >
               <span
                 className={cn(
-                  'w-1.5 h-1.5 rounded-full',
+                  'h-1.5 w-1.5 rounded-full',
                   available ? 'bg-emerald-500' : 'bg-gray-300',
                 )}
               />
@@ -83,7 +85,7 @@ function DoctorCard({ doctor }: { doctor: Doctor }) {
             </span>
             {doctor.nextSlot && (
               <span className="inline-flex items-center gap-1 text-[12px] text-gray-500">
-                <Clock className="w-3.5 h-3.5" />
+                <Clock className="h-3.5 w-3.5" />
                 Next: {doctor.nextSlot}
               </span>
             )}
@@ -96,7 +98,7 @@ function DoctorCard({ doctor }: { doctor: Doctor }) {
           e.stopPropagation();
           router.push(`/care/medical/book?doctorId=${doctor.id}`);
         }}
-        className="mt-3 w-full h-11 rounded-xl bg-gray-950 text-white text-[13px] font-semibold hover:bg-gray-800 active:bg-black transition-colors"
+        className="mt-3 h-11 w-full rounded-xl bg-gray-950 text-[13px] font-semibold text-white transition-colors hover:bg-gray-800 active:bg-black"
       >
         Book appointment
       </button>
@@ -125,44 +127,44 @@ export default function MedicalHome() {
       <CareHeader title="Med Help Desk" subtitle="Book a doctor & manage visits" />
       <CareBody>
         {/* Quick actions */}
-        <div className="grid grid-cols-2 gap-3 mb-5">
+        <div className="mb-5 grid grid-cols-2 gap-3">
           <Link
             href="/care/medical/book"
-            className="p-4 rounded-2xl bg-white border border-gray-100 shadow-sm active:bg-gray-50 transition-colors"
+            className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm transition-colors active:bg-gray-50"
           >
-            <div className="w-10 h-10 rounded-xl bg-primary-50 text-primary-700 flex items-center justify-center">
-              <CalendarPlus className="w-5 h-5" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-50 text-primary-700">
+              <CalendarPlus className="h-5 w-5" />
             </div>
-            <p className="text-[14px] font-semibold text-gray-950 mt-3">Book appointment</p>
-            <p className="text-[12px] text-gray-500 mt-0.5">Schedule a visit</p>
+            <p className="mt-3 text-[14px] font-semibold text-gray-950">Book appointment</p>
+            <p className="mt-0.5 text-[12px] text-gray-500">Schedule a visit</p>
           </Link>
           <Link
             href="/care/medical/appointments"
-            className="p-4 rounded-2xl bg-white border border-gray-100 shadow-sm active:bg-gray-50 transition-colors"
+            className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm transition-colors active:bg-gray-50"
           >
-            <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center">
-              <CalendarDays className="w-5 h-5" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700">
+              <CalendarDays className="h-5 w-5" />
             </div>
-            <p className="text-[14px] font-semibold text-gray-950 mt-3">My appointments</p>
-            <p className="text-[12px] text-gray-500 mt-0.5">Upcoming & past</p>
+            <p className="mt-3 text-[14px] font-semibold text-gray-950">My appointments</p>
+            <p className="mt-0.5 text-[12px] text-gray-500">Upcoming & past</p>
           </Link>
         </div>
 
         {/* Doctors */}
-        <h2 className="text-[15px] font-semibold text-gray-950 mb-3">Available doctors</h2>
+        <h2 className="mb-3 text-[15px] font-semibold text-gray-950">Available doctors</h2>
 
         {isLoading ? (
           <div className="space-y-3">
             {[0, 1, 2].map((i) => (
               <div
                 key={i}
-                className="h-32 rounded-2xl bg-white border border-gray-100 shadow-sm animate-pulse"
+                className="h-32 animate-pulse rounded-2xl border border-gray-100 bg-white shadow-sm"
               />
             ))}
           </div>
         ) : isError ? (
           <EmptyState
-            icon={<AlertCircle className="w-5 h-5" />}
+            icon={<AlertCircle className="h-5 w-5" />}
             title="Couldn't load doctors"
             description="Something went wrong. Please try again."
             action={
@@ -173,7 +175,7 @@ export default function MedicalHome() {
           />
         ) : !doctors?.length ? (
           <EmptyState
-            icon={<Stethoscope className="w-5 h-5" />}
+            icon={<Stethoscope className="h-5 w-5" />}
             title="No doctors available"
             description="There are no doctors listed for your society yet."
           />
@@ -188,22 +190,22 @@ export default function MedicalHome() {
         {/* Emergency contacts */}
         {contacts?.length ? (
           <div className="mt-6">
-            <h2 className="text-[15px] font-semibold text-gray-950 mb-3">Emergency contacts</h2>
-            <div className="rounded-2xl bg-primary-50 border border-primary-100 divide-y divide-primary-100">
+            <h2 className="mb-3 text-[15px] font-semibold text-gray-950">Emergency contacts</h2>
+            <div className="divide-y divide-primary-100 rounded-2xl border border-primary-100 bg-primary-50">
               {contacts.map((c) => (
                 <a
                   key={c.id}
                   href={`tel:${c.phone}`}
-                  className="flex items-center gap-3 p-4 active:bg-primary-100/60 transition-colors first:rounded-t-2xl last:rounded-b-2xl"
+                  className="flex items-center gap-3 p-4 transition-colors first:rounded-t-2xl last:rounded-b-2xl active:bg-primary-100/60"
                 >
-                  <div className="w-11 h-11 rounded-full bg-primary-500 text-white flex items-center justify-center shrink-0">
-                    <Phone className="w-5 h-5" />
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary-500 text-white">
+                    <Phone className="h-5 w-5" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[14px] font-semibold text-gray-950 truncate">{c.name}</p>
-                    {c.role && <p className="text-[12px] text-gray-500 truncate">{c.role}</p>}
+                    <p className="truncate text-[14px] font-semibold text-gray-950">{c.name}</p>
+                    {c.role && <p className="truncate text-[12px] text-gray-500">{c.role}</p>}
                   </div>
-                  <span className="text-[14px] font-semibold text-primary-700 shrink-0">
+                  <span className="shrink-0 text-[14px] font-semibold text-primary-700">
                     {c.phone}
                   </span>
                 </a>

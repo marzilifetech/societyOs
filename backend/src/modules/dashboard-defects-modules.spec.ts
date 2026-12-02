@@ -27,12 +27,26 @@ describe('NoticeService.getAllPolls', () => {
     const prisma: any = {
       poll: {
         findMany: jest.fn().mockResolvedValue([
-          { id: 'p1', question: 'Open', options: ['a', 'b'], deadline: new Date(Date.now() + 86_400_000), _count: { votes: 4 } },
-          { id: 'p2', question: 'Expired', options: ['a'], deadline: new Date(Date.now() - 86_400_000), _count: { votes: 9 } },
+          {
+            id: 'p1',
+            question: 'Open',
+            options: ['a', 'b'],
+            deadline: new Date(Date.now() + 86_400_000),
+            _count: { votes: 4 },
+          },
+          {
+            id: 'p2',
+            question: 'Expired',
+            options: ['a'],
+            deadline: new Date(Date.now() - 86_400_000),
+            _count: { votes: 9 },
+          },
         ]),
       },
     };
-    const polls = await new NoticeService(prisma, {} as any, noopPush, { send: jest.fn() } as any).getAllPolls('soc-1');
+    const polls = await new NoticeService(prisma, {} as any, noopPush, {
+      send: jest.fn(),
+    } as any).getAllPolls('soc-1');
 
     // The admin screen gates its "Close Poll" button on status === 'ACTIVE'
     // and prints `totalVotes`; neither field existed before.
@@ -43,10 +57,18 @@ describe('NoticeService.getAllPolls', () => {
 
 // ── Report 16: "Editing doctor information failure"
 describe('MedicalService.updateMedicalStaff', () => {
-  const makePrisma = (existing: any = { id: 'd1', societyId: 'soc-1', schedule: { availableDays: ['Mon'], timeSlots: ['09:00'] } }) => ({
+  const makePrisma = (
+    existing: any = {
+      id: 'd1',
+      societyId: 'soc-1',
+      schedule: { availableDays: ['Mon'], timeSlots: ['09:00'] },
+    },
+  ) => ({
     medicalStaff: {
       findFirst: jest.fn().mockResolvedValue(existing),
-      update: jest.fn().mockImplementation(({ data }: any) => Promise.resolve({ id: 'd1', ...data })),
+      update: jest
+        .fn()
+        .mockImplementation(({ data }: any) => Promise.resolve({ id: 'd1', ...data })),
     },
   });
 
@@ -58,7 +80,7 @@ describe('MedicalService.updateMedicalStaff', () => {
       availableDays: ['Tue', 'Thu'],
     });
 
-    const {data} = prisma.medicalStaff.update.mock.calls[0][0];
+    const { data } = prisma.medicalStaff.update.mock.calls[0][0];
     // Would previously have been passed straight to Prisma -> "Unknown argument".
     expect(data.availableDays).toBeUndefined();
     expect(data.schedule).toEqual({ availableDays: ['Tue', 'Thu'], timeSlots: ['09:00'] });
@@ -67,13 +89,21 @@ describe('MedicalService.updateMedicalStaff', () => {
 
   it('never writes an unknown key even when the client sends one', async () => {
     const prisma: any = makePrisma();
-    await new MedicalService(prisma, noopPush).updateMedicalStaff('d1', 'soc-1', { hackedColumn: 1, name: 'X' } as any);
-    expect(prisma.medicalStaff.update.mock.calls[0][0].data).toEqual({ name: 'X', schedule: { availableDays: ['Mon'], timeSlots: ['09:00'] } });
+    await new MedicalService(prisma, noopPush).updateMedicalStaff('d1', 'soc-1', {
+      hackedColumn: 1,
+      name: 'X',
+    } as any);
+    expect(prisma.medicalStaff.update.mock.calls[0][0].data).toEqual({
+      name: 'X',
+      schedule: { availableDays: ['Mon'], timeSlots: ['09:00'] },
+    });
   });
 
   it('refuses a doctor from another society', async () => {
     const prisma: any = makePrisma(null);
-    await expect(new MedicalService(prisma, noopPush).updateMedicalStaff('d1', 'soc-1', { name: 'X' })).rejects.toThrow(NotFoundException);
+    await expect(
+      new MedicalService(prisma, noopPush).updateMedicalStaff('d1', 'soc-1', { name: 'X' }),
+    ).rejects.toThrow(NotFoundException);
   });
 });
 
@@ -83,17 +113,49 @@ describe('MedicalService.getSosLog', () => {
     const prisma: any = {
       sosAlert: {
         findMany: jest.fn().mockResolvedValue([
-          { id: 's1', residentId: 'u1', createdAt: new Date(), acknowledgedBy: 'u9', acknowledgedAt: new Date(), resolvedAt: new Date(), responseTimeSecs: 120, status: 'RESOLVED', note: null, resident: { name: 'Asha' } },
-          { id: 's2', residentId: 'u2', createdAt: new Date(), acknowledgedBy: null, acknowledgedAt: null, resolvedAt: null, responseTimeSecs: null, status: 'ACTIVE', note: null, resident: { name: 'Bala' } },
+          {
+            id: 's1',
+            residentId: 'u1',
+            createdAt: new Date(),
+            acknowledgedBy: 'u9',
+            acknowledgedAt: new Date(),
+            resolvedAt: new Date(),
+            responseTimeSecs: 120,
+            status: 'RESOLVED',
+            note: null,
+            resident: { name: 'Asha' },
+          },
+          {
+            id: 's2',
+            residentId: 'u2',
+            createdAt: new Date(),
+            acknowledgedBy: null,
+            acknowledgedAt: null,
+            resolvedAt: null,
+            responseTimeSecs: null,
+            status: 'ACTIVE',
+            note: null,
+            resident: { name: 'Bala' },
+          },
         ]),
       },
-      resident: { findMany: jest.fn().mockResolvedValue([{ userId: 'u1', flat: { block: 'A', number: '101' } }]) },
+      resident: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ userId: 'u1', flat: { block: 'A', number: '101' } }]),
+      },
       user: { findMany: jest.fn().mockResolvedValue([{ id: 'u9', name: 'Guard' }]) },
     };
 
     const rows = await new MedicalService(prisma, noopPush).getSosLog('soc-1');
 
-    expect(rows[0]).toMatchObject({ residentName: 'Asha', flat: 'A-101', acknowledged: true, resolved: true, acknowledgedBy: 'Guard' });
+    expect(rows[0]).toMatchObject({
+      residentName: 'Asha',
+      flat: 'A-101',
+      acknowledged: true,
+      resolved: true,
+      acknowledgedBy: 'Guard',
+    });
     expect(rows[1]).toMatchObject({ acknowledged: false, resolved: false });
     // Rows with no resident profile must still render, not blow up.
     expect(rows[1].flat).toBe('—');
@@ -104,9 +166,11 @@ describe('MedicalService.getSosLog', () => {
 describe('AgmService.createMeeting', () => {
   const makePrisma = () => ({
     agmMeeting: {
-      create: jest.fn().mockImplementation(({ data }: any) =>
-        Promise.resolve({ id: 'm1', ...data, date: data.date, resolutions: [] }),
-      ),
+      create: jest
+        .fn()
+        .mockImplementation(({ data }: any) =>
+          Promise.resolve({ id: 'm1', ...data, date: data.date, resolutions: [] }),
+        ),
       findFirst: jest.fn(),
       update: jest.fn(),
     },
@@ -139,13 +203,22 @@ describe('AgmService.createMeeting', () => {
       agmMeeting: {
         findMany: jest.fn().mockResolvedValue([
           {
-            id: 'm1', title: 'AGM', date: new Date(), status: 'UPCOMING',
+            id: 'm1',
+            title: 'AGM',
+            date: new Date(),
+            status: 'UPCOMING',
             resolutions: [
               {
-                id: 'r1', title: 'Res 1',
+                id: 'r1',
+                title: 'Res 1',
                 // `votes` is a residentId -> choice map. Returning it wholesale
                 // published every resident's individual vote.
-                votes: { __deadline: '2026-12-05T00:00:00.000Z', 'res-1': 'FOR', 'res-2': 'AGAINST', 'res-3': 'FOR' },
+                votes: {
+                  __deadline: '2026-12-05T00:00:00.000Z',
+                  'res-1': 'FOR',
+                  'res-2': 'AGAINST',
+                  'res-3': 'FOR',
+                },
               },
             ],
           },
@@ -166,13 +239,27 @@ describe('ParkingService guest parking', () => {
   const makePrisma = (overrides: any = {}) => ({
     guestParkingLog: {
       findFirst: jest.fn().mockResolvedValue(null),
-      create: jest.fn().mockImplementation(({ data }: any) => Promise.resolve({ id: 'g1', ...data, entryAt: new Date(), slot: data.slotId ? { id: data.slotId, slotNumber: 'V1' } : null })),
-      update: jest.fn().mockImplementation(({ data }: any) => Promise.resolve({ id: 'g1', ...data })),
+      create: jest.fn().mockImplementation(({ data }: any) =>
+        Promise.resolve({
+          id: 'g1',
+          ...data,
+          entryAt: new Date(),
+          slot: data.slotId ? { id: data.slotId, slotNumber: 'V1' } : null,
+        }),
+      ),
+      update: jest
+        .fn()
+        .mockImplementation(({ data }: any) => Promise.resolve({ id: 'g1', ...data })),
       findMany: jest.fn().mockResolvedValue([]),
       count: jest.fn().mockResolvedValue(0),
     },
     parkingSlot: {
-      findFirst: jest.fn().mockResolvedValue({ id: 'slot-1', slotNumber: 'V1', isOccupied: false, societyId: 'soc-1' }),
+      findFirst: jest.fn().mockResolvedValue({
+        id: 'slot-1',
+        slotNumber: 'V1',
+        isOccupied: false,
+        societyId: 'soc-1',
+      }),
       update: jest.fn().mockResolvedValue({}),
       count: jest.fn().mockResolvedValue(0),
     },
@@ -189,7 +276,10 @@ describe('ParkingService guest parking', () => {
 
     expect(res.vehiclePlate).toBe('KA01AB1234');
     expect(res.slotAssigned).toBe(true);
-    expect(prisma.parkingSlot.update).toHaveBeenCalledWith({ where: { id: 'slot-1' }, data: { isOccupied: true } });
+    expect(prisma.parkingSlot.update).toHaveBeenCalledWith({
+      where: { id: 'slot-1' },
+      data: { isOccupied: true },
+    });
   });
 
   it('refuses to double-park the same plate', async () => {
@@ -203,21 +293,32 @@ describe('ParkingService guest parking', () => {
   it('still logs the vehicle when no visitor bay is configured', async () => {
     const prisma: any = makePrisma();
     prisma.parkingSlot.findFirst.mockResolvedValue(null);
-    const res = await new ParkingService(prisma).logGuestParking('soc-1', 'admin', { vehiclePlate: 'KA01' });
+    const res = await new ParkingService(prisma).logGuestParking('soc-1', 'admin', {
+      vehiclePlate: 'KA01',
+    });
     expect(res.slotAssigned).toBe(false);
     expect(prisma.parkingSlot.update).not.toHaveBeenCalled();
   });
 
   it('releases the bay on exit', async () => {
     const prisma: any = makePrisma();
-    prisma.guestParkingLog.findFirst.mockResolvedValue({ id: 'g1', slotId: 'slot-1', exitAt: null });
+    prisma.guestParkingLog.findFirst.mockResolvedValue({
+      id: 'g1',
+      slotId: 'slot-1',
+      exitAt: null,
+    });
     await new ParkingService(prisma).exitGuestParking('soc-1', 'g1');
-    expect(prisma.parkingSlot.update).toHaveBeenCalledWith({ where: { id: 'slot-1' }, data: { isOccupied: false } });
+    expect(prisma.parkingSlot.update).toHaveBeenCalledWith({
+      where: { id: 'slot-1' },
+      data: { isOccupied: false },
+    });
   });
 
   it('rejects a blank plate', async () => {
     await expect(
-      new ParkingService(makePrisma() as any).logGuestParking('soc-1', 'admin', { vehiclePlate: '   ' }),
+      new ParkingService(makePrisma() as any).logGuestParking('soc-1', 'admin', {
+        vehiclePlate: '   ',
+      }),
     ).rejects.toThrow(BadRequestException);
   });
 });
@@ -226,38 +327,67 @@ describe('ParkingService guest parking', () => {
 describe('WalletService.refund', () => {
   const makePrisma = (resident: any = { id: 'r1', userId: 'u1' }) => {
     const prisma: any = {
-      resident: { findFirst: jest.fn().mockResolvedValue(resident), update: jest.fn().mockResolvedValue({}), findMany: jest.fn() },
-      walletTransaction: { findFirst: jest.fn().mockResolvedValue(null), create: jest.fn().mockResolvedValue({ id: 'txn-1' }) },
+      resident: {
+        findFirst: jest.fn().mockResolvedValue(resident),
+        update: jest.fn().mockResolvedValue({}),
+        findMany: jest.fn(),
+      },
+      walletTransaction: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({ id: 'txn-1' }),
+      },
     };
-    prisma.$transaction = jest.fn((arg: any) => (Array.isArray(arg) ? Promise.all(arg) : arg(prisma)));
+    prisma.$transaction = jest.fn((arg: any) =>
+      Array.isArray(arg) ? Promise.all(arg) : arg(prisma),
+    );
     return prisma;
   };
   const svc = (prisma: any) => new WalletService(prisma, noopPush);
 
   it('credits the wallet and returns the transaction', async () => {
     const prisma = makePrisma();
-    const res = await svc(prisma).refund('r1', { amount: 250, description: 'Goodwill', reference: 'ref-1', societyId: 'soc-1' });
+    const res = await svc(prisma).refund('r1', {
+      amount: 250,
+      description: 'Goodwill',
+      reference: 'ref-1',
+      societyId: 'soc-1',
+    });
     expect(res).toMatchObject({ success: true, transactionId: 'txn-1', amount: 250 });
   });
 
   it('refuses to credit a resident in another society', async () => {
     const prisma = makePrisma(null);
     await expect(
-      svc(prisma).refund('r1', { amount: 100, description: 'x', reference: 'ref', societyId: 'soc-1' }),
+      svc(prisma).refund('r1', {
+        amount: 100,
+        description: 'x',
+        reference: 'ref',
+        societyId: 'soc-1',
+      }),
     ).rejects.toThrow(NotFoundException);
     expect(prisma.walletTransaction.create).not.toHaveBeenCalled();
   });
 
   it('rejects a non-positive amount', async () => {
     await expect(
-      svc(makePrisma()).refund('r1', { amount: 0, description: 'x', reference: 'ref', societyId: 'soc-1' }),
+      svc(makePrisma()).refund('r1', {
+        amount: 0,
+        description: 'x',
+        reference: 'ref',
+        societyId: 'soc-1',
+      }),
     ).rejects.toThrow(BadRequestException);
   });
 
   it('is idempotent on a repeated reference', async () => {
     const prisma = makePrisma();
     prisma.walletTransaction.findFirst.mockResolvedValue({ id: 'existing' });
-    const res = await svc(prisma).refund('r1', { amount: 100, description: 'x', reference: 'dup', societyId: 'soc-1' });
+    const res = await svc(prisma).refund('r1', {
+      amount: 100,
+      description: 'x',
+      reference: 'dup',
+      societyId: 'soc-1',
+    });
     expect(res).toMatchObject({ alreadyProcessed: true, transactionId: 'existing' });
     expect(prisma.walletTransaction.create).not.toHaveBeenCalled();
   });
@@ -302,7 +432,11 @@ describe('ConciergeService.createRequest', () => {
   it('stores a valid enum and preserves the original label in the description', async () => {
     const prisma: any = {
       resident: { findFirst: jest.fn().mockResolvedValue({ id: 'r1' }) },
-      conciergeRequest: { create: jest.fn().mockImplementation(({ data }: any) => Promise.resolve({ id: 'c1', ...data })) },
+      conciergeRequest: {
+        create: jest
+          .fn()
+          .mockImplementation(({ data }: any) => Promise.resolve({ id: 'c1', ...data })),
+      },
     };
     await new ConciergeService(prisma, noopPush).createRequest('u1', 'soc-1', {
       type: 'Heavy Lifting',
@@ -310,7 +444,7 @@ describe('ConciergeService.createRequest', () => {
       preferredTime: 'Today evening',
     });
 
-    const {data} = prisma.conciergeRequest.create.mock.calls[0][0];
+    const { data } = prisma.conciergeRequest.create.mock.calls[0][0];
     expect(data.type).toBe('OTHER');
     expect(data.description).toContain('Move a sofa');
     expect(data.description).toContain('Heavy Lifting');
@@ -324,13 +458,23 @@ describe('resolveLeaveFields', () => {
     // The app posts leaveType/fromDate/toDate; forbidNonWhitelisted rejected
     // all three outright.
     expect(
-      resolveLeaveFields({ leaveType: 'CASUAL', fromDate: '2026-09-10', toDate: '2026-09-11', reason: 'Family' } as any),
+      resolveLeaveFields({
+        leaveType: 'CASUAL',
+        fromDate: '2026-09-10',
+        toDate: '2026-09-11',
+        reason: 'Family',
+      } as any),
     ).toEqual({ type: 'CASUAL', startDate: '2026-09-10', endDate: '2026-09-11', reason: 'Family' });
   });
 
   it('still accepts the canonical shape', () => {
     expect(
-      resolveLeaveFields({ type: 'MEDICAL', startDate: '2026-09-10', endDate: '2026-09-11', reason: 'Fever' } as any),
+      resolveLeaveFields({
+        type: 'MEDICAL',
+        startDate: '2026-09-10',
+        endDate: '2026-09-11',
+        reason: 'Fever',
+      } as any),
     ).toEqual({ type: 'MEDICAL', startDate: '2026-09-10', endDate: '2026-09-11', reason: 'Fever' });
   });
 
@@ -342,11 +486,18 @@ describe('resolveLeaveFields', () => {
 // ── Report 12: "Infrastructure - Report feature is not functional"
 describe('InfrastructureService', () => {
   const makePrisma = (item: any = { id: 'i1', status: 'OPERATIONAL', incidents: [] }) => ({
-    infrastructureItem: { findUnique: jest.fn().mockResolvedValue(item), update: jest.fn().mockResolvedValue({}) },
+    infrastructureItem: {
+      findUnique: jest.fn().mockResolvedValue(item),
+      update: jest.fn().mockResolvedValue({}),
+    },
     infraIncident: {
-      create: jest.fn().mockImplementation(({ data }: any) => Promise.resolve({ id: 'inc1', ...data })),
+      create: jest
+        .fn()
+        .mockImplementation(({ data }: any) => Promise.resolve({ id: 'inc1', ...data })),
       findUnique: jest.fn(),
-      update: jest.fn().mockImplementation(({ data }: any) => Promise.resolve({ id: 'inc1', ...data })),
+      update: jest
+        .fn()
+        .mockImplementation(({ data }: any) => Promise.resolve({ id: 'inc1', ...data })),
       count: jest.fn().mockResolvedValue(0),
     },
   });
@@ -359,13 +510,17 @@ describe('InfrastructureService', () => {
       description: 'Between floors 3 and 4',
       severity: 'CRITICAL' as any,
     });
-    const {data} = prisma.infraIncident.create.mock.calls[0][0];
+    const { data } = prisma.infraIncident.create.mock.calls[0][0];
     expect(data).toMatchObject({ title: 'Lift stuck', severity: 'CRITICAL' });
   });
 
   it('flips the asset to FAULT on a critical report', async () => {
     const prisma: any = makePrisma();
-    await new InfrastructureService(prisma).reportIncident('u1', { itemId: 'i1', description: 'Dead', severity: 'HIGH' as any });
+    await new InfrastructureService(prisma).reportIncident('u1', {
+      itemId: 'i1',
+      description: 'Dead',
+      severity: 'HIGH' as any,
+    });
     expect(prisma.infrastructureItem.update).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ status: 'FAULT' }) }),
     );
@@ -373,14 +528,21 @@ describe('InfrastructureService', () => {
 
   it('defaults severity to MEDIUM and leaves an operational asset alone', async () => {
     const prisma: any = makePrisma();
-    await new InfrastructureService(prisma).reportIncident('u1', { itemId: 'i1', description: 'Squeaky' });
+    await new InfrastructureService(prisma).reportIncident('u1', {
+      itemId: 'i1',
+      description: 'Squeaky',
+    });
     expect(prisma.infraIncident.create.mock.calls[0][0].data.severity).toBe('MEDIUM');
     expect(prisma.infrastructureItem.update).not.toHaveBeenCalled();
   });
 
   it('resolves with an empty body and restores the asset', async () => {
     const prisma: any = makePrisma();
-    prisma.infraIncident.findUnique.mockResolvedValue({ id: 'inc1', itemId: 'i1', resolvedAt: null });
+    prisma.infraIncident.findUnique.mockResolvedValue({
+      id: 'inc1',
+      itemId: 'i1',
+      resolvedAt: null,
+    });
     // The Resolve button PATCHes {} — requiring a note made every click 400.
     const resolved: any = await new InfrastructureService(prisma).resolveIncident('inc1', {}, 'u9');
     expect(resolved.resolution).toBe('Resolved by admin');
@@ -396,9 +558,11 @@ describe('SocietyService budget', () => {
     societyBudget: {
       findFirst: jest.fn().mockResolvedValue(null),
       findMany: jest.fn().mockResolvedValue([]),
-      create: jest.fn().mockImplementation(({ data }: any) =>
-        Promise.resolve({ id: 'b1', ...data, publishedAt: new Date(), createdAt: new Date() }),
-      ),
+      create: jest
+        .fn()
+        .mockImplementation(({ data }: any) =>
+          Promise.resolve({ id: 'b1', ...data, publishedAt: new Date(), createdAt: new Date() }),
+        ),
       update: jest.fn(),
     },
   });
@@ -418,7 +582,11 @@ describe('SocietyService budget', () => {
     expect(budget.totalAllocated).toBe(700_000);
     expect(budget.totalSpent).toBe(120_000);
     expect(budget.unallocated).toBe(300_000);
-    expect(budget.breakdown[0]).toMatchObject({ name: 'Security', remaining: 280_000, utilisationPct: 30 });
+    expect(budget.breakdown[0]).toMatchObject({
+      name: 'Security',
+      remaining: 280_000,
+      utilisationPct: 30,
+    });
     // Annual budgets use month 0 so the (societyId, year, month) unique key holds.
     expect(prisma.societyBudget.create.mock.calls[0][0].data.month).toBe(0);
   });
@@ -426,7 +594,13 @@ describe('SocietyService budget', () => {
   it('returns the budget itself, not a { budget } wrapper', async () => {
     const prisma: any = makePrisma();
     prisma.societyBudget.findFirst.mockResolvedValue({
-      id: 'b1', year: 2026, month: 0, totalIncome: 500, lineItems: [], publishedAt: new Date(), createdAt: new Date(),
+      id: 'b1',
+      year: 2026,
+      month: 0,
+      totalIncome: 500,
+      lineItems: [],
+      publishedAt: new Date(),
+      createdAt: new Date(),
     });
     const budget: any = await new SocietyService(prisma).getBudget('soc-1', 2026);
     expect(budget.id).toBe('b1');
@@ -441,7 +615,9 @@ describe('SocietyService budget', () => {
   it('refuses to allocate more than the total budget', async () => {
     await expect(
       new SocietyService(makePrisma() as any).createBudget('soc-1', {
-        year: 2026, totalBudget: 100, breakdown: [{ name: 'A', allocated: 150 }],
+        year: 2026,
+        totalBudget: 100,
+        breakdown: [{ name: 'A', allocated: 150 }],
       } as any),
     ).rejects.toThrow(BadRequestException);
   });

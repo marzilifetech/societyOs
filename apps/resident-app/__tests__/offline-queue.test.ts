@@ -54,7 +54,6 @@ function remock() {
 }
 
 function getAS() {
-   
   const mod = require('@react-native-async-storage/async-storage');
   return mod.default ?? mod;
 }
@@ -196,9 +195,9 @@ describe('drain', () => {
 
   it('increments ok for POST, PATCH, PUT, DELETE', async () => {
     const q = [
-      { id: '1', method: 'POST',   path: '/a', createdAt: 1, appVersion: '1.2.3' },
-      { id: '2', method: 'PATCH',  path: '/b', createdAt: 2, appVersion: '1.2.3' },
-      { id: '3', method: 'PUT',    path: '/c', createdAt: 3, appVersion: '1.2.3' },
+      { id: '1', method: 'POST', path: '/a', createdAt: 1, appVersion: '1.2.3' },
+      { id: '2', method: 'PATCH', path: '/b', createdAt: 2, appVersion: '1.2.3' },
+      { id: '3', method: 'PUT', path: '/c', createdAt: 3, appVersion: '1.2.3' },
       { id: '4', method: 'DELETE', path: '/d', createdAt: 4, appVersion: '1.2.3' },
     ];
     (AS.getItem as jest.Mock).mockResolvedValue(JSON.stringify(q));
@@ -456,7 +455,12 @@ describe('APP_VERSION fallback chains', () => {
   it('uses manifest.version when expoConfig.version is absent', async () => {
     jest.resetModules();
     jest.mock('../src/lib/api', () => ({
-      api: { post: jest.fn().mockResolvedValue({}), patch: jest.fn(), put: jest.fn(), delete: jest.fn() },
+      api: {
+        post: jest.fn().mockResolvedValue({}),
+        patch: jest.fn(),
+        put: jest.fn(),
+        delete: jest.fn(),
+      },
     }));
     jest.mock('@react-native-community/netinfo', () => ({
       __esModule: true,
@@ -477,7 +481,12 @@ describe('APP_VERSION fallback chains', () => {
   it('falls back to "0.0.0" when both version fields are absent', async () => {
     jest.resetModules();
     jest.mock('../src/lib/api', () => ({
-      api: { post: jest.fn().mockResolvedValue({}), patch: jest.fn(), put: jest.fn(), delete: jest.fn() },
+      api: {
+        post: jest.fn().mockResolvedValue({}),
+        patch: jest.fn(),
+        put: jest.fn(),
+        delete: jest.fn(),
+      },
     }));
     jest.mock('@react-native-community/netinfo', () => ({
       __esModule: true,

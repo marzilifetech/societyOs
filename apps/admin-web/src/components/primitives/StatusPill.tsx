@@ -32,20 +32,30 @@ export function StatusPill({ tone = 'neutral', children, dot, className }: Statu
     <span
       className={cn(
         'inline-flex items-center gap-1.5 text-[11px] font-medium leading-none',
-        'px-2 py-1 rounded-full ring-1 ring-inset',
+        'rounded-full px-2 py-1 ring-1 ring-inset',
         tones[tone],
         className,
       )}
     >
-      {dot && <span className={cn('w-1.5 h-1.5 rounded-full', dotColor[tone])} />}
+      {dot && <span className={cn('h-1.5 w-1.5 rounded-full', dotColor[tone])} />}
       {children}
     </span>
   );
 }
 
 export function SocietyStatusPill({ status }: { status: string }) {
-  if (status === 'ACTIVE') return <StatusPill tone="success" dot>Active</StatusPill>;
-  if (status === 'SUSPENDED') return <StatusPill tone="warning" dot>Suspended</StatusPill>;
+  if (status === 'ACTIVE')
+    return (
+      <StatusPill tone="success" dot>
+        Active
+      </StatusPill>
+    );
+  if (status === 'SUSPENDED')
+    return (
+      <StatusPill tone="warning" dot>
+        Suspended
+      </StatusPill>
+    );
   if (status === 'ARCHIVED') return <StatusPill tone="neutral">Archived</StatusPill>;
   return <StatusPill>{status}</StatusPill>;
 }

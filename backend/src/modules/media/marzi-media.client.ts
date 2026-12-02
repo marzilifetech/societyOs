@@ -1,10 +1,5 @@
 import { HttpService } from '@nestjs/axios';
-import {
-  Injectable,
-  Logger,
-  HttpException,
-  ServiceUnavailableException,
-} from '@nestjs/common';
+import { Injectable, Logger, HttpException, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AxiosError } from 'axios';
 import { firstValueFrom } from 'rxjs';
@@ -112,11 +107,7 @@ export class MarziMediaClient {
     return token;
   }
 
-  private async post(
-    path: string,
-    body: unknown,
-    token: string,
-  ): Promise<Record<string, any>> {
+  private async post(path: string, body: unknown, token: string): Promise<Record<string, any>> {
     if (!this.baseUrl) {
       this.logger.error('Marzi media called but MARZI_AUTH_BASE_URL is not set');
       throw new ServiceUnavailableException({ code: 'MARZI_MEDIA_NOT_CONFIGURED' });
@@ -135,7 +126,7 @@ export class MarziMediaClient {
     } catch (err) {
       const ax = err as AxiosError<{ error_code?: string; message?: string }>;
       if (ax.response) {
-        const {status} = ax.response;
+        const { status } = ax.response;
         const code = ax.response.data?.error_code || 'MARZI_MEDIA_ERROR';
         const message = ax.response.data?.message;
         // Re-raise with Marzi's own error code so the client can branch.

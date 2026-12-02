@@ -1,4 +1,15 @@
-import { Controller, Get, Post, Put, Patch, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
+  Patch,
+  Delete,
+  Body,
+  Param,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
 
@@ -156,7 +167,10 @@ export class CanteenController {
 
   @Post('/admin/canteen/menus')
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
-  createMenu(@SocietyId() societyId: string, @Body() dto: { date: string; mealType: string; dishes?: any[] }) {
+  createMenu(
+    @SocietyId() societyId: string,
+    @Body() dto: { date: string; mealType: string; dishes?: any[] },
+  ) {
     return this.canteenService.createMenu(societyId, dto);
   }
 
@@ -176,7 +190,8 @@ export class CanteenController {
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
   addDish(
     @Param('id') menuId: string,
-    @Body() dto: { name: string; price: number; calories?: number; allergens?: string[]; isVeg: boolean },
+    @Body()
+    dto: { name: string; price: number; calories?: number; allergens?: string[]; isVeg: boolean },
   ) {
     return this.canteenService.addDish(menuId, dto);
   }

@@ -6,7 +6,9 @@ jest.mock('expo-image-picker', () => ({
   getPendingResultAsync: jest.fn(),
   launchCameraAsync: jest.fn(),
 }));
-jest.mock('../src/lib/upload', () => ({ compressImageUnder: jest.fn(async (uri: string) => ({ uri, size: 1 })) }));
+jest.mock('../src/lib/upload', () => ({
+  compressImageUnder: jest.fn(async (uri: string) => ({ uri, size: 1 })),
+}));
 jest.mock('../src/lib/photo-upload', () => ({ uploadMediaAndGetKey: jest.fn() }));
 jest.mock('../src/lib/permissions', () => ({
   ensurePermission: jest.fn().mockResolvedValue({ granted: true, outcome: 'granted' }),

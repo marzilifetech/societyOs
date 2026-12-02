@@ -79,7 +79,12 @@ export class ResidentService {
 
   async updateProfile(
     userId: string,
-    data: { name?: string; email?: string; emergencyContactName?: string; emergencyContactPhone?: string },
+    data: {
+      name?: string;
+      email?: string;
+      emergencyContactName?: string;
+      emergencyContactPhone?: string;
+    },
   ) {
     const resident = await this.getProfile(userId);
 
@@ -218,9 +223,7 @@ export class ResidentService {
     // TODO(security): encrypt Aadhaar number at rest. For now we store it
     // as raw bytes — the Aadhaar column is typed as Bytes? so callers must
     // serialize. When the encryption helper lands, wrap the buffer here.
-    const aadhaarBytes = data.aadhaarNumber
-      ? Buffer.from(data.aadhaarNumber, 'utf8')
-      : undefined;
+    const aadhaarBytes = data.aadhaarNumber ? Buffer.from(data.aadhaarNumber, 'utf8') : undefined;
 
     return this.prisma.resident.update({
       where: { id: resident.id },
@@ -253,7 +256,9 @@ export class ResidentService {
 
     const aadhaarLast4 =
       resident.aadhaar && resident.aadhaar.length >= 4
-        ? Buffer.from(resident.aadhaar as unknown as Uint8Array).toString('utf8').slice(-4)
+        ? Buffer.from(resident.aadhaar as unknown as Uint8Array)
+            .toString('utf8')
+            .slice(-4)
         : null;
 
     // Same private-S3 signing as the admin viewer — short-lived (15 min) GET

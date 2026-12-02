@@ -25,7 +25,6 @@ import { SocietyId } from '../../common/decorators/society.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 
-
 @ApiTags('help-requests')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -115,7 +114,11 @@ export class StaffHelpRequestController {
   }
 
   @Post(':id/decline')
-  decline(@CurrentUser() user: JwtPayload, @SocietyId() societyId: string, @Param('id') id: string) {
+  decline(
+    @CurrentUser() user: JwtPayload,
+    @SocietyId() societyId: string,
+    @Param('id') id: string,
+  ) {
     return this.staffHelp.decline(user.sub, id, societyId);
   }
 

@@ -50,7 +50,12 @@ export default function InfrastructureScreen() {
   return (
     <SafeAreaView className="flex-1 bg-white">
       <View className="px-6 pt-4 pb-2 flex-row items-center">
-        <TouchableOpacity onPress={() => router.back()} className="p-2 -ml-2 mr-2" accessibilityRole="button" accessibilityLabel="Go back">
+        <TouchableOpacity
+          onPress={() => router.back()}
+          className="p-2 -ml-2 mr-2"
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+        >
           <Ionicons name="chevron-back" size={24} color="#111827" />
         </TouchableOpacity>
         <View className="flex-1">
@@ -61,17 +66,29 @@ export default function InfrastructureScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />
+        }
         contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 80, paddingTop: 8 }}
       >
-        {isLoading && [1, 2, 3, 4].map((i) => (
-          <View key={i} className="bg-gray-50 border border-gray-200 rounded-2xl mb-3" style={{ height: 90 }} />
-        ))}
+        {isLoading &&
+          [1, 2, 3, 4].map((i) => (
+            <View
+              key={i}
+              className="bg-gray-50 border border-gray-200 rounded-2xl mb-3"
+              style={{ height: 90 }}
+            />
+          ))}
 
         {isError && (
           <View className="bg-gray-50 border border-gray-200 rounded-2xl p-6 items-center mt-4">
-            <Text className="text-base text-gray-500 mb-3">Could not load infrastructure status</Text>
-            <TouchableOpacity onPress={() => refetch()} className="bg-primary-500 rounded-xl px-6 py-3">
+            <Text className="text-base text-gray-500 mb-3">
+              Could not load infrastructure status
+            </Text>
+            <TouchableOpacity
+              onPress={() => refetch()}
+              className="bg-primary-500 rounded-xl px-6 py-3"
+            >
               <Text className="text-white font-semibold">Retry</Text>
             </TouchableOpacity>
           </View>
@@ -83,17 +100,16 @@ export default function InfrastructureScreen() {
               <Ionicons name="business" size={32} color="#821A52" />
             </View>
             <Text className="text-lg font-semibold text-gray-900">No infrastructure data</Text>
-            <Text className="text-sm text-gray-500 text-center mt-1">Society systems will appear here</Text>
+            <Text className="text-sm text-gray-500 text-center mt-1">
+              Society systems will appear here
+            </Text>
           </View>
         )}
 
         {data?.map((item: InfraItem) => {
           const meta = STATUS_META[item.status] ?? UNKNOWN_STATUS;
           return (
-            <View
-              key={item.id}
-              className="bg-gray-50 border border-gray-200 rounded-2xl p-4 mb-3"
-            >
+            <View key={item.id} className="bg-gray-50 border border-gray-200 rounded-2xl p-4 mb-3">
               <View className="flex-row justify-between items-start">
                 <View className="flex-row items-center flex-1 mr-3">
                   <View className="w-10 h-10 rounded-xl bg-primary-50 items-center justify-center mr-3">
@@ -103,7 +119,9 @@ export default function InfrastructureScreen() {
                     <Text className="text-base font-bold text-gray-900">{item.name}</Text>
                     <View className="flex-row items-center mt-1">
                       <View className="bg-primary-50 rounded-md px-2 py-0.5">
-                        <Text className="text-primary-500 text-xs font-semibold">{TYPE_LABEL[item.type] ?? item.type}</Text>
+                        <Text className="text-primary-500 text-xs font-semibold">
+                          {TYPE_LABEL[item.type] ?? item.type}
+                        </Text>
                       </View>
                     </View>
                   </View>
@@ -113,7 +131,13 @@ export default function InfrastructureScreen() {
                 </View>
               </View>
               <Text className="text-xs text-gray-400 mt-2.5">
-                Updated {new Date(item.updatedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                Updated{' '}
+                {new Date(item.updatedAt).toLocaleDateString('en-IN', {
+                  day: 'numeric',
+                  month: 'short',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}
               </Text>
             </View>
           );

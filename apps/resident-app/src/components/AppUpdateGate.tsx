@@ -52,10 +52,7 @@ function ImmediateBlocker({ url, message }: { url: string; message: string | nul
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom', 'left', 'right']}>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-      >
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.iconCircle}>
           <Ionicons name="cloud-download" size={48} color="#FFFFFF" />
         </View>
@@ -68,13 +65,12 @@ function ImmediateBlocker({ url, message }: { url: string; message: string | nul
           onPress={onUpdate}
           accessibilityRole="button"
           accessibilityLabel={`Update ${APP_NAME} now`}
-          style={styles.button} pressedStyle={{ opacity: 0.85 }}
+          style={styles.button}
+          pressedStyle={{ opacity: 0.85 }}
         >
           <Text style={styles.buttonText}>Update Now</Text>
         </Tappable>
-        <Text style={styles.footer}>
-          You won&apos;t be able to use the app until you update.
-        </Text>
+        <Text style={styles.footer}>You won&apos;t be able to use the app until you update.</Text>
       </ScrollView>
     </SafeAreaView>
   );

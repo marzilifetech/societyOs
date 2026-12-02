@@ -127,9 +127,7 @@ export function RecentGateActivityCard() {
             {newCount > 0 ? <View style={styles.redDot} /> : null}
           </View>
           <Text style={styles.name} numberOfLines={1}>
-            {isDelivery
-              ? `${latest.deliveryPartner ?? 'Delivery'} — ${latest.name}`
-              : latest.name}
+            {isDelivery ? `${latest.deliveryPartner ?? 'Delivery'} — ${latest.name}` : latest.name}
           </Text>
           <Text style={styles.meta} numberOfLines={1}>
             {formatEntryTime(latest.entryAt ?? latest.createdAt)}
@@ -184,36 +182,57 @@ const styles = StyleSheet.create({
   },
   avatarWrap: { position: 'relative' },
   avatar: {
-    width: 56, height: 56, borderRadius: 28,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     backgroundColor: '#F3F4F6',
   },
   avatarFallback: { alignItems: 'center', justifyContent: 'center' },
   countBadge: {
-    position: 'absolute', bottom: -2, right: -2,
-    minWidth: 22, height: 22, borderRadius: 11,
+    position: 'absolute',
+    bottom: -2,
+    right: -2,
+    minWidth: 22,
+    height: 22,
+    borderRadius: 11,
     backgroundColor: STAFF_PRIMARY,
     paddingHorizontal: 5,
-    alignItems: 'center', justifyContent: 'center',
-    borderWidth: 2, borderColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
   },
   countBadgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800' },
   labelRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 },
   labelChip: {
-    flexDirection: 'row', alignItems: 'center', gap: 4,
-    backgroundColor: colors.primary[50], paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: colors.primary[50],
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
   },
   labelChipText: { fontSize: 10, fontWeight: '800', color: STAFF_PRIMARY, letterSpacing: 0.6 },
   redDot: {
-    width: 10, height: 10, borderRadius: 5,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
     backgroundColor: '#DC2626',
-    shadowColor: '#DC2626', shadowOpacity: 0.55, shadowRadius: 4,
-    shadowOffset: { width: 0, height: 0 }, elevation: 3,
+    shadowColor: '#DC2626',
+    shadowOpacity: 0.55,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 0 },
+    elevation: 3,
   },
   name: { fontSize: 16, fontWeight: '800', color: '#111827', letterSpacing: -0.2 },
   meta: { fontSize: 12, color: '#6B7280', marginTop: 2 },
   chevWrap: {
-    width: 32, height: 32, borderRadius: 16,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     backgroundColor: '#F3F4F6',
-    alignItems: 'center', justifyContent: 'center',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

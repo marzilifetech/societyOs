@@ -13,16 +13,17 @@ type Holiday = {
   isOptional?: boolean;
 };
 
-const MONTHS = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 const CURRENT_YEAR = new Date().getFullYear();
 const YEARS = [CURRENT_YEAR - 1, CURRENT_YEAR, CURRENT_YEAR + 1];
 
 function isSameDay(a: Date, b: Date) {
-  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  return (
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate()
+  );
 }
 
 export default function HolidaysScreen() {
@@ -33,12 +34,10 @@ export default function HolidaysScreen() {
   const { data: holidays, isLoading } = useQuery({
     queryKey: ['holidays', year],
     queryFn: () =>
-      api
-        .get<Holiday[]>(`/staff/holidays?year=${year}`)
-        .catch((e) => {
-          console.warn('[holidays] fetch failed', e?.message);
-          return [] as Holiday[];
-        }),
+      api.get<Holiday[]>(`/staff/holidays?year=${year}`).catch((e) => {
+        console.warn('[holidays] fetch failed', e?.message);
+        return [] as Holiday[];
+      }),
   });
 
   const filtered = (holidays ?? []).filter((h) => showOptional || !h.isOptional);
@@ -86,7 +85,9 @@ export default function HolidaysScreen() {
                 }`}
                 onPress={() => setYear(y)}
               >
-                <Text className={`text-xs font-medium ${year === y ? 'text-white' : 'text-gray-600'}`}>
+                <Text
+                  className={`text-xs font-medium ${year === y ? 'text-white' : 'text-gray-600'}`}
+                >
                   {y}
                 </Text>
               </TouchableOpacity>
@@ -121,7 +122,9 @@ export default function HolidaysScreen() {
               if (!items?.length) return null;
               return (
                 <View key={m} className="mb-4">
-                  <Text className="text-xs font-semibold text-gray-500 uppercase mb-2">{m} {year}</Text>
+                  <Text className="text-xs font-semibold text-gray-500 uppercase mb-2">
+                    {m} {year}
+                  </Text>
                   {items.map((h: Holiday) => {
                     const d = new Date(h.date);
                     const isToday = isSameDay(d, today);
@@ -133,8 +136,12 @@ export default function HolidaysScreen() {
                         }`}
                       >
                         <View className="bg-primary-50 rounded-xl w-12 h-12 items-center justify-center mr-3">
-                          <Text className="text-primary-600 font-bold text-base">{d.getDate()}</Text>
-                          <Text className="text-primary-500 text-[10px]">{MONTHS[d.getMonth()]}</Text>
+                          <Text className="text-primary-600 font-bold text-base">
+                            {d.getDate()}
+                          </Text>
+                          <Text className="text-primary-500 text-[10px]">
+                            {MONTHS[d.getMonth()]}
+                          </Text>
                         </View>
                         <View className="flex-1">
                           <Text className="text-sm font-semibold text-gray-900">{h.name}</Text>
@@ -145,7 +152,9 @@ export default function HolidaysScreen() {
                         </View>
                         {h.isOptional && (
                           <View className="bg-amber-100 rounded-full px-2 py-0.5">
-                            <Text className="text-[10px] text-amber-700 font-semibold">Optional</Text>
+                            <Text className="text-[10px] text-amber-700 font-semibold">
+                              Optional
+                            </Text>
                           </View>
                         )}
                       </View>

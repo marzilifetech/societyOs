@@ -10,7 +10,6 @@ import { SocietyId } from '../../common/decorators/society.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 
-
 @ApiTags('travel-pauses')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, RolesGuard)

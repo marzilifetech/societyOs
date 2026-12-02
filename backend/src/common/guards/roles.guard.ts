@@ -18,7 +18,8 @@ export class RolesGuard implements CanActivate {
     const { user } = context.switchToHttp().getRequest();
     if (requiredRoles.includes(user?.role)) return true;
     // BUILDING_ADMIN satisfies any route that requires ADMIN
-    if (user?.role === UserRole.BUILDING_ADMIN && requiredRoles.includes(UserRole.ADMIN)) return true;
+    if (user?.role === UserRole.BUILDING_ADMIN && requiredRoles.includes(UserRole.ADMIN))
+      return true;
     // Anyone who occupies a flat satisfies a RESIDENT route, whatever their
     // User.role says. Granting admin sets User.role to ADMIN/BUILDING_ADMIN,
     // which used to lock the person out of their own resident app — the two

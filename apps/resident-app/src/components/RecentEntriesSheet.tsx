@@ -55,10 +55,16 @@ export function RecentEntriesSheet({
             <View style={{ flex: 1 }}>
               <Text style={styles.title}>Recent entries</Text>
               <Text style={styles.subtitle}>
-                {visitors.length} {visitors.length === 1 ? 'arrival' : 'arrivals'} in the last 24 hours
+                {visitors.length} {visitors.length === 1 ? 'arrival' : 'arrivals'} in the last 24
+                hours
               </Text>
             </View>
-            <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close">
+            <Pressable
+              onPress={onClose}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel="Close"
+            >
               <View style={styles.closeBtn}>
                 <Ionicons name="close" size={20} color="#374151" />
               </View>
@@ -80,7 +86,13 @@ export function RecentEntriesSheet({
               windowSize={7}
               contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 16 }}
               ItemSeparatorComponent={() => (
-                <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: '#F3F4F6', marginLeft: 64 }} />
+                <View
+                  style={{
+                    height: StyleSheet.hairlineWidth,
+                    backgroundColor: '#F3F4F6',
+                    marginLeft: 64,
+                  }}
+                />
               )}
               renderItem={({ item }) => (
                 <Row
@@ -105,19 +117,12 @@ function Row({ visitor, onPress }: { visitor: Visitor; onPress: () => void }) {
   const status = visitor.approvalStatus ?? visitor.status ?? '';
   const badge = statusBadge(status);
   return (
-    <Tappable
-      onPress={onPress}
-      style={styles.row} pressedStyle={{ opacity: 0.85 }}
-    >
+    <Tappable onPress={onPress} style={styles.row} pressedStyle={{ opacity: 0.85 }}>
       {visitor.photoUrl ? (
         <Image source={{ uri: visitor.photoUrl }} style={styles.avatar} />
       ) : (
         <View style={[styles.avatar, styles.avatarFallback]}>
-          <Ionicons
-            name={isDelivery ? 'cube' : 'person'}
-            size={22}
-            color="#9CA3AF"
-          />
+          <Ionicons name={isDelivery ? 'cube' : 'person'} size={22} color="#9CA3AF" />
         </View>
       )}
       <View style={{ flex: 1 }}>
@@ -219,9 +224,12 @@ const styles = StyleSheet.create({
   title: { fontSize: 20, fontWeight: '800', color: '#111827', letterSpacing: -0.3 },
   subtitle: { fontSize: 13, color: '#6B7280', marginTop: 2 },
   closeBtn: {
-    width: 32, height: 32, borderRadius: 16,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     backgroundColor: '#F3F4F6',
-    alignItems: 'center', justifyContent: 'center',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   empty: { alignItems: 'center', paddingVertical: 48 },
   emptyTitle: { fontSize: 15, fontWeight: '700', color: '#111827', marginTop: 8 },

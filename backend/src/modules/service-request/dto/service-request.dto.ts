@@ -1,6 +1,19 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { ServiceRequestStatus } from '@prisma/client';
-import { IsString, IsOptional, IsEnum, IsInt, Min, Max, MaxLength, IsArray, IsNumber, IsDateString, IsIn, IsBoolean } from 'class-validator';
+import {
+  IsString,
+  IsOptional,
+  IsEnum,
+  IsInt,
+  Min,
+  Max,
+  MaxLength,
+  IsArray,
+  IsNumber,
+  IsDateString,
+  IsIn,
+  IsBoolean,
+} from 'class-validator';
 
 export class CreateServiceRequestDto {
   @ApiProperty()

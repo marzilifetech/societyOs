@@ -1,4 +1,14 @@
-import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Delete,
+  Body,
+  Param,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 
 import { CommunityService } from './community.service';
@@ -25,7 +35,11 @@ export class CommunityController {
   }
 
   @Post('posts')
-  createPost(@CurrentUser() user: JwtPayload, @SocietyId() societyId: string, @Body() dto: CreatePostDto) {
+  createPost(
+    @CurrentUser() user: JwtPayload,
+    @SocietyId() societyId: string,
+    @Body() dto: CreatePostDto,
+  ) {
     return this.communityService.createPost(user.sub, societyId, dto);
   }
 
@@ -50,7 +64,11 @@ export class CommunityController {
   }
 
   @Post('posts/:id/comments')
-  addComment(@Param('id') id: string, @CurrentUser() user: JwtPayload, @Body() dto: CreateCommentDto) {
+  addComment(
+    @Param('id') id: string,
+    @CurrentUser() user: JwtPayload,
+    @Body() dto: CreateCommentDto,
+  ) {
     return this.communityService.addComment(id, user.sub, dto);
   }
 
@@ -69,7 +87,11 @@ export class CommunityController {
   }
 
   @Get('posts/:id')
-  getPost(@Param('id') id: string, @SocietyId() societyId: string, @CurrentUser() user: JwtPayload) {
+  getPost(
+    @Param('id') id: string,
+    @SocietyId() societyId: string,
+    @CurrentUser() user: JwtPayload,
+  ) {
     return this.communityService.getPost(id, societyId, user.sub);
   }
 }

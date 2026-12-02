@@ -68,7 +68,12 @@ export const CARE_PORTAL_ENABLED = Platform.OS !== 'ios';
 export const UNFINISHED_SCREENS_ENABLED = Platform.OS !== 'ios';
 
 /** Routes gated by UNFINISHED_SCREENS_ENABLED, for filtering menu rows. */
-export const UNFINISHED_ROUTES = new Set(['/travel', '/property', '/settings/language', '/settings/notification-test']);
+export const UNFINISHED_ROUTES = new Set([
+  '/travel',
+  '/property',
+  '/settings/language',
+  '/settings/notification-test',
+]);
 
 /**
  * "Enable biometric login" after the OTP, and the Face ID prompt on the phone

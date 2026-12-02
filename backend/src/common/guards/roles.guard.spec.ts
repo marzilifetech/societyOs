@@ -19,7 +19,9 @@ function guardRequiring(roles: UserRole[] | undefined) {
 
 describe('RolesGuard', () => {
   it('allows a route with no @Roles at all', () => {
-    expect(guardRequiring(undefined).canActivate(contextFor({ role: UserRole.RESIDENT }))).toBe(true);
+    expect(guardRequiring(undefined).canActivate(contextFor({ role: UserRole.RESIDENT }))).toBe(
+      true,
+    );
   });
 
   it('allows an exact role match', () => {
@@ -57,7 +59,9 @@ describe('RolesGuard', () => {
 
   it('lets a block-scoped admin who lives here through a RESIDENT route', () => {
     const g = guardRequiring([UserRole.RESIDENT]);
-    expect(g.canActivate(contextFor({ role: UserRole.BUILDING_ADMIN, isResident: true }))).toBe(true);
+    expect(g.canActivate(contextFor({ role: UserRole.BUILDING_ADMIN, isResident: true }))).toBe(
+      true,
+    );
   });
 
   it('still refuses an admin who does NOT live here', () => {
@@ -74,7 +78,9 @@ describe('RolesGuard', () => {
     expect(g.canActivate(contextFor({ role: UserRole.RESIDENT, isResident: true }))).toBe(false);
 
     const staff = guardRequiring([UserRole.STAFF]);
-    expect(staff.canActivate(contextFor({ role: UserRole.RESIDENT, isResident: true }))).toBe(false);
+    expect(staff.canActivate(contextFor({ role: UserRole.RESIDENT, isResident: true }))).toBe(
+      false,
+    );
   });
 
   it('treats a missing isResident as not a resident', () => {

@@ -10,7 +10,6 @@ import { SocietyId } from '../../common/decorators/society.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 
-
 @ApiTags('events')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -28,7 +27,11 @@ export class EventController {
   }
 
   @Get(':id')
-  getEvent(@Param('id') id: string, @SocietyId() societyId: string, @CurrentUser() user: JwtPayload) {
+  getEvent(
+    @Param('id') id: string,
+    @SocietyId() societyId: string,
+    @CurrentUser() user: JwtPayload,
+  ) {
     const isResident = user.isResident || user.role === UserRole.RESIDENT;
     return this.eventService.getEventForViewer(id, societyId, isResident ? user.sub : undefined);
   }

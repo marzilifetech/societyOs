@@ -7,7 +7,6 @@ import { PushService } from '../../common/notification/push.service';
 import { S3Service } from '../../common/storage/s3.service';
 import { PrismaService } from '../../prisma/prisma.service';
 
-
 /**
  * Smoke + tenancy tests. The cross-tenant guards are critical — admin/staff
  * endpoints take an `:id` from the URL with no implicit society filter, so
@@ -27,7 +26,9 @@ describe('LaundryService — cross-tenant guard', () => {
   } as any;
 
   const mockS3 = {
-    getPresignedUploadUrl: jest.fn().mockResolvedValue({ uploadUrl: 'u', key: 'k', publicUrl: 'p' }),
+    getPresignedUploadUrl: jest
+      .fn()
+      .mockResolvedValue({ uploadUrl: 'u', key: 'k', publicUrl: 'p' }),
   } as any;
 
   const mockPush = {
@@ -64,7 +65,9 @@ describe('LaundryService — cross-tenant guard', () => {
       await expect(service.getBookingById('b1', 'soc-1')).rejects.toMatchObject({
         response: expect.objectContaining({ code: 'CROSS_TENANT_ACCESS' }),
       });
-      await expect(service.getBookingById('b1', 'soc-1')).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(service.getBookingById('b1', 'soc-1')).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
     });
 
     it('throws NotFoundException when booking missing', async () => {
@@ -89,7 +92,11 @@ describe('LaundryService — cross-tenant guard', () => {
 
     it('fires a LAUNDRY_PICKED_UP push to the booking resident', async () => {
       mockPrisma.laundryBooking.findUnique.mockResolvedValue({ id: 'b1', societyId: 'soc-1' });
-      mockPrisma.laundryBooking.update.mockResolvedValue({ id: 'b1', residentId: 'r1', status: 'PICKED_UP' });
+      mockPrisma.laundryBooking.update.mockResolvedValue({
+        id: 'b1',
+        residentId: 'r1',
+        status: 'PICKED_UP',
+      });
       mockPrisma.resident.findUnique.mockResolvedValue({ userId: 'u1' });
 
       await service.markPickedUp('b1', 'soc-1');

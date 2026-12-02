@@ -39,7 +39,14 @@ export default function PhotoCaptureScreen() {
   const [previewUri, setPreviewUri] = useState<string | null>(null);
   const [annotations, setAnnotations] = useState<{ x: number; y: number }[]>([]);
 
-  const { cameraRef, batch, capture: addToBatch, submit, drain, isSubmitting } = usePhotoCapture(String(taskId));
+  const {
+    cameraRef,
+    batch,
+    capture: addToBatch,
+    submit,
+    drain,
+    isSubmitting,
+  } = usePhotoCapture(String(taskId));
 
   useEffect(() => {
     requestCameraPermissions().then((status) => {
@@ -155,7 +162,10 @@ export default function PhotoCaptureScreen() {
               activeOpacity={1}
               onPress={(e) => {
                 const { locationX, locationY } = e.nativeEvent;
-                setAnnotations((a: { x: number; y: number }[]) => [...a, { x: locationX, y: locationY }]);
+                setAnnotations((a: { x: number; y: number }[]) => [
+                  ...a,
+                  { x: locationX, y: locationY },
+                ]);
               }}
             >
               {annotations.map((a: { x: number; y: number }, i: number) => (
@@ -236,7 +246,11 @@ export default function PhotoCaptureScreen() {
 
           {/* Batch strip */}
           {batch.length > 0 && (
-            <ScrollView horizontal className="max-h-20 mb-3 px-6" showsHorizontalScrollIndicator={false}>
+            <ScrollView
+              horizontal
+              className="max-h-20 mb-3 px-6"
+              showsHorizontalScrollIndicator={false}
+            >
               {batch.map((b: PendingPhoto, i: number) => (
                 <Image
                   key={i}

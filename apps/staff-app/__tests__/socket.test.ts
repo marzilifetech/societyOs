@@ -22,7 +22,8 @@ const mockSocket = {
     return mockSocket;
   },
   emit(event: string, ...args: unknown[]) {
-    if (event !== 'connect' && event !== 'disconnect') mockSocket.anyHandlers.forEach((h) => h(event, ...args));
+    if (event !== 'connect' && event !== 'disconnect')
+      mockSocket.anyHandlers.forEach((h) => h(event, ...args));
     (mockSocket.handlers.get(event) ?? []).forEach((h) => h(...args));
   },
 };

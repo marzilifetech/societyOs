@@ -46,8 +46,7 @@ function ImmediateBlocker({ url, message }: { url: string; message: string | nul
         </View>
         <Text style={styles.title}>Update Required</Text>
         <Text style={styles.body}>
-          {message ??
-            'A newer version of SocietyOS Staff is needed to continue. Please update.'}
+          {message ?? 'A newer version of SocietyOS Staff is needed to continue. Please update.'}
         </Text>
         <Tappable
           onPress={onUpdate}

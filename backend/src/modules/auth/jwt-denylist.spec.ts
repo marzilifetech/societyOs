@@ -18,5 +18,7 @@ describe('JWT denylist', () => {
     expect(isRevoked('jti2')).toBe(false);
   });
 
-  it.todo('JwtStrategy.validate consults Redis denylist — unblocks when P1 ships JwtDenylistService');
+  it.todo(
+    'JwtStrategy.validate consults Redis denylist — unblocks when P1 ships JwtDenylistService',
+  );
 });

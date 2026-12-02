@@ -8,7 +8,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { LeaveTypeCard } from '../../src/components/leave/LeaveTypeCard';
 import { fetchLeaveBalance, fetchMyLeaves, leaveDays } from '../../src/lib/leave';
 
-
 const CURRENT_YEAR = new Date().getFullYear();
 const YEARS = [CURRENT_YEAR - 1, CURRENT_YEAR, CURRENT_YEAR + 1];
 
@@ -57,7 +56,9 @@ export default function LeaveBalanceScreen() {
                 }`}
                 onPress={() => setYear(y)}
               >
-                <Text className={`text-xs font-medium ${year === y ? 'text-white' : 'text-gray-500'}`}>
+                <Text
+                  className={`text-xs font-medium ${year === y ? 'text-white' : 'text-gray-500'}`}
+                >
                   {y}
                 </Text>
               </TouchableOpacity>
@@ -101,7 +102,10 @@ export default function LeaveBalanceScreen() {
 
           <View className="mt-6 mb-3 flex-row items-center justify-between">
             <Text className="text-base font-semibold text-gray-900">Recent Leaves</Text>
-            <TouchableOpacity onPress={() => router.push('/leave/history' as any)} className="flex-row items-center">
+            <TouchableOpacity
+              onPress={() => router.push('/leave/history' as any)}
+              className="flex-row items-center"
+            >
               <Text className="text-primary-500 text-xs font-semibold mr-1">View all</Text>
               <Ionicons name="chevron-forward" size={12} color="#821A52" />
             </TouchableOpacity>
@@ -122,16 +126,19 @@ export default function LeaveBalanceScreen() {
                 l.status === 'APPROVED'
                   ? 'bg-green-100'
                   : l.status === 'REJECTED'
-                  ? 'bg-red-100'
-                  : 'bg-amber-100';
+                    ? 'bg-red-100'
+                    : 'bg-amber-100';
               const statusText =
                 l.status === 'APPROVED'
                   ? 'text-green-700'
                   : l.status === 'REJECTED'
-                  ? 'text-red-700'
-                  : 'text-amber-700';
+                    ? 'text-red-700'
+                    : 'text-amber-700';
               return (
-                <View key={l.id} className="bg-gray-50 rounded-2xl p-4 mb-2 flex-row items-center justify-between border border-gray-200">
+                <View
+                  key={l.id}
+                  className="bg-gray-50 rounded-2xl p-4 mb-2 flex-row items-center justify-between border border-gray-200"
+                >
                   <View className="flex-1">
                     <Text className="text-sm font-semibold text-gray-900">
                       {l.type} · {days} day{days !== 1 ? 's' : ''}

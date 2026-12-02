@@ -3,7 +3,12 @@ import React, { useRef } from 'react';
 import { Image, PanResponder, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useNotificationBanner, type BannerNotification, classifyBannerType, type BannerType } from '../contexts/NotificationContext';
+import {
+  useNotificationBanner,
+  type BannerNotification,
+  classifyBannerType,
+  type BannerType,
+} from '../contexts/NotificationContext';
 import { api } from '../lib/api';
 import { appNavigator } from '../lib/deferred-navigation';
 import { hrefForNotification } from '../lib/push';

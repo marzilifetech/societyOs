@@ -2,7 +2,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useEffect, useRef } from 'react';
-import { ActivityIndicator, Animated, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Animated,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api } from '../../src/lib/api';
@@ -135,7 +142,10 @@ export default function PendingApprovalScreen() {
 
           {/* What happens next card */}
           {!meQuery.isLoading && !isRejected && (
-            <View className="bg-white rounded-2xl p-5 mb-4 border border-gray-100" style={cardShadow}>
+            <View
+              className="bg-white rounded-2xl p-5 mb-4 border border-gray-100"
+              style={cardShadow}
+            >
               <Text className="text-primary-500 text-xs font-bold tracking-widest uppercase mb-3">
                 What happens next
               </Text>
@@ -153,7 +163,10 @@ export default function PendingApprovalScreen() {
 
           {/* Resident profile card */}
           {residentProfile && (
-            <View className="bg-white rounded-2xl p-5 mb-4 border border-gray-100" style={cardShadow}>
+            <View
+              className="bg-white rounded-2xl p-5 mb-4 border border-gray-100"
+              style={cardShadow}
+            >
               <Text className="text-gray-900 text-lg font-bold mb-2">
                 {residentProfile.user?.name ?? user?.name ?? 'Resident'}
               </Text>

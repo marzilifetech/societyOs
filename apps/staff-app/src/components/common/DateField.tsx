@@ -23,7 +23,12 @@ function pad(n: number) {
   return String(n).padStart(2, '0');
 }
 
-function formatDisplay(value: string | null, mode: Mode, timeAsHHMM?: boolean, dateAsYMD?: boolean): string {
+function formatDisplay(
+  value: string | null,
+  mode: Mode,
+  timeAsHHMM?: boolean,
+  dateAsYMD?: boolean,
+): string {
   if (!value) return '';
   if (mode === 'time') {
     if (timeAsHHMM) return value;
@@ -43,13 +48,29 @@ function formatDisplay(value: string | null, mode: Mode, timeAsHHMM?: boolean, d
     return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
   }
   const d = new Date(value);
-  return d.toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return d.toLocaleString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 }
 
 /**
  * Cross-platform date/time picker. Replaces free-text date inputs.
  */
-export function DateField({ label, value, onChange, mode = 'date', placeholder, minimumDate, maximumDate, timeAsHHMM, dateAsYMD }: Props) {
+export function DateField({
+  label,
+  value,
+  onChange,
+  mode = 'date',
+  placeholder,
+  minimumDate,
+  maximumDate,
+  timeAsHHMM,
+  dateAsYMD,
+}: Props) {
   const [show, setShow] = useState(false);
 
   const initial = (() => {
@@ -80,7 +101,9 @@ export function DateField({ label, value, onChange, mode = 'date', placeholder, 
       return;
     }
     if (mode === 'date' && dateAsYMD) {
-      onChange(`${selected.getFullYear()}-${pad(selected.getMonth() + 1)}-${pad(selected.getDate())}`);
+      onChange(
+        `${selected.getFullYear()}-${pad(selected.getMonth() + 1)}-${pad(selected.getDate())}`,
+      );
       return;
     }
     onChange(selected.toISOString());
@@ -91,7 +114,11 @@ export function DateField({ label, value, onChange, mode = 'date', placeholder, 
 
   return (
     <View>
-      {label && <Text className="text-gray-500 text-xs font-semibold mb-2 uppercase tracking-wide">{label}</Text>}
+      {label && (
+        <Text className="text-gray-500 text-xs font-semibold mb-2 uppercase tracking-wide">
+          {label}
+        </Text>
+      )}
       <TouchableOpacity
         onPress={() => setShow(true)}
         className="bg-gray-50 border border-gray-100 rounded-xl px-4 flex-row items-center"

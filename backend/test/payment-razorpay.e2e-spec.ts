@@ -26,10 +26,7 @@ describe('Razorpay payment verification (P3)', () => {
   });
 
   it('rejects payment whose signature was generated with wrong secret', () => {
-    const wrongSig = crypto
-      .createHmac('sha256', 'WRONG')
-      .update('order_1|pay_1')
-      .digest('hex');
+    const wrongSig = crypto.createHmac('sha256', 'WRONG').update('order_1|pay_1').digest('hex');
     expect(verify('order_1', 'pay_1', wrongSig)).toBe(false);
   });
 });

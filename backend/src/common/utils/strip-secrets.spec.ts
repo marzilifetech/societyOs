@@ -6,7 +6,13 @@ describe('stripSecrets', () => {
       id: 'sr-1',
       resident: {
         aadhaar: Buffer.from('x'),
-        user: { id: 'u1', name: 'Asha', totpSecret: Buffer.from('s'), fcmToken: 't', deviceToken: 'd' },
+        user: {
+          id: 'u1',
+          name: 'Asha',
+          totpSecret: Buffer.from('s'),
+          fcmToken: 't',
+          deviceToken: 'd',
+        },
       },
       assignedStaff: [{ user: { id: 'g1', fcmToken: 't2' } }],
     };

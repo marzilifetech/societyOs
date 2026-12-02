@@ -126,8 +126,8 @@ export function RolePermissionPicker({
 
       {!access?.isSuperAdmin && (
         <p className="text-xs text-gray-500">
-          Greyed-out permissions are ones you do not hold yourself — the server will refuse to
-          grant them.
+          Greyed-out permissions are ones you do not hold yourself — the server will refuse to grant
+          them.
         </p>
       )}
     </div>

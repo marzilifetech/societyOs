@@ -2,12 +2,23 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, View, Text, TouchableOpacity, Alert, TextInput, ActivityIndicator } from 'react-native';
+import {
+  ScrollView,
+  View,
+  Text,
+  TouchableOpacity,
+  Alert,
+  TextInput,
+  ActivityIndicator,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api } from '../../src/lib/api';
-import { attendanceByDate, type AttendanceRow, type AttendanceStatus } from '../../src/utils/attendance';
-
+import {
+  attendanceByDate,
+  type AttendanceRow,
+  type AttendanceStatus,
+} from '../../src/utils/attendance';
 
 type DomHelper = {
   id: string;
@@ -122,13 +133,19 @@ export default function DomesticHelpDetailScreen() {
   return (
     <SafeAreaView className="flex-1 bg-white">
       <View className="px-6 pt-4 pb-2 flex-row items-center">
-        <TouchableOpacity onPress={() => router.back()} style={{ minHeight: 48, justifyContent: 'center', marginRight: 12 }}>
+        <TouchableOpacity
+          onPress={() => router.back()}
+          style={{ minHeight: 48, justifyContent: 'center', marginRight: 12 }}
+        >
           <Ionicons name="chevron-back" size={24} color="#821A52" />
         </TouchableOpacity>
         <Text className="text-xl font-bold text-gray-900 flex-1">{data?.name ?? 'Helper'}</Text>
       </View>
 
-      <ScrollView contentContainerStyle={{ padding: 24, paddingBottom: 48 }} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={{ padding: 24, paddingBottom: 48 }}
+        showsVerticalScrollIndicator={false}
+      >
         {isLoading && (
           <>
             <View className="bg-gray-50 border border-gray-200 rounded-2xl h-32 mb-4" />
@@ -138,7 +155,10 @@ export default function DomesticHelpDetailScreen() {
         {isError && (
           <View className="bg-gray-50 border border-gray-200 rounded-2xl p-6 items-center">
             <Text className="text-gray-500 mb-3">Could not load data</Text>
-            <TouchableOpacity onPress={() => refetch()} className="bg-primary-500 rounded-xl px-6 py-3">
+            <TouchableOpacity
+              onPress={() => refetch()}
+              className="bg-primary-500 rounded-xl px-6 py-3"
+            >
               <Text className="text-white font-semibold">Retry</Text>
             </TouchableOpacity>
           </View>
@@ -163,7 +183,9 @@ export default function DomesticHelpDetailScreen() {
                     size={12}
                     color={data.gateAccess ? '#22C55E' : '#9CA3AF'}
                   />
-                  <Text className="text-gray-500 text-xs">{data.gateAccess ? 'Gate access enabled' : 'No gate access'}</Text>
+                  <Text className="text-gray-500 text-xs">
+                    {data.gateAccess ? 'Gate access enabled' : 'No gate access'}
+                  </Text>
                 </View>
               </View>
             </View>
@@ -175,7 +197,8 @@ export default function DomesticHelpDetailScreen() {
               <Text className="text-gray-900 text-base font-bold mb-2">Salary</Text>
               {data.lastPayment ? (
                 <Text className="text-gray-500 text-sm">
-                  Last paid ₹{data.lastPayment.amount} on {new Date(data.lastPayment.date).toLocaleDateString()}
+                  Last paid ₹{data.lastPayment.amount} on{' '}
+                  {new Date(data.lastPayment.date).toLocaleDateString()}
                 </Text>
               ) : (
                 <Text className="text-gray-500 text-sm">No payment recorded</Text>
@@ -192,7 +215,9 @@ export default function DomesticHelpDetailScreen() {
                 </TouchableOpacity>
               ) : (
                 <View className="mt-3">
-                  <Text className="text-gray-500 text-xs font-semibold mb-2 uppercase">Amount paid (₹)</Text>
+                  <Text className="text-gray-500 text-xs font-semibold mb-2 uppercase">
+                    Amount paid (₹)
+                  </Text>
                   <TextInput
                     value={salaryAmount}
                     onChangeText={setSalaryAmount}
@@ -204,7 +229,10 @@ export default function DomesticHelpDetailScreen() {
                   />
                   <View className="flex-row gap-2">
                     <TouchableOpacity
-                      onPress={() => { setShowSalary(false); setSalaryAmount(''); }}
+                      onPress={() => {
+                        setShowSalary(false);
+                        setSalaryAmount('');
+                      }}
                       className="flex-1 bg-gray-100 rounded-xl py-3 items-center"
                       style={{ minHeight: 48 }}
                     >

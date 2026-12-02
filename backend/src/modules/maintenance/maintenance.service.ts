@@ -1,4 +1,10 @@
-import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { PaymentStatus } from '@prisma/client';
 import { createHmac } from 'crypto';
 
@@ -24,7 +30,7 @@ export class MaintenanceService {
     if (!keyId || !keySecret) return;
     try {
       // Lazy require so missing dep at install time doesn't break boot.
-       
+
       const Razorpay = require('razorpay');
       this.razorpay = new Razorpay({ key_id: keyId, key_secret: keySecret });
     } catch (e) {
@@ -32,7 +38,16 @@ export class MaintenanceService {
     }
   }
 
-  private serializeBill<T extends { total: any; status: PaymentStatus; dueDate: Date; period: string; breakdown: any; payments?: any[] }>(bill: T) {
+  private serializeBill<
+    T extends {
+      total: any;
+      status: PaymentStatus;
+      dueDate: Date;
+      period: string;
+      breakdown: any;
+      payments?: any[];
+    },
+  >(bill: T) {
     const isOverdue = bill.status === PaymentStatus.PENDING && bill.dueDate < new Date();
     return {
       ...bill,
@@ -185,9 +200,7 @@ export class MaintenanceService {
   private verifyRazorpaySignature(orderId: string, paymentId: string, signature: string): boolean {
     const secret = process.env.RAZORPAY_KEY_SECRET;
     if (!secret) return false;
-    const expected = createHmac('sha256', secret)
-      .update(`${orderId}|${paymentId}`)
-      .digest('hex');
+    const expected = createHmac('sha256', secret).update(`${orderId}|${paymentId}`).digest('hex');
     // Constant-time-ish compare
     if (expected.length !== signature.length) return false;
     let diff = 0;
@@ -260,7 +273,11 @@ export class MaintenanceService {
           amount: String(Number(updated.amount)),
         },
       )
-      .catch((e) => this.logger.warn(`payment received push failed payment=${updated.id}: ${(e as Error).message}`));
+      .catch((e) =>
+        this.logger.warn(
+          `payment received push failed payment=${updated.id}: ${(e as Error).message}`,
+        ),
+      );
 
     return updated;
   }
@@ -281,7 +298,12 @@ export class MaintenanceService {
    * Razorpay webhook handler: verifies signature against raw body using webhook secret.
    * Called from controller with raw payload.
    */
-  async exportBillsCsv(opts: { userId: string; isAdmin: boolean; year?: number; residentId?: string }): Promise<string> {
+  async exportBillsCsv(opts: {
+    userId: string;
+    isAdmin: boolean;
+    year?: number;
+    residentId?: string;
+  }): Promise<string> {
     const where: any = {};
 
     if (!opts.isAdmin) {
@@ -330,9 +352,10 @@ export class MaintenanceService {
       ? await this.prisma.society.findUnique({ where: { id: flat.societyId } })
       : null;
     if (society) {
-      const cfg = (typeof society.config === 'object' && society.config && !Array.isArray(society.config))
-        ? (society.config as Record<string, unknown>)
-        : {};
+      const cfg =
+        typeof society.config === 'object' && society.config && !Array.isArray(society.config)
+          ? (society.config as Record<string, unknown>)
+          : {};
       const autoPayPrefs = (cfg.autoPayPrefs as Record<string, boolean> | undefined) ?? {};
       autoPayPrefs[resident.id] = enabled;
       await this.prisma.society.update({
@@ -362,7 +385,10 @@ export class MaintenanceService {
       const orderId = payload.order_id as string | undefined;
       const paymentId = payload.id as string | undefined;
       if (orderId) {
-        const payment = await this.prisma.payment.findFirst({ where: { gatewayRef: orderId }, include: { resident: true } });
+        const payment = await this.prisma.payment.findFirst({
+          where: { gatewayRef: orderId },
+          include: { resident: true },
+        });
         if (payment && payment.status !== PaymentStatus.SUCCESS) {
           await this.prisma.payment.update({
             where: { id: payment.id },
@@ -391,14 +417,21 @@ export class MaintenanceService {
                   amount: String(Number(payment.amount)),
                 },
               )
-              .catch((e) => this.logger.warn(`payment received push failed payment=${payment.id}: ${(e as Error).message}`));
+              .catch((e) =>
+                this.logger.warn(
+                  `payment received push failed payment=${payment.id}: ${(e as Error).message}`,
+                ),
+              );
           }
         }
       }
     } else if (eventType === 'payment.failed') {
       const orderId = payload.order_id as string | undefined;
       if (orderId) {
-        const payment = await this.prisma.payment.findFirst({ where: { gatewayRef: orderId }, include: { resident: true } });
+        const payment = await this.prisma.payment.findFirst({
+          where: { gatewayRef: orderId },
+          include: { resident: true },
+        });
         if (payment && payment.status === PaymentStatus.PENDING) {
           await this.prisma.payment.update({
             where: { id: payment.id },
@@ -423,7 +456,11 @@ export class MaintenanceService {
                   amount: String(Number(payment.amount)),
                 },
               )
-              .catch((e) => this.logger.warn(`payment failed push failed payment=${payment.id}: ${(e as Error).message}`));
+              .catch((e) =>
+                this.logger.warn(
+                  `payment failed push failed payment=${payment.id}: ${(e as Error).message}`,
+                ),
+              );
           }
         }
       }

@@ -60,12 +60,19 @@ export default function FamilyScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />
+        }
         contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 48 }}
       >
-        {isLoading && [1, 2, 3].map((i: any) => (
-          <View key={i} className="bg-gray-50 border border-gray-200 rounded-2xl mb-3" style={{ height: 80 }} />
-        ))}
+        {isLoading &&
+          [1, 2, 3].map((i: any) => (
+            <View
+              key={i}
+              className="bg-gray-50 border border-gray-200 rounded-2xl mb-3"
+              style={{ height: 80 }}
+            />
+          ))}
 
         {isError && (
           <View className="bg-gray-50 border border-gray-200 rounded-2xl p-6 items-center">
@@ -87,7 +94,9 @@ export default function FamilyScreen() {
               <Ionicons name="people" size={36} color="#821A52" />
             </View>
             <Text className="text-gray-900 text-lg font-semibold">No family members added</Text>
-            <Text className="text-gray-500 text-sm text-center mt-2">Tap Add to register family members</Text>
+            <Text className="text-gray-500 text-sm text-center mt-2">
+              Tap Add to register family members
+            </Text>
           </View>
         )}
 
@@ -110,7 +119,9 @@ export default function FamilyScreen() {
               </View>
               <View className="flex-row items-center mt-1" style={{ gap: 6 }}>
                 <View className="bg-primary-50 rounded-md px-2 py-0.5">
-                  <Text className="text-primary-700 text-[11px] font-semibold">{member.relationship}</Text>
+                  <Text className="text-primary-700 text-[11px] font-semibold">
+                    {member.relationship}
+                  </Text>
                 </View>
               </View>
               {member.phone && (

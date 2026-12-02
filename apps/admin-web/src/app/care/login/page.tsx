@@ -123,20 +123,20 @@ function CareLoginInner() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-gradient-to-b from-primary-700 to-primary-800 text-white">
-      <div className="px-6 pt-14 pb-8">
-        <div className="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur flex items-center justify-center mb-4">
-          <HeartPulse className="w-6 h-6" />
+    <div className="flex min-h-screen flex-col bg-gradient-to-b from-primary-700 to-primary-800 text-white">
+      <div className="px-6 pb-8 pt-14">
+        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 backdrop-blur">
+          <HeartPulse className="h-6 w-6" />
         </div>
-        <h1 className="text-[26px] font-semibold tracking-tight leading-tight">Marzi Care</h1>
-        <p className="text-[14px] text-white/75 mt-1">
+        <h1 className="text-[26px] font-semibold leading-tight tracking-tight">Marzi Care</h1>
+        <p className="mt-1 text-[14px] text-white/75">
           Doctors, appointments, health & emergencies — for your community.
         </p>
       </div>
 
-      <div className="flex-1 bg-gray-50 text-gray-900 rounded-t-3xl px-5 pt-6 pb-10">
+      <div className="flex-1 rounded-t-3xl bg-gray-50 px-5 pb-10 pt-6 text-gray-900">
         {sessionExpired && (
-          <div className="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200">
+          <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3">
             <p className="text-[13px] text-amber-900">Your session ended. Please sign in again.</p>
           </div>
         )}
@@ -144,20 +144,20 @@ function CareLoginInner() {
         {step === 'society' && (
           <div>
             <h2 className="text-[20px] font-semibold tracking-tight">Find your society</h2>
-            <p className="text-[13px] text-gray-500 mt-1 mb-4">Select the community you live in.</p>
+            <p className="mb-4 mt-1 text-[13px] text-gray-500">Select the community you live in.</p>
             <div className="relative mb-3">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
               <input
                 value={societySearch}
                 onChange={(e) => setSocietySearch(e.target.value)}
                 placeholder="Search by name or city"
-                className="w-full h-11 pl-9 pr-3 rounded-xl border border-gray-200 bg-white text-sm outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-100"
+                className="h-11 w-full rounded-xl border border-gray-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-100"
               />
             </div>
             {societiesLoading ? (
-              <p className="text-[13px] text-gray-500 py-8 text-center">Loading societies…</p>
+              <p className="py-8 text-center text-[13px] text-gray-500">Loading societies…</p>
             ) : filteredSocieties.length === 0 ? (
-              <p className="text-[13px] text-gray-500 py-8 text-center">
+              <p className="py-8 text-center text-[13px] text-gray-500">
                 No societies available yet.
               </p>
             ) : (
@@ -170,14 +170,14 @@ function CareLoginInner() {
                         setStep('phone');
                         setError('');
                       }}
-                      className="w-full flex items-center gap-3 p-3 rounded-xl bg-white border border-gray-200 hover:border-primary-300 active:bg-gray-50 transition-colors text-left"
+                      className="flex w-full items-center gap-3 rounded-xl border border-gray-200 bg-white p-3 text-left transition-colors hover:border-primary-300 active:bg-gray-50"
                     >
-                      <div className="w-9 h-9 rounded-lg bg-primary-50 text-primary-700 flex items-center justify-center shrink-0">
-                        <Building2 className="w-5 h-5" />
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-700">
+                        <Building2 className="h-5 w-5" />
                       </div>
                       <div className="min-w-0">
-                        <p className="text-[14px] font-medium text-gray-950 truncate">{s.name}</p>
-                        {s.city && <p className="text-[12px] text-gray-500 truncate">{s.city}</p>}
+                        <p className="truncate text-[14px] font-medium text-gray-950">{s.name}</p>
+                        {s.city && <p className="truncate text-[12px] text-gray-500">{s.city}</p>}
                       </div>
                     </button>
                   </li>
@@ -200,17 +200,17 @@ function CareLoginInner() {
                 setStep('society');
                 setError('');
               }}
-              className="inline-flex items-center gap-1.5 text-[13px] text-gray-500 mb-4"
+              className="mb-4 inline-flex items-center gap-1.5 text-[13px] text-gray-500"
             >
-              <ArrowLeft className="w-3.5 h-3.5" /> {society.name}
+              <ArrowLeft className="h-3.5 w-3.5" /> {society.name}
             </button>
             <h2 className="text-[20px] font-semibold tracking-tight">Enter your mobile number</h2>
-            <p className="text-[13px] text-gray-500 mt-1 mb-4">
+            <p className="mb-4 mt-1 text-[13px] text-gray-500">
               We’ll send a one-time code to verify it’s you.
             </p>
             <Field label="Mobile number" required error={error || undefined}>
-              <div className="flex h-12 rounded-xl border border-gray-200 bg-white focus-within:border-primary-500 focus-within:ring-4 focus-within:ring-primary-100 overflow-hidden">
-                <span className="px-3 flex items-center text-[14px] font-medium text-gray-500 bg-gray-50 border-r border-gray-200">
+              <div className="flex h-12 overflow-hidden rounded-xl border border-gray-200 bg-white focus-within:border-primary-500 focus-within:ring-4 focus-within:ring-primary-100">
+                <span className="flex items-center border-r border-gray-200 bg-gray-50 px-3 text-[14px] font-medium text-gray-500">
                   +91
                 </span>
                 <input
@@ -230,7 +230,7 @@ function CareLoginInner() {
               fullWidth
               loading={loading}
               disabled={phone.length !== 10}
-              trailingIcon={!loading ? <ArrowRight className="w-4 h-4" /> : undefined}
+              trailingIcon={!loading ? <ArrowRight className="h-4 w-4" /> : undefined}
               className="mt-5 h-12 rounded-xl"
             >
               {loading ? 'Sending…' : 'Send code'}
@@ -247,12 +247,12 @@ function CareLoginInner() {
                 setOtp('');
                 setError('');
               }}
-              className="inline-flex items-center gap-1.5 text-[13px] text-gray-500 mb-4"
+              className="mb-4 inline-flex items-center gap-1.5 text-[13px] text-gray-500"
             >
-              <ArrowLeft className="w-3.5 h-3.5" /> Change number
+              <ArrowLeft className="h-3.5 w-3.5" /> Change number
             </button>
             <h2 className="text-[20px] font-semibold tracking-tight">Enter the code</h2>
-            <p className="text-[13px] text-gray-500 mt-1 mb-4">
+            <p className="mb-4 mt-1 text-[13px] text-gray-500">
               Sent to +91 {phone.slice(0, 5)} {phone.slice(5)}.
             </p>
             <Field label="One-time code" required error={error || undefined}>
@@ -262,13 +262,13 @@ function CareLoginInner() {
                 autoComplete="one-time-code"
                 placeholder="••••"
                 maxLength={6}
-                className="w-full h-14 text-center text-[26px] font-semibold tracking-[0.4em] rounded-xl border border-gray-200 bg-white outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-100"
+                className="h-14 w-full rounded-xl border border-gray-200 bg-white text-center text-[26px] font-semibold tracking-[0.4em] outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-100"
                 value={otp}
                 onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
                 autoFocus
               />
             </Field>
-            <div className="flex items-center justify-between text-[12px] mt-2">
+            <div className="mt-2 flex items-center justify-between text-[12px]">
               <span className="text-gray-500">Didn’t get it?</span>
               {resend > 0 ? (
                 <span className="text-gray-400">Resend in {resend}s</span>
@@ -277,7 +277,7 @@ function CareLoginInner() {
                   type="button"
                   onClick={sendOtp}
                   disabled={loading}
-                  className="text-primary-700 font-medium disabled:opacity-40"
+                  className="font-medium text-primary-700 disabled:opacity-40"
                 >
                   Resend code
                 </button>
@@ -288,7 +288,7 @@ function CareLoginInner() {
               fullWidth
               loading={loading}
               disabled={otp.length < 4}
-              trailingIcon={!loading ? <Check className="w-4 h-4" /> : undefined}
+              trailingIcon={!loading ? <Check className="h-4 w-4" /> : undefined}
               className="mt-5 h-12 rounded-xl"
             >
               {loading ? 'Verifying…' : 'Verify & continue'}

@@ -5,9 +5,22 @@
  */
 describe('Data export entity coverage', () => {
   const COVERED_ENTITIES = [
-    'user', 'flat', 'visitor', 'visitorPass', 'serviceRequest', 'complaint',
-    'maintenanceBill', 'event', 'eventBooking', 'amenityBooking', 'document',
-    'sosAlert', 'helpRequest', 'package', 'vehicle', 'familyMember',
+    'user',
+    'flat',
+    'visitor',
+    'visitorPass',
+    'serviceRequest',
+    'complaint',
+    'maintenanceBill',
+    'event',
+    'eventBooking',
+    'amenityBooking',
+    'document',
+    'sosAlert',
+    'helpRequest',
+    'package',
+    'vehicle',
+    'familyMember',
   ];
 
   it('contains all known resident-owned entities', () => {

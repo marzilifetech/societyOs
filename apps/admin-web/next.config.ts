@@ -11,9 +11,7 @@ const apiOrigin = (() => {
 })();
 
 // CSP: keep tight; allow self + api origin + img-data + Sentry ingest if configured.
-const sentryHost = process.env.SENTRY_DSN_ADMIN
-  ? new URL(process.env.SENTRY_DSN_ADMIN).origin
-  : '';
+const sentryHost = process.env.SENTRY_DSN_ADMIN ? new URL(process.env.SENTRY_DSN_ADMIN).origin : '';
 const csp = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
@@ -64,9 +62,7 @@ const nextConfig: NextConfig = {
     ];
   },
   images: {
-    remotePatterns: [
-      { protocol: 'https', hostname: '**' },
-    ],
+    remotePatterns: [{ protocol: 'https', hostname: '**' }],
   },
 };
 

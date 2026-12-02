@@ -34,7 +34,6 @@ export async function loadApiToken() {
  * are fully loaded.
  */
 function authStore(): (typeof import('../store/auth.store'))['useAuthStore'] {
-   
   return require('../store/auth.store').useAuthStore;
 }
 

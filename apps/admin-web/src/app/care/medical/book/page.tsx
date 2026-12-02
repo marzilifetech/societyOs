@@ -68,11 +68,11 @@ function BookInner() {
   return (
     <>
       <CareHeader title="Book appointment" back />
-      <main className="px-4 pt-4 pb-32">
+      <main className="px-4 pb-32 pt-4">
         {/* Doctor picker (only when none passed) */}
         {!paramDoctorId && (
           <section className="mb-6">
-            <h2 className="text-[14px] font-semibold text-gray-950 mb-3">Select doctor</h2>
+            <h2 className="mb-3 text-[14px] font-semibold text-gray-950">Select doctor</h2>
             {doctors?.length ? (
               <div className="space-y-2.5">
                 {doctors.map((doc) => {
@@ -86,28 +86,28 @@ function BookInner() {
                         setSelectedSlot(null);
                       }}
                       className={cn(
-                        'w-full flex items-center gap-3 p-3 rounded-2xl border text-left transition-colors',
+                        'flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition-colors',
                         selected
-                          ? 'bg-white border-primary-500 ring-1 ring-primary-500'
-                          : 'bg-gray-50 border-transparent hover:bg-gray-100',
+                          ? 'border-primary-500 bg-white ring-1 ring-primary-500'
+                          : 'border-transparent bg-gray-50 hover:bg-gray-100',
                       )}
                     >
-                      <div className="w-11 h-11 rounded-xl bg-primary-50 text-primary-700 flex items-center justify-center shrink-0">
-                        <Stethoscope className="w-5 h-5" />
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-700">
+                        <Stethoscope className="h-5 w-5" />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="text-[14px] font-semibold text-gray-950 truncate">
+                        <p className="truncate text-[14px] font-semibold text-gray-950">
                           Dr. {doc.name}
                         </p>
                         {doctorSpeciality(doc) && (
-                          <p className="text-[12px] text-gray-500 truncate">
+                          <p className="truncate text-[12px] text-gray-500">
                             {doctorSpeciality(doc)}
                           </p>
                         )}
                       </div>
                       {selected && (
-                        <span className="w-6 h-6 rounded-full bg-primary-500 text-white flex items-center justify-center shrink-0">
-                          <Check className="w-4 h-4" />
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-500 text-white">
+                          <Check className="h-4 w-4" />
                         </span>
                       )}
                     </button>
@@ -122,8 +122,8 @@ function BookInner() {
 
         {/* Date strip */}
         <section className="mb-6">
-          <h2 className="text-[14px] font-semibold text-gray-950 mb-3">Choose a date</h2>
-          <div className="flex gap-2.5 overflow-x-auto pb-1 -mx-4 px-4">
+          <h2 className="mb-3 text-[14px] font-semibold text-gray-950">Choose a date</h2>
+          <div className="-mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1">
             {dateOptions.map((opt) => {
               const selected = selectedDate === opt.value;
               return (
@@ -135,10 +135,10 @@ function BookInner() {
                     setSelectedSlot(null);
                   }}
                   className={cn(
-                    'shrink-0 w-16 h-[72px] rounded-2xl flex flex-col items-center justify-center border transition-colors',
+                    'flex h-[72px] w-16 shrink-0 flex-col items-center justify-center rounded-2xl border transition-colors',
                     selected
-                      ? 'bg-white border-primary-500 ring-1 ring-primary-500'
-                      : 'bg-gray-50 border-gray-100 hover:bg-gray-100',
+                      ? 'border-primary-500 bg-white ring-1 ring-primary-500'
+                      : 'border-gray-100 bg-gray-50 hover:bg-gray-100',
                   )}
                 >
                   <span
@@ -151,7 +151,7 @@ function BookInner() {
                   </span>
                   <span
                     className={cn(
-                      'text-[18px] font-semibold mt-0.5',
+                      'mt-0.5 text-[18px] font-semibold',
                       selected ? 'text-primary-700' : 'text-gray-950',
                     )}
                   >
@@ -165,19 +165,19 @@ function BookInner() {
 
         {/* Slots */}
         <section className="mb-6">
-          <h2 className="text-[14px] font-semibold text-gray-950 mb-3">Available slots</h2>
+          <h2 className="mb-3 text-[14px] font-semibold text-gray-950">Available slots</h2>
           {!selectedDoctorId ? (
-            <div className="rounded-2xl bg-gray-50 border border-gray-100 p-5 text-center text-[13px] text-gray-500">
+            <div className="rounded-2xl border border-gray-100 bg-gray-50 p-5 text-center text-[13px] text-gray-500">
               Select a doctor to view available slots
             </div>
           ) : loadingSlots ? (
             <div className="flex flex-wrap gap-2.5">
               {[0, 1, 2, 3].map((i) => (
-                <div key={i} className="h-11 w-28 rounded-xl bg-gray-100 animate-pulse" />
+                <div key={i} className="h-11 w-28 animate-pulse rounded-xl bg-gray-100" />
               ))}
             </div>
           ) : !visibleSlots.length ? (
-            <div className="rounded-2xl bg-gray-50 border border-gray-100 p-5 text-center text-[13px] text-gray-500">
+            <div className="rounded-2xl border border-gray-100 bg-gray-50 p-5 text-center text-[13px] text-gray-500">
               No slots available for this date
             </div>
           ) : (
@@ -191,12 +191,12 @@ function BookInner() {
                     disabled={!slot.available}
                     onClick={() => slot.available && setSelectedSlot(slot.timeSlot)}
                     className={cn(
-                      'min-w-[7rem] h-11 px-4 rounded-xl border text-[13px] font-medium transition-colors',
+                      'h-11 min-w-[7rem] rounded-xl border px-4 text-[13px] font-medium transition-colors',
                       selected
-                        ? 'bg-white border-primary-500 ring-1 ring-primary-500 text-primary-700'
+                        ? 'border-primary-500 bg-white text-primary-700 ring-1 ring-primary-500'
                         : slot.available
-                          ? 'bg-gray-50 border-gray-200 text-gray-900 hover:bg-gray-100'
-                          : 'bg-gray-100 border-gray-100 text-gray-400 cursor-not-allowed',
+                          ? 'border-gray-200 bg-gray-50 text-gray-900 hover:bg-gray-100'
+                          : 'cursor-not-allowed border-gray-100 bg-gray-100 text-gray-400',
                     )}
                   >
                     {slot.timeSlot}
@@ -222,14 +222,14 @@ function BookInner() {
       </main>
 
       {/* Sticky confirm footer */}
-      <div className="sticky bottom-0 z-10 bg-white/95 backdrop-blur border-t border-gray-100 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+      <div className="sticky bottom-0 z-10 border-t border-gray-100 bg-white/95 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur">
         <Button
           variant="primary"
           fullWidth
           className="h-12 rounded-xl"
           disabled={!canConfirm}
           loading={bookMutation.isPending}
-          leadingIcon={<CalendarDays className="w-4 h-4" />}
+          leadingIcon={<CalendarDays className="h-4 w-4" />}
           onClick={() => bookMutation.mutate()}
         >
           Confirm booking

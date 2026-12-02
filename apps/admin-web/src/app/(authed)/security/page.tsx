@@ -67,32 +67,52 @@ function IncidentRow({
 }) {
   const [resolving, setResolving] = useState(false);
   const [note, setNote] = useState('');
-  const sevMeta = SEVERITY_META[incident.severity] ?? { label: incident.severity, color: 'bg-gray-100 text-gray-600' };
-  const statusMeta = INCIDENT_STATUS_META[incident.status] ?? { label: incident.status, color: 'bg-gray-100 text-gray-600' };
+  const sevMeta = SEVERITY_META[incident.severity] ?? {
+    label: incident.severity,
+    color: 'bg-gray-100 text-gray-600',
+  };
+  const statusMeta = INCIDENT_STATUS_META[incident.status] ?? {
+    label: incident.status,
+    color: 'bg-gray-100 text-gray-600',
+  };
 
   return (
     <>
       <tr className="hover:bg-gray-50">
-        <td className="px-4 py-3 text-sm text-gray-900">{incident.reportedBy?.user?.name ?? '—'}</td>
-        <td className="px-4 py-3 text-sm text-gray-600">{incident.reportedBy?.flat?.flatNumber ?? '—'}</td>
+        <td className="px-4 py-3 text-sm text-gray-900">
+          {incident.reportedBy?.user?.name ?? '—'}
+        </td>
+        <td className="px-4 py-3 text-sm text-gray-600">
+          {incident.reportedBy?.flat?.flatNumber ?? '—'}
+        </td>
         <td className="px-4 py-3 text-sm text-gray-700">{incident.type}</td>
-        <td className="px-4 py-3 text-sm text-gray-600 max-w-xs truncate">{incident.description}</td>
-        <td className="px-4 py-3">
-          <span className={cn('text-xs font-medium px-2.5 py-1 rounded-full', sevMeta.color)}>{sevMeta.label}</span>
+        <td className="max-w-xs truncate px-4 py-3 text-sm text-gray-600">
+          {incident.description}
         </td>
         <td className="px-4 py-3">
-          <span className={cn('text-xs font-medium px-2.5 py-1 rounded-full', statusMeta.color)}>{statusMeta.label}</span>
+          <span className={cn('rounded-full px-2.5 py-1 text-xs font-medium', sevMeta.color)}>
+            {sevMeta.label}
+          </span>
+        </td>
+        <td className="px-4 py-3">
+          <span className={cn('rounded-full px-2.5 py-1 text-xs font-medium', statusMeta.color)}>
+            {statusMeta.label}
+          </span>
         </td>
         <td className="px-4 py-3 text-sm text-gray-600">{incident.location ?? '—'}</td>
-        <td className="px-4 py-3 text-sm text-gray-400 whitespace-nowrap">
-          {new Date(incident.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+        <td className="whitespace-nowrap px-4 py-3 text-sm text-gray-400">
+          {new Date(incident.createdAt).toLocaleDateString('en-IN', {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+          })}
         </td>
         <td className="px-4 py-3">
-          <div className="flex gap-2 items-center">
+          <div className="flex items-center gap-2">
             {incident.status === 'OPEN' && (
               <button
                 onClick={() => onMarkInvestigating(incident.id)}
-                className="text-xs bg-blue-100 hover:bg-blue-200 text-blue-700 px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap"
+                className="whitespace-nowrap rounded-lg bg-blue-100 px-3 py-1.5 text-xs text-blue-700 transition-colors hover:bg-blue-200"
               >
                 Mark Investigating
               </button>
@@ -100,7 +120,7 @@ function IncidentRow({
             {(incident.status === 'OPEN' || incident.status === 'INVESTIGATING') && (
               <button
                 onClick={() => setResolving((v) => !v)}
-                className="text-xs bg-green-100 hover:bg-green-200 text-green-700 px-3 py-1.5 rounded-lg transition-colors"
+                className="rounded-lg bg-green-100 px-3 py-1.5 text-xs text-green-700 transition-colors hover:bg-green-200"
               >
                 Resolve
               </button>
@@ -110,14 +130,14 @@ function IncidentRow({
       </tr>
       {resolving && (
         <tr>
-          <td colSpan={9} className="px-4 pb-3 bg-green-50 border-b border-green-100">
+          <td colSpan={9} className="border-b border-green-100 bg-green-50 px-4 pb-3">
             <div className="flex items-center gap-2 pt-2">
               <input
                 type="text"
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 placeholder="Resolution note (optional)"
-                className="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5 outline-none focus:border-primary-400 flex-1 max-w-sm"
+                className="max-w-sm flex-1 rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs outline-none focus:border-primary-400"
               />
               <button
                 onClick={() => {
@@ -125,13 +145,13 @@ function IncidentRow({
                   setResolving(false);
                   setNote('');
                 }}
-                className="text-xs bg-green-500 hover:bg-green-600 text-white px-3 py-1.5 rounded-lg transition-colors"
+                className="rounded-lg bg-green-500 px-3 py-1.5 text-xs text-white transition-colors hover:bg-green-600"
               >
                 Confirm Resolved
               </button>
               <button
                 onClick={() => setResolving(false)}
-                className="text-xs text-gray-500 hover:text-gray-700 px-2 py-1.5"
+                className="px-2 py-1.5 text-xs text-gray-500 hover:text-gray-700"
               >
                 Cancel
               </button>
@@ -157,7 +177,9 @@ export default function SecurityPage() {
   } = useQuery({
     queryKey: ['admin-incidents', severityFilter],
     queryFn: () =>
-      api.get<Incident[]>(`/security/incidents${severityFilter !== 'ALL' ? `?severity=${severityFilter}` : ''}`),
+      api.get<Incident[]>(
+        `/security/incidents${severityFilter !== 'ALL' ? `?severity=${severityFilter}` : ''}`,
+      ),
     enabled: activeTab === 'incidents',
   });
 
@@ -168,12 +190,21 @@ export default function SecurityPage() {
     refetch: refetchRounds,
   } = useQuery({
     queryKey: ['admin-patrol-rounds', roundDate],
-    queryFn: () => api.get<PatrolRound[]>(`/security/rounds${roundDate ? `?date=${roundDate}` : ''}`),
+    queryFn: () =>
+      api.get<PatrolRound[]>(`/security/rounds${roundDate ? `?date=${roundDate}` : ''}`),
     enabled: activeTab === 'rounds',
   });
 
   const statusMutation = useMutation({
-    mutationFn: ({ id, status, resolvedNote }: { id: string; status: string; resolvedNote?: string }) =>
+    mutationFn: ({
+      id,
+      status,
+      resolvedNote,
+    }: {
+      id: string;
+      status: string;
+      resolvedNote?: string;
+    }) =>
       api.patch(`/security/incidents/${id}`, { status, ...(resolvedNote ? { resolvedNote } : {}) }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-incidents'] });
@@ -188,18 +219,20 @@ export default function SecurityPage() {
     <div className="p-6 lg:p-8">
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-gray-900">Security</h1>
-        <p className="text-gray-500 text-sm mt-1">Incidents and patrol rounds</p>
+        <p className="mt-1 text-sm text-gray-500">Incidents and patrol rounds</p>
       </div>
 
       {/* Tab switcher */}
-      <div className="flex gap-1 mb-6 bg-gray-100 p-1 rounded-xl w-fit">
+      <div className="mb-6 flex w-fit gap-1 rounded-xl bg-gray-100 p-1">
         {(['incidents', 'rounds'] as Tab[]).map((tab) => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
             className={cn(
-              'px-5 py-2 rounded-lg text-sm font-medium transition-colors capitalize',
-              activeTab === tab ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700',
+              'rounded-lg px-5 py-2 text-sm font-medium capitalize transition-colors',
+              activeTab === tab
+                ? 'bg-white text-gray-900 shadow-sm'
+                : 'text-gray-500 hover:text-gray-700',
             )}
           >
             {tab === 'incidents' ? 'Incidents' : 'Patrol Rounds'}
@@ -210,40 +243,58 @@ export default function SecurityPage() {
       {activeTab === 'incidents' && (
         <>
           {/* Severity filter */}
-          <div className="flex gap-2 mb-4 flex-wrap">
+          <div className="mb-4 flex flex-wrap gap-2">
             {SEVERITY_FILTERS.map((f) => (
               <button
                 key={f}
                 onClick={() => setSeverityFilter(f)}
                 className={cn(
-                  'px-4 py-1.5 rounded-full text-sm font-medium border transition-colors',
+                  'rounded-full border px-4 py-1.5 text-sm font-medium transition-colors',
                   severityFilter === f
-                    ? 'bg-primary-500 border-primary-500 text-white'
-                    : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300',
+                    ? 'border-primary-500 bg-primary-500 text-white'
+                    : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300',
                 )}
               >
-                {f === 'ALL' ? 'All' : SEVERITY_META[f]?.label ?? f}
+                {f === 'ALL' ? 'All' : (SEVERITY_META[f]?.label ?? f)}
               </button>
             ))}
           </div>
 
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden overflow-x-auto">
+          <div className="overflow-hidden overflow-x-auto rounded-2xl border border-gray-100 bg-white shadow-sm">
             {incidentsLoading ? (
               <div className="py-16 text-center text-gray-400">Loading…</div>
             ) : incidentsError ? (
-              <ErrorState onRetry={refetchIncidents} message="Incidents couldn't be loaded. Your data is safe — please try again." />
+              <ErrorState
+                onRetry={refetchIncidents}
+                message="Incidents couldn't be loaded. Your data is safe — please try again."
+              />
             ) : !incidents?.length ? (
-              <div className="py-16 flex flex-col items-center justify-center text-center">
-                <Shield className="w-10 h-10 text-gray-300 mb-3" />
+              <div className="flex flex-col items-center justify-center py-16 text-center">
+                <Shield className="mb-3 h-10 w-10 text-gray-300" />
                 <p className="font-medium text-gray-700">No incidents reported</p>
-                <p className="text-sm text-gray-400 mt-1">Reported security incidents will appear here.</p>
+                <p className="mt-1 text-sm text-gray-400">
+                  Reported security incidents will appear here.
+                </p>
               </div>
             ) : (
               <table className="w-full">
                 <thead className="bg-gray-50">
                   <tr>
-                    {['Reported By', 'Flat', 'Type', 'Description', 'Severity', 'Status', 'Location', 'Date', 'Actions'].map((h) => (
-                      <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide whitespace-nowrap">
+                    {[
+                      'Reported By',
+                      'Flat',
+                      'Type',
+                      'Description',
+                      'Severity',
+                      'Status',
+                      'Location',
+                      'Date',
+                      'Actions',
+                    ].map((h) => (
+                      <th
+                        key={h}
+                        className="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500"
+                      >
                         {h}
                       </th>
                     ))}
@@ -254,8 +305,16 @@ export default function SecurityPage() {
                     <IncidentRow
                       key={incident.id}
                       incident={incident}
-                      onMarkInvestigating={(id) => statusMutation.mutate({ id, status: 'INVESTIGATING' })}
-                      onResolve={(id, note) => statusMutation.mutate({ id, status: 'RESOLVED', resolvedNote: note || undefined })}
+                      onMarkInvestigating={(id) =>
+                        statusMutation.mutate({ id, status: 'INVESTIGATING' })
+                      }
+                      onResolve={(id, note) =>
+                        statusMutation.mutate({
+                          id,
+                          status: 'RESOLVED',
+                          resolvedNote: note || undefined,
+                        })
+                      }
                     />
                   ))}
                 </tbody>
@@ -274,7 +333,7 @@ export default function SecurityPage() {
               type="date"
               value={roundDate}
               onChange={(e) => setRoundDate(e.target.value)}
-              className="text-sm border border-gray-200 rounded-lg px-3 py-1.5 outline-none focus:border-primary-400"
+              className="rounded-lg border border-gray-200 px-3 py-1.5 text-sm outline-none focus:border-primary-400"
             />
             {roundDate && (
               <button
@@ -286,56 +345,84 @@ export default function SecurityPage() {
             )}
           </div>
 
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden overflow-x-auto">
+          <div className="overflow-hidden overflow-x-auto rounded-2xl border border-gray-100 bg-white shadow-sm">
             {roundsLoading ? (
               <div className="py-16 text-center text-gray-400">Loading…</div>
             ) : roundsError ? (
-              <ErrorState onRetry={refetchRounds} message="Patrol rounds couldn't be loaded. Your data is safe — please try again." />
+              <ErrorState
+                onRetry={refetchRounds}
+                message="Patrol rounds couldn't be loaded. Your data is safe — please try again."
+              />
             ) : !rounds?.length ? (
-              <div className="py-16 flex flex-col items-center justify-center text-center">
-                <ClipboardList className="w-10 h-10 text-gray-300 mb-3" />
+              <div className="flex flex-col items-center justify-center py-16 text-center">
+                <ClipboardList className="mb-3 h-10 w-10 text-gray-300" />
                 <p className="font-medium text-gray-700">No patrol rounds</p>
-                <p className="text-sm text-gray-400 mt-1">Patrol rounds for the selected date will appear here.</p>
+                <p className="mt-1 text-sm text-gray-400">
+                  Patrol rounds for the selected date will appear here.
+                </p>
               </div>
             ) : (
               <table className="w-full">
                 <thead className="bg-gray-50">
                   <tr>
-                    {['Staff', 'Start Time', 'End Time', 'Duration (min)', 'Status', 'Notes'].map((h) => (
-                      <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide whitespace-nowrap">
-                        {h}
-                      </th>
-                    ))}
+                    {['Staff', 'Start Time', 'End Time', 'Duration (min)', 'Status', 'Notes'].map(
+                      (h) => (
+                        <th
+                          key={h}
+                          className="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500"
+                        >
+                          {h}
+                        </th>
+                      ),
+                    )}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50">
                   {rounds.map((round) => {
-                    const statusMeta = ROUND_STATUS_META[round.status] ?? { label: round.status, color: 'bg-gray-100 text-gray-600' };
+                    const statusMeta = ROUND_STATUS_META[round.status] ?? {
+                      label: round.status,
+                      color: 'bg-gray-100 text-gray-600',
+                    };
                     return (
                       <tr key={round.id} className="hover:bg-gray-50">
                         <td className="px-4 py-3">
-                          <p className="text-sm font-medium text-gray-900">{round.staff?.name ?? '—'}</p>
+                          <p className="text-sm font-medium text-gray-900">
+                            {round.staff?.name ?? '—'}
+                          </p>
                           {round.staff?.designation && (
                             <p className="text-xs text-gray-400">{round.staff.designation}</p>
                           )}
                         </td>
-                        <td className="px-4 py-3 text-sm text-gray-600 whitespace-nowrap">
-                          {new Date(round.startedAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
+                        <td className="whitespace-nowrap px-4 py-3 text-sm text-gray-600">
+                          {new Date(round.startedAt).toLocaleTimeString('en-IN', {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
                         </td>
-                        <td className="px-4 py-3 text-sm text-gray-600 whitespace-nowrap">
+                        <td className="whitespace-nowrap px-4 py-3 text-sm text-gray-600">
                           {round.completedAt
-                            ? new Date(round.completedAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
+                            ? new Date(round.completedAt).toLocaleTimeString('en-IN', {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })
                             : '—'}
                         </td>
                         <td className="px-4 py-3 text-sm text-gray-600">
                           {round.durationMin != null ? round.durationMin : '—'}
                         </td>
                         <td className="px-4 py-3">
-                          <span className={cn('text-xs font-medium px-2.5 py-1 rounded-full', statusMeta.color)}>
+                          <span
+                            className={cn(
+                              'rounded-full px-2.5 py-1 text-xs font-medium',
+                              statusMeta.color,
+                            )}
+                          >
                             {statusMeta.label}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-sm text-gray-500 max-w-xs truncate">{round.notes ?? '—'}</td>
+                        <td className="max-w-xs truncate px-4 py-3 text-sm text-gray-500">
+                          {round.notes ?? '—'}
+                        </td>
                       </tr>
                     );
                   })}
