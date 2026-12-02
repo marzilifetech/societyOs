@@ -29,9 +29,9 @@ this way.
 
 ## Status
 
-| Phase | Deliverable                                                                        | State          |
-| ----- | ---------------------------------------------------------------------------------- | -------------- |
-| 0     | Backend safety net: committed route snapshot, real e2e harness, CI gates           | ✅ done        |
-| 1     | This framework: guidelines, `@marzi/eslint-config`, `@marzi/tokens`, real CI gates | 🚧 in progress |
-| 2     | `@marzi/ui-core` / `ui-web` / `ui-native` + per-app strangler migration            | ⏳             |
-| 3     | Backend: tenancy fail-closed, platform libraries, OpenAPI contract, `admin` split  | ⏳             |
+| Phase | Deliverable                                                                        | State   |
+| ----- | ---------------------------------------------------------------------------------- | ------- |
+| 0     | Backend safety net: committed route snapshot, real e2e harness, CI gates           | ✅ done |
+| 1     | This framework: guidelines, `@marzi/eslint-config`, `@marzi/tokens`, real CI gates | ✅ done |
+| 2     | `@marzi/ui-core` / `ui-web` / `ui-native` + per-app strangler migration            | ⏳      |
+| 3     | Backend: tenancy fail-closed, platform libraries, OpenAPI contract, `admin` split  | ⏳      |

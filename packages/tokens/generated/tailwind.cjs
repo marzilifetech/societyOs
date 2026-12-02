@@ -1,0 +1,228 @@
+// GENERATED FILE — DO NOT EDIT.
+// 
+// Produced by packages/tokens/build/emit.ts from packages/tokens/src/.
+// Edit the source, then run:  pnpm --filter @marzi/tokens generate
+// CI re-runs the generator and fails if this file differs.
+
+
+const colors = {
+  primary: {
+    "50": "#F8F2F5",
+    "100": "#F0DBE7",
+    "200": "#E2B1CE",
+    "300": "#D57BB1",
+    "400": "#B62079",
+    "500": "#67003D",
+    "600": "#570033",
+    "700": "#47002A",
+    "800": "#33001E",
+    "900": "#240015",
+    "DEFAULT": "#67003D"
+  },
+  secondary: {
+    "50": "#EDF8F6",
+    "100": "#D3EEE8",
+    "200": "#AFDED5",
+    "300": "#8CCFC1",
+    "400": "#6FC3B2",
+    "500": "#51B7A2",
+    "600": "#3D9986",
+    "700": "#2F796A",
+    "800": "#22584D",
+    "900": "#173A33",
+    "DEFAULT": "#51B7A2"
+  },
+  accent: {
+    "50": "#EDF8F6",
+    "100": "#D3EEE8",
+    "200": "#AFDED5",
+    "300": "#8CCFC1",
+    "400": "#6FC3B2",
+    "500": "#51B7A2",
+    "600": "#3D9986",
+    "700": "#2F796A",
+    "800": "#22584D",
+    "900": "#173A33",
+    "DEFAULT": "#51B7A2"
+  },
+  platform: '#0A0A0A',
+  success: '#16A34A',
+  warning: '#D97706',
+  danger: '#DC2626',
+  error: '#DC2626',
+  sos: '#DC2626',
+  info: '#2563EB',
+  white: '#FFFFFF',
+  black: '#000000',
+};
+
+// Semantic names resolved from the CSS custom properties in tokens.css. The
+// <alpha-value> placeholder is what lets bg-primary/90 compose an alpha in
+// Tailwind 3 — a hex here would make every opacity utility silently inert.
+const semanticColors = {
+    "background": "hsl(var(--background) / <alpha-value>)",
+    "foreground": "hsl(var(--foreground) / <alpha-value>)",
+    "border": "hsl(var(--border) / <alpha-value>)",
+    "card": "hsl(var(--card) / <alpha-value>)",
+    "card-foreground": "hsl(var(--card-foreground) / <alpha-value>)",
+    "card-border": "hsl(var(--card-border) / <alpha-value>)",
+    "popover": "hsl(var(--popover) / <alpha-value>)",
+    "popover-foreground": "hsl(var(--popover-foreground) / <alpha-value>)",
+    "popover-border": "hsl(var(--popover-border) / <alpha-value>)",
+    "primary": "hsl(var(--primary) / <alpha-value>)",
+    "primary-foreground": "hsl(var(--primary-foreground) / <alpha-value>)",
+    "secondary": "hsl(var(--secondary) / <alpha-value>)",
+    "secondary-foreground": "hsl(var(--secondary-foreground) / <alpha-value>)",
+    "accent": "hsl(var(--accent) / <alpha-value>)",
+    "accent-foreground": "hsl(var(--accent-foreground) / <alpha-value>)",
+    "platform": "hsl(var(--platform) / <alpha-value>)",
+    "platform-foreground": "hsl(var(--platform-foreground) / <alpha-value>)",
+    "muted": "hsl(var(--muted) / <alpha-value>)",
+    "muted-foreground": "hsl(var(--muted-foreground) / <alpha-value>)",
+    "destructive": "hsl(var(--destructive) / <alpha-value>)",
+    "destructive-foreground": "hsl(var(--destructive-foreground) / <alpha-value>)",
+    "success": "hsl(var(--success) / <alpha-value>)",
+    "success-foreground": "hsl(var(--success-foreground) / <alpha-value>)",
+    "warning": "hsl(var(--warning) / <alpha-value>)",
+    "warning-foreground": "hsl(var(--warning-foreground) / <alpha-value>)",
+    "info": "hsl(var(--info) / <alpha-value>)",
+    "info-foreground": "hsl(var(--info-foreground) / <alpha-value>)",
+    "input": "hsl(var(--input) / <alpha-value>)",
+    "ring": "hsl(var(--ring) / <alpha-value>)"
+  };
+
+const toneColors = {
+    "tone-info": "hsl(var(--tone-info-surface) / <alpha-value>)",
+    "tone-info-ink": "hsl(var(--tone-info-ink) / <alpha-value>)",
+    "tone-info-border": "hsl(var(--tone-info-border) / <alpha-value>)",
+    "tone-progress": "hsl(var(--tone-progress-surface) / <alpha-value>)",
+    "tone-progress-ink": "hsl(var(--tone-progress-ink) / <alpha-value>)",
+    "tone-progress-border": "hsl(var(--tone-progress-border) / <alpha-value>)",
+    "tone-success": "hsl(var(--tone-success-surface) / <alpha-value>)",
+    "tone-success-ink": "hsl(var(--tone-success-ink) / <alpha-value>)",
+    "tone-success-border": "hsl(var(--tone-success-border) / <alpha-value>)",
+    "tone-warning": "hsl(var(--tone-warning-surface) / <alpha-value>)",
+    "tone-warning-ink": "hsl(var(--tone-warning-ink) / <alpha-value>)",
+    "tone-warning-border": "hsl(var(--tone-warning-border) / <alpha-value>)",
+    "tone-danger": "hsl(var(--tone-danger-surface) / <alpha-value>)",
+    "tone-danger-ink": "hsl(var(--tone-danger-ink) / <alpha-value>)",
+    "tone-danger-border": "hsl(var(--tone-danger-border) / <alpha-value>)",
+    "tone-neutral": "hsl(var(--tone-neutral-surface) / <alpha-value>)",
+    "tone-neutral-ink": "hsl(var(--tone-neutral-ink) / <alpha-value>)",
+    "tone-neutral-border": "hsl(var(--tone-neutral-border) / <alpha-value>)"
+  };
+
+const fontFamily = {
+  heading: ['Montserrat'],
+  body: ['Lato'],
+  display: ['Playfair Display'],
+  ui: ['Plus Jakarta Sans'],
+  sans: ['Lato'],
+};
+
+const nativeFontFamily = {
+  sans: ['Lato_400Regular'],
+  medium: ['Lato_400Regular'],
+  semibold: ['Montserrat_600SemiBold'],
+  bold: ['Montserrat_700Bold'],
+  heading: ['Montserrat_700Bold'],
+  body: ['Lato_400Regular'],
+  display: ['PlayfairDisplay_700Bold'],
+};
+
+const spacing = {
+    "xs": "0.25rem",
+    "sm": "0.5rem",
+    "md": "0.75rem",
+    "base": "1rem",
+    "lg": "1.25rem",
+    "xl": "1.5rem",
+    "2xl": "1.75rem",
+    "3xl": "2rem",
+    "4xl": "2.5rem",
+    "5xl": "3rem"
+  };
+
+const nativeSpacing = {
+    "xs": 4,
+    "sm": 8,
+    "md": 12,
+    "base": 16,
+    "lg": 20,
+    "xl": 24,
+    "2xl": 28,
+    "3xl": 32,
+    "4xl": 40,
+    "5xl": 48
+  };
+
+const borderRadius = {
+    "sm": 8,
+    "md": 12,
+    "lg": 16,
+    "xl": 20,
+    "2xl": 24,
+    "full": 9999
+  };
+
+const fontSize = {
+    "xs": "0.75rem",
+    "sm": "0.875rem",
+    "base": "1rem",
+    "lg": "1.125rem",
+    "xl": "1.25rem",
+    "2xl": "1.375rem",
+    "3xl": "1.625rem",
+    "4xl": "2rem"
+  };
+
+const fontWeight = {
+    "regular": "400",
+    "medium": "500",
+    "semibold": "600",
+    "bold": "700"
+  };
+
+const transitionTimingFunction = { 'ease-out-marzi': 'cubic-bezier(0.22, 1, 0.36, 1)' };
+
+const transitionDuration = {
+  fast: '200ms',
+  base: '300ms',
+  reveal: '500ms',
+};
+
+/** Spread into `theme.extend` in a Tailwind 3 config. */
+const tailwindThemeExtend = {
+  colors: { ...colors, ...semanticColors, ...toneColors },
+  fontFamily,
+  spacing,
+  borderRadius,
+  fontSize,
+  fontWeight,
+  transitionTimingFunction,
+  transitionDuration,
+};
+
+/** The same, but with the React Native font files and numeric spacing. */
+const nativewindThemeExtend = {
+  colors: { ...colors, ...semanticColors, ...toneColors },
+  fontFamily: nativeFontFamily,
+  spacing: nativeSpacing,
+  borderRadius,
+  fontWeight,
+};
+
+module.exports = {
+  colors,
+  semanticColors,
+  toneColors,
+  fontFamily,
+  nativeFontFamily,
+  spacing,
+  nativeSpacing,
+  borderRadius,
+  fontSize,
+  fontWeight,
+  tailwindThemeExtend,
+  nativewindThemeExtend,
+};

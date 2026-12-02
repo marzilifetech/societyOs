@@ -1,0 +1,196 @@
+/* GENERATED FILE — DO NOT EDIT.
+   
+   Produced by packages/tokens/build/emit.ts from packages/tokens/src/.
+   Edit the source, then run:  pnpm --filter @marzi/tokens generate
+   CI re-runs the generator and fails if this file differs.
+*/
+
+:root {
+  --background: 0 0% 100%;
+  --foreground: 0 0% 0%;
+  --border: 0 0% 85.1%;
+  --card: 0 0% 98%;
+  --card-foreground: 0 0% 0%;
+  --card-border: 0 0% 90.2%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 0 0% 0%;
+  --popover-border: 0 0% 90.2%;
+  --primary: 324.5 100% 20.2%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 167.6 41.5% 51.8%;
+  --secondary-foreground: 0 0% 0%;
+  --accent: 167.6 41.5% 51.8%;
+  --accent-foreground: 0 0% 0%;
+  --platform: 0 0% 3.9%;
+  --platform-foreground: 0 0% 100%;
+  --muted: 0 0% 90.2%;
+  --muted-foreground: 0 0% 40%;
+  --destructive: 0 72.2% 50.6%;
+  --destructive-foreground: 0 0% 100%;
+  --success: 142.1 76.2% 36.3%;
+  --success-foreground: 0 0% 100%;
+  --warning: 32.1 94.6% 43.7%;
+  --warning-foreground: 0 0% 0%;
+  --info: 221.2 83.2% 53.3%;
+  --info-foreground: 0 0% 100%;
+  --input: 0 0% 85.1%;
+  --ring: 324.5 100% 20.2%;
+
+  --tone-info-surface: 218.2 91.7% 95.3%;
+  --tone-info-ink: 224.3 76.3% 48%;
+  --tone-info-border: 217.2 93.5% 87.8%;
+  --tone-progress-surface: 42.4 81% 91.8%;
+  --tone-progress-ink: 39.1 100% 27.1%;
+  --tone-progress-border: 42.9 72.9% 81.2%;
+  --tone-success-surface: 143.1 37.1% 93.1%;
+  --tone-success-ink: 141.8 68.8% 25.1%;
+  --tone-success-border: 143.2 37.3% 83.7%;
+  --tone-warning-surface: 48 96.5% 88.8%;
+  --tone-warning-ink: 22.7 82.5% 31.4%;
+  --tone-warning-border: 42 93.8% 81.2%;
+  --tone-danger-surface: 344.2 76% 95.1%;
+  --tone-danger-ink: 0 73.7% 41.8%;
+  --tone-danger-border: 346.4 73.3% 88.2%;
+  --tone-neutral-surface: 240 4% 95.1%;
+  --tone-neutral-ink: 0 0% 32.2%;
+  --tone-neutral-border: 240 3.3% 88.2%;
+
+  --elevate-1: rgba(0,0,0,0.03);
+  --elevate-2: rgba(0,0,0,0.08);
+  --opaque-button-border-intensity: -8;
+
+  --radius: 0.75rem;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 0.2s;
+  --duration-base: 0.3s;
+  --duration-reveal: 0.5s;
+  --reveal-distance: 20px;
+  --reveal-stagger: 0.08s;
+
+  --primary-border: hsl(var(--primary));
+  --primary-border: hsl(
+      from hsl(var(--primary)) h s calc(l + var(--opaque-button-border-intensity)) / alpha
+    );
+  --secondary-border: hsl(var(--secondary));
+  --secondary-border: hsl(
+      from hsl(var(--secondary)) h s calc(l + var(--opaque-button-border-intensity)) / alpha
+    );
+  --accent-border: hsl(var(--accent));
+  --accent-border: hsl(
+      from hsl(var(--accent)) h s calc(l + var(--opaque-button-border-intensity)) / alpha
+    );
+  --muted-border: hsl(var(--muted));
+  --muted-border: hsl(
+      from hsl(var(--muted)) h s calc(l + var(--opaque-button-border-intensity)) / alpha
+    );
+  --destructive-border: hsl(var(--destructive));
+  --destructive-border: hsl(
+      from hsl(var(--destructive)) h s calc(l + var(--opaque-button-border-intensity)) / alpha
+    );
+  --success-border: hsl(var(--success));
+  --success-border: hsl(
+      from hsl(var(--success)) h s calc(l + var(--opaque-button-border-intensity)) / alpha
+    );
+  --warning-border: hsl(var(--warning));
+  --warning-border: hsl(
+      from hsl(var(--warning)) h s calc(l + var(--opaque-button-border-intensity)) / alpha
+    );
+}
+
+.dark {
+  --background: 0 0% 0%;
+  --foreground: 0 0% 100%;
+  --border: 0 0% 20%;
+  --card: 0 0% 7.8%;
+  --card-foreground: 0 0% 100%;
+  --card-border: 0 0% 14.9%;
+  --popover: 0 0% 7.8%;
+  --popover-foreground: 0 0% 100%;
+  --popover-border: 0 0% 18%;
+  --primary: 324.5 100% 20.2%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 167.6 41.5% 51.8%;
+  --secondary-foreground: 0 0% 0%;
+  --accent: 167.6 41.5% 51.8%;
+  --accent-foreground: 0 0% 0%;
+  --platform: 0 0% 100%;
+  --platform-foreground: 0 0% 0%;
+  --muted: 0 0% 14.9%;
+  --muted-foreground: 0 0% 60%;
+  --destructive: 0 72.2% 50.6%;
+  --destructive-foreground: 0 0% 100%;
+  --success: 142.1 76.2% 36.3%;
+  --success-foreground: 0 0% 100%;
+  --warning: 32.1 94.6% 43.7%;
+  --warning-foreground: 0 0% 0%;
+  --info: 221.2 83.2% 53.3%;
+  --info-foreground: 0 0% 100%;
+  --input: 0 0% 25.1%;
+  --ring: 324.5 100% 20.2%;
+
+  --tone-info-surface: 217.1 52.5% 15.7%;
+  --tone-info-ink: 221.3 96.4% 78.4%;
+  --tone-info-border: 216.7 54.5% 25.9%;
+  --tone-progress-surface: 41.5 68.4% 11.2%;
+  --tone-progress-ink: 40.4 87.3% 69%;
+  --tone-progress-border: 41.4 64.4% 17.6%;
+  --tone-success-surface: 145 42.9% 11%;
+  --tone-success-ink: 144 52.3% 66.3%;
+  --tone-success-border: 141.5 41.9% 18.2%;
+  --tone-warning-surface: 41.1 70.4% 10.6%;
+  --tone-warning-ink: 40.6 88.5% 69.2%;
+  --tone-warning-border: 40.7 66.3% 17.5%;
+  --tone-danger-surface: 353.8 46% 12.4%;
+  --tone-danger-ink: 0 80.4% 78%;
+  --tone-danger-border: 354.8 45.1% 20%;
+  --tone-neutral-surface: 240 3.4% 11.4%;
+  --tone-neutral-ink: 0 0% 63.9%;
+  --tone-neutral-border: 240 2.1% 18.4%;
+
+  --elevate-1: rgba(255,255,255,0.04);
+  --elevate-2: rgba(255,255,255,0.09);
+  --opaque-button-border-intensity: 9;
+
+  --primary-border: hsl(var(--primary));
+  --primary-border: hsl(
+      from hsl(var(--primary)) h s calc(l + var(--opaque-button-border-intensity)) / alpha
+    );
+  --secondary-border: hsl(var(--secondary));
+  --secondary-border: hsl(
+      from hsl(var(--secondary)) h s calc(l + var(--opaque-button-border-intensity)) / alpha
+    );
+  --accent-border: hsl(var(--accent));
+  --accent-border: hsl(
+      from hsl(var(--accent)) h s calc(l + var(--opaque-button-border-intensity)) / alpha
+    );
+  --muted-border: hsl(var(--muted));
+  --muted-border: hsl(
+      from hsl(var(--muted)) h s calc(l + var(--opaque-button-border-intensity)) / alpha
+    );
+  --destructive-border: hsl(var(--destructive));
+  --destructive-border: hsl(
+      from hsl(var(--destructive)) h s calc(l + var(--opaque-button-border-intensity)) / alpha
+    );
+  --success-border: hsl(var(--success));
+  --success-border: hsl(
+      from hsl(var(--success)) h s calc(l + var(--opaque-button-border-intensity)) / alpha
+    );
+  --warning-border: hsl(var(--warning));
+  --warning-border: hsl(
+      from hsl(var(--warning)) h s calc(l + var(--opaque-button-border-intensity)) / alpha
+    );
+}
+
+/* Every animation stops for a reader who asked it to. The end state is applied
+   immediately rather than played faster — a shortened animation is still
+   movement, and movement is the thing being opted out of. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -2,12 +2,25 @@
 @tailwind components;
 @tailwind utilities;
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+/* The Google-CDN Inter import that used to sit here has been removed, along
+   with `font-family: 'Inter'` below.
+   
+   It was never rendering: layout.tsx loads Plus_Jakarta_Sans through next/font
+   and puts `jakarta.className` on <body>, and a class selector outranks the
+   `html, body` element selector here — so the Inter face was downloaded on
+   every page load and then painted by nothing. That cost a render-blocking
+   round trip to fonts.googleapis.com, which also hands a society admin's IP to
+   a third party on every visit, and it is the kind of thing the lighthouse
+   workflow in this repo exists to catch.
+   
+   `font-sans` is declared in tailwind.config.ts as `var(--font-sans)`, which
+   next/font sets. Naming it explicitly here means the inherited font no longer
+   depends on which selector happens to win. */
 
 /* ─── Base ─────────────────────────────────────────────── */
 html,
 body {
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
   background-color: #f9fafb;
   color: #111827;
   -webkit-font-smoothing: antialiased;

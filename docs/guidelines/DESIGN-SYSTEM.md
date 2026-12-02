@@ -79,15 +79,20 @@ lightness) — so `600`–`900` are pressed/hover states and text-on-light, whil
 | Stop    | Primary       | Secondary     |
 | ------- | ------------- | ------------- |
 | 50      | `#F8F2F5`     | `#EDF8F6`     |
-| 100     | `#F0DBE8`     | `#D3EEE8`     |
+| 100     | `#F0DBE7`     | `#D3EEE8`     |
 | 200     | `#E2B1CE`     | `#AFDED5`     |
 | 300     | `#D57BB1`     | `#8CCFC1`     |
-| 400     | `#B6207A`     | `#6FC3B2`     |
+| 400     | `#B62079`     | `#6FC3B2`     |
 | **500** | **`#67003D`** | **`#51B7A2`** |
-| 600     | `#570034`     | `#3D9987`     |
-| 700     | `#47002B`     | `#2F796A`     |
-| 800     | `#33001F`     | `#22584D`     |
+| 600     | `#570033`     | `#3D9986`     |
+| 700     | `#47002A`     | `#2F796A`     |
+| 800     | `#33001E`     | `#22584D`     |
 | 900     | `#240015`     | `#173A33`     |
+
+This table is a reading aid. `packages/tokens/src/brand.ts` is authoritative,
+and a test asserts every stop round-trips through HSL unchanged — so if the two
+ever disagree, the code is right. Note the hue is `324.5`, not `324`: deriving
+from the exact brand hex is what keeps `500` equal to `#67003D`.
 
 ### 3.2 Semantic names are what you use
 
@@ -121,6 +126,12 @@ tokens, and it is keyed by **domain status**, not by colour — call sites say
 | `warning`  | Due soon, action needed                 |
 | `danger`   | Rejected, disputed, overdue, SOS        |
 | `neutral`  | Cancelled, closed, archived             |
+
+The tone inks are contrast-tested, not eyeballed. `#15803D` — Tailwind's
+green-700, and what both apps use for "success" today — measures **4.43:1** on
+the success chip surface, under AA's 4.5 for body text. The test caught it, and
+the ink is now `#146C34` at 5.75:1. For an audience that is mostly 50+, contrast
+is a floor.
 
 **`danger` has exactly one value.** Today `resident-app` alone has three
 (`#C42847`, `#dc2626`, `#B91C1C`) and `staff-app` maps both `REJECTED` and
@@ -333,17 +344,21 @@ which screens use which is left alone and flagged for product.
 ```
 packages/tokens/
   src/
+    color.ts        hex ↔ HSL, WCAG luminance and contrast. No design values.
     brand.ts        the two brand hexes + the derived ramps
-    semantic.ts     the semantic names, light and dark
-    typography.ts   families + the default and senior scales
-    space.ts        spacing, radius, elevation
-    motion.ts       easing, durations, distances
+    semantic.ts     the semantic names (light and dark), status tones, elevation
+    typography.ts   families, weights, the default and senior scales
+    space.ts        spacing, radius, touch targets, icon sizes, both scales
+    motion.ts       easing, durations, reveal distance and stagger
+    legacy.ts       the FROZEN Brandbook-V4 surface. Shrinks; never grows.
     index.ts
   build/
-    css.ts          → :root / .dark HSL custom properties      (admin-web)
-    tailwind.ts     → a Tailwind 3 theme.extend (CJS)          (admin-web, both Expo apps)
-    native.ts       → plain numbers/strings for RN StyleSheet  (ui-native)
-  generated/        committed; CI regenerates and fails on a diff
+    emit.ts         the generator, and its --check drift gate
+  generated/        COMMITTED; CI regenerates and fails on a diff
+    tokens.css      :root / .dark HSL custom properties      → admin-web
+    tailwind.cjs    a Tailwind 3 theme.extend                → all three apps
+    native.ts       plain values for RN StyleSheet           → ui-native
+    legacy.cjs      the frozen surface, as CJS               → packages/theme
 ```
 
 Rules:
@@ -357,11 +372,31 @@ Rules:
    enough to make the drift gate permanently red. (This has already happened
    once, to `backend/contract/openapi.json`.)
 
-`packages/theme` becomes a deprecated re-export of `@marzi/tokens` so
-`staff-app`'s 23 import sites keep compiling, and is removed in Phase 2.
-`packages/theme/tailwind.js` — a hand-maintained CommonJS mirror whose own
-header says _"Keep in sync with packages/theme/src/…"_, and which has already
-grown a `semantic` block the TypeScript source does not have — is deleted.
+### `packages/theme` and the brand migration
+
+`packages/theme` is now a thin re-export of **`@marzi/tokens/legacy`** — not of
+`@marzi/tokens`. That distinction is the whole migration strategy.
+
+`legacy.ts` holds the frozen Brandbook-V4 surface (burgundy `#821A52`, aqua
+`#49CDAD`, the `defaultTokens`/`seniorTokens` pair) byte-for-byte, because
+**`#821A52` appears 9 times inside `resident-app`'s committed snapshots.**
+Pointing `packages/theme` at the canonical brand would be an unguarded visual
+change to two shipped apps _and_ would break the visual contract that makes the
+Phase 2 UI migration safe on an app in active App Store review.
+
+So nothing moves today: `staff-app`'s 23 import sites and `resident-app`'s shim
+resolve exactly the values they resolved before, and all 47 committed snapshots
+still pass. The brand migration then happens per screen in Phase 2, behind those
+snapshots, swapping `@marzi/tokens/legacy` for `@marzi/tokens` one directory at
+a time. `legacy.ts` is deleted when the last call site is migrated, and its
+shrinking size is the progress metric.
+
+`packages/theme/src/{colors,fonts,spacing,tokens}.ts` are gone — their values
+moved verbatim into `legacy.ts`. `packages/theme/tailwind.js` survives as a
+re-export of `generated/legacy.cjs`: it was a hand-maintained CommonJS mirror
+whose own header said _"Keep in sync with packages/theme/src/…"_ and which had
+already grown a `semantic` block the TypeScript source never had. There is now
+nothing left to keep in sync.
 
 ## 12. The drift this replaces
 

@@ -1,7 +1,12 @@
-# Generated artefacts — formatting them would make their drift gates permanently red.
-# backend/contract/* is emitted by backend/scripts/emit-contract.ts and compared
-# byte-for-byte by `pnpm contract:check`; prettier rewriting it guarantees a mismatch.
+# Generated-and-committed artefacts. Prettier must not touch these: each has a
+# CI job that regenerates it and compares byte-for-byte, so a lint-staged
+# reformat makes that gate permanently red. This already happened once, to
+# backend/contract/openapi.json, on the very commit that introduced the gate.
+#
+#   backend/contract/            ← backend/scripts/emit-contract.ts, `contract:check`
+#   packages/tokens/generated/   ← packages/tokens/build/emit.ts, `tokens verify`
 backend/contract/
+packages/tokens/generated/
 backend/dist/
 backend/POSTMAN.json
 

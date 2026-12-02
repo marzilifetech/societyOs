@@ -13,8 +13,8 @@ marzi-redesign/
 │   └── staff-app/             Expo 54 / RN 0.81 — guards, housekeeping, doctors
 ├── backend/                   NestJS 10 + Prisma 6 + PostgreSQL. One service.
 ├── packages/                  Shared code. Imported; never deployed.
-│   ├── tokens/                Brand tokens — the single source  (Phase 1)
-│   ├── eslint-config/         The lint ruleset                   (Phase 1)
+│   ├── tokens/                Brand tokens — the single source  ✅
+│   ├── eslint-config/         The lint ruleset                   ✅
 │   ├── ui-core/               Headless component logic           (Phase 2)
 │   ├── ui-web/                Web renderers                      (Phase 2)
 │   ├── ui-native/             React Native renderers             (Phase 2)
@@ -154,6 +154,7 @@ regenerates and fails on any diff:
 | `backend/contract/openapi.json`        | `pnpm --filter @societyos/backend contract:emit` |
 | `backend/contract/routes.snapshot.txt` | same                                             |
 | `packages/tokens/generated/**`         | `pnpm --filter @marzi/tokens generate`           |
+| `packages/tokens/generated/legacy.cjs` | same — the frozen Brandbook-V4 surface           |
 
 They are committed rather than built on demand for three concrete reasons:
 `.npmrc` sets `node-linker=hoisted` + `shamefully-hoist=true` (required for
