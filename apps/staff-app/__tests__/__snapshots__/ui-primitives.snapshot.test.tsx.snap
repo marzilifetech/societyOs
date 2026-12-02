@@ -1,0 +1,795 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`AppHeader renders a title 1`] = `
+<View
+  className="bg-primary-500 dark:bg-primary-900 px-5 py-4 flex-row items-center"
+>
+  <View
+    accessibilityLabel="Go back"
+    accessibilityRole="button"
+    accessibilityState={
+      {
+        "busy": undefined,
+        "checked": undefined,
+        "disabled": undefined,
+        "expanded": undefined,
+        "selected": undefined,
+      }
+    }
+    accessibilityValue={
+      {
+        "max": undefined,
+        "min": undefined,
+        "now": undefined,
+        "text": undefined,
+      }
+    }
+    accessible={true}
+    collapsable={false}
+    focusable={true}
+    onClick={[Function]}
+    onResponderGrant={[Function]}
+    onResponderMove={[Function]}
+    onResponderRelease={[Function]}
+    onResponderTerminate={[Function]}
+    onResponderTerminationRequest={[Function]}
+    onStartShouldSetResponder={[Function]}
+    style={
+      {
+        "opacity": 1,
+      }
+    }
+  >
+    <Text
+      allowFontScaling={false}
+      selectable={false}
+      style={
+        [
+          {
+            "color": "#FFFFFF",
+            "fontSize": 22,
+          },
+          undefined,
+          {
+            "fontFamily": "ionicons",
+            "fontStyle": "normal",
+            "fontWeight": "normal",
+          },
+          {},
+        ]
+      }
+    >
+      
+    </Text>
+  </View>
+  <View
+    className="flex-1 ml-3"
+  >
+    <Text
+      className="font-heading text-white text-lg"
+      numberOfLines={1}
+    >
+      Visitors
+    </Text>
+  </View>
+</View>
+`;
+
+exports[`Button renders a spinner in place of the label while loading 1`] = `
+<View
+  accessibilityLabel="Confirm"
+  accessibilityRole="button"
+  accessibilityState={
+    {
+      "busy": undefined,
+      "checked": undefined,
+      "disabled": true,
+      "expanded": undefined,
+      "selected": undefined,
+    }
+  }
+  accessibilityValue={
+    {
+      "max": undefined,
+      "min": undefined,
+      "now": undefined,
+      "text": undefined,
+    }
+  }
+  accessible={true}
+  collapsable={false}
+  focusable={false}
+  onClick={[Function]}
+  onResponderGrant={[Function]}
+  onResponderMove={[Function]}
+  onResponderRelease={[Function]}
+  onResponderTerminate={[Function]}
+  onResponderTerminationRequest={[Function]}
+  onStartShouldSetResponder={[Function]}
+  style={
+    {
+      "opacity": 1,
+    }
+  }
+>
+  <ActivityIndicator
+    color="#FFFFFF"
+    size="small"
+  />
+</View>
+`;
+
+exports[`Button renders a spinner in place of the label while loading 2`] = `
+<View
+  accessibilityLabel="Confirm"
+  accessibilityRole="button"
+  accessibilityState={
+    {
+      "busy": undefined,
+      "checked": undefined,
+      "disabled": true,
+      "expanded": undefined,
+      "selected": undefined,
+    }
+  }
+  accessibilityValue={
+    {
+      "max": undefined,
+      "min": undefined,
+      "now": undefined,
+      "text": undefined,
+    }
+  }
+  accessible={true}
+  collapsable={false}
+  focusable={false}
+  onClick={[Function]}
+  onResponderGrant={[Function]}
+  onResponderMove={[Function]}
+  onResponderRelease={[Function]}
+  onResponderTerminate={[Function]}
+  onResponderTerminationRequest={[Function]}
+  onStartShouldSetResponder={[Function]}
+  style={
+    {
+      "opacity": 1,
+    }
+  }
+>
+  <ActivityIndicator
+    color="#821A52"
+    size="small"
+  />
+</View>
+`;
+
+exports[`Button renders disabled at half opacity 1`] = `
+<View
+  accessibilityLabel="Confirm"
+  accessibilityRole="button"
+  accessibilityState={
+    {
+      "busy": undefined,
+      "checked": undefined,
+      "disabled": true,
+      "expanded": undefined,
+      "selected": undefined,
+    }
+  }
+  accessibilityValue={
+    {
+      "max": undefined,
+      "min": undefined,
+      "now": undefined,
+      "text": undefined,
+    }
+  }
+  accessible={true}
+  collapsable={false}
+  focusable={false}
+  onClick={[Function]}
+  onResponderGrant={[Function]}
+  onResponderMove={[Function]}
+  onResponderRelease={[Function]}
+  onResponderTerminate={[Function]}
+  onResponderTerminationRequest={[Function]}
+  onStartShouldSetResponder={[Function]}
+  style={
+    {
+      "opacity": 1,
+    }
+  }
+>
+  <Text
+    className="font-semibold text-sm text-white"
+  >
+    Confirm
+  </Text>
+</View>
+`;
+
+exports[`Button renders the destructive variant 1`] = `
+<View
+  accessibilityLabel="Confirm"
+  accessibilityRole="button"
+  accessibilityState={
+    {
+      "busy": undefined,
+      "checked": undefined,
+      "disabled": false,
+      "expanded": undefined,
+      "selected": undefined,
+    }
+  }
+  accessibilityValue={
+    {
+      "max": undefined,
+      "min": undefined,
+      "now": undefined,
+      "text": undefined,
+    }
+  }
+  accessible={true}
+  collapsable={false}
+  focusable={true}
+  onClick={[Function]}
+  onResponderGrant={[Function]}
+  onResponderMove={[Function]}
+  onResponderRelease={[Function]}
+  onResponderTerminate={[Function]}
+  onResponderTerminationRequest={[Function]}
+  onStartShouldSetResponder={[Function]}
+  style={
+    {
+      "opacity": 1,
+    }
+  }
+>
+  <Text
+    className="font-semibold text-sm text-white"
+  >
+    Confirm
+  </Text>
+</View>
+`;
+
+exports[`Button renders the primary variant 1`] = `
+<View
+  accessibilityLabel="Confirm"
+  accessibilityRole="button"
+  accessibilityState={
+    {
+      "busy": undefined,
+      "checked": undefined,
+      "disabled": false,
+      "expanded": undefined,
+      "selected": undefined,
+    }
+  }
+  accessibilityValue={
+    {
+      "max": undefined,
+      "min": undefined,
+      "now": undefined,
+      "text": undefined,
+    }
+  }
+  accessible={true}
+  collapsable={false}
+  focusable={true}
+  onClick={[Function]}
+  onResponderGrant={[Function]}
+  onResponderMove={[Function]}
+  onResponderRelease={[Function]}
+  onResponderTerminate={[Function]}
+  onResponderTerminationRequest={[Function]}
+  onStartShouldSetResponder={[Function]}
+  style={
+    {
+      "opacity": 1,
+    }
+  }
+>
+  <Text
+    className="font-semibold text-sm text-white"
+  >
+    Confirm
+  </Text>
+</View>
+`;
+
+exports[`Button renders the secondary variant 1`] = `
+<View
+  accessibilityLabel="Confirm"
+  accessibilityRole="button"
+  accessibilityState={
+    {
+      "busy": undefined,
+      "checked": undefined,
+      "disabled": false,
+      "expanded": undefined,
+      "selected": undefined,
+    }
+  }
+  accessibilityValue={
+    {
+      "max": undefined,
+      "min": undefined,
+      "now": undefined,
+      "text": undefined,
+    }
+  }
+  accessible={true}
+  collapsable={false}
+  focusable={true}
+  onClick={[Function]}
+  onResponderGrant={[Function]}
+  onResponderMove={[Function]}
+  onResponderRelease={[Function]}
+  onResponderTerminate={[Function]}
+  onResponderTerminationRequest={[Function]}
+  onStartShouldSetResponder={[Function]}
+  style={
+    {
+      "opacity": 1,
+    }
+  }
+>
+  <Text
+    className="font-semibold text-sm text-gray-900 dark:text-gray-100"
+  >
+    Confirm
+  </Text>
+</View>
+`;
+
+exports[`Card renders a CardTitle in the heading face 1`] = `
+<Text
+  className="font-heading text-sm text-gray-900 dark:text-gray-100 "
+>
+  Today
+</Text>
+`;
+
+exports[`Card renders lg padding 1`] = `
+<View
+  className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-black/5 dark:border-gray-800 p-5 "
+>
+  <Text>
+    body
+  </Text>
+</View>
+`;
+
+exports[`Card renders md padding 1`] = `
+<View
+  className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-black/5 dark:border-gray-800 p-4 "
+>
+  <Text>
+    body
+  </Text>
+</View>
+`;
+
+exports[`Card renders none padding 1`] = `
+<View
+  className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-black/5 dark:border-gray-800  "
+>
+  <Text>
+    body
+  </Text>
+</View>
+`;
+
+exports[`Card renders sm padding 1`] = `
+<View
+  className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-black/5 dark:border-gray-800 p-3 "
+>
+  <Text>
+    body
+  </Text>
+</View>
+`;
+
+exports[`EmptyState renders title and body with a chosen glyph 1`] = `
+<View
+  className="items-center px-8 py-10 "
+>
+  <View
+    className="w-16 h-16 rounded-full bg-primary-50 dark:bg-primary-900/50 items-center justify-center mb-4"
+  >
+    <Text
+      allowFontScaling={false}
+      selectable={false}
+      style={
+        [
+          {
+            "color": "#821A52",
+            "fontSize": 28,
+          },
+          undefined,
+          {
+            "fontFamily": "ionicons",
+            "fontStyle": "normal",
+            "fontWeight": "normal",
+          },
+          {},
+        ]
+      }
+    >
+      
+    </Text>
+  </View>
+  <Text
+    className="font-heading text-base text-gray-900 dark:text-gray-100 text-center"
+  >
+    No notices
+  </Text>
+  <Text
+    className="font-body text-sm text-gray-500 dark:text-gray-400 text-center mt-1.5"
+  >
+    Nothing posted yet.
+  </Text>
+</View>
+`;
+
+exports[`EmptyState renders title only 1`] = `
+<View
+  className="items-center px-8 py-10 "
+>
+  <View
+    className="w-16 h-16 rounded-full bg-primary-50 dark:bg-primary-900/50 items-center justify-center mb-4"
+  >
+    <Text />
+  </View>
+  <Text
+    className="font-heading text-base text-gray-900 dark:text-gray-100 text-center"
+  >
+    No tasks
+  </Text>
+</View>
+`;
+
+exports[`FilterChips renders with the middle option active 1`] = `
+<View
+  className="flex-row flex-wrap gap-2 "
+>
+  <View
+    accessibilityRole="button"
+    accessibilityState={
+      {
+        "busy": undefined,
+        "checked": undefined,
+        "disabled": undefined,
+        "expanded": undefined,
+        "selected": false,
+      }
+    }
+    accessibilityValue={
+      {
+        "max": undefined,
+        "min": undefined,
+        "now": undefined,
+        "text": undefined,
+      }
+    }
+    accessible={true}
+    collapsable={false}
+    focusable={true}
+    onClick={[Function]}
+    onResponderGrant={[Function]}
+    onResponderMove={[Function]}
+    onResponderRelease={[Function]}
+    onResponderTerminate={[Function]}
+    onResponderTerminationRequest={[Function]}
+    onStartShouldSetResponder={[Function]}
+    style={
+      {
+        "opacity": 1,
+      }
+    }
+  >
+    <Text
+      className="text-xs font-semibold text-gray-600 dark:text-gray-300"
+    >
+      All
+    </Text>
+  </View>
+  <View
+    accessibilityRole="button"
+    accessibilityState={
+      {
+        "busy": undefined,
+        "checked": undefined,
+        "disabled": undefined,
+        "expanded": undefined,
+        "selected": true,
+      }
+    }
+    accessibilityValue={
+      {
+        "max": undefined,
+        "min": undefined,
+        "now": undefined,
+        "text": undefined,
+      }
+    }
+    accessible={true}
+    collapsable={false}
+    focusable={true}
+    onClick={[Function]}
+    onResponderGrant={[Function]}
+    onResponderMove={[Function]}
+    onResponderRelease={[Function]}
+    onResponderTerminate={[Function]}
+    onResponderTerminationRequest={[Function]}
+    onStartShouldSetResponder={[Function]}
+    style={
+      {
+        "opacity": 1,
+      }
+    }
+  >
+    <Text
+      className="text-xs font-semibold text-white"
+    >
+      Open
+    </Text>
+  </View>
+  <View
+    accessibilityRole="button"
+    accessibilityState={
+      {
+        "busy": undefined,
+        "checked": undefined,
+        "disabled": undefined,
+        "expanded": undefined,
+        "selected": false,
+      }
+    }
+    accessibilityValue={
+      {
+        "max": undefined,
+        "min": undefined,
+        "now": undefined,
+        "text": undefined,
+      }
+    }
+    accessible={true}
+    collapsable={false}
+    focusable={true}
+    onClick={[Function]}
+    onResponderGrant={[Function]}
+    onResponderMove={[Function]}
+    onResponderRelease={[Function]}
+    onResponderTerminate={[Function]}
+    onResponderTerminationRequest={[Function]}
+    onStartShouldSetResponder={[Function]}
+    style={
+      {
+        "opacity": 1,
+      }
+    }
+  >
+    <Text
+      className="text-xs font-semibold text-gray-600 dark:text-gray-300"
+    >
+      Done
+    </Text>
+  </View>
+</View>
+`;
+
+exports[`Skeleton renders at a given size 1`] = `
+<View
+  accessibilityElementsHidden={true}
+  collapsable={false}
+  importantForAccessibility="no-hide-descendants"
+  style={
+    {
+      "backgroundColor": "#F3F4F6",
+      "borderRadius": 16,
+      "height": 16,
+      "opacity": 0.45,
+      "width": 120,
+    }
+  }
+/>
+`;
+
+exports[`Skeleton renders the full-width card placeholder 1`] = `
+<View
+  accessibilityElementsHidden={true}
+  collapsable={false}
+  importantForAccessibility="no-hide-descendants"
+  style={
+    {
+      "backgroundColor": "#F3F4F6",
+      "borderRadius": 16,
+      "height": 80,
+      "opacity": 0.45,
+    }
+  }
+/>
+`;
+
+exports[`Skeleton renders the three-tile stat row 1`] = `
+<View
+  collapsable={false}
+  style={
+    {
+      "flexDirection": "row",
+      "gap": 12,
+    }
+  }
+>
+  <View
+    accessibilityElementsHidden={true}
+    collapsable={false}
+    importantForAccessibility="no-hide-descendants"
+    style={
+      {
+        "backgroundColor": "#F3F4F6",
+        "borderRadius": 12,
+        "flex": 1,
+        "height": 64,
+        "opacity": 0.45,
+      }
+    }
+  />
+  <View
+    accessibilityElementsHidden={true}
+    collapsable={false}
+    importantForAccessibility="no-hide-descendants"
+    style={
+      {
+        "backgroundColor": "#F3F4F6",
+        "borderRadius": 12,
+        "flex": 1,
+        "height": 64,
+        "opacity": 0.45,
+      }
+    }
+  />
+  <View
+    accessibilityElementsHidden={true}
+    collapsable={false}
+    importantForAccessibility="no-hide-descendants"
+    style={
+      {
+        "backgroundColor": "#F3F4F6",
+        "borderRadius": 12,
+        "flex": 1,
+        "height": 64,
+        "opacity": 0.45,
+      }
+    }
+  />
+</View>
+`;
+
+exports[`StatusChip renders the ASSIGNED tone 1`] = `
+<View
+  className="rounded-full px-2.5 py-1 bg-purple-100 dark:bg-purple-950/60 "
+>
+  <Text
+    className="text-xs font-semibold text-purple-700 dark:text-purple-300"
+    numberOfLines={1}
+  >
+    Assigned
+  </Text>
+</View>
+`;
+
+exports[`StatusChip renders the COMPLETED tone 1`] = `
+<View
+  className="rounded-full px-2.5 py-1 bg-green-100 dark:bg-green-950/60 "
+>
+  <Text
+    className="text-xs font-semibold text-green-700 dark:text-green-300"
+    numberOfLines={1}
+  >
+    Completed
+  </Text>
+</View>
+`;
+
+exports[`StatusChip renders the DISPUTED tone 1`] = `
+<View
+  className="rounded-full px-2.5 py-1 bg-red-100 dark:bg-red-950/60 "
+>
+  <Text
+    className="text-xs font-semibold text-red-700 dark:text-red-300"
+    numberOfLines={1}
+  >
+    Disputed
+  </Text>
+</View>
+`;
+
+exports[`StatusChip renders the IN_PROGRESS tone 1`] = `
+<View
+  className="rounded-full px-2.5 py-1 bg-amber-100 dark:bg-amber-950/60 "
+>
+  <Text
+    className="text-xs font-semibold text-amber-700 dark:text-amber-300"
+    numberOfLines={1}
+  >
+    In Progress
+  </Text>
+</View>
+`;
+
+exports[`StatusChip renders the PENDING tone 1`] = `
+<View
+  className="rounded-full px-2.5 py-1 bg-blue-100 dark:bg-blue-950/60 "
+>
+  <Text
+    className="text-xs font-semibold text-blue-700 dark:text-blue-300"
+    numberOfLines={1}
+  >
+    Pending
+  </Text>
+</View>
+`;
+
+exports[`StatusChip renders the REJECTED tone 1`] = `
+<View
+  className="rounded-full px-2.5 py-1 bg-red-100 dark:bg-red-950/60 "
+>
+  <Text
+    className="text-xs font-semibold text-red-700 dark:text-red-300"
+    numberOfLines={1}
+  >
+    Rejected
+  </Text>
+</View>
+`;
+
+exports[`Tappable renders children with the base style applied 1`] = `
+<View
+  accessibilityState={
+    {
+      "busy": undefined,
+      "checked": undefined,
+      "disabled": undefined,
+      "expanded": undefined,
+      "selected": undefined,
+    }
+  }
+  accessibilityValue={
+    {
+      "max": undefined,
+      "min": undefined,
+      "now": undefined,
+      "text": undefined,
+    }
+  }
+  accessible={true}
+  collapsable={false}
+  focusable={true}
+  onBlur={[Function]}
+  onClick={[Function]}
+  onFocus={[Function]}
+  onResponderGrant={[Function]}
+  onResponderMove={[Function]}
+  onResponderRelease={[Function]}
+  onResponderTerminate={[Function]}
+  onResponderTerminationRequest={[Function]}
+  onStartShouldSetResponder={[Function]}
+  style={
+    [
+      {
+        "flexDirection": "row",
+      },
+      false,
+    ]
+  }
+>
+  <View>
+    <Text>
+      row
+    </Text>
+  </View>
+</View>
+`;

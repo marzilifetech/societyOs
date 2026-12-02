@@ -1,0 +1,11 @@
+{
+  "extends": "@societyos/config/typescript",
+  "compilerOptions": {
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "lib": ["ES2022"],
+    "allowSyntheticDefaultImports": true,
+    "types": []
+  },
+  "include": ["src"]
+}

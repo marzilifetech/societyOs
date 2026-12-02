@@ -150,6 +150,24 @@ function native(options = {}) {
       files: ['app/**/*.{ts,tsx}'],
       rules: { 'import/no-anonymous-default-export': 'off' },
     },
+    {
+      // A style object in a test IS the fixture — `<Tappable style={{
+      // flexDirection: 'row' }} pressedStyle={{ opacity: 0.6 }} />` is the
+      // input the assertion is about, and hoisting it to a StyleSheet would
+      // move the thing under test away from the expectation. The rule earns its
+      // keep in app code, where an inline object allocates on every render and
+      // defeats memoisation on list rows; neither matters here.
+      files: [
+        '**/*.{test,spec}.{ts,tsx}',
+        '**/__tests__/**/*.{ts,tsx}',
+        '**/__mocks__/**/*.{ts,tsx}',
+      ],
+      rules: {
+        'react-native/no-inline-styles': 'off',
+        'react-native/no-unused-styles': 'off',
+        'react-native/no-color-literals': 'off',
+      },
+    },
   ];
 }
 

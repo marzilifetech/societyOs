@@ -81,6 +81,10 @@ jobs:
             dir: packages/ui
           - target: tokens
             dir: packages/tokens
+          - target: ui-core
+            dir: packages/ui-core
+          - target: ui-native
+            dir: packages/ui-native
     steps:
       - uses: actions/checkout@v4
 
@@ -141,6 +145,12 @@ jobs:
             dir: apps/staff-app
           - target: mobile-core
             dir: packages/mobile-core
+          # ui-core is plain Node — no renderer, so it needs no jest-expo.
+          # ui-native has no suite of its own on purpose: its components are
+          # exercised through the two apps' committed snapshots, which is the
+          # contract that makes the migration safe.
+          - target: ui-core
+            dir: packages/ui-core
     steps:
       - uses: actions/checkout@v4
 
@@ -201,6 +211,10 @@ jobs:
             dir: packages/ui
           - target: tokens
             dir: packages/tokens
+          - target: ui-core
+            dir: packages/ui-core
+          - target: ui-native
+            dir: packages/ui-native
     steps:
       - uses: actions/checkout@v4
 

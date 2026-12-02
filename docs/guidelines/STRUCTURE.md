@@ -15,9 +15,9 @@ marzi-redesign/
 ├── packages/                  Shared code. Imported; never deployed.
 │   ├── tokens/                Brand tokens — the single source  ✅
 │   ├── eslint-config/         The lint ruleset                   ✅
-│   ├── ui-core/               Headless component logic           (Phase 2)
+│   ├── ui-core/               Headless component logic           ✅
 │   ├── ui-web/                Web renderers                      (Phase 2)
-│   ├── ui-native/             React Native renderers             (Phase 2)
+│   ├── ui-native/             React Native renderers             ✅
 │   ├── api-client/            The typed HTTP client. Owns the transport.
 │   ├── mobile-core/           Code shared by the two Expo apps only
 │   ├── config/                Shared tsconfigs

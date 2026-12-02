@@ -1,0 +1,9 @@
+{
+  "extends": "@societyos/config/typescript",
+  "compilerOptions": {
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "types": ["jest", "node"]
+  },
+  "include": ["src"]
+}

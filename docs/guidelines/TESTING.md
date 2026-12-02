@@ -132,7 +132,12 @@ bugs hide.
 
 `resident-app` has 9 committed snapshot suites (`ThemedButton`, `StatusChip`,
 `RadioCard`, `BottomActionBar`, `SeniorModeToggle`, `ErrorCard`, `ScreenHeader`,
-`ThemedCard`, `ThemedText`); `staff-app` has 3.
+`ThemedCard`, `ThemedText`) covering 40 snapshots. `staff-app` had 3 suites and
+7 snapshots against 22,129 lines; Phase 2 added `ui-primitives.snapshot.test.tsx`
+first, taking it to 32 snapshots across every primitive the migration touches —
+`Button` in all three variants plus loading and disabled, `Card` in all four
+paddings, `StatusChip` in all six task tones, `EmptyState`, `FilterChips`,
+`Skeleton`, `AppHeader` and `Tappable`.
 
 The rules that make them useful rather than noise:
 
@@ -145,7 +150,8 @@ The rules that make them useful rather than noise:
    (then it belongs in its own commit with a reason).
 3. **Snapshot both token scales** for any component whose size depends on them.
 4. `staff-app`'s snapshot coverage is extended **before** its components are
-   touched. Three suites is not a net.
+   touched. Three suites is not a net. Done: 32 snapshots now, and the Tappable
+   extraction left every one of the 72 across both apps byte-identical.
 
 ## 5. Backend e2e
 
