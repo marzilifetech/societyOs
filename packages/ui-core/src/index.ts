@@ -10,4 +10,5 @@
  */
 
 export * from './contract';
+export * from './date';
 export * from './status';
