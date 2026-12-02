@@ -87,7 +87,7 @@ function next(options) {
               },
               {
                 group: ['@societyos/ui', '@societyos/ui/*'],
-                message: '@societyos/ui is deleted in Phase 2 — use @marzi/ui-web.',
+                message: '@societyos/ui was deleted in Phase 2 — use @marzi/ui-web.',
               },
             ],
           },

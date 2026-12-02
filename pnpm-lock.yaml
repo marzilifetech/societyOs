@@ -54,9 +54,6 @@ importers:
       '@societyos/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client
-      '@societyos/ui':
-        specifier: workspace:*
-        version: link:../../packages/ui
       '@tanstack/react-query':
         specifier: 5.100.14
         version: 5.100.14(react@19.1.0)
@@ -196,9 +193,6 @@ importers:
       '@societyos/theme':
         specifier: workspace:*
         version: link:../../packages/theme
-      '@societyos/ui':
-        specifier: workspace:*
-        version: link:../../packages/ui
       '@tanstack/react-query':
         specifier: 5.100.14
         version: 5.100.14(react@19.1.0)
@@ -920,31 +914,6 @@ importers:
       tsx:
         specifier: ^4.19.2
         version: 4.23.15
-      typescript:
-        specifier: ^5.7.2
-        version: 5.9.3
-
-  packages/ui:
-    dependencies:
-      react:
-        specifier: 19.1.0
-        version: 19.1.0
-      react-dom:
-        specifier: 19.1.0
-        version: 19.1.0(react@19.1.0)
-    devDependencies:
-      '@marzi/eslint-config':
-        specifier: workspace:*
-        version: link:../eslint-config
-      '@societyos/config':
-        specifier: workspace:*
-        version: link:../config
-      '@types/react':
-        specifier: ~19.1.0
-        version: 19.1.17
-      eslint:
-        specifier: ^9.0.0
-        version: 9.39.4(jiti@2.7.0)
       typescript:
         specifier: ^5.7.2
         version: 5.9.3

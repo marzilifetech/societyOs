@@ -77,8 +77,6 @@ jobs:
             dir: packages/mobile-core
           - target: theme
             dir: packages/theme
-          - target: ui
-            dir: packages/ui
           - target: tokens
             dir: packages/tokens
           - target: ui-core
@@ -207,8 +205,6 @@ jobs:
             dir: packages/mobile-core
           - target: theme
             dir: packages/theme
-          - target: ui
-            dir: packages/ui
           - target: tokens
             dir: packages/tokens
           - target: ui-core

@@ -223,8 +223,7 @@ const DEPRECATED_PACKAGES = [
   },
   {
     group: ['@societyos/ui', '@societyos/ui/*'],
-    message:
-      '@societyos/ui is deleted in Phase 2 and has zero importers — use @marzi/ui-web or @marzi/ui-native.',
+    message: '@societyos/ui was deleted in Phase 2 — use @marzi/ui-web or @marzi/ui-native.',
   },
 ];
 

@@ -21,8 +21,7 @@ marzi-redesign/
 │   ├── api-client/            The typed HTTP client. Owns the transport.
 │   ├── mobile-core/           Code shared by the two Expo apps only
 │   ├── config/                Shared tsconfigs
-│   ├── theme/                 DEPRECATED — re-exports @marzi/tokens
-│   └── ui/                    DEPRECATED — zero importers, deleted in Phase 2
+│   └── theme/                 DEPRECATED — re-exports @marzi/tokens/legacy
 ├── docs/
 │   ├── guidelines/            This framework. The rules.
 │   └── *.md                   Audits, plans, screen catalogue, runbooks
@@ -171,9 +170,8 @@ file is enough to make its drift gate permanently red.
 
 Recorded so nobody assumes they are load-bearing:
 
-| Path                                            | What it is                                                                                                  |
-| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `.replace-purple.js`                            | A one-shot rebrand regex script, hardcoded to a path on a machine that is not this one. Deleted in Phase 2. |
-| `tokens.json`                                   | **Not design tokens.** A DigitalOcean API token. Untracked; rotate and delete it.                           |
-| `society_os.jks`                                | An Android keystore. Untracked. Belongs in a secret store.                                                  |
-| `latest.json`, `release-builds/`, `screenshot/` | Release scratch output.                                                                                     |
+| Path                                            | What it is                                                                        |
+| ----------------------------------------------- | --------------------------------------------------------------------------------- |
+| `tokens.json`                                   | **Not design tokens.** A DigitalOcean API token. Untracked; rotate and delete it. |
+| `society_os.jks`                                | An Android keystore. Untracked. Belongs in a secret store.                        |
+| `latest.json`, `release-builds/`, `screenshot/` | Release scratch output.                                                           |

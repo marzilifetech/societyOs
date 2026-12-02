@@ -36,7 +36,6 @@
     "@societyos/api-client": "workspace:*",
     "@societyos/mobile-core": "workspace:*",
     "@societyos/theme": "workspace:*",
-    "@societyos/ui": "workspace:*",
     "@tanstack/react-query": "^5.64.1",
     "expo": "54.0.35",
     "expo-application": "~7.0.8",
