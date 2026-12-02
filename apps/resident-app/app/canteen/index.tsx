@@ -1,3 +1,6 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useQuery } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import {
   ScrollView,
@@ -8,12 +11,7 @@ import {
   ActivityIndicator,
   Image,
 } from 'react-native';
-import { router } from 'expo-router';
-import { useQuery } from '@tanstack/react-query';
-import { Ionicons } from '@expo/vector-icons';
 
-import { api } from '../../src/lib/api';
-import { useTheme } from '../../src/hooks/useTheme';
 import {
   ScreenHeader,
   Display,
@@ -22,6 +20,8 @@ import {
   SegmentedTabs,
   rd,
 } from '../../src/components/ui';
+import { useTheme } from '../../src/hooks/useTheme';
+import { api } from '../../src/lib/api';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 

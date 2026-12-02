@@ -1,9 +1,10 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
 import { ResidentType, UserStatus } from '@prisma/client';
-import { findResidentByUserId } from '../../common/utils/resident-context';
-import { NotificationService } from '../notification/notification.service';
+
 import { MarziMediaSigner } from '../../common/storage/marzi-media-signer.service';
+import { findResidentByUserId } from '../../common/utils/resident-context';
+import { PrismaService } from '../../prisma/prisma.service';
+import { NotificationService } from '../notification/notification.service';
 import { PLACEHOLDER_EMERGENCY_PHONES } from '../society/society-seeder.service';
 
 @Injectable()

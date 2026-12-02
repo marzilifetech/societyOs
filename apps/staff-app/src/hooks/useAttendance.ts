@@ -1,17 +1,18 @@
-import { useState, useRef, useCallback, useMemo } from 'react';
-import { Alert, Platform } from 'react-native';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useTranslation } from 'react-i18next';
-import { router, useFocusEffect } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import * as LocalAuthentication from 'expo-local-authentication';
 import * as Location from 'expo-location';
-import i18nInstance from '../lib/i18n';
+import { router, useFocusEffect } from 'expo-router';
+import { useState, useRef, useCallback, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Alert, Platform } from 'react-native';
+
 import { api } from '../lib/api';
-import { useAuthStore } from '../store/auth.store';
-import { getUnwrapped, getUnwrappedArray } from '../lib/unwrapped-get';
-import { ensurePermission } from '../lib/permissions';
 import { getPosition, checkGeofence, type Geofence, type LatLng, type PositionFailure } from '../lib/geo';
+import i18nInstance from '../lib/i18n';
+import { ensurePermission } from '../lib/permissions';
+import { getUnwrapped, getUnwrappedArray } from '../lib/unwrapped-get';
+import { useAuthStore } from '../store/auth.store';
 
 type TodayAttendance = {
   checkIn?: string;

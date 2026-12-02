@@ -1,5 +1,6 @@
-import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
+import { Test, TestingModule } from '@nestjs/testing';
+
 import { AppPolicyService } from './app-policy.service';
 
 // Mock firebase-admin so we don't try to hit Google. jest.mock() factories

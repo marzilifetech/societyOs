@@ -1,11 +1,12 @@
 'use client';
 
-import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
 import { Dumbbell, Plus, X } from 'lucide-react';
-import { api } from '@/lib/api';
+import { useState } from 'react';
+import { toast } from 'sonner';
+
 import { ErrorState } from '@/components/ui/ErrorState';
+import { api } from '@/lib/api';
 
 /**
  * As GET /admin/amenities returns it. The page was written against a

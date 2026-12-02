@@ -1,0 +1,89 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": ["scripts/*.{ts,js,mjs}"],
+      "project": ["scripts/**/*.{ts,js,mjs}"]
+    },
+    "backend": {
+      "entry": [
+        "src/main.container.ts",
+        "src/lambda/handlers/*.ts",
+        "src/lambda/smoke.ts",
+        "scripts/*.ts",
+        "prisma/seed*.ts",
+        "prisma/add-super-admin.ts",
+        "test/**/*.e2e-spec.ts",
+        "**/*.spec.ts"
+      ],
+      "project": ["src/**/*.ts", "scripts/**/*.ts", "prisma/**/*.ts", "test/**/*.ts"]
+    },
+    "apps/admin-web": {
+      "entry": [
+        "src/app/**/{page,layout,route,template,loading,error,not-found,global-error}.tsx",
+        "src/app/**/{page,layout,route}.ts",
+        "next.config.*",
+        "tailwind.config.ts",
+        "postcss.config.*",
+        "playwright.config.ts",
+        "e2e/**/*.spec.ts"
+      ]
+    },
+    "apps/resident-app": {
+      "entry": [
+        "app/**/*.tsx",
+        "app.config.*",
+        "metro.config.js",
+        "babel.config.js",
+        "tailwind.config.js",
+        "jest.setup.*",
+        "plugins/**/*.js",
+        "__tests__/**/*.{ts,tsx}"
+      ]
+    },
+    "apps/staff-app": {
+      "entry": [
+        "app/**/*.tsx",
+        "app.config.*",
+        "metro.config.js",
+        "babel.config.js",
+        "tailwind.config.js",
+        "jest.setup.*",
+        "__tests__/**/*.{ts,tsx}",
+        "plugins/**/*.js"
+      ]
+    },
+    "packages/*": {
+      "entry": ["src/index.ts", "src/**/*.{test,spec}.ts"]
+    },
+    "packages/eslint-config": {
+      "entry": ["base.js", "base-type-checked.js", "react.js", "next.js", "native.js", "nest.js"],
+      "project": ["*.js", "lib/*.js"]
+    }
+  },
+  "ignore": [
+    "**/generated/**",
+    "backend/contract/**",
+    "**/*.d.ts",
+    "backend/src/common/tenancy/tenancy.module.ts",
+    "backend/src/common/encryption/**",
+    "backend/src/modules/translate/**"
+  ],
+  "ignoreDependencies": ["prettier-plugin-tailwindcss", "expo-updates"],
+  "rules": {
+    "files": "warn",
+    "dependencies": "warn",
+    "devDependencies": "warn",
+    "unlisted": "error",
+    "unresolved": "warn",
+    "exports": "off",
+    "types": "off",
+    "enumMembers": "off",
+    "duplicates": "warn",
+    "binaries": "warn",
+    "classMembers": "off",
+    "nsExports": "off",
+    "nsTypes": "off"
+  },
+  "ignoreBinaries": ["du", "eas", "next", "wait-on"]
+}

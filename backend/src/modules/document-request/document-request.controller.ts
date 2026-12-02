@@ -1,13 +1,14 @@
 import { Controller, Get, Post, Patch, Body, Param, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
+import { UserRole } from '@prisma/client';
+
 import { DocumentRequestService } from './document-request.service';
 import { CreateDocumentRequestDto, RateDocumentRequestDto } from './dto/document-request.dto';
+import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
+import { Roles } from '../../common/decorators/roles.decorator';
+import { SocietyId } from '../../common/decorators/society.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
-import { Roles } from '../../common/decorators/roles.decorator';
-import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
-import { SocietyId } from '../../common/decorators/society.decorator';
-import { UserRole } from '@prisma/client';
 
 @ApiTags('document-requests')
 @ApiBearerAuth()

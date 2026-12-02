@@ -1,9 +1,6 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { useState, useEffect } from 'react';
-import Link from 'next/link';
-import { BarChart, Bar, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import {
   Users,
   HardHat,
@@ -22,11 +19,15 @@ import {
   Pin,
   ArrowRight,
 } from 'lucide-react';
+import Link from 'next/link';
+import { useState, useEffect } from 'react';
+import { BarChart, Bar, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+
+import { Stat, Card } from '@/components/primitives';
+import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useAuthStore } from '@/store/auth.store';
-import { ErrorState } from '@/components/ui/ErrorState';
-import { Stat, Card } from '@/components/primitives';
 
 interface DashboardStats {
   totalResidents: number;

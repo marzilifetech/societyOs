@@ -1,8 +1,9 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Tappable } from './ui/Tappable';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+
+import { Tappable } from './ui/Tappable';
 
 /**
  * Slim dismissible banner shown when the user is below `recommended` but

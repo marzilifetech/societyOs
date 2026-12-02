@@ -1,7 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
+
 import { DocumentRequestService } from './document-request.service';
-import { PrismaService } from '../../prisma/prisma.service';
 import { PushService } from '../../common/notification/push.service';
+import { PrismaService } from '../../prisma/prisma.service';
 
 const mockPush = {
   send: jest.fn(),

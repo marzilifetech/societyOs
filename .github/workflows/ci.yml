@@ -69,6 +69,16 @@ jobs:
             dir: apps/staff-app
           - target: api-client
             dir: packages/api-client
+          # Added in Phase 1. mobile-core was never typechecked in CI; theme and
+          # ui could not be, because neither declared @societyos/config and so
+          # their tsconfig `extends` never resolved — `tsc --noEmit` failed with
+          # TS6053 in both for as long as the packages have existed.
+          - target: mobile-core
+            dir: packages/mobile-core
+          - target: theme
+            dir: packages/theme
+          - target: ui
+            dir: packages/ui
     steps:
       - uses: actions/checkout@v4
 
@@ -123,6 +133,12 @@ jobs:
             dir: packages/api-client
           - target: resident-app
             dir: apps/resident-app
+          # Added in Phase 1: staff-app's 19 suites (227 tests, 7 snapshots) had
+          # never run in CI, and mobile-core's 3 had not either.
+          - target: staff-app
+            dir: apps/staff-app
+          - target: mobile-core
+            dir: packages/mobile-core
     steps:
       - uses: actions/checkout@v4
 
@@ -166,6 +182,21 @@ jobs:
             dir: backend
           - target: admin-web
             dir: apps/admin-web
+          # Added in Phase 1. resident-app declared a lint script that could not
+          # resolve a config, and staff-app had neither a config nor a script —
+          # 61,358 lines across the two had never been linted.
+          - target: resident-app
+            dir: apps/resident-app
+          - target: staff-app
+            dir: apps/staff-app
+          - target: api-client
+            dir: packages/api-client
+          - target: mobile-core
+            dir: packages/mobile-core
+          - target: theme
+            dir: packages/theme
+          - target: ui
+            dir: packages/ui
     steps:
       - uses: actions/checkout@v4
 
@@ -186,14 +217,13 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - name: Lint (if defined)
+      # Each workspace's `lint` script carries its own `--max-warnings <baseline>`,
+      # measured when the ruleset landed. The number may only go DOWN: a PR that
+      # adds a warning fails here. See each eslint.config for the per-rule counts
+      # and why each is a warning rather than an error.
+      - name: Lint
         working-directory: ${{ matrix.dir }}
-        run: |
-          if [ -f package.json ] && grep -q '"lint"' package.json; then
-            pnpm lint
-          else
-            echo "No lint script in ${{ matrix.dir }} — skipping."
-          fi
+        run: pnpm lint
 
   e2e:
     name: E2E (backend, real postgres + redis)
@@ -361,3 +391,68 @@ jobs:
         env:
           NEXT_PUBLIC_API_URL: https://api.societyos.in/v1
         run: pnpm build
+
+  format:
+    name: Format (prettier)
+    runs-on: ubuntu-latest
+    needs: install
+    # The repo had no format gate. The root `format` script only ever covered
+    # **/*.{ts,tsx,md}, so css, json, yml and the workflow files themselves drifted.
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Cache pnpm store
+        uses: actions/cache@v4
+        with:
+          path: ~/.pnpm-store
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            pnpm-store-${{ runner.os }}-
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm format:check
+
+  knip:
+    name: Dead code & dependency hygiene (knip)
+    runs-on: ubuntu-latest
+    needs: install
+    # `unlisted` is the only category at error severity, and it is the one that
+    # breaks builds: .npmrc sets shamefully-hoist=true, so an undeclared import
+    # resolves on this machine and fails on a clean install. It found `express`
+    # imported by main.container.ts and `jsonwebtoken` by throttler.config.ts,
+    # neither declared. The rest (unused files, unused deps) report as warnings
+    # for now — a 16-file dead-code list at error severity on day one would just
+    # get the job deleted.
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Cache pnpm store
+        uses: actions/cache@v4
+        with:
+          path: ~/.pnpm-store
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            pnpm-store-${{ runner.os }}-
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Prisma generate
+        working-directory: backend
+        run: pnpm exec prisma generate
+
+      - run: pnpm knip

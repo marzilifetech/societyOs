@@ -1,6 +1,6 @@
-import { IsString, IsOptional, IsDateString, IsInt, Min, Max, MaxLength } from 'class-validator';
-import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import { IsString, IsOptional, IsDateString, IsInt, Min, Max, MaxLength } from 'class-validator';
 
 export class RequestGuestParkingDto {
   @ApiProperty()

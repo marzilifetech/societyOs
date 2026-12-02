@@ -1,7 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
-import { IsString, IsOptional, IsEnum, IsDateString, IsNumber, IsInt, Min, Max, MaxLength, IsBoolean, IsObject } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
+import { IsString, IsOptional, IsEnum, IsDateString, IsNumber, IsInt, Min, Max, MaxLength, IsBoolean, IsObject } from 'class-validator';
 
 export enum LeaveType {
   CASUAL = 'CASUAL',

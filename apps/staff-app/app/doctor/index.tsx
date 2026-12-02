@@ -1,10 +1,12 @@
-import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, Switch } from 'react-native';
-import { router } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
-import { api } from '../../src/lib/api';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { router } from 'expo-router';
+import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, Switch } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
 import { unwrapApiEnvelope } from '@societyos/api-client';
+
+import { api } from '../../src/lib/api';
 import { getUnwrappedArray } from '../../src/lib/unwrapped-get';
 
 type DoctorAvailability = { id: string; isAvailable: boolean; name: string };

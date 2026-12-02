@@ -1,6 +1,7 @@
-import { IsString, IsOptional, IsEnum, IsDateString, IsBoolean, IsNumber, IsPositive, Max, ValidateIf } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { DomesticHelpRole, DomesticAttendanceStatus } from '@prisma/client';
+import { IsString, IsOptional, IsEnum, IsDateString, IsBoolean, IsNumber, IsPositive, Max, ValidateIf } from 'class-validator';
+
 import { EnumLabel } from '../../../common/utils/dto-transforms';
 
 /** The app offers "Security", which has no role of its own. */

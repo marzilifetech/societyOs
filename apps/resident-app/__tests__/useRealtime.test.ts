@@ -7,9 +7,9 @@
  * foreground notification handler so every push showed twice.
  */
 
-import React from 'react';
-import { renderHook } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { renderHook } from '@testing-library/react-native';
+import React from 'react';
 
 // The suite-wide setup stubs react-query; this hook needs the real client.
 jest.mock('@tanstack/react-query', () => jest.requireActual('@tanstack/react-query'));
@@ -30,6 +30,7 @@ jest.mock('expo-notifications', () => ({
 
 import { Alert } from 'react-native';
 import * as Notifications from 'expo-notifications';
+
 import { useRealtime } from '../src/hooks/useRealtime';
 
 function mount() {

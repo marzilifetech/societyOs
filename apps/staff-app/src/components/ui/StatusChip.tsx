@@ -1,4 +1,5 @@
 import { Text, View } from 'react-native';
+
 import type { StatusTone } from '../../lib/status-theme';
 
 type StatusChipProps = {

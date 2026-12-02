@@ -1,8 +1,8 @@
 import { ForbiddenException } from '@nestjs/common';
-import { tenantStorage, TenantContext } from './tenant.context';
 
 // Pull the operation handler out of the extension so we can unit-test the
 // branch logic without spinning up Prisma.
+import { tenantStorage, TenantContext } from './tenant.context';
 import { tenantExtension } from './tenant.extension';
 
 function getOp(): (opts: any) => Promise<any> {

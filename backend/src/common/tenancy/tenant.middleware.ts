@@ -1,7 +1,8 @@
 import { Injectable, NestMiddleware, BadRequestException, Logger, Optional } from '@nestjs/common';
-import { Request, Response, NextFunction } from 'express';
-import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
+import { Request, Response, NextFunction } from 'express';
+
 import { tenantStorage, TenantContext } from './tenant.context';
 import { AuthRedis } from '../../modules/auth/redis.client';
 

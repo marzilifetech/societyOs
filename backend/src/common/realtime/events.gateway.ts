@@ -1,3 +1,6 @@
+import { Logger, Inject, forwardRef } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
 import {
   WebSocketGateway,
   WebSocketServer,
@@ -5,10 +8,8 @@ import {
   OnGatewayConnection,
   OnGatewayDisconnect,
 } from '@nestjs/websockets';
-import { Logger, Inject, forwardRef } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
-import { ConfigService } from '@nestjs/config';
 import { Server, Socket } from 'socket.io';
+
 import { RealtimeGateway, SOS_RESPONDER_ROLES } from './realtime.gateway';
 import { PrismaService } from '../../prisma/prisma.service';
 

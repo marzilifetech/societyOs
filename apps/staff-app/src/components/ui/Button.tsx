@@ -1,4 +1,5 @@
 import { ActivityIndicator, Text, TouchableOpacity } from 'react-native';
+
 import { colors } from '@societyos/theme';
 
 type ButtonVariant = 'primary' | 'secondary' | 'destructive';

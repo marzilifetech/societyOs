@@ -1,7 +1,5 @@
 'use client';
 
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import {
   Stethoscope,
@@ -12,9 +10,13 @@ import {
   Phone,
   AlertCircle,
 } from 'lucide-react';
-import { careApi } from '@/lib/care-api';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+
 import { CareHeader, CareBody, BottomNav } from '@/components/care/chrome';
 import { Button, EmptyState, cn } from '@/components/primitives';
+import { careApi } from '@/lib/care-api';
+
 import {
   type Doctor,
   type EmergencyContact,

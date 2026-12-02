@@ -1,15 +1,16 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
 import { ArrowLeft, ExternalLink } from 'lucide-react';
+import { useParams, useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
+
+import { Button, Modal, Textarea } from '@/components/primitives';
+import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
-import { ErrorState } from '@/components/ui/ErrorState';
 import { useAuthStore } from '@/store/auth.store';
-import { Button, Modal, Textarea } from '@/components/primitives';
 
 const STATUS_META: Record<string, { label: string; color: string }> = {
   ACTIVE: { label: 'Active', color: 'bg-green-100 text-green-700' },

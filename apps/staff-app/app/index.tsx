@@ -1,8 +1,9 @@
 import { Redirect } from 'expo-router';
-import { useAuthStore } from '../src/store/auth.store';
-import { useLockStore } from '../src/store/lock.store';
+
 import { BootScreen } from '../src/components/BootScreen';
 import { entryRoute } from '../src/lib/navigation';
+import { useAuthStore } from '../src/store/auth.store';
+import { useLockStore } from '../src/store/lock.store';
 
 /**
  * Entry route. The root layout's boot gate guarantees the session has been

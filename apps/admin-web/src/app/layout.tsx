@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
+
 import './globals.css';
-import { Providers } from './providers';
 import { OfflineBanner } from '@/components/ui/OfflineBanner';
 import { ToastProvider } from '@/components/ui/ToastProvider';
+
+import { Providers } from './providers';
 
 // F3: refreshed sans face — Plus Jakarta Sans has the same weight range as
 // Inter but a more contemporary feel, matching the rebrand on mobile apps.

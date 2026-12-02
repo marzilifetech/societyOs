@@ -1,3 +1,6 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useLocalSearchParams } from 'expo-router';
 import { useCallback } from 'react';
 import {
   Alert,
@@ -8,15 +11,13 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import { ErrorCard } from '../../src/components/ErrorCard';
+import { AppHeader, Button, Card, EmptyState } from '../../src/components/ui';
 import { api } from '../../src/lib/api';
 import { SOS_ACTIVE_KEY, fetchActiveSos, flatLabel, type SosAlertRow } from '../../src/lib/sos';
 import { useAuthStore } from '../../src/store/auth.store';
-import { AppHeader, Button, Card, EmptyState } from '../../src/components/ui';
-import { ErrorCard } from '../../src/components/ErrorCard';
 
 function minutesAgo(iso: string): string {
   const mins = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60_000));

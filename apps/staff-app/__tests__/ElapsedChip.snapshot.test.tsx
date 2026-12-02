@@ -1,5 +1,6 @@
 import { render, act } from '@testing-library/react-native';
 import React from 'react';
+
 import { ElapsedChip } from '../src/components/task/ElapsedChip';
 import { useTimerStore } from '../src/store/timer.store';
 

@@ -1,10 +1,6 @@
 'use client';
 
-import { useMemo, useState, useEffect } from 'react';
-import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
 import {
   Building2,
   Plus,
@@ -16,8 +12,11 @@ import {
   ShieldAlert,
   ArrowUpRight,
 } from 'lucide-react';
-import { api } from '@/lib/api';
-import { useAuthStore } from '@/store/auth.store';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useMemo, useState, useEffect } from 'react';
+import { toast } from 'sonner';
+
 import {
   Card,
   Button,
@@ -33,6 +32,8 @@ import {
   TR,
   TD,
 } from '@/components/primitives';
+import { api } from '@/lib/api';
+import { useAuthStore } from '@/store/auth.store';
 
 type SocietyStatus = 'ACTIVE' | 'SUSPENDED' | 'ARCHIVED';
 
@@ -183,10 +184,10 @@ export default function SocietiesPage() {
               key={t.value}
               onClick={() => setStatus(t.value)}
               className={
-                'px-3 h-7 text-[13px] font-medium rounded-md transition-colors ' +
-                (status === t.value
+                `px-3 h-7 text-[13px] font-medium rounded-md transition-colors ${ 
+                status === t.value
                   ? 'bg-white text-gray-950 shadow-sm'
-                  : 'text-gray-600 hover:text-gray-900')
+                  : 'text-gray-600 hover:text-gray-900'}`
               }
             >
               {t.label}

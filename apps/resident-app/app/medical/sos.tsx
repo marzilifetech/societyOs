@@ -1,3 +1,9 @@
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { useQuery } from '@tanstack/react-query';
+import * as Haptics from 'expo-haptics';
+import { LinearGradient } from 'expo-linear-gradient';
+import * as Location from 'expo-location';
+import { router } from 'expo-router';
 import { useState, useEffect, useRef } from 'react';
 import {
   View,
@@ -13,20 +19,11 @@ import {
   Animated,
   Easing,
 } from 'react-native';
-import { unwrapApiEnvelope } from '@societyos/api-client';
-import { router } from 'expo-router';
-import * as Location from 'expo-location';
-import * as Haptics from 'expo-haptics';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useQuery } from '@tanstack/react-query';
 
-import { api } from '../../src/lib/api';
-import { pickSecurityContact } from '../../src/utils/emergency-contacts';
-import { subscribe } from '../../src/lib/socket';
-import { useAuthStore } from '../../src/store/auth.store';
-import { useTheme } from '../../src/hooks/useTheme';
+import { unwrapApiEnvelope } from '@societyos/api-client';
+
+import { ErrorBoundary } from '../../src/components/ErrorBoundary';
 import {
   ScreenHeader,
   Display,
@@ -36,8 +33,12 @@ import {
   InfoRows,
   rd,
 } from '../../src/components/ui';
-import { ErrorBoundary } from '../../src/components/ErrorBoundary';
+import { useTheme } from '../../src/hooks/useTheme';
+import { api } from '../../src/lib/api';
 import { callNumber } from '../../src/lib/links';
+import { subscribe } from '../../src/lib/socket';
+import { useAuthStore } from '../../src/store/auth.store';
+import { pickSecurityContact } from '../../src/utils/emergency-contacts';
 
 // Public Figma reference (Emergency SOS): node-id=22-1418.
 // Full redesign of the SOS flow per the 2026 Figma: Emergency Alert form →

@@ -1,4 +1,5 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
+
 import { VisitorService, DELIVERY_PARTNERS } from './visitor.service';
 
 /**
@@ -161,7 +162,7 @@ describe('VisitorService.createAtGate — guest vs delivery', () => {
         residentId: 'r1',
         name: 'Courier',
         type: 'DELIVERY',
-        deliveryPartner: 'Other: ' + 'x'.repeat(200),
+        deliveryPartner: `Other: ${  'x'.repeat(200)}`,
       }),
     ).rejects.toThrow(BadRequestException);
   });

@@ -1,3 +1,7 @@
+/* eslint-disable import/order -- The import blocks here are grouped by role
+   (feature modules, then platform modules, then global providers) with comments
+   that explain each group. Flattening them into one alphabetised list loses the
+   only map this 200-line module graph has. */
 import { existsSync } from 'fs';
 import { join } from 'path';
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
@@ -77,7 +81,7 @@ const optionalModules: any[] = [];
 
 function tryAdd(rel: string, namedExport: string) {
   const abs = join(__dirname, rel);
-  if (existsSync(abs + '.ts') || existsSync(abs + '.js')) {
+  if (existsSync(`${abs  }.ts`) || existsSync(`${abs  }.js`)) {
     try {
 
       const mod = require(rel);

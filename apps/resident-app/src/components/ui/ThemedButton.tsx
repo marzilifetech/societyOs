@@ -1,5 +1,6 @@
 import React from 'react';
-import { TouchableOpacity, Text, ActivityIndicator, ViewStyle, TextStyle } from 'react-native';
+import { TouchableOpacity, Text, ActivityIndicator, type ViewStyle, type TextStyle } from 'react-native';
+
 import { useTheme } from '../../hooks/useTheme';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';

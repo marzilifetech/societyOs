@@ -1,12 +1,13 @@
-import { Test, TestingModule } from '@nestjs/testing';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { SosService } from './sos.service';
-import { PrismaService } from '../../prisma/prisma.service';
-import { RealtimeGateway } from '../../common/realtime/realtime.gateway';
-import { PushService } from '../../common/notification/push.service';
+import { Test, TestingModule } from '@nestjs/testing';
 import { SosStatus, UserRole } from '@prisma/client';
+
+import { SosService } from './sos.service';
 import type { JwtPayload } from '../../common/decorators/current-user.decorator';
+import { PushService } from '../../common/notification/push.service';
+import { RealtimeGateway } from '../../common/realtime/realtime.gateway';
+import { PrismaService } from '../../prisma/prisma.service';
 
 const mockPrisma = {
   sosAlert: {

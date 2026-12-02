@@ -1,13 +1,20 @@
 import { Controller, Get, Post, Patch, Put, Delete, Param, Query, Body, UseGuards, Header, StreamableFile, Req } from '@nestjs/common';
-import type { Request } from 'express';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
+import { UserRole } from '@prisma/client';
+import type { Request } from 'express';
+
 import { AdminService } from './admin.service';
-import { ServiceRequestService } from '../service-request/service-request.service';
+import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
+import { RequirePermission } from '../../common/decorators/require-permission.decorator';
+import { Roles } from '../../common/decorators/roles.decorator';
+import { SocietyId } from '../../common/decorators/society.decorator';
+import { PermissionsGuard } from '../../common/guards/permissions.guard';
 import {
   AdminCreateServiceRequestDto,
   AdminUpdateServiceRequestDto,
   UpdateServiceRequestTagsDto,
 } from '../service-request/dto/service-request.dto';
+import { ServiceRequestService } from '../service-request/service-request.service';
 import {
   AddSosRecipientDto,
   CreateSocietyDto,
@@ -18,13 +25,8 @@ import {
 } from './dto/admin.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
-import { PermissionsGuard } from '../../common/guards/permissions.guard';
-import { Roles } from '../../common/decorators/roles.decorator';
-import { RequirePermission } from '../../common/decorators/require-permission.decorator';
 import { PERMISSIONS } from '../../common/permissions/permissions';
-import { SocietyId } from '../../common/decorators/society.decorator';
-import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
-import { UserRole } from '@prisma/client';
+
 
 @ApiTags('admin')
 @ApiBearerAuth()
@@ -512,8 +514,8 @@ export class AdminController {
   ) {
     return this.adminService.getMaintenanceBills(
       societyId,
-      year ? parseInt(year) : undefined,
-      month ? parseInt(month) : undefined,
+      year ? parseInt(year, 10) : undefined,
+      month ? parseInt(month, 10) : undefined,
     );
   }
 

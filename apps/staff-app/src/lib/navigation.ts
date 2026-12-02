@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+
 import { createDeferredNavigator } from '@societyos/mobile-core';
 
 /**

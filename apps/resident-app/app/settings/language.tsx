@@ -1,10 +1,12 @@
+import { Ionicons } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, View, Text, TouchableOpacity, Alert } from 'react-native';
-import { Redirect, router } from 'expo-router';
-import { UNFINISHED_SCREENS_ENABLED } from '../../src/lib/features';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Ionicons } from '@expo/vector-icons';
+
+import { UNFINISHED_SCREENS_ENABLED } from '../../src/lib/features';
+
 
 const LANGUAGE_KEY = 'app_language';
 

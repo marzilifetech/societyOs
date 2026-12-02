@@ -1,6 +1,6 @@
+import { useColorScheme } from 'nativewind';
 import { useEffect, useRef } from 'react';
 import { Animated, Easing, type ViewStyle } from 'react-native';
-import { useColorScheme } from 'nativewind';
 
 /**
  * Pulsing loading placeholder.

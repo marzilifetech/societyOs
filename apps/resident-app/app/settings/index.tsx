@@ -1,16 +1,17 @@
-import { useMemo } from 'react';
-import { ScrollView, View, Text, Pressable, Alert, StyleSheet } from 'react-native';
-import { Tappable } from '../../src/components/ui/Tappable';
-import { router } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { useAuthStore } from '../../src/store/auth.store';
-import { api } from '../../src/lib/api';
-import { UNFINISHED_ROUTES, UNFINISHED_SCREENS_ENABLED } from '../../src/lib/features';
-import { APP_NAME, APP_VERSION_LABEL } from '../../src/lib/app-version';
-import { PRIVACY_POLICY_URL, SUPPORT_EMAIL, SUPPORT_URL, openWebPage } from '../../src/lib/links';
+import { router } from 'expo-router';
+import { useMemo } from 'react';
+import { ScrollView, View, Text, Pressable, Alert, StyleSheet } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
 import { Display, rd } from '../../src/components/ui/redesign';
+import { Tappable } from '../../src/components/ui/Tappable';
+import { api } from '../../src/lib/api';
+import { APP_NAME, APP_VERSION_LABEL } from '../../src/lib/app-version';
+import { UNFINISHED_ROUTES, UNFINISHED_SCREENS_ENABLED } from '../../src/lib/features';
+import { PRIVACY_POLICY_URL, SUPPORT_EMAIL, SUPPORT_URL, openWebPage } from '../../src/lib/links';
+import { useAuthStore } from '../../src/store/auth.store';
 
 type IoniconName = keyof typeof Ionicons.glyphMap;
 

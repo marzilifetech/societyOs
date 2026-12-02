@@ -1,5 +1,6 @@
-import { View, Text, TouchableOpacity } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { View, Text, TouchableOpacity } from 'react-native';
+
 import i18nInstance from '../../lib/i18n';
 
 type AttRecord = {

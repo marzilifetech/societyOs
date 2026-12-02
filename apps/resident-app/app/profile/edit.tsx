@@ -1,11 +1,12 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import { useState, useEffect } from 'react';
 import { ScrollView, View, Text, TextInput, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
-import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Ionicons } from '@expo/vector-icons';
-import { api } from '../../src/lib/api';
+
 import { ErrorCard } from '../../src/components/ErrorCard';
+import { api } from '../../src/lib/api';
 
 type Profile = {
   user?: { name?: string; email?: string; phone?: string };

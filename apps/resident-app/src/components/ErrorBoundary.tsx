@@ -1,6 +1,7 @@
+import * as SplashScreen from 'expo-splash-screen';
 import React from 'react';
 import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
-import * as SplashScreen from 'expo-splash-screen';
+
 import { Sentry } from '../lib/sentry';
 import { serifFont } from './ui/redesign';
 

@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
+
 import { requireOwnedById } from '../../common/tenancy/require-owned.util';
+import { PrismaService } from '../../prisma/prisma.service';
 
 @Injectable()
 export class SecurityService {

@@ -1,5 +1,6 @@
-import { IsString, IsOptional, IsBoolean, IsEnum, IsInt, Max, MaxLength, Min } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsString, IsOptional, IsBoolean, IsEnum, IsInt, Max, MaxLength, Min } from 'class-validator';
+
 import { EnumLabel } from '../../../common/utils/dto-transforms';
 
 export enum ComplaintCategory {

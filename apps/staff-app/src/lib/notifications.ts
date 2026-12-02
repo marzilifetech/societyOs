@@ -1,19 +1,21 @@
-import { Platform } from 'react-native';
-import * as Notifications from 'expo-notifications';
-import Constants from 'expo-constants';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import Constants from 'expo-constants';
+import * as Notifications from 'expo-notifications';
+import { Platform } from 'react-native';
+
+import type { ApiClient } from '@societyos/api-client';
 import {
   readNotificationData,
   notificationEntityId,
   notificationType,
   settleWithin,
 } from '@societyos/mobile-core';
-import type { ApiClient } from '@societyos/api-client';
+
 import { api } from './api';
 import { nativeChannelsReady } from './native-notifications';
 import { appNavigator } from './navigation';
-import { useLockStore } from '../store/lock.store';
 import { hrefForNotification, performNotificationAction } from './notification-routes';
+import { useLockStore } from '../store/lock.store';
 
 /**
  * Legacy AsyncStorage cache of the last registered FCM token. It made
@@ -37,7 +39,7 @@ const APP_TYPE = 'staff' as const;
  * unregisters the device token), so a top-level import would be a cycle.
  */
 function authStore(): (typeof import('../store/auth.store'))['useAuthStore'] {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
+   
   return require('../store/auth.store').useAuthStore;
 }
 
@@ -211,8 +213,8 @@ export async function setupAndroidChannels() {
   // no-op (Android ignores importance/vibration changes to existing channels).
   if (nativeChannelsReady) return;
 
-  const PUBLIC = Notifications.AndroidNotificationVisibility.PUBLIC;
-  const PRIVATE = Notifications.AndroidNotificationVisibility.PRIVATE;
+  const {PUBLIC} = Notifications.AndroidNotificationVisibility;
+  const {PRIVATE} = Notifications.AndroidNotificationVisibility;
 
   // ─── Primary channels — what the backend targets via channelId ──────────
   const emergency: Notifications.NotificationChannelInput = {

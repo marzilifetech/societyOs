@@ -7,7 +7,7 @@ jest.mock('../src/store/accessibility.store', () => ({
     sel({ seniorMode: false, toggleSeniorMode: jest.fn(), setSeniorMode: jest.fn() }),
 }));
 
-import * as uiBarrel from '../src/components/ui/index';
+import * as uiBarrel from "../src/components/ui";
 
 describe('components/ui/index barrel', () => {
   it('exports ThemedButton', () => {

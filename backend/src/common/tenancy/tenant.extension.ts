@@ -1,5 +1,6 @@
-import { Prisma } from '@prisma/client';
 import { ForbiddenException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+
 import { getTenantContext, isSuperAdminBypass } from './tenant.context';
 
 /**

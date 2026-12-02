@@ -1,11 +1,12 @@
+import { Ionicons } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Tappable } from './ui/Tappable';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Ionicons } from '@expo/vector-icons';
-import { useQuery } from '@tanstack/react-query';
-import { api } from '../lib/api';
+
 import { RecentEntriesSheet } from './RecentEntriesSheet';
+import { Tappable } from './ui/Tappable';
+import { api } from '../lib/api';
 
 type Visitor = {
   id: string;

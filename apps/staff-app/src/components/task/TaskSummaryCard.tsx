@@ -1,6 +1,8 @@
-import { Linking, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { Linking, Text, TouchableOpacity, View } from 'react-native';
+
 import { flatLabel, type ServiceRequest } from '@societyos/api-client';
+
 import { Card } from '../ui/Card';
 
 /**

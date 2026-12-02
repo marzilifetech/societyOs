@@ -122,7 +122,9 @@ export class ApiClient {
         let controller: AbortController | null = null;
         for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
           if (BACKOFF_MS[attempt] > 0) {
-            await new Promise((r) => setTimeout(r, BACKOFF_MS[attempt]));
+            await new Promise<void>((resolve) => {
+              setTimeout(resolve, BACKOFF_MS[attempt]);
+            });
           }
           clearTimeout(abortTimer);
           const attemptController = new AbortController();

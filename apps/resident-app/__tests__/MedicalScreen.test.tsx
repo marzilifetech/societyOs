@@ -38,8 +38,8 @@ jest.mock('@tanstack/react-query', () => ({
   useQueryClient: () => ({ invalidateQueries: jest.fn() }),
 }));
 
-import MedicalScreen from '../app/medical/index';
-import AppointmentHistoryScreen from '../app/medical/appointments/index';
+import MedicalScreen from "../app/medical";
+import AppointmentHistoryScreen from "../app/medical/appointments";
 
 describe('MedicalScreen (redesigned)', () => {
   beforeEach(() => {

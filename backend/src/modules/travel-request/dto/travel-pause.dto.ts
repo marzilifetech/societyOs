@@ -1,5 +1,5 @@
-import { IsDateString, IsString, IsArray, IsOptional, ArrayMinSize } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
+import { IsDateString, IsString, IsArray, IsOptional, ArrayMinSize } from 'class-validator';
 
 export class CreateTravelPauseDto {
   @ApiProperty()

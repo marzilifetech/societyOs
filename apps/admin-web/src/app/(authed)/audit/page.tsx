@@ -1,10 +1,11 @@
 'use client';
 
-import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ScrollText } from 'lucide-react';
-import { api } from '@/lib/api';
+import { useState } from 'react';
+
 import { ErrorState } from '@/components/ui/ErrorState';
+import { api } from '@/lib/api';
 
 /** As GET /admin/audit-logs returns it (the AuditLog row). */
 interface AuditEntry {

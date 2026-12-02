@@ -1,4 +1,5 @@
 import * as Location from 'expo-location';
+
 import {
   requestLocationPermission,
   getCurrentPosition,

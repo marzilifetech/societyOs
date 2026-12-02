@@ -1,3 +1,8 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Camera } from 'expo-camera';
+import * as Haptics from 'expo-haptics';
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
   View,
@@ -7,16 +12,13 @@ import {
   ScrollView,
   StyleSheet,
 } from 'react-native';
-import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Camera } from 'expo-camera';
-import { checkPermission, ensurePermission } from '../../src/lib/permissions';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import * as Haptics from 'expo-haptics';
-import { Ionicons } from '@expo/vector-icons';
-import { api } from '../../src/lib/api';
-import { AppHeader, Card } from '../../src/components/ui';
+
 import { QrScanner, nativeScannerAvailable } from '../../src/components/QrScanner';
+import { AppHeader, Card } from '../../src/components/ui';
+import { api } from '../../src/lib/api';
+import { checkPermission, ensurePermission } from '../../src/lib/permissions';
+
 
 type Visitor = {
   id: string;

@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
-import { LoggerModule } from 'nestjs-pino';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import type { Request, Response } from 'express';
+import { LoggerModule } from 'nestjs-pino';
 
 const PII_REDACT_PATHS = [
   // Headers

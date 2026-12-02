@@ -1,14 +1,15 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState, useRef } from 'react';
 import {
   View, Text, FlatList, TextInput, TouchableOpacity,
   ActivityIndicator, KeyboardAvoidingView, Platform, Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Ionicons } from '@expo/vector-icons';
-import { api } from '../../src/lib/api';
+
 import { ErrorCard } from '../../src/components/ErrorCard';
+import { api } from '../../src/lib/api';
 
 type Post = {
   id: string;
@@ -105,7 +106,7 @@ export default function PostDetailScreen() {
     </View>
   );
 
-  const ListHeader = () => {
+  function ListHeader() {
     if (!post) return null;
     const cat = post.category ?? 'General';
     const catColor = categoryColor[cat] ?? '#821A52';
@@ -159,7 +160,7 @@ export default function PostDetailScreen() {
         </View>
       </View>
     );
-  };
+  }
 
   return (
     <SafeAreaView className="flex-1 bg-white">

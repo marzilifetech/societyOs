@@ -1,15 +1,15 @@
 import { Controller, Get, Post, Patch, Body, Param, UseGuards } from '@nestjs/common';
-import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
-import { PropertyService } from './property.service';
-import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
-import { RolesGuard } from '../../common/guards/roles.guard';
-import { ActiveUserGuard } from '../../common/guards/active-user.guard';
-import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
-import { SocietyId } from '../../common/decorators/society.decorator';
-import { Roles } from '../../common/decorators/roles.decorator';
+import { ApiTags, ApiBearerAuth , ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
 import { IsString, IsOptional, IsNumber, IsBoolean, IsArray } from 'class-validator';
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+
+import { PropertyService } from './property.service';
+import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
+import { Roles } from '../../common/decorators/roles.decorator';
+import { SocietyId } from '../../common/decorators/society.decorator';
+import { ActiveUserGuard } from '../../common/guards/active-user.guard';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { RolesGuard } from '../../common/guards/roles.guard';
 
 class CreateListingDto {
   @ApiProperty() @IsNumber() areaSqft: number;

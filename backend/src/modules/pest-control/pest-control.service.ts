@@ -1,8 +1,9 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
-import { requireResidentByUserId } from '../../common/utils/resident-context';
-import { requireOwnedById } from '../../common/tenancy/require-owned.util';
+
 import { CreatePestControlDto } from './dto/create-pest-control.dto';
+import { requireOwnedById } from '../../common/tenancy/require-owned.util';
+import { requireResidentByUserId } from '../../common/utils/resident-context';
+import { PrismaService } from '../../prisma/prisma.service';
 
 @Injectable()
 export class PestControlService {

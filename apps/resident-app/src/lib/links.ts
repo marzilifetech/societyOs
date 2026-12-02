@@ -1,5 +1,5 @@
-import { Alert, Linking } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
+import { Alert, Linking } from 'react-native';
 
 /**
  * Public pages the app links to. App Review requires the privacy policy to be

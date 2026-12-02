@@ -1,14 +1,15 @@
 import { Controller, Get, Optional } from '@nestjs/common';
-import { SkipThrottle } from '@nestjs/throttler';
+import { ApiExcludeController } from '@nestjs/swagger';
 import {
   HealthCheck,
   HealthCheckService,
   HttpHealthIndicator,
   HealthIndicatorFunction,
 } from '@nestjs/terminus';
-import { ApiExcludeController } from '@nestjs/swagger';
-import { PrismaService } from '../../prisma/prisma.service';
+import { SkipThrottle } from '@nestjs/throttler';
+
 import { RedisHealthIndicator } from './redis.health';
+import { PrismaService } from '../../prisma/prisma.service';
 import { PushService } from '../notification/push.service';
 
 // In-memory shutdown flag — flipped by main.container.ts on SIGTERM for LB drain grace.

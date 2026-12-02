@@ -1,5 +1,7 @@
 import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
+import { UserRole } from '@prisma/client';
+
 import { AmenityService } from './amenity.service';
 import {
   CreateAmenityBookingDto,
@@ -7,12 +9,11 @@ import {
   CreateAmenityDto,
   UpdateAmenityDto,
 } from './dto/amenity.dto';
+import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
+import { Roles } from '../../common/decorators/roles.decorator';
+import { SocietyId } from '../../common/decorators/society.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
-import { Roles } from '../../common/decorators/roles.decorator';
-import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
-import { SocietyId } from '../../common/decorators/society.decorator';
-import { UserRole } from '@prisma/client';
 
 @ApiTags('amenities')
 @ApiBearerAuth()

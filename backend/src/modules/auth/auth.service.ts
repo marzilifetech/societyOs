@@ -6,18 +6,19 @@ import {
   ForbiddenException,
   Logger,
 } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
+import { UserRole, UserStatus, SocietyStatus } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
-import { PrismaService } from '../../prisma/prisma.service';
+
+import { SendOtpDto, VerifyOtpDto } from './dto/auth.dto';
+import { MarziAuthClient, MarziTokenPair } from './marzi-auth.client';
 import { OtpService } from './otp.service';
+import { AuthRedis } from './redis.client';
 import { TokenService } from './token.service';
 import { TotpService } from './totp.service';
-import { AuthRedis } from './redis.client';
-import { MarziAuthClient, MarziTokenPair } from './marzi-auth.client';
-import { SendOtpDto, VerifyOtpDto } from './dto/auth.dto';
-import { UserRole, UserStatus, SocietyStatus } from '@prisma/client';
 import { normalizeIndianPhone } from '../../common/utils/phone';
+import { PrismaService } from '../../prisma/prisma.service';
 import { ComplianceService } from '../compliance/compliance.service';
 
 const ADMIN_SESSION_IDLE_SECONDS = 30 * 60; // 30 minutes
@@ -295,8 +296,8 @@ export class AuthService {
       societyId: user.societyId,
       managedBlocks: (user as any).managedBlocks ?? [],
     });
-    const accessToken = pair.accessToken;
-    const refreshToken = pair.refreshToken;
+    const {accessToken} = pair;
+    const {refreshToken} = pair;
     if (marziPair) {
       // 30-day TTL matches Marzi's refresh-token lifetime.
       await this.redis.set(

@@ -1,6 +1,7 @@
-import * as SecureStore from 'expo-secure-store';
-import { ApiClient, type TokenPair } from '@societyos/api-client';
 import { router } from 'expo-router';
+import * as SecureStore from 'expo-secure-store';
+
+import { ApiClient, type TokenPair } from '@societyos/api-client';
 
 // Reference process.env.EXPO_PUBLIC_API_URL directly so babel-preset-expo
 // inlines the value into the production bundle. (A dynamic/aliased lookup is
@@ -73,7 +74,7 @@ function mapError(err: unknown): never {
  * are fully loaded.
  */
 function authStore(): typeof import('../store/auth.store')['useAuthStore'] {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
+   
   return require('../store/auth.store').useAuthStore;
 }
 

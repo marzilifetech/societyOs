@@ -1,4 +1,6 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   View,
   Text,
@@ -7,15 +9,14 @@ import {
   Alert,
   ActivityIndicator,
 } from 'react-native';
-import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useTranslation } from 'react-i18next';
-import i18nInstance from '../../src/lib/i18n';
+
+import { DayDetailSheet } from '../../src/components/attendance/DayDetailSheet';
 import { DistanceChip } from '../../src/components/attendance/DistanceChip';
 import { MonthGrid } from '../../src/components/attendance/MonthGrid';
-import { DayDetailSheet } from '../../src/components/attendance/DayDetailSheet';
 import { SkeletonCard } from '../../src/components/attendance/SkeletonCard';
 import { useAttendance } from '../../src/hooks/useAttendance';
+import i18nInstance from '../../src/lib/i18n';
 
 function localeTag(lang: string) {
   return lang === 'en' ? 'en-IN' : `${lang}-IN`;

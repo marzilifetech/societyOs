@@ -73,7 +73,7 @@ describe('photo upload flow', () => {
   // ESM `import()` needs --experimental-vm-modules.
   function loadUploader() {
     jest.doMock('../src/lib/api', () => ({ api: { post: mockPost, get: jest.fn() } }));
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
+     
     return require('../src/lib/photo-upload') as typeof import('../src/lib/photo-upload');
   }
 

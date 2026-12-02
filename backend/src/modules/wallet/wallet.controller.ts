@@ -1,18 +1,18 @@
 import { BadRequestException, Controller, Get, Post, Body, Query, UseGuards } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
-import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiTags, ApiBearerAuth , ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import { UserRole } from '@prisma/client';
+import { Type } from 'class-transformer';
+import { IsNumber, IsOptional, IsString, IsPositive, IsNotEmpty, IsInt, MaxLength, Min } from 'class-validator';
+import { randomUUID } from 'node:crypto';
+
 import { WalletService } from './wallet.service';
+import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
+import { Roles } from '../../common/decorators/roles.decorator';
+import { SocietyId } from '../../common/decorators/society.decorator';
+import { ActiveUserGuard } from '../../common/guards/active-user.guard';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
-import { ActiveUserGuard } from '../../common/guards/active-user.guard';
-import { Roles } from '../../common/decorators/roles.decorator';
-import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
-import { SocietyId } from '../../common/decorators/society.decorator';
-import { UserRole } from '@prisma/client';
-import { IsNumber, IsOptional, IsString, IsPositive, IsNotEmpty, IsInt, MaxLength, Min } from 'class-validator';
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
 import { onlinePaymentDisabled } from '../../common/utils/online-payment.util';
 
 class TransactionPageDto {

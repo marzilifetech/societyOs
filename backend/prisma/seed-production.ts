@@ -21,6 +21,7 @@
  * Idempotent: re-running upserts the same root admin (safe to run twice).
  */
 import { PrismaClient } from '@prisma/client';
+
 import { normalizeIndianPhone } from '../src/common/utils/phone';
 
 const prisma = new PrismaClient();

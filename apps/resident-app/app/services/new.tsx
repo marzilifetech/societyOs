@@ -1,3 +1,7 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { LinearGradient } from 'expo-linear-gradient';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState, useMemo, useEffect } from 'react';
 import {
   View,
@@ -10,16 +14,8 @@ import {
   Alert,
   TextInput,
 } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
 
-import { filterPastAmPmSlots } from '../../src/lib/time-slots';
-import { api } from '../../src/lib/api';
-import { isResidentProfileMissing } from '../../src/lib/profile-guard';
-import { useTheme } from '../../src/hooks/useTheme';
 import {
   ScreenHeader,
   Display,
@@ -28,6 +24,10 @@ import {
   InfoRows,
   rd,
 } from '../../src/components/ui';
+import { useTheme } from '../../src/hooks/useTheme';
+import { api } from '../../src/lib/api';
+import { isResidentProfileMissing } from '../../src/lib/profile-guard';
+import { filterPastAmPmSlots } from '../../src/lib/time-slots';
 
 // Figma reference: Utility Service-6.jpg (book), Utility Service-7.jpg (success modal)
 

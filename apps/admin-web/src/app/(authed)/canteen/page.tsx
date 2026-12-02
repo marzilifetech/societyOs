@@ -1,12 +1,13 @@
 'use client';
 
-import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
 import { ChevronLeft, ChevronRight, Plus, X, UtensilsCrossed, ClipboardList } from 'lucide-react';
+import { useState } from 'react';
+import { toast } from 'sonner';
+
+import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
-import { ErrorState } from '@/components/ui/ErrorState';
 
 type MealType = 'BREAKFAST' | 'LUNCH' | 'SNACKS' | 'DINNER';
 type Tab = 'menu' | 'preorders';
@@ -243,7 +244,7 @@ export default function CanteenPage() {
     });
   }
 
-  const formattedDate = new Date(selectedDate + 'T00:00:00').toLocaleDateString('en-IN', {
+  const formattedDate = new Date(`${selectedDate  }T00:00:00`).toLocaleDateString('en-IN', {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
@@ -544,7 +545,7 @@ export default function CanteenPage() {
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-base font-semibold text-gray-900">
               Today&apos;s Pre-orders —{' '}
-              {new Date(today + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}
+              {new Date(`${today  }T00:00:00`).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}
             </h2>
             <span className="text-sm text-gray-500">{orders.length} order{orders.length !== 1 ? 's' : ''}</span>
           </div>

@@ -11,13 +11,14 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import { IsString, IsObject, IsOptional, Length } from 'class-validator';
+
 import { AuthService } from './auth.service';
-import { TotpService } from './totp.service';
 import { SendOtpDto, VerifyOtpDto, CareHandoffExchangeDto, LogoutDto } from './dto/auth.dto';
+import { TotpService } from './totp.service';
+import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { LocalOtpEnabledGuard } from '../../common/guards/local-otp-enabled.guard';
-import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
-import { IsString, IsObject, IsOptional, Length } from 'class-validator';
 
 class FcmTokenDto {
   @ApiProperty()

@@ -2,8 +2,9 @@
  * Tests for apps/resident-app/src/components/ErrorCard.tsx
  */
 
-import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
+import React from 'react';
+
 import { ErrorCard } from '../src/components/ErrorCard';
 
 describe('ErrorCard', () => {

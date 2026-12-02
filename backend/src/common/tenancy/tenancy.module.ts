@@ -1,6 +1,7 @@
 import { Module, MiddlewareConsumer, NestModule } from '@nestjs/common';
-import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule } from '@nestjs/config';
+import { JwtModule } from '@nestjs/jwt';
+
 import { TenantMiddleware } from './tenant.middleware';
 
 // AuthRedis is provided globally by JwtCoreModule (see common/auth/jwt-core.module.ts),

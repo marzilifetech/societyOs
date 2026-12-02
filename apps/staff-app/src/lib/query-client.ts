@@ -1,9 +1,10 @@
-import { AppState, type AppStateStatus } from 'react-native';
-import NetInfo from '@react-native-community/netinfo';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import NetInfo from '@react-native-community/netinfo';
+import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
 import { QueryClient, focusManager, onlineManager } from '@tanstack/react-query';
 import { persistQueryClient } from '@tanstack/react-query-persist-client';
-import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
+import { AppState, type AppStateStatus } from 'react-native';
+
 import { APP_VERSION_LABEL } from './app-version';
 
 const PERSIST_MAX_AGE_MS = 1000 * 60 * 60 * 24;

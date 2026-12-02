@@ -1,3 +1,7 @@
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import * as Haptics from 'expo-haptics';
+import * as ImagePicker from 'expo-image-picker';
+import { router, useLocalSearchParams, Stack } from 'expo-router';
 import { useState } from 'react';
 import {
   View,
@@ -9,14 +13,11 @@ import {
   Image,
   TextInput,
 } from 'react-native';
-import { router, useLocalSearchParams, Stack } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import * as ImagePicker from 'expo-image-picker';
-import * as Haptics from 'expo-haptics';
+
 import { api } from '../../../src/lib/api';
-import { compressImage } from '../../../src/lib/upload';
 import { uploadMediaAndGetKey } from '../../../src/lib/photo-upload';
+import { compressImage } from '../../../src/lib/upload';
 
 export default function LaundryPickupScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();

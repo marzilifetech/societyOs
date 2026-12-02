@@ -1,9 +1,10 @@
-import { DeviceReleaseController } from './device-release.controller';
 import { Module } from '@nestjs/common';
-import { NotificationsController } from './notifications.controller';
+
+import { DeviceReleaseController } from './device-release.controller';
 import { DevicesService } from './devices.service';
-import { PreferencesService } from './preferences.service';
 import { InboxService } from './inbox.service';
+import { NotificationsController } from './notifications.controller';
+import { PreferencesService } from './preferences.service';
 import { PrismaModule } from '../../prisma/prisma.module';
 
 @Module({

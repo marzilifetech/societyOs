@@ -1,4 +1,5 @@
 import type { HTMLAttributes, ReactNode, ThHTMLAttributes, TdHTMLAttributes } from 'react';
+
 import { cn } from './cn';
 
 export function Table({ className, children, ...rest }: HTMLAttributes<HTMLTableElement>) {

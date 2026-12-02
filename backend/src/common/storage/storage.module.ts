@@ -1,6 +1,7 @@
 import { Global, Module } from '@nestjs/common';
-import { S3Service } from './s3.service';
+
 import { MarziMediaSigner } from './marzi-media-signer.service';
+import { S3Service } from './s3.service';
 
 @Global()
 @Module({

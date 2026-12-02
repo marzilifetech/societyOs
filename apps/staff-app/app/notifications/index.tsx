@@ -1,4 +1,14 @@
+import { Ionicons } from '@expo/vector-icons';
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQueryClient,
+  type InfiniteData,
+} from '@tanstack/react-query';
+import * as Notifications from 'expo-notifications';
+import { Stack, router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   Image,
@@ -9,18 +19,9 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Stack, router, useFocusEffect } from 'expo-router';
-import * as Notifications from 'expo-notifications';
-import { Ionicons } from '@expo/vector-icons';
-import {
-  useInfiniteQuery,
-  useMutation,
-  useQueryClient,
-  type InfiniteData,
-} from '@tanstack/react-query';
-import { useTranslation } from 'react-i18next';
-import { api } from '../../src/lib/api';
+
 import { SkeletonCard } from '../../src/components/ui/Skeleton';
+import { api } from '../../src/lib/api';
 
 const BRAND = '#821A52'; // berry primary-500 (was legacy navy)
 const INBOX_KEY = ['notifications', 'inbox'] as const;

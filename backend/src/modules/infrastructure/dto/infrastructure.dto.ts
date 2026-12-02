@@ -1,6 +1,6 @@
-import { IsString, IsOptional, IsEnum, MaxLength } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { InfrastructureStatus, IncidentSeverity } from '@prisma/client';
+import { IsString, IsOptional, IsEnum, MaxLength } from 'class-validator';
 
 /**
  * The admin "Report Incident" form has always collected a title and a severity

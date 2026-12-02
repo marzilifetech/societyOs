@@ -1,6 +1,7 @@
+import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Platform, StyleSheet, Text, View } from 'react-native';
-import * as SplashScreen from 'expo-splash-screen';
+
 import { SplashMark } from './SplashMark';
 
 /** Must match `splash.backgroundColor` in app.json. */

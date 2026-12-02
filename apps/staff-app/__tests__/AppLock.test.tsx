@@ -20,15 +20,16 @@ jest.mock('../src/store/auth.store', () => {
   return { useAuthStore: { getState: () => ({ clearAuth }) } };
 });
 
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import React from 'react';
 import { BackHandler } from 'react-native';
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+
 import { AppLock } from '../src/components/AppLock';
-import { useLockStore } from '../src/store/lock.store';
-import { useAuthStore } from '../src/store/auth.store';
 import { getPinAttempts, recordFailedPinAttempt, verifyPin } from '../src/lib/pin';
+import { useAuthStore } from '../src/store/auth.store';
+import { useLockStore } from '../src/store/lock.store';
 
 const metrics = {
   frame: { x: 0, y: 0, width: 360, height: 800 },

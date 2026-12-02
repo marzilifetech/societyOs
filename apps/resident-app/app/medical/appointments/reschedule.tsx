@@ -1,10 +1,9 @@
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, View, Text, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { api } from '../../../src/lib/api';
-import { useTheme } from '../../../src/hooks/useTheme';
+
 import {
   ScreenHeader,
   Display,
@@ -12,6 +11,8 @@ import {
   PillButton,
   rd,
 } from '../../../src/components/ui';
+import { useTheme } from '../../../src/hooks/useTheme';
+import { api } from '../../../src/lib/api';
 
 // Figma: Reschedule Appointment (Medical Help Desk-2.jpg, Medical Help Desk-8.jpg)
 // API: GET /medical/slots?doctorId&date, GET /medical/appointments/:id,

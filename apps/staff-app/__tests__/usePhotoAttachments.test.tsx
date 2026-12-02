@@ -13,8 +13,9 @@ jest.mock('../src/lib/permissions', () => ({
 }));
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as ImagePicker from 'expo-image-picker';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
+import * as ImagePicker from 'expo-image-picker';
+
 import { usePhotoAttachments } from '../src/hooks/usePhotoAttachments';
 
 const pending = ImagePicker.getPendingResultAsync as jest.Mock;

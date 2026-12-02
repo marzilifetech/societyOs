@@ -1,3 +1,7 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { LinearGradient } from 'expo-linear-gradient';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import {
   View,
@@ -12,13 +16,8 @@ import {
   ActivityIndicator,
   Alert,
 } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
-import { api } from '../../src/lib/api';
-import { useTheme } from '../../src/hooks/useTheme';
+
 import { ErrorCard } from '../../src/components/ErrorCard';
 import {
   ScreenHeader,
@@ -29,6 +28,8 @@ import {
   IconCircle,
   rd,
 } from '../../src/components/ui';
+import { useTheme } from '../../src/hooks/useTheme';
+import { api } from '../../src/lib/api';
 
 // Figma refs: -6.jpg,-7.jpg (track, in-progress), -10.jpg (resolved + Rate), -11.jpg (rating submitted), -12.jpg (rating form)
 // API: GET /complaints/:id, POST /complaints/:id/rate { rating, comment }
@@ -58,8 +59,8 @@ function fmtDateTime(iso?: string): string {
   if (!iso) return '—';
   const d = new Date(iso);
   if (isNaN(d.getTime())) return '—';
-  return d.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }) +
-    ', ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  return `${d.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }) 
+    }, ${  d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
 }
 
 // Keyed by the backend ComplaintCategory enum value (what GET /complaints/:id returns).

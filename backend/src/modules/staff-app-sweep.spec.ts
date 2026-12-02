@@ -8,10 +8,11 @@
  *      either by rejecting the request (forbidNonWhitelisted) or by declaring
  *      no body at all.
  */
-import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
-import { ServiceRequestService } from './service-request/service-request.service';
-import { LaundryService } from './laundry/laundry.service';
+import { ConflictException, ForbiddenException } from '@nestjs/common';
+
 import { HousekeepingService } from './housekeeping/housekeeping.service';
+import { LaundryService } from './laundry/laundry.service';
+import { ServiceRequestService } from './service-request/service-request.service';
 
 const noopPush = { send: jest.fn().mockResolvedValue({ ok: true }), sendToSociety: jest.fn() } as any;
 const noopGateway = { emitToSociety: jest.fn(), emitToUser: jest.fn() } as any;
@@ -119,7 +120,7 @@ describe('LaundryService.markPickedUp', () => {
       photoUrl: 'https://cdn/x.jpg',
       garmentCount: 12,
     });
-    const data = prisma.laundryBooking.update.mock.calls[0][0].data;
+    const {data} = prisma.laundryBooking.update.mock.calls[0][0];
     expect(data).toMatchObject({ pickupPhotoUrl: 'https://cdn/x.jpg', itemCount: 12 });
   });
 
@@ -132,7 +133,7 @@ describe('LaundryService.markPickedUp', () => {
   it('still records the pickup when no photo or count was captured', async () => {
     const prisma: any = makePrisma();
     await new LaundryService(prisma, noopS3, noopPush).markPickedUp('lb-1', 'soc-1', {});
-    const data = prisma.laundryBooking.update.mock.calls[0][0].data;
+    const {data} = prisma.laundryBooking.update.mock.calls[0][0];
     // Refusing the pickup outright would leave the booking stuck.
     expect(data.status).toBe('PICKED_UP');
     expect(data.pickupPhotoUrl).toBeUndefined();
@@ -163,7 +164,7 @@ describe('HousekeepingService.updateStatus', () => {
       afterPhotoUrl: 'https://cdn/after.jpg',
       notes: 'Balcony done too',
     });
-    const data = prisma.housekeepingRequest.update.mock.calls[0][0].data;
+    const {data} = prisma.housekeepingRequest.update.mock.calls[0][0];
     expect(data).toMatchObject({
       status: 'COMPLETED',
       beforePhotoUrl: 'https://cdn/before.jpg',
@@ -178,7 +179,7 @@ describe('HousekeepingService.updateStatus', () => {
     await new HousekeepingService(prisma, noopS3, noopPush).updateStatus('hk-1', 'soc-1', {
       status: 'IN_PROGRESS' as any,
     });
-    const data = prisma.housekeepingRequest.update.mock.calls[0][0].data;
+    const {data} = prisma.housekeepingRequest.update.mock.calls[0][0];
     expect('beforePhotoUrl' in data).toBe(false);
     expect('afterPhotoUrl' in data).toBe(false);
   });

@@ -1,9 +1,10 @@
-import { Test, TestingModule } from '@nestjs/testing';
 import { ConflictException, ForbiddenException } from '@nestjs/common';
+import { Test, TestingModule } from '@nestjs/testing';
+
 import { StaffService } from './staff.service';
-import { PrismaService } from '../../prisma/prisma.service';
-import { S3Service } from '../../common/storage/s3.service';
 import { RealtimeGateway } from '../../common/realtime/realtime.gateway';
+import { S3Service } from '../../common/storage/s3.service';
+import { PrismaService } from '../../prisma/prisma.service';
 import { VisitorService } from '../visitor/visitor.service';
 
 const mockPrisma = {
@@ -341,7 +342,7 @@ describe('StaffService phone lookups', () => {
     };
     const svc = new StaffService(prisma, {} as any, { emit: jest.fn() } as any, {} as any);
     await svc.lookupResidentByPhone('soc', ' 98765 43210 ').catch(() => undefined);
-    const where = prisma.resident.findFirst.mock.calls[0][0].where;
+    const {where} = prisma.resident.findFirst.mock.calls[0][0];
     expect(where.user.phone.in).toEqual(expect.arrayContaining(['+919876543210', '9876543210']));
   });
 });

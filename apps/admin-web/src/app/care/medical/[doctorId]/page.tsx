@@ -1,11 +1,13 @@
 'use client';
 
-import { useParams, useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { Stethoscope, Info, CalendarDays, AlertCircle } from 'lucide-react';
-import { careApi } from '@/lib/care-api';
+import { useParams, useRouter } from 'next/navigation';
+
 import { CareHeader } from '@/components/care/chrome';
 import { Button, EmptyState } from '@/components/primitives';
+import { careApi } from '@/lib/care-api';
+
 import {
   type DoctorDetail,
   Stars,

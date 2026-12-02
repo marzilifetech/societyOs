@@ -1,8 +1,9 @@
+import { useQuery } from '@tanstack/react-query';
+import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { View, Text, TouchableOpacity, FlatList, ActivityIndicator } from 'react-native';
-import { Stack } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useQuery } from '@tanstack/react-query';
+
 import { api } from '../../src/lib/api';
 
 const RANGES = ['today', 'week', 'upcoming'] as const;

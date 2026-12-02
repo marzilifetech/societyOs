@@ -1,6 +1,6 @@
+import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import * as SplashScreen from 'expo-splash-screen';
 
 /** app.json `splash.backgroundColor` — also the Android window background. */
 export const SPLASH_BACKGROUND = '#6E0043';

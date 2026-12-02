@@ -1,8 +1,6 @@
 'use client';
 
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery , useQueryClient } from '@tanstack/react-query';
 import {
   LayoutDashboard, Users, UserCircle, Trophy, CalendarOff, UserCheck, Clock,
   Wrench, FileText, MessageSquareWarning, Receipt, Megaphone, CalendarDays, Siren,
@@ -13,14 +11,16 @@ import {
   ScrollText, UserCog, Layers, type LucideIcon,
   ChevronRight, LogOut,
 } from 'lucide-react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+
 import { SocietySwitcher } from '@/components/layout/SocietySwitcher';
-import { useAuthStore } from '@/store/auth.store';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
-import { useAccess } from '@/lib/useAccess';
 import { PERMISSIONS, type Permission } from '@/lib/permissions';
-import { useQueryClient } from '@tanstack/react-query';
 import { signOut } from '@/lib/session';
+import { useAccess } from '@/lib/useAccess';
+import { useAuthStore } from '@/store/auth.store';
 
 /**
  * `permission` gates visibility. An item WITHOUT one is considered universally
@@ -103,7 +103,7 @@ const SUPER_ADMIN_ONLY = new Set(['/platform', '/societies', '/building-admins']
 
 function NavItem({ href, icon: Icon, label, badge }: Item & { badge?: number }) {
   const pathname = usePathname();
-  const active = pathname === href || pathname.startsWith(href + '/');
+  const active = pathname === href || pathname.startsWith(`${href  }/`);
 
   return (
     <Link

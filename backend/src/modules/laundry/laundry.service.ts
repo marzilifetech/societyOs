@@ -1,10 +1,11 @@
 import { BadRequestException, Injectable, ForbiddenException, Logger, NotFoundException } from '@nestjs/common';
 import { LaundryBookingStatus, LaundryType } from '@prisma/client';
-import { PrismaService } from '../../prisma/prisma.service';
-import { S3Service } from '../../common/storage/s3.service';
+
 import { PushService } from '../../common/notification/push.service';
-import { requireResidentByUserId } from '../../common/utils/resident-context';
+import { S3Service } from '../../common/storage/s3.service';
 import { requireOwnedById } from '../../common/tenancy/require-owned.util';
+import { requireResidentByUserId } from '../../common/utils/resident-context';
+import { PrismaService } from '../../prisma/prisma.service';
 
 const SLOTS = ['09:00', '11:00', '14:00', '16:00'];
 const IST_OFFSET_MS = 330 * 60 * 1000;

@@ -1,3 +1,6 @@
+import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import { router, useLocalSearchParams, Stack } from 'expo-router';
 import { useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -8,18 +11,17 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { router, useLocalSearchParams, Stack } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
-import { Ionicons } from '@expo/vector-icons';
+
 import { swallow } from '@societyos/mobile-core';
-import { api } from '../../../src/lib/api';
-import { AppHeader, Card } from '../../../src/components/ui';
+
 import { QueryScreen } from '../../../src/components/QueryScreen';
 import { PhotoPicker } from '../../../src/components/task/PhotoPicker';
 import { TaskSummaryCard } from '../../../src/components/task/TaskSummaryCard';
+import { AppHeader, Card } from '../../../src/components/ui';
 import { usePhotoAttachments } from '../../../src/hooks/usePhotoAttachments';
 import { useRefreshTask, useTask } from '../../../src/hooks/useTask';
+import { api } from '../../../src/lib/api';
 import { useTimerStore } from '../../../src/store/timer.store';
 
 const MAX_PHOTOS = 5;

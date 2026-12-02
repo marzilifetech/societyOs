@@ -1,7 +1,5 @@
 'use client';
 
-import { Suspense, useEffect, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
 import {
   ArrowLeft,
   ArrowRight,
@@ -10,14 +8,18 @@ import {
   Headphones,
   Layers,
 } from 'lucide-react';
-import { api } from '@/lib/api';
-import { useAuthStore } from '@/store/auth.store';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
+
 import {
   unwrapApiEnvelope,
   isVerifyOtpTotpChallenge,
   type AdminVerifyOtpPayload,
 } from '@societyos/api-client';
+
 import { Button, Field, Input } from '@/components/primitives';
+import { api } from '@/lib/api';
+import { useAuthStore } from '@/store/auth.store';
 
 type Step = 'phone' | 'otp' | '2fa';
 
@@ -294,12 +296,12 @@ function LoginPageInner() {
               <span
                 key={s}
                 className={
-                  'h-1 rounded-full transition-all ' +
-                  (i === stepIndex
+                  `h-1 rounded-full transition-all ${ 
+                  i === stepIndex
                     ? 'w-8 bg-primary-700'
                     : i < stepIndex
                       ? 'w-8 bg-primary-200'
-                      : 'w-4 bg-gray-200')
+                      : 'w-4 bg-gray-200'}`
                 }
               />
             ))}

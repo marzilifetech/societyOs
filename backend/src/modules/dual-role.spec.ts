@@ -8,9 +8,10 @@
  * requests. These tests pin the rule — personalisation keys on `isResident`
  * (a fact about occupying a flat), scope-widening keys on `role`.
  */
-import { RolesGuard } from '../common/guards/roles.guard';
 import { UserRole } from '@prisma/client';
+
 import { ROLES_KEY } from '../common/decorators/roles.decorator';
+import { RolesGuard } from '../common/guards/roles.guard';
 
 function guardFor(requiredRoles: UserRole[] | undefined, user: Record<string, unknown>) {
   const reflector: any = {

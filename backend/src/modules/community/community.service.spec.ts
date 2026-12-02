@@ -1,9 +1,10 @@
-import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException, ForbiddenException } from '@nestjs/common';
+import { Test, TestingModule } from '@nestjs/testing';
 import { CommunityPostStatus, UserRole } from '@prisma/client';
+
 import { CommunityService } from './community.service';
-import { PrismaService } from '../../prisma/prisma.service';
 import { PushService } from '../../common/notification/push.service';
+import { PrismaService } from '../../prisma/prisma.service';
 
 const mockPrisma: Record<string, any> = {
   communityPost: { findUnique: jest.fn(), findFirst: jest.fn(), update: jest.fn() },

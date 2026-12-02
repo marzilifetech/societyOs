@@ -1,10 +1,11 @@
 'use client';
 
+import { Stethoscope, HeartPulse, CalendarDays, Pill, FileText, LogOut } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Stethoscope, HeartPulse, CalendarDays, Pill, FileText, LogOut } from 'lucide-react';
-import { useCareAuth } from '@/store/care-auth.store';
+
 import { BottomNav, CareBody } from '@/components/care/chrome';
+import { useCareAuth } from '@/store/care-auth.store';
 
 const QUICK = [
   {

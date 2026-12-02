@@ -1,7 +1,8 @@
 import { Injectable, NotFoundException, BadRequestException, Logger } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
-import { PushService } from '../../common/notification/push.service';
 import { createHmac } from 'crypto';
+
+import { PushService } from '../../common/notification/push.service';
+import { PrismaService } from '../../prisma/prisma.service';
 
 @Injectable()
 export class WalletService {
@@ -50,7 +51,7 @@ export class WalletService {
     const keySecret = process.env.RAZORPAY_KEY_SECRET;
     if (!keyId || !keySecret) return;
     try {
-      // eslint-disable-next-line @typescript-eslint/no-var-requires
+       
       const Razorpay = require('razorpay');
       this.razorpay = new Razorpay({ key_id: keyId, key_secret: keySecret });
     } catch (e) {

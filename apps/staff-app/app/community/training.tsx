@@ -1,11 +1,13 @@
+import { useQuery } from '@tanstack/react-query';
+import { VideoView, useVideoPlayer } from 'expo-video';
 import { useState } from 'react';
 import { View, Text, FlatList, TouchableOpacity, ActivityIndicator, TextInput, Modal, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useQuery } from '@tanstack/react-query';
-import { api } from '../../src/lib/api';
-import { CategoryPill } from '../../src/components/community/CategoryPill';
 import { WebView } from 'react-native-webview';
-import { VideoView, useVideoPlayer } from 'expo-video';
+
+import { CategoryPill } from '../../src/components/community/CategoryPill';
+import { api } from '../../src/lib/api';
+
 
 type Material = {
   id: string;

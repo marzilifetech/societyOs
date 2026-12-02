@@ -1,4 +1,8 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useQuery } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import type { ComponentProps } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   View,
   Text,
@@ -6,24 +10,22 @@ import {
   ScrollView,
   ActivityIndicator,
 } from 'react-native';
-import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useTranslation } from 'react-i18next';
-import i18nInstance from '../../src/lib/i18n';
-import { useQuery } from '@tanstack/react-query';
+
 import { flatLabel, type ServiceRequest } from '@societyos/api-client';
-import { useAuthStore } from '../../src/store/auth.store';
-import { getUnwrapped, getUnwrappedArray } from '../../src/lib/unwrapped-get';
+import { colors } from '@societyos/theme';
+
 import { SkeletonCard, SkeletonRow } from '../../src/components/attendance/SkeletonCard';
 import { ErrorCard } from '../../src/components/ErrorCard';
-import { isSecurityStaff } from '../../src/lib/security-staff';
-import { HEALTH_ENABLED } from '../../src/lib/features';
-import { Ionicons } from '@expo/vector-icons';
-import { colors } from '@societyos/theme';
 import { Card, EmptyState, StatusChip } from '../../src/components/ui';
-import { TASK_STATUS_TONES, toneFor } from '../../src/lib/status-theme';
-import { SOS_ACTIVE_KEY, fetchActiveSos } from '../../src/lib/sos';
+import { HEALTH_ENABLED } from '../../src/lib/features';
 import { HOUSEKEEPING_KEY, fetchMyHousekeeping } from '../../src/lib/housekeeping';
+import i18nInstance from '../../src/lib/i18n';
+import { isSecurityStaff } from '../../src/lib/security-staff';
+import { SOS_ACTIVE_KEY, fetchActiveSos } from '../../src/lib/sos';
+import { TASK_STATUS_TONES, toneFor } from '../../src/lib/status-theme';
+import { getUnwrapped, getUnwrappedArray } from '../../src/lib/unwrapped-get';
+import { useAuthStore } from '../../src/store/auth.store';
 
 type QuickActionIcon = ComponentProps<typeof Ionicons>['name'];
 

@@ -1,14 +1,17 @@
 'use client';
 
-import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Receipt, ChevronLeft, ChevronRight, X, AlertTriangle, Settings2 } from 'lucide-react';
+import Link from 'next/link';
+import { useState } from 'react';
 import { toast } from 'sonner';
+
+import type { MaintenanceBill } from '@societyos/api-client';
+
+import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
-import type { MaintenanceBill } from '@societyos/api-client';
-import { ErrorState } from '@/components/ui/ErrorState';
-import Link from 'next/link';
-import { Receipt, ChevronLeft, ChevronRight, X, AlertTriangle, Settings2 } from 'lucide-react';
+
 
 /** Society maintenance rate card (GET/PUT /admin/maintenance/rate-config). */
 type MaintenanceRate = {
@@ -191,8 +194,8 @@ export default function MaintenancePage() {
     onSuccess: (data: any) => {
       qc.invalidateQueries({ queryKey: ['admin-maintenance'] });
       toast.success(
-        `Generated ${data?.created ?? 0} bill(s)` +
-          (data?.totalAmount ? ` totalling ₹${Number(data.totalAmount).toLocaleString('en-IN')}.` : '.'),
+        `Generated ${data?.created ?? 0} bill(s)${ 
+          data?.totalAmount ? ` totalling ₹${Number(data.totalAmount).toLocaleString('en-IN')}.` : '.'}`,
       );
       setShowGenerateForm(false);
       setGenMessage(null);

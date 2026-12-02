@@ -6,6 +6,7 @@
  * subscription pause/cancel look broken from the dashboard.
  */
 import { BadRequestException } from '@nestjs/common';
+
 import { ParseEntityIdPipe, isEntityId } from './parse-entity-id.pipe';
 
 describe('ParseEntityIdPipe', () => {

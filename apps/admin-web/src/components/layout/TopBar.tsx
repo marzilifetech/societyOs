@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { Building2, MapPin } from 'lucide-react';
+
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/store/auth.store';
 

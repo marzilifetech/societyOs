@@ -1,5 +1,5 @@
 {
-  "extends": "@societyos/config/typescript/nextjs",
+  "extends": "@societyos/config/typescript",
   "compilerOptions": {
     "outDir": "dist",
     "rootDir": "src"

@@ -1,15 +1,16 @@
-import { View, Text, TouchableOpacity, ScrollView, Alert, Switch, Image, Linking } from 'react-native';
-import { router } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { router } from 'expo-router';
+import { View, Text, TouchableOpacity, ScrollView, Alert, Switch, Image, Linking } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { ErrorCard } from '../../src/components/ErrorCard';
+import { Display, StatusPill } from '../../src/components/ui';
+import { useTheme } from '../../src/hooks/useTheme';
 import { api } from '../../src/lib/api';
 import { HEALTH_ENABLED } from '../../src/lib/features';
-import { useAuthStore } from '../../src/store/auth.store';
 import { useAccessibilityStore } from '../../src/store/accessibility.store';
-import { useTheme } from '../../src/hooks/useTheme';
-import { Display, StatusPill } from '../../src/components/ui';
-import { ErrorCard } from '../../src/components/ErrorCard';
+import { useAuthStore } from '../../src/store/auth.store';
 
 // Soft card shadow matching the redesign-kit RoundCard surface.
 const cardShadow = {

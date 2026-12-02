@@ -1,13 +1,15 @@
-import type { ComponentProps } from 'react';
-import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
-import { router, Stack } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
+import { router, Stack } from 'expo-router';
+import type { ComponentProps } from 'react';
+import { useTranslation } from 'react-i18next';
+import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
 import { colors } from '@societyos/theme';
+
+import { AppHeader } from '../../src/components/ui';
 import i18nInstance from '../../src/lib/i18n';
 import { useSettingsStore } from '../../src/store/settings.store';
-import { AppHeader } from '../../src/components/ui';
 
 type RowIcon = ComponentProps<typeof Ionicons>['name'];
 

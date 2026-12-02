@@ -1,4 +1,5 @@
 import { View, Text, TouchableOpacity } from 'react-native';
+
 import { StarStrip } from './StarStrip';
 
 type Props = {

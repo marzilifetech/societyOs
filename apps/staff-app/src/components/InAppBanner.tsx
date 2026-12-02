@@ -1,9 +1,9 @@
+import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+
 import { useNotificationBanner } from '../contexts/NotificationContext';
-import { useLockStore } from '../store/lock.store';
 import { appNavigator } from '../lib/navigation';
 import {
   actionsForGroup,
@@ -11,6 +11,7 @@ import {
   performNotificationAction,
   visualForNotification,
 } from '../lib/notification-routes';
+import { useLockStore } from '../store/lock.store';
 
 const SUCCESS_INK = '#1F7A45';
 const DESTRUCTIVE = '#DC2626';

@@ -1,12 +1,14 @@
 'use client';
 
-import { Suspense, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useState } from 'react';
 import { toast } from 'sonner';
-import { careApi } from '@/lib/care-api';
+
 import { CareHeader, CareBody } from '@/components/care/chrome';
 import { Button, Field, Textarea, cn } from '@/components/primitives';
+import { careApi } from '@/lib/care-api';
+
 import { VITAL_META, VITAL_TYPES, isVitalType, type VitalType } from '../../_components';
 
 function LogVitalInner() {

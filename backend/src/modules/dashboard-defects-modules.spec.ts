@@ -3,17 +3,18 @@
  * Each block names the report it closes.
  */
 import { BadRequestException, NotFoundException, ConflictException } from '@nestjs/common';
-import { NoticeService } from './notice/notice.service';
-import { MedicalService } from './medical/medical.service';
+
 import { AgmService } from './agm/agm.service';
-import { ParkingService } from './parking/parking.service';
-import { WalletService } from './wallet/wallet.service';
 import { ConciergeService } from './concierge/concierge.service';
-import { InfrastructureService } from './infrastructure/infrastructure.service';
-import { SocietyService } from './society/society.service';
 import { normaliseConciergeType } from './concierge/dto/concierge.dto';
-import { normaliseVendorCategory, VendorCategory } from './vendor/dto/create-vendor.dto';
+import { InfrastructureService } from './infrastructure/infrastructure.service';
+import { MedicalService } from './medical/medical.service';
+import { NoticeService } from './notice/notice.service';
+import { ParkingService } from './parking/parking.service';
+import { SocietyService } from './society/society.service';
 import { resolveLeaveFields } from './staff/dto/staff.dto';
+import { normaliseVendorCategory, VendorCategory } from './vendor/dto/create-vendor.dto';
+import { WalletService } from './wallet/wallet.service';
 
 const noopPush = {
   send: jest.fn().mockResolvedValue({ ok: true }),
@@ -57,7 +58,7 @@ describe('MedicalService.updateMedicalStaff', () => {
       availableDays: ['Tue', 'Thu'],
     });
 
-    const data = prisma.medicalStaff.update.mock.calls[0][0].data;
+    const {data} = prisma.medicalStaff.update.mock.calls[0][0];
     // Would previously have been passed straight to Prisma -> "Unknown argument".
     expect(data.availableDays).toBeUndefined();
     expect(data.schedule).toEqual({ availableDays: ['Tue', 'Thu'], timeSlots: ['09:00'] });
@@ -309,7 +310,7 @@ describe('ConciergeService.createRequest', () => {
       preferredTime: 'Today evening',
     });
 
-    const data = prisma.conciergeRequest.create.mock.calls[0][0].data;
+    const {data} = prisma.conciergeRequest.create.mock.calls[0][0];
     expect(data.type).toBe('OTHER');
     expect(data.description).toContain('Move a sofa');
     expect(data.description).toContain('Heavy Lifting');
@@ -358,7 +359,7 @@ describe('InfrastructureService', () => {
       description: 'Between floors 3 and 4',
       severity: 'CRITICAL' as any,
     });
-    const data = prisma.infraIncident.create.mock.calls[0][0].data;
+    const {data} = prisma.infraIncident.create.mock.calls[0][0];
     expect(data).toMatchObject({ title: 'Lift stuck', severity: 'CRITICAL' });
   });
 

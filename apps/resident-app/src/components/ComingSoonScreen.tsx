@@ -1,8 +1,9 @@
-import { View, Text, TouchableOpacity } from 'react-native';
-import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { useTheme } from '../hooks/useTheme';
+import { router } from 'expo-router';
+import { View, Text, TouchableOpacity } from 'react-native';
+
 import { ScreenHeader, Display, PillButton, IconCircle, rd } from './ui';
+import { useTheme } from '../hooks/useTheme';
 
 type Props = {
   title: string;

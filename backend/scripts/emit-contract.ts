@@ -21,8 +21,8 @@ import 'reflect-metadata';
 import { RequestMethod, VersioningType } from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA, VERSION_METADATA } from '@nestjs/common/constants';
 import { ModulesContainer, NestContainer } from '@nestjs/core';
-import { Test } from '@nestjs/testing';
 import { SwaggerModule } from '@nestjs/swagger';
+import { Test } from '@nestjs/testing';
 import { writeFileSync, mkdirSync } from 'fs';
 import { join } from 'path';
 
@@ -101,7 +101,7 @@ async function main() {
   // ---- routes.snapshot.txt ------------------------------------------------
   // Read straight off the decorators rather than the Express router: it keeps guard
   // metadata (which the router does not carry) next to the path it protects.
-  const container = (app as unknown as { container: NestContainer }).container;
+  const {container} = (app as unknown as { container: NestContainer });
   const modules: ModulesContainer = container.getModules();
 
   const lines = new Set<string>();

@@ -1,15 +1,17 @@
-import { useEffect, type ComponentProps } from 'react';
+import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
+import { useColorScheme } from 'nativewind';
+import { useEffect, type ComponentProps } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useTranslation } from 'react-i18next';
-import { Ionicons } from '@expo/vector-icons';
-import i18nInstance from '../../src/lib/i18n';
-import { useColorScheme } from 'nativewind';
-import { useSettingsStore } from '../../src/store/settings.store';
-import { useLockStore } from '../../src/store/lock.store';
-import { appNavigator } from '../../src/lib/navigation';
+
 import { colors } from '@societyos/theme';
+
+import i18nInstance from '../../src/lib/i18n';
+import { appNavigator } from '../../src/lib/navigation';
+import { useLockStore } from '../../src/store/lock.store';
+import { useSettingsStore } from '../../src/store/settings.store';
 
 const ACTIVE_LIGHT = colors.primary[500];
 const ACTIVE_DARK = colors.primary[200];

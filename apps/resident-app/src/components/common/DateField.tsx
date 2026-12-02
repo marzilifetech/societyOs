@@ -1,7 +1,8 @@
+import { Ionicons } from '@expo/vector-icons';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import { useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, Platform } from 'react-native';
-import DateTimePicker from '@react-native-community/datetimepicker';
-import { Ionicons } from '@expo/vector-icons';
+
 import { localDateString, parseLocalDate } from '../../utils/date';
 
 type Mode = 'date' | 'time' | 'datetime';

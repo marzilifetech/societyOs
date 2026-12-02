@@ -1,8 +1,9 @@
 'use client';
 
-import { Suspense, useEffect, useRef, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
 import { HeartPulse, AlertCircle } from 'lucide-react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useRef, useState } from 'react';
+
 import { CARE_API_BASE } from '@/lib/care-api';
 import { useCareAuth, type CareUser } from '@/store/care-auth.store';
 

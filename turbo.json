@@ -20,6 +20,9 @@
     },
     "typecheck": {
       "dependsOn": ["^typecheck"]
+    },
+    "lint:fix": {
+      "cache": false
     }
   }
 }

@@ -1,3 +1,4 @@
+import { CameraView } from 'expo-camera';
 import { useCallback, useRef } from 'react';
 import {
   Platform,
@@ -6,7 +7,6 @@ import {
   type NativeSyntheticEvent,
   type ViewStyle,
 } from 'react-native';
-import { CameraView } from 'expo-camera';
 
 const VIEW_NAME = 'MarziQrScannerView';
 

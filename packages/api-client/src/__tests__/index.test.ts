@@ -3,7 +3,7 @@
  * and correctly re-exported. This exercises every line in index.ts and
  * guarantees the public API contract is stable.
  */
-import * as pkg from '../index';
+import * as pkg from "..";
 
 describe('package barrel (index.ts)', () => {
   it('exports ApiClient class', () => {

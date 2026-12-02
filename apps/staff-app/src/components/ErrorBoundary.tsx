@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
+
 import { Sentry } from '../lib/sentry';
 
 type Props = { children: React.ReactNode };

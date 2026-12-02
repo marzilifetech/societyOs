@@ -1,3 +1,6 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import {
   View,
@@ -7,13 +10,8 @@ import {
   ScrollView,
   Alert,
 } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Ionicons } from '@expo/vector-icons';
 
-import { api } from '../../src/lib/api';
-import { useTheme } from '../../src/hooks/useTheme';
 import {
   ScreenHeader,
   Display,
@@ -22,6 +20,8 @@ import {
   IconCircle,
   rd,
 } from '../../src/components/ui';
+import { useTheme } from '../../src/hooks/useTheme';
+import { api } from '../../src/lib/api';
 
 // ── Star selector ──────────────────────────────────────────────────────────────
 

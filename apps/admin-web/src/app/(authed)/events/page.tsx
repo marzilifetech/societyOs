@@ -1,13 +1,15 @@
 'use client';
 
-import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
 import { Calendar, Plus, Users, X } from 'lucide-react';
+import { useState } from 'react';
+import { toast } from 'sonner';
+
+import type { Society_Event, EventCategory } from '@societyos/api-client';
+
+import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
-import type { Society_Event, EventCategory } from '@societyos/api-client';
-import { ErrorState } from '@/components/ui/ErrorState';
 
 interface EventForm {
   title: string;

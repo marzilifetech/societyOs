@@ -1,17 +1,18 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useRouter, useParams } from 'next/navigation';
-import Link from 'next/link';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
 import { ArrowLeft, CalendarDays, ArrowLeftRight, Ban, UserX, Plus, Trash2, Clock } from 'lucide-react';
+import Link from 'next/link';
+import { useRouter, useParams } from 'next/navigation';
+import { useState, useEffect } from 'react';
+import { toast } from 'sonner';
+
+import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
-import { ErrorState } from '@/components/ui/ErrorState';
 import { uploadViaMedia } from '@/lib/media-upload';
-import { useAccess } from '@/lib/useAccess';
 import { PERMISSIONS } from '@/lib/permissions';
+import { useAccess } from '@/lib/useAccess';
 
 const SALARY_FIELDS = [
   { key: 'base', label: 'Basic (₹)' },

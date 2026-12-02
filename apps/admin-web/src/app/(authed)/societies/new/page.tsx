@@ -1,9 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { useMutation } from '@tanstack/react-query';
-import { toast } from 'sonner';
 import {
   ArrowLeft,
   ArrowRight,
@@ -14,9 +11,13 @@ import {
   UserCog,
 } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useMemo, useState } from 'react';
+import { toast } from 'sonner';
+
+import { Button, Card, Field, Input, Textarea } from '@/components/primitives';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/store/auth.store';
-import { Button, Card, Field, Input, Textarea } from '@/components/primitives';
 
 type Step = 1 | 2 | 3 | 4 | 5;
 
@@ -215,12 +216,12 @@ export default function NewSocietyPage() {
             <div key={s.n} className="flex items-center gap-1 shrink-0">
               <div
                 className={
-                  'flex items-center gap-1.5 px-2.5 h-8 rounded-lg text-[13px] font-medium ' +
-                  (active
+                  `flex items-center gap-1.5 px-2.5 h-8 rounded-lg text-[13px] font-medium ${ 
+                  active
                     ? 'bg-gray-950 text-white'
                     : complete
                       ? 'bg-gray-100 text-gray-900'
-                      : 'text-gray-400')
+                      : 'text-gray-400'}`
                 }
               >
                 {complete ? (

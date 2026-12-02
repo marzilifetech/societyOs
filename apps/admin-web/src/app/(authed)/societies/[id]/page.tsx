@@ -1,15 +1,16 @@
 'use client';
 
-import { useState } from 'react';
-import { useParams } from 'next/navigation';
-import Link from 'next/link';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
 import { ArrowLeft, ShieldAlert } from 'lucide-react';
-import { api } from '@/lib/api';
-import { ErrorState } from '@/components/ui/ErrorState';
-import { useAuthStore } from '@/store/auth.store';
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
+import { useState } from 'react';
+import { toast } from 'sonner';
+
 import { Card } from '@/components/primitives';
+import { ErrorState } from '@/components/ui/ErrorState';
+import { api } from '@/lib/api';
+import { useAuthStore } from '@/store/auth.store';
 
 type SocietyDetail = {
   id: string;

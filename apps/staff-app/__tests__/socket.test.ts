@@ -35,9 +35,10 @@ jest.mock('../src/store/auth.store', () => {
 });
 
 import { io } from 'socket.io-client';
+
 import { api } from '../src/lib/api';
-import { useAuthStore } from '../src/store/auth.store';
 import { subscribe, disconnect } from '../src/lib/socket';
+import { useAuthStore } from '../src/store/auth.store';
 
 const authState = useAuthStore.getState() as { token: string | null };
 

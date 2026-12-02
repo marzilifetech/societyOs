@@ -1,11 +1,9 @@
-import { useState, useEffect } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState, useEffect } from 'react';
+import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
 
-import { api } from '../../src/lib/api';
-import { useTheme } from '../../src/hooks/useTheme';
 import { ErrorCard } from '../../src/components/ErrorCard';
 import {
   ScreenHeader,
@@ -16,6 +14,8 @@ import {
   SegmentedTabs,
   rd,
 } from '../../src/components/ui';
+import { useTheme } from '../../src/hooks/useTheme';
+import { api } from '../../src/lib/api';
 
 type Tab = 'notices' | 'polls';
 

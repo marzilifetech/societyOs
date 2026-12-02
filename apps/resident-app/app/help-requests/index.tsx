@@ -1,14 +1,11 @@
-import { ScrollView, View, Text, TouchableOpacity, RefreshControl } from 'react-native';
-import { router } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { useQuery } from '@tanstack/react-query';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { ScrollView, View, Text, TouchableOpacity, RefreshControl } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { api } from '../../src/lib/api';
-import { useTheme } from '../../src/hooks/useTheme';
 import { ErrorCard } from '../../src/components/ErrorCard';
-import { conciergeStatus, conciergeTypeLabel, isConciergeActive } from '../../src/utils/concierge';
 import {
   ScreenHeader,
   Display,
@@ -18,6 +15,9 @@ import {
   StatusPill,
   rd,
 } from '../../src/components/ui';
+import { useTheme } from '../../src/hooks/useTheme';
+import { api } from '../../src/lib/api';
+import { conciergeStatus, conciergeTypeLabel, isConciergeActive } from '../../src/utils/concierge';
 
 // Staff Help Request Home — Figma "Staff Help Request.jpg"
 // Categories: Package Pickup, Heavy Lifting, Document Collect, Elderly Assist, Minor Fix, Other Help

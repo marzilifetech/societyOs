@@ -13,6 +13,7 @@
  *   ADMIN_EMAIL is optional.
  */
 import { PrismaClient } from '@prisma/client';
+
 import { normalizeIndianPhone } from '../src/common/utils/phone';
 
 const prisma = new PrismaClient();
@@ -60,8 +61,8 @@ async function main(): Promise<void> {
 
   console.log('✅ Super admin granted.');
   console.log(
-    `   ${admin.name} — phone=${admin.phone} role=${admin.role} status=${admin.status}` +
-      (admin.email ? ` <${admin.email}>` : ''),
+    `   ${admin.name} — phone=${admin.phone} role=${admin.role} status=${admin.status}${ 
+      admin.email ? ` <${admin.email}>` : ''}`,
   );
   console.log('   Log in at the admin panel with this phone; OTP arrives by SMS.');
 }

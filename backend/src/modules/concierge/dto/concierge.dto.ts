@@ -1,6 +1,6 @@
-import { IsInt, IsNotEmpty, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { ConciergeRequestType } from '@prisma/client';
+import { IsInt, IsNotEmpty, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 
 export class RateConciergeDto {
   @ApiProperty({ minimum: 1, maximum: 5 })

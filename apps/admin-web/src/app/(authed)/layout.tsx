@@ -1,9 +1,9 @@
+import { AuthGuard } from '@/components/auth/AuthGuard';
+import { CrossTabSocietySync } from '@/components/layout/CrossTabSocietySync';
 import { Sidebar } from '@/components/layout/Sidebar';
-import { AccessProvider } from '@/lib/useAccess';
 import { TopBar } from '@/components/layout/TopBar';
 import { OfflineBanner } from '@/components/ui/OfflineBanner';
-import { CrossTabSocietySync } from '@/components/layout/CrossTabSocietySync';
-import { AuthGuard } from '@/components/auth/AuthGuard';
+import { AccessProvider } from '@/lib/useAccess';
 
 // Opt the entire authed route segment OUT of static generation. These pages
 // are runtime-only dashboards: every child component reads from React Query,

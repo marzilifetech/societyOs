@@ -1,12 +1,13 @@
 import { Module } from '@nestjs/common';
-import { PrismaModule } from '../../prisma/prisma.module';
-import { ConsentModule } from '../../common/consent/consent.module';
-import { AuditModule } from '../../common/audit/audit.module';
-import { ComplianceService } from './compliance.service';
+
 import {
   ComplianceController,
   AdminAuditLogsController,
 } from './compliance.controller';
+import { ComplianceService } from './compliance.service';
+import { AuditModule } from '../../common/audit/audit.module';
+import { ConsentModule } from '../../common/consent/consent.module';
+import { PrismaModule } from '../../prisma/prisma.module';
 
 @Module({
   imports: [PrismaModule, ConsentModule, AuditModule],

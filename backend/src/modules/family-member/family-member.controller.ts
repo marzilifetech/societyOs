@@ -1,12 +1,14 @@
 import { Controller, Get, Post, Patch, Delete, Body, Param, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
-import { FamilyMemberService } from './family-member.service';
+import { UserRole } from '@prisma/client';
+
 import { CreateFamilyMemberDto, UpdateFamilyMemberDto } from './dto/family-member.dto';
+import { FamilyMemberService } from './family-member.service';
+import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
+import { Roles } from '../../common/decorators/roles.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
-import { Roles } from '../../common/decorators/roles.decorator';
-import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
-import { UserRole } from '@prisma/client';
+
 
 @ApiTags('family-members')
 @ApiBearerAuth()

@@ -1,11 +1,12 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
-import { S3Service } from '../../common/storage/s3.service';
-import { RealtimeGateway } from '../../common/realtime/realtime.gateway';
-import { requireResidentByUserId } from '../../common/utils/resident-context';
-import { requireOwnedById } from '../../common/tenancy/require-owned.util';
+
 import { CreateHelpRequestDto } from './dto/help-request.dto';
 import { RESIDENT_BRIEF } from '../../common/prisma-selects';
+import { RealtimeGateway } from '../../common/realtime/realtime.gateway';
+import { S3Service } from '../../common/storage/s3.service';
+import { requireOwnedById } from '../../common/tenancy/require-owned.util';
+import { requireResidentByUserId } from '../../common/utils/resident-context';
+import { PrismaService } from '../../prisma/prisma.service';
 
 @Injectable()
 export class HelpRequestService {

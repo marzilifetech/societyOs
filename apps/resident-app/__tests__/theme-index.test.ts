@@ -2,7 +2,7 @@
  * Barrel coverage for src/theme/index.ts
  */
 
-import * as themeBarrel from '../src/theme/index';
+import * as themeBarrel from "../src/theme";
 import { defaultTokens, seniorTokens } from '../src/theme/tokens';
 
 describe('theme/index barrel', () => {

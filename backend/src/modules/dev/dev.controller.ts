@@ -6,14 +6,14 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
+import { ApiBearerAuth, ApiOperation, ApiTags , ApiPropertyOptional } from '@nestjs/swagger';
 import { IsBoolean, IsOptional, IsString } from 'class-validator';
-import { ApiPropertyOptional } from '@nestjs/swagger';
 import * as fs from 'fs';
 import * as path from 'path';
-import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+
 import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { PushService } from '../../common/notification/push.service';
 import { PrismaService } from '../../prisma/prisma.service';
 
@@ -248,7 +248,7 @@ export class DevPublicController {
       .split(/END\s+\$\$\s*;/i)
       .map((chunk, i, arr) => {
         if (i === arr.length - 1) return chunk.trim();
-        return chunk.trim() + '\nEND $$;';
+        return `${chunk.trim()  }\nEND $$;`;
       })
       .filter((b) => b.length > 0 && /\bDO\s+\$\$/i.test(b));
 

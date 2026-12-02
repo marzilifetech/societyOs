@@ -1,4 +1,8 @@
+import { Ionicons } from '@expo/vector-icons';
+import * as Location from 'expo-location';
+import { router } from 'expo-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   Alert,
@@ -10,16 +14,14 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors } from '@societyos/theme';
-import { Ionicons } from '@expo/vector-icons';
-import * as Location from 'expo-location';
-import { useTranslation } from 'react-i18next';
-import i18nInstance from '../../src/lib/i18n';
+
 import { unwrapApiEnvelope } from '@societyos/api-client';
+import { colors } from '@societyos/theme';
+
 import { api } from '../../src/lib/api';
 import { getPosition } from '../../src/lib/geo';
+import i18nInstance from '../../src/lib/i18n';
 
 /**
  * Emergency / SOS — moved out of the Home tab FAB (which is now "Add Entry")

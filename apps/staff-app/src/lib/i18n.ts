@@ -1,14 +1,15 @@
-import i18n from 'i18next';
-import { initReactI18next } from 'react-i18next';
-import { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import i18n from 'i18next';
+import { useEffect, useState } from 'react';
+import { initReactI18next } from 'react-i18next';
+
 import { settleWithin } from '@societyos/mobile-core';
 
 import en from '../locales/en.json';
 import hi from '../locales/hi.json';
 import kn from '../locales/kn.json';
-import ta from '../locales/ta.json';
 import mr from '../locales/mr.json';
+import ta from '../locales/ta.json';
 import te from '../locales/te.json';
 
 export type AppLocale = 'en' | 'hi' | 'kn' | 'ta' | 'mr' | 'te';
@@ -28,7 +29,10 @@ export async function loadStoredLocale(): Promise<AppLocale> {
   try {
     const v = await AsyncStorage.getItem(STORAGE_KEY);
     if (v && ['en', 'hi', 'kn', 'ta', 'mr', 'te'].includes(v)) return v as AppLocale;
-  } catch {}
+  } catch {
+    // AsyncStorage unreadable (first launch, or storage wiped). Falling through
+    // to English is correct here — a broken locale read must not block the app.
+  }
   return 'en';
 }
 

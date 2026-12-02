@@ -9,13 +9,14 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { UserRole } from '@prisma/client';
+
+import { SecurityService } from './security.service';
+import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
+import { Roles } from '../../common/decorators/roles.decorator';
+import { SocietyId } from '../../common/decorators/society.decorator';
+import { ActiveUserGuard } from '../../common/guards/active-user.guard';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
-import { ActiveUserGuard } from '../../common/guards/active-user.guard';
-import { Roles } from '../../common/decorators/roles.decorator';
-import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
-import { SocietyId } from '../../common/decorators/society.decorator';
-import { SecurityService } from './security.service';
 
 @Controller('security')
 @UseGuards(JwtAuthGuard, ActiveUserGuard, RolesGuard)

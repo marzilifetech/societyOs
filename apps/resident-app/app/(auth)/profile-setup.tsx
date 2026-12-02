@@ -1,3 +1,7 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import * as Location from 'expo-location';
+import { router } from 'expo-router';
 import { useMemo, useState, useEffect } from 'react';
 import {
   ActivityIndicator,
@@ -12,15 +16,13 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useMutation, useQuery } from '@tanstack/react-query';
-import { Ionicons } from '@expo/vector-icons';
+
 import { api } from '../../src/lib/api';
-import { useAuthStore } from '../../src/store/auth.store';
-import * as Location from 'expo-location';
 import { ONBOARDING_LOCATION_PROMPT } from '../../src/lib/features';
 import { PRIVACY_POLICY_URL, openWebPage } from '../../src/lib/links';
+import { useAuthStore } from '../../src/store/auth.store';
+
 
 type Flat = {
   id: string;

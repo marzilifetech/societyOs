@@ -1,12 +1,14 @@
 'use client';
 
-import { Suspense, useEffect, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, ArrowRight, HeartPulse, Search, Building2, Check } from 'lucide-react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
+
+import { isVerifyOtpTotpChallenge, type VerifyOtpPayload } from '@societyos/api-client';
+
+import { Button, Field } from '@/components/primitives';
 import { careApi } from '@/lib/care-api';
 import { useCareAuth } from '@/store/care-auth.store';
-import { isVerifyOtpTotpChallenge, type VerifyOtpPayload } from '@societyos/api-client';
-import { Button, Field } from '@/components/primitives';
 
 type Step = 'society' | 'phone' | 'otp';
 type SocietyOption = { id: string; name: string; city?: string };

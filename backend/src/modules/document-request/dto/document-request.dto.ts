@@ -1,7 +1,7 @@
-import { IsString, IsOptional, IsDateString, IsNumber, Min, Max, MaxLength } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { DocumentRequestType } from '@prisma/client';
 import { Type } from 'class-transformer';
+import { IsString, IsOptional, IsDateString, IsNumber, Min, Max, MaxLength } from 'class-validator';
 
 export class CreateDocumentRequestDto {
   /**

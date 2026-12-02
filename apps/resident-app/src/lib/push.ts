@@ -1,7 +1,8 @@
-import { Platform, Linking } from 'react-native';
-import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
+import * as Notifications from 'expo-notifications';
+import { Platform, Linking } from 'react-native';
+
 import {
   notificationEntityId,
   notificationType,
@@ -9,6 +10,7 @@ import {
   settleWithin,
   type NotificationData,
 } from '@societyos/mobile-core';
+
 import { api } from './api';
 import { appNavigator } from './deferred-navigation';
 
@@ -82,7 +84,7 @@ let releasing: Promise<void> | null = null;
  * the device token), so a top-level import would be a cycle.
  */
 function authStore(): (typeof import('../store/auth.store'))['useAuthStore'] {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
+   
   return require('../store/auth.store').useAuthStore;
 }
 

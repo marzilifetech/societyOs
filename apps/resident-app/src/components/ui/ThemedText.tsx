@@ -1,5 +1,6 @@
 import React from 'react';
-import { Text, TextStyle } from 'react-native';
+import { Text, type TextStyle } from 'react-native';
+
 import { useTheme } from '../../hooks/useTheme';
 
 type Variant = 'heading' | 'subheading' | 'body' | 'caption' | 'label' | 'muted';

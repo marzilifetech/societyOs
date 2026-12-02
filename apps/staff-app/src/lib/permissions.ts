@@ -1,9 +1,9 @@
-import { Alert, Linking, Platform } from 'react-native';
 import * as Camera from 'expo-camera';
-import * as Location from 'expo-location';
-import * as ImagePicker from 'expo-image-picker';
-import * as Notifications from 'expo-notifications';
 import Constants from 'expo-constants';
+import * as ImagePicker from 'expo-image-picker';
+import * as Location from 'expo-location';
+import * as Notifications from 'expo-notifications';
+import { Alert, Linking, Platform } from 'react-native';
 
 /**
  * One place that owns every runtime permission the staff app asks for.

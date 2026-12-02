@@ -1,4 +1,10 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import * as DocumentPicker from 'expo-document-picker';
+import * as ImageManipulator from 'expo-image-manipulator';
+import { router } from 'expo-router';
 import { useState, type ComponentProps } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   View,
   Text,
@@ -12,20 +18,17 @@ import {
   Platform,
   ActivityIndicator,
 } from 'react-native';
-import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useTranslation } from 'react-i18next';
-import i18nInstance from '../../src/lib/i18n';
-import * as DocumentPicker from 'expo-document-picker';
-import * as ImageManipulator from 'expo-image-manipulator';
-import { APP_VERSION_LABEL } from '../../src/lib/app-version';
-import { Ionicons } from '@expo/vector-icons';
-import { useAuthStore } from '../../src/store/auth.store';
+
+import { colors } from '@societyos/theme';
+
 import { api } from '../../src/lib/api';
+import { APP_VERSION_LABEL } from '../../src/lib/app-version';
+import i18nInstance from '../../src/lib/i18n';
 import { unregisterDeviceToken } from '../../src/lib/notifications';
 import { uploadViaMedia } from '../../src/lib/photo-upload';
-import { colors } from '@societyos/theme';
+import { useAuthStore } from '../../src/store/auth.store';
+
 
 type QuickLinkIcon = ComponentProps<typeof Ionicons>['name'];
 

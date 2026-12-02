@@ -1,13 +1,15 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
-import { requireResidentByUserId } from '../../common/utils/resident-context';
+import { ParkingSlotType, IncidentType, IncidentSeverity } from '@prisma/client';
+
 import {
   RequestGuestParkingDto,
   ReportUnauthorizedDto,
   GuestParkingRequestDto,
   LogGuestParkingDto,
 } from './dto/parking.dto';
-import { ParkingSlotType, IncidentType, IncidentSeverity } from '@prisma/client';
+import { requireResidentByUserId } from '../../common/utils/resident-context';
+import { PrismaService } from '../../prisma/prisma.service';
+
 
 @Injectable()
 export class ParkingService {

@@ -1,16 +1,17 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import * as ImagePicker from 'expo-image-picker';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import type { KeyboardTypeOptions } from 'react-native';
 import { View, Text, TextInput, TouchableOpacity, ScrollView, Alert, ActivityIndicator, Image, Switch } from 'react-native';
-import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import * as ImagePicker from 'expo-image-picker';
-import { Ionicons } from '@expo/vector-icons';
+
+import { DateField } from '../../src/components/common/DateField';
+import { useTheme } from '../../src/hooks/useTheme';
 import { api } from '../../src/lib/api';
 import { uploadViaMedia } from '../../src/lib/photo-upload';
-import { useTheme } from '../../src/hooks/useTheme';
 import { FREQUENCY_PRESETS, type Day } from '../../src/lib/visitorConfig';
-import { DateField } from '../../src/components/common/DateField';
 
 const ALL_DAYS: readonly Day[] = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 

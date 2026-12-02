@@ -646,7 +646,7 @@ describe('PushService', () => {
         critical: true,
       });
 
-      const where = prisma.user.findMany.mock.calls[0][0].where;
+      const {where} = prisma.user.findMany.mock.calls[0][0];
       expect(where.role).toEqual({ in: ['STAFF', 'ADMIN'] });
       expect(where.status).toEqual({ notIn: ['INACTIVE', 'SUSPENDED', 'REJECTED'] });
       // One multicast for both tokens, no per-recipient badge queries.

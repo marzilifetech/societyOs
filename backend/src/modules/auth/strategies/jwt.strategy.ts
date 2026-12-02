@@ -1,11 +1,13 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
-import { PassportStrategy } from '@nestjs/passport';
-import { ExtractJwt, Strategy } from 'passport-jwt';
 import { ConfigService } from '@nestjs/config';
-import { PrismaService } from '../../../prisma/prisma.service';
-import { JwtPayload } from '../../../common/decorators/current-user.decorator';
-import { AuthRedis } from '../redis.client';
+import { PassportStrategy } from '@nestjs/passport';
 import { UserStatus, SocietyStatus, UserRole } from '@prisma/client';
+import { ExtractJwt, Strategy } from 'passport-jwt';
+
+import { JwtPayload } from '../../../common/decorators/current-user.decorator';
+import { PrismaService } from '../../../prisma/prisma.service';
+import { AuthRedis } from '../redis.client';
+
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {

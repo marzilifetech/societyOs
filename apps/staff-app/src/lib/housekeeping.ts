@@ -1,4 +1,5 @@
 import type { ResidentBrief } from '@societyos/api-client';
+
 import { getUnwrapped, unwrapList } from './unwrapped-get';
 
 /** A housekeeping job assigned to this staff member. */

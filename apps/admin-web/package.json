@@ -6,11 +6,12 @@
     "dev": "next dev --port 3001",
     "build": "next build",
     "start": "next start --port 3001",
-    "lint": "next lint",
+    "lint": "eslint . --max-warnings 597",
     "typecheck": "tsc --noEmit",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "lhci": "lhci autorun --collect.startServerCommand='pnpm start' --collect.url=http://localhost:3001"
+    "lhci": "lhci autorun --collect.startServerCommand='pnpm start' --collect.url=http://localhost:3001",
+    "lint:fix": "eslint . --fix"
   },
   "dependencies": {
     "@sentry/nextjs": "^8.40.0",
@@ -33,6 +34,7 @@
   },
   "devDependencies": {
     "@lhci/cli": "^0.14.0",
+    "@marzi/eslint-config": "workspace:*",
     "@playwright/test": "^1.49.0",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",

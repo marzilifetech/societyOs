@@ -1,14 +1,16 @@
 'use client';
 
-import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Inbox } from 'lucide-react';
+import { useState, useMemo } from 'react';
 import { LineChart, Line, ResponsiveContainer, Tooltip } from 'recharts';
 import { toast } from 'sonner';
-import { Inbox } from 'lucide-react';
+
+import type { Complaint, ComplaintStatus } from '@societyos/api-client';
+
+import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
-import type { Complaint, ComplaintStatus } from '@societyos/api-client';
-import { ErrorState } from '@/components/ui/ErrorState';
 
 const STATUS_META: Record<ComplaintStatus, { label: string; color: string }> = {
   OPEN: { label: 'Open', color: 'bg-blue-100 text-blue-700' },

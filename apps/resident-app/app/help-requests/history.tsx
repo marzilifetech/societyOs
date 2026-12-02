@@ -1,14 +1,11 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useQuery } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
-import { router } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useQuery } from '@tanstack/react-query';
 
-import { api } from '../../src/lib/api';
-import { useTheme } from '../../src/hooks/useTheme';
 import { ErrorCard } from '../../src/components/ErrorCard';
-import { conciergeStatus, conciergeTypeLabel, isConciergeActive } from '../../src/utils/concierge';
 import {
   ScreenHeader,
   Display,
@@ -19,6 +16,9 @@ import {
   IconCircle,
   rd,
 } from '../../src/components/ui';
+import { useTheme } from '../../src/hooks/useTheme';
+import { api } from '../../src/lib/api';
+import { conciergeStatus, conciergeTypeLabel, isConciergeActive } from '../../src/utils/concierge';
 
 // Request History screen — Figma SegmentedTabs (All / Active / Past)
 // Fetches GET /concierge/my and filters client-side — no separate history endpoint needed.

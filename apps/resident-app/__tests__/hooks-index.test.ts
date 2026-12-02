@@ -18,7 +18,7 @@ jest.mock('../src/store/accessibility.store', () => ({
     sel({ seniorMode: false, toggleSeniorMode: jest.fn(), setSeniorMode: jest.fn() }),
 }));
 
-import * as hooksBarrel from '../src/hooks/index';
+import * as hooksBarrel from "../src/hooks";
 
 describe('hooks/index barrel', () => {
   it('exports useTheme', () => {

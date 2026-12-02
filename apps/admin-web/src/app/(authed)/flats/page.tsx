@@ -1,11 +1,12 @@
 'use client';
 
-import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
 import { Plus, Upload, Download, Trash2 } from 'lucide-react';
-import { api, downloadAdminFile } from '@/lib/api';
+import { useState } from 'react';
+import { toast } from 'sonner';
+
 import { ErrorState } from '@/components/ui/ErrorState';
+import { api, downloadAdminFile } from '@/lib/api';
 import { cn } from '@/lib/cn';
 
 type FlatRow = {
@@ -167,7 +168,7 @@ export default function FlatsPage() {
                 <th className="px-4 py-3">Unit</th>
                 <th className="px-4 py-3">Area</th>
                 <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3"></th>
+                <th className="px-4 py-3" />
               </tr>
             </thead>
             <tbody>

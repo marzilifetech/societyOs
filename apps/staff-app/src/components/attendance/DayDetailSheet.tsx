@@ -1,5 +1,6 @@
-import { Modal, View, Text, TouchableOpacity, Image } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { Modal, View, Text, TouchableOpacity, Image } from 'react-native';
+
 import i18nInstance from '../../lib/i18n';
 
 type Props = {

@@ -1,6 +1,5 @@
-import { BadRequestException } from '@nestjs/common';
-import { TenantMiddleware } from './tenant.middleware';
 import { tenantStorage } from './tenant.context';
+import { TenantMiddleware } from './tenant.middleware';
 
 // In-memory fakes for the three injected deps.
 function makeFakeJwt(verifyImpl?: (token: string) => any) {

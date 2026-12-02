@@ -1,17 +1,18 @@
-import { useEffect } from 'react';
-import { Alert, AppState, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
+import { useEffect } from 'react';
+import { Alert, AppState, Platform } from 'react-native';
+
+import {
+  isIgnoringBatteryOptimizations,
+  openBatteryOptimizationSettings,
+} from '../lib/native-notifications';
 import {
   registerForPushNotifications,
   setupNotificationCategories,
   setupAndroidChannels,
   subscribeToTokenRotation,
 } from '../lib/notifications';
-import {
-  isIgnoringBatteryOptimizations,
-  openBatteryOptimizationSettings,
-} from '../lib/native-notifications';
 
 const ASKED_KEY = 'notif_permission_asked_v1';
 const BATTERY_ASKED_KEY = 'battery_exemption_asked_v1';

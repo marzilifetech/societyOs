@@ -1,10 +1,11 @@
+import { useMutation } from '@tanstack/react-query';
+import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, Text, TextInput, TouchableOpacity } from 'react-native';
-import { router, Stack } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useMutation } from '@tanstack/react-query';
-import { api } from '../../src/lib/api';
+
 import { AppHeader } from '../../src/components/ui';
+import { api } from '../../src/lib/api';
 
 const MIN_LENGTH = 5;
 

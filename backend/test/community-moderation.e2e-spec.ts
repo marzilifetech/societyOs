@@ -4,8 +4,9 @@
  */
 import { ForbiddenException } from '@nestjs/common';
 import { CommunityPostStatus, UserRole } from '@prisma/client';
-import { CommunityService } from '../src/modules/community/community.service';
+
 import { makePrismaMock } from './helpers/prisma-mock';
+import { CommunityService } from '../src/modules/community/community.service';
 
 describe('Community moderation', () => {
   const prisma = makePrismaMock(['communityPost', 'resident']);

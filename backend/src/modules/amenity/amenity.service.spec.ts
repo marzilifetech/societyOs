@@ -1,5 +1,6 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
+
 import { AmenityService } from './amenity.service';
 import { CreateAmenityBookingDto } from './dto/amenity.dto';
 

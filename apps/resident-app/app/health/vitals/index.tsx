@@ -1,10 +1,10 @@
-import { ScrollView, View, Text, TouchableOpacity, RefreshControl, Animated } from 'react-native';
-import { router } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
-import { useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useQuery } from '@tanstack/react-query';
+import { router , useLocalSearchParams } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { ScrollView, View, Text, TouchableOpacity, RefreshControl, Animated } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
 import { api } from '../../../src/lib/api';
 
 type IoniconName = keyof typeof Ionicons.glyphMap;

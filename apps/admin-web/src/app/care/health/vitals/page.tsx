@@ -1,13 +1,15 @@
 'use client';
 
-import { Suspense, useState } from 'react';
-import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { Plus, ChevronRight } from 'lucide-react';
-import { careApi } from '@/lib/care-api';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useState } from 'react';
+
 import { CareHeader, CareBody } from '@/components/care/chrome';
 import { Button, cn } from '@/components/primitives';
+import { careApi } from '@/lib/care-api';
+
 import {
   VITAL_META,
   VITAL_TYPES,

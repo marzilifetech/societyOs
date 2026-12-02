@@ -6,14 +6,15 @@ import {
   GoneException,
   ConflictException,
 } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
 import { UserStatus, VisitorStatus, VisitorType } from '@prisma/client';
-import { CreateAtGateVisitorDto, CreateVisitorDto, CheckInVisitorDto } from './dto/visitor.dto';
-import { requireResidentByUserId } from '../../common/utils/resident-context';
 import { randomBytes } from 'crypto';
+
+import { CreateAtGateVisitorDto, CreateVisitorDto, CheckInVisitorDto } from './dto/visitor.dto';
 import { VisitorGateway } from './visitor.gateway';
 import { PushService } from '../../common/notification/push.service';
 import { RESIDENT_BRIEF } from '../../common/prisma-selects';
+import { requireResidentByUserId } from '../../common/utils/resident-context';
+import { PrismaService } from '../../prisma/prisma.service';
 
 /**
  * Canonical India delivery partners shown to staff in the Add Entry form

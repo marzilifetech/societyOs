@@ -1,8 +1,9 @@
+import { Ionicons } from '@expo/vector-icons';
+import { Stack } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, AppState } from 'react-native';
-import { Stack } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+
 import { AppHeader } from '../../src/components/ui';
 import {
   checkPermission,

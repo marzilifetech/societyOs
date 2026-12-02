@@ -1,3 +1,7 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import * as Notifications from 'expo-notifications';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import {
   ScrollView,
@@ -11,14 +15,8 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import * as Notifications from 'expo-notifications';
-import { Ionicons } from '@expo/vector-icons';
-import { api } from '../../src/lib/api';
-import { filterPastTimeSlots } from '../../src/lib/time-slots';
-import { useTheme } from '../../src/hooks/useTheme';
+
 import {
   ScreenHeader,
   Display,
@@ -28,6 +26,9 @@ import {
   IconCircle,
   rd,
 } from '../../src/components/ui';
+import { useTheme } from '../../src/hooks/useTheme';
+import { api } from '../../src/lib/api';
+import { filterPastTimeSlots } from '../../src/lib/time-slots';
 
 // Figma: Book Appointment (Medical Help Desk-1.jpg / Medical Help Desk.jpg / Medical Help Desk-3.jpg)
 // API: GET /medical/doctors, GET /medical/slots?doctorId&date, POST /medical/appointments

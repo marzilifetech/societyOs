@@ -1,12 +1,13 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
+
+import { PreferenceUpdateDto } from './dto/notifications.dto';
 import {
   categoriesForAudience,
   getCategory,
   isForceOn,
   NotificationAudience,
 } from '../../common/notification/notification-categories';
-import { PreferenceUpdateDto } from './dto/notifications.dto';
+import { PrismaService } from '../../prisma/prisma.service';
 
 export interface ResolvedPreference {
   key: string;

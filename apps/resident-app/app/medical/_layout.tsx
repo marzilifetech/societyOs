@@ -1,4 +1,5 @@
 import { Redirect, Stack, useSegments } from 'expo-router';
+
 import { HEALTH_ENABLED } from '../../src/lib/features';
 
 /**

@@ -1,9 +1,10 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
-import { requireResidentByUserId } from '../../common/utils/resident-context';
-import { CreateVitalDto, CreateMedicationDto, UpdateMedicationDto, CreateHealthRecordDto } from './dto/health.dto';
 import { HealthVitalType, HealthRecordType, type HealthRecord } from '@prisma/client';
+
+import { CreateVitalDto, CreateMedicationDto, UpdateMedicationDto, CreateHealthRecordDto } from './dto/health.dto';
 import { MarziMediaSigner } from '../../common/storage/marzi-media-signer.service';
+import { requireResidentByUserId } from '../../common/utils/resident-context';
+import { PrismaService } from '../../prisma/prisma.service';
 
 @Injectable()
 export class HealthService {

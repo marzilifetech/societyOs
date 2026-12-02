@@ -4,6 +4,7 @@
  * breakdowns).
  */
 import { attendanceByDate, todayAttendance } from '../src/utils/attendance';
+import { billBreakdownRows } from '../src/utils/bill';
 import {
   conciergeStatus,
   conciergeStepIndex,
@@ -16,7 +17,6 @@ import {
   isGatePassUsable,
   visitorSettledMessage,
 } from '../src/utils/visitor';
-import { billBreakdownRows } from '../src/utils/bill';
 
 describe('attendanceByDate', () => {
   it('maps @db.Date rows to a YYYY-MM-DD → status map', () => {

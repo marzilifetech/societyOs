@@ -1,12 +1,14 @@
 import { Controller, Get, Post, Patch, Delete, Body, Param, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
-import { VehicleService } from './vehicle.service';
+import { UserRole } from '@prisma/client';
+
 import { CreateVehicleDto, UpdateVehicleDto } from './dto/vehicle.dto';
+import { VehicleService } from './vehicle.service';
+import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
+import { Roles } from '../../common/decorators/roles.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
-import { Roles } from '../../common/decorators/roles.decorator';
-import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
-import { UserRole } from '@prisma/client';
+
 
 @ApiTags('vehicles')
 @ApiBearerAuth()

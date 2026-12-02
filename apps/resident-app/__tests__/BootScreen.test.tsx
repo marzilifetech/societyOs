@@ -3,10 +3,11 @@ jest.mock('expo-splash-screen', () => ({
   preventAutoHideAsync: jest.fn().mockResolvedValue(undefined),
 }));
 
-import React from 'react';
-import { Image, Platform, StyleSheet } from 'react-native';
 import { render, screen, act, fireEvent } from '@testing-library/react-native';
 import * as SplashScreen from 'expo-splash-screen';
+import React from 'react';
+import { Image, Platform, StyleSheet } from 'react-native';
+
 import {
   BootScreen,
   BOOT_BACKGROUND,
@@ -125,7 +126,7 @@ describe('BootScreen', () => {
   });
 
   it('matches app.json so the native splash hands over invisibly', () => {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
+     
     const appJson = require('../app.json');
     expect(appJson.expo.splash.backgroundColor).toBe(BOOT_BACKGROUND);
     expect(appJson.expo.splash.resizeMode).toBe('contain');

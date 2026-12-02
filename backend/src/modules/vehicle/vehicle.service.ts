@@ -1,7 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
-import { requireResidentByUserId } from '../../common/utils/resident-context';
+
 import { CreateVehicleDto, UpdateVehicleDto } from './dto/vehicle.dto';
+import { requireResidentByUserId } from '../../common/utils/resident-context';
+import { PrismaService } from '../../prisma/prisma.service';
 
 @Injectable()
 export class VehicleService {

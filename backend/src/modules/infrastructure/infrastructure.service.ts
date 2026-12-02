@@ -1,7 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
-import { ReportIncidentDto, UpdateStatusDto, ResolveIncidentDto } from './dto/infrastructure.dto';
 import { IncidentSeverity, InfrastructureStatus } from '@prisma/client';
+
+import { ReportIncidentDto, UpdateStatusDto, ResolveIncidentDto } from './dto/infrastructure.dto';
+import { PrismaService } from '../../prisma/prisma.service';
 
 @Injectable()
 export class InfrastructureService {

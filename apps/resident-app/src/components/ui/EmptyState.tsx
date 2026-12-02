@@ -1,8 +1,9 @@
+import { type Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { View, Text, StyleProp, ViewStyle } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { useTheme } from '../../hooks/useTheme';
+import { View, Text, type StyleProp, type ViewStyle } from 'react-native';
+
 import { Display, IconCircle, PillButton, rd } from './redesign';
+import { useTheme } from '../../hooks/useTheme';
 
 /**
  * EmptyState — centered "nothing here yet" block for lists and history

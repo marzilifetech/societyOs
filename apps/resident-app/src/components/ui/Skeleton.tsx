@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Animated, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
+
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 
 type SkeletonProps = {

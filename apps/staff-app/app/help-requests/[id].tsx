@@ -1,14 +1,16 @@
-import { Alert, Linking, ScrollView, Text, TouchableOpacity, View } from 'react-native';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
-import { Ionicons } from '@expo/vector-icons';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Alert, Linking, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
 import { flatLabel } from '@societyos/api-client';
 import { swallow } from '@societyos/mobile-core';
-import { api } from '../../src/lib/api';
-import { AppHeader, Button, Card } from '../../src/components/ui';
+
 import { QueryScreen } from '../../src/components/QueryScreen';
+import { AppHeader, Button, Card } from '../../src/components/ui';
+import { api } from '../../src/lib/api';
 import {
   HELP_REQUESTS_KEY,
   fetchHelpRequest,

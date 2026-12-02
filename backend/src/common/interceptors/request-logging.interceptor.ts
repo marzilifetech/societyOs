@@ -4,9 +4,9 @@ import {
   Injectable,
   NestInterceptor,
 } from '@nestjs/common';
-import { Observable, tap } from 'rxjs';
 import { Request, Response } from 'express';
 import { PinoLogger } from 'nestjs-pino';
+import { Observable, tap } from 'rxjs';
 
 @Injectable()
 export class RequestLoggingInterceptor implements NestInterceptor {
@@ -20,7 +20,7 @@ export class RequestLoggingInterceptor implements NestInterceptor {
     const res = http.getResponse<Response>();
     const start = process.hrtime.bigint();
 
-    const path = req.path;
+    const {path} = req;
     if (path === '/health' || path === '/readyz' || path?.startsWith('/api/docs')) {
       return next.handle();
     }

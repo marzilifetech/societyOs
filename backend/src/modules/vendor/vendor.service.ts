@@ -1,13 +1,14 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
-import { requireResidentByUserId } from '../../common/utils/resident-context';
+
+import { CreateVendorOrderDto, UpdateVendorOrderStatusDto } from './dto/create-order.dto';
 import {
   CreateVendorDto,
   UpdateVendorDto,
   VendorCategory,
   normaliseVendorCategory,
 } from './dto/create-vendor.dto';
-import { CreateVendorOrderDto, UpdateVendorOrderStatusDto } from './dto/create-order.dto';
+import { requireResidentByUserId } from '../../common/utils/resident-context';
+import { PrismaService } from '../../prisma/prisma.service';
 
 @Injectable()
 export class VendorService {

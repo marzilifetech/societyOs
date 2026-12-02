@@ -6,6 +6,7 @@
 jest.mock('../src/lib/api', () => ({ api: { post: jest.fn().mockResolvedValue({}) } }));
 
 import { api } from '../src/lib/api';
+import { entryRoute } from '../src/lib/navigation';
 import {
   actionsForGroup,
   categoryOf,
@@ -14,7 +15,6 @@ import {
   performNotificationAction,
   visualForNotification,
 } from '../src/lib/notification-routes';
-import { entryRoute } from '../src/lib/navigation';
 
 describe('hrefForNotification', () => {
   it.each([

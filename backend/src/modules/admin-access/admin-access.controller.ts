@@ -1,12 +1,6 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
 import { UserRole } from '@prisma/client';
-import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
-import { RolesGuard } from '../../common/guards/roles.guard';
-import { PermissionsGuard } from '../../common/guards/permissions.guard';
-import { Roles } from '../../common/decorators/roles.decorator';
-import { RequirePermission } from '../../common/decorators/require-permission.decorator';
-import { CurrentUser, type JwtPayload } from '../../common/decorators/current-user.decorator';
-import { PERMISSIONS, PERMISSION_GROUPS } from '../../common/permissions/permissions';
+
 import { AdminAccessService } from './admin-access.service';
 import {
   CreateAdminRoleDto,
@@ -14,6 +8,13 @@ import {
   UpdateAdminRoleDto,
   UpsertAdminDto,
 } from './dto/admin-access.dto';
+import { CurrentUser, type JwtPayload } from '../../common/decorators/current-user.decorator';
+import { RequirePermission } from '../../common/decorators/require-permission.decorator';
+import { Roles } from '../../common/decorators/roles.decorator';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { PermissionsGuard } from '../../common/guards/permissions.guard';
+import { RolesGuard } from '../../common/guards/roles.guard';
+import { PERMISSIONS, PERMISSION_GROUPS } from '../../common/permissions/permissions';
 
 /**
  * Society admin management.

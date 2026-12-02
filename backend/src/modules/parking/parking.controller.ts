@@ -1,18 +1,20 @@
 import { Controller, Get, Post, Patch, Body, Param, Query, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
-import { ParkingService } from './parking.service';
+import { UserRole } from '@prisma/client';
+
 import {
   RequestGuestParkingDto,
   ReportUnauthorizedDto,
   GuestParkingRequestDto,
   LogGuestParkingDto,
 } from './dto/parking.dto';
+import { ParkingService } from './parking.service';
+import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
+import { Roles } from '../../common/decorators/roles.decorator';
+import { SocietyId } from '../../common/decorators/society.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
-import { Roles } from '../../common/decorators/roles.decorator';
-import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
-import { SocietyId } from '../../common/decorators/society.decorator';
-import { UserRole } from '@prisma/client';
+
 
 @ApiTags('parking')
 @ApiBearerAuth()

@@ -4,9 +4,10 @@
  * resident has asked the OS to reduce motion.
  */
 
+import { render, renderHook, screen, act, waitFor } from '@testing-library/react-native';
 import React from 'react';
 import { AccessibilityInfo, Animated, Text } from 'react-native';
-import { render, renderHook, screen, act, waitFor } from '@testing-library/react-native';
+
 import { Skeleton } from '../src/components/ui/Skeleton';
 import {
   useReducedMotion,

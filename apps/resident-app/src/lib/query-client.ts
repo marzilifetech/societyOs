@@ -1,6 +1,6 @@
-import { AppState, type AppStateStatus } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
 import { QueryClient, focusManager, onlineManager } from '@tanstack/react-query';
+import { AppState, type AppStateStatus } from 'react-native';
 
 export const queryClient = new QueryClient({
   defaultOptions: {

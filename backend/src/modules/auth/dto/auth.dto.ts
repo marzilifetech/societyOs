@@ -1,5 +1,5 @@
-import { IsIn, IsOptional, IsString, IsUUID, Length, Matches, MaxLength } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsIn, IsOptional, IsString, IsUUID, Length, Matches, MaxLength } from 'class-validator';
 
 // Accept a real Indian mobile (10 digits, leading 6-9, optional +91/91 prefix)
 // OR any reserved TEST number in the 11111 series (10 digits, leading 11111 —

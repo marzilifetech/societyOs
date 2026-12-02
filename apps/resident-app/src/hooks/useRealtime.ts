@@ -1,5 +1,6 @@
-import { useEffect } from 'react';
 import { useQueryClient, type QueryKey } from '@tanstack/react-query';
+import { useEffect } from 'react';
+
 import { subscribe } from '../lib/socket';
 
 /**

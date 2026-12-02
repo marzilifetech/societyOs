@@ -1,6 +1,7 @@
 import { UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { UserRole, UserStatus } from '@prisma/client';
+
 import { JwtStrategy } from './jwt.strategy';
 
 // Per-request gate: every authed call hits validate(). We assert that

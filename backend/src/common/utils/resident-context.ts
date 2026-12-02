@@ -1,4 +1,5 @@
 import { NotFoundException } from '@nestjs/common';
+
 import { PrismaService } from '../../prisma/prisma.service';
 
 export async function findResidentByUserId(prisma: PrismaService, userId: string) {

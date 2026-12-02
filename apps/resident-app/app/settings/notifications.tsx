@@ -1,3 +1,7 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import * as Haptics from 'expo-haptics';
+import { router } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   View,
@@ -10,18 +14,15 @@ import {
   Platform,
   Linking,
 } from 'react-native';
-import { Tappable } from '../../src/components/ui/Tappable';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import { SkeletonPlaceholder } from '../../src/components/common/SkeletonPlaceholder';
+import { Display, rd } from '../../src/components/ui/redesign';
+import { Tappable } from '../../src/components/ui/Tappable';
+import { useNotificationPermission } from '../../src/hooks/useNotificationPermission';
 import { api } from '../../src/lib/api';
 import { UNFINISHED_SCREENS_ENABLED } from '../../src/lib/features';
 import { openNotificationSettings } from '../../src/lib/push';
-import { useNotificationPermission } from '../../src/hooks/useNotificationPermission';
-import { Display, rd } from '../../src/components/ui/redesign';
-import { SkeletonPlaceholder } from '../../src/components/common/SkeletonPlaceholder';
 
 type Preference = {
   key: string;

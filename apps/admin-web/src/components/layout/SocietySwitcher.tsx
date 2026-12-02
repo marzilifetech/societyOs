@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
-import { toast } from 'sonner';
 import { Building2, ChevronDown, Check, ShieldCheck } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
+
+import { StatusPill, Modal, Button, Input, Field } from '@/components/primitives';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/store/auth.store';
-import { StatusPill, Modal, Button, Input, Field } from '@/components/primitives';
 
 type SocietyRow = {
   id: string;
@@ -180,10 +181,10 @@ export function SocietySwitcher() {
         type="button"
         onClick={() => setOpen((v) => !v)}
         className={
-          'w-full flex items-center gap-2 pl-2.5 pr-2 py-2 rounded-lg border text-left transition-colors ' +
-          (isOverriding
+          `w-full flex items-center gap-2 pl-2.5 pr-2 py-2 rounded-lg border text-left transition-colors ${ 
+          isOverriding
             ? 'bg-amber-50/60 border-amber-200 hover:bg-amber-50'
-            : 'bg-gray-50 border-gray-200 hover:bg-gray-100')
+            : 'bg-gray-50 border-gray-200 hover:bg-gray-100'}`
         }
       >
         <Building2 className="w-4 h-4 text-gray-500 shrink-0" />
@@ -289,10 +290,10 @@ export function SocietySwitcher() {
                       onSwitch(s.id);
                     }}
                     className={
-                      'w-full flex items-center gap-2 px-3 py-2 text-left text-[13px] ' +
-                      (isSelected
+                      `w-full flex items-center gap-2 px-3 py-2 text-left text-[13px] ${ 
+                      isSelected
                         ? 'bg-gray-50 text-gray-950'
-                        : 'text-gray-700 hover:bg-gray-50')
+                        : 'text-gray-700 hover:bg-gray-50'}`
                     }
                   >
                     <span className="flex-1 min-w-0">

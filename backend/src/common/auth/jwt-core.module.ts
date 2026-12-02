@@ -2,8 +2,8 @@ import { Global, Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { PassportModule } from '@nestjs/passport';
 
-import { JwtStrategy } from '../../modules/auth/strategies/jwt.strategy';
 import { AuthRedis } from '../../modules/auth/redis.client';
+import { JwtStrategy } from '../../modules/auth/strategies/jwt.strategy';
 
 /**
  * JWT verification surface, extracted so both the container's AuthModule

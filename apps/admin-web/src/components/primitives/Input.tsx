@@ -1,4 +1,5 @@
 import { forwardRef, type InputHTMLAttributes, type ReactNode } from 'react';
+
 import { cn } from './cn';
 
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {

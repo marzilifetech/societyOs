@@ -1,5 +1,6 @@
-import React from 'react';
 import { act, render } from '@testing-library/react-native';
+import React from 'react';
+
 import {
   NotificationProvider,
   useNotificationBanner,

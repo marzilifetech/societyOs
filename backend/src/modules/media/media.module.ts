@@ -1,7 +1,8 @@
-import { Module } from '@nestjs/common';
 import { HttpModule } from '@nestjs/axios';
-import { MediaController } from './media.controller';
+import { Module } from '@nestjs/common';
+
 import { MarziMediaClient } from './marzi-media.client';
+import { MediaController } from './media.controller';
 
 /**
  * Proxy module for the external Marzi media service. AuthRedis (which holds the

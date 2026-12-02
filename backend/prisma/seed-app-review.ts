@@ -35,8 +35,9 @@
  * 9 days out had already passed when the reviewer opened the app.
  */
 import { PrismaClient } from '@prisma/client';
-import { normalizeIndianPhone } from '../src/common/utils/phone';
+
 import { formatIstDate } from '../src/common/utils/ist-time.util';
+import { normalizeIndianPhone } from '../src/common/utils/phone';
 
 const prisma = new PrismaClient();
 

@@ -1,8 +1,9 @@
 import React from 'react';
-import { View, Text, ViewStyle } from 'react-native';
+import { View, Text, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useTheme } from '../../hooks/useTheme';
+
 import { ThemedButton } from './ThemedButton';
+import { useTheme } from '../../hooks/useTheme';
 
 type Action = {
   label: string;

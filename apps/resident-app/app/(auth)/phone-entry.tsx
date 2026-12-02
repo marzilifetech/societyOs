@@ -1,15 +1,16 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import * as SecureStore from 'expo-secure-store';
 import { useState, useEffect, useRef } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import * as SecureStore from 'expo-secure-store';
-import { api } from '../../src/lib/api';
-import { useAuthStore } from '../../src/store/auth.store';
+
+import { ThemedText, ThemedButton } from '../../src/components/ui';
 import { requestPhoneNumberHint } from '../../src/hooks/useSmsOtpAutoRead';
 import { useTheme } from '../../src/hooks/useTheme';
-import { ThemedText, ThemedButton } from '../../src/components/ui';
+import { api } from '../../src/lib/api';
 import { BIOMETRIC_LOGIN_ENABLED } from '../../src/lib/features';
 import { callNumber } from '../../src/lib/links';
+import { useAuthStore } from '../../src/store/auth.store';
 
 // requires: npx expo install expo-local-authentication
 let LocalAuthentication: typeof import('expo-local-authentication') | null = null;

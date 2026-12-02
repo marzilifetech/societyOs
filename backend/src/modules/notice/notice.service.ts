@@ -1,12 +1,13 @@
 import { Injectable, NotFoundException, BadRequestException, ForbiddenException, GoneException, ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { PrismaService } from '../../prisma/prisma.service';
-import { RealtimeGateway } from '../../common/realtime/realtime.gateway';
+
+import { BroadcastDto, UpdateNoticeDto } from './dto/notice.dto';
 import { PushService } from '../../common/notification/push.service';
 import { WhatsAppService } from '../../common/notification/whatsapp.service';
-import { requireResidentByUserId } from '../../common/utils/resident-context';
+import { RealtimeGateway } from '../../common/realtime/realtime.gateway';
 import { requireOwnedById } from '../../common/tenancy/require-owned.util';
-import { BroadcastDto, UpdateNoticeDto } from './dto/notice.dto';
+import { requireResidentByUserId } from '../../common/utils/resident-context';
+import { PrismaService } from '../../prisma/prisma.service';
 
 /**
  * Notices a member may see: not expired, already published, and not one of

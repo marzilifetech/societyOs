@@ -1,12 +1,13 @@
-import { useEffect } from 'react';
-import { Tabs, router } from 'expo-router';
-import { View, Text } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
-import { api } from '../../src/lib/api';
-import { useTheme } from '../../src/hooks/useTheme';
+import { Tabs, router } from 'expo-router';
+import { useEffect } from 'react';
+import { View, Text } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
 import { PendingVisitorsPill } from '../../src/components/PendingVisitorsPill';
+import { useTheme } from '../../src/hooks/useTheme';
+import { api } from '../../src/lib/api';
 import { markAppShellReady } from '../../src/lib/deferred-navigation';
 import { isResidentProfileMissing } from '../../src/lib/profile-guard';
 import { settleWindowBackground } from '../../src/lib/window-background';

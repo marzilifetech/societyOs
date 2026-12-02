@@ -1,3 +1,8 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { LinearGradient } from 'expo-linear-gradient';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import {
   ScrollView,
   View,
@@ -9,16 +14,10 @@ import {
   Modal,
   Alert,
 } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
-import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
 
-import { api } from '../../src/lib/api';
 import { unwrapApiEnvelope } from '@societyos/api-client';
-import { useTheme } from '../../src/hooks/useTheme';
+
 import {
   ScreenHeader,
   Display,
@@ -27,6 +26,8 @@ import {
   IconCircle,
   rd,
 } from '../../src/components/ui';
+import { useTheme } from '../../src/hooks/useTheme';
+import { api } from '../../src/lib/api';
 
 // Staff Help Request — "Request Help" screen + success bottom-sheet modal.
 // Figma frames: Staff Help Request-1.jpg .. -13.jpg
@@ -114,9 +115,9 @@ const PREFERRED_TIMES = [
 
 function fmtNow(): string {
   const d = new Date();
-  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'long' }) +
-    ', ' +
-    d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+  return `${d.toLocaleDateString('en-IN', { day: 'numeric', month: 'long' }) 
+    }, ${ 
+    d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}`;
 }
 
 export default function NewHelpRequestScreen() {

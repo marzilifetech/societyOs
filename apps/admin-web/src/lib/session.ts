@@ -1,6 +1,8 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { api } from './api';
+
 import { useAuthStore } from '@/store/auth.store';
+
+import { api } from './api';
 
 /** Everything the console keeps in localStorage for a session. */
 export const SESSION_STORAGE_KEYS = [
@@ -24,7 +26,7 @@ export async function signOut(queryClient: QueryClient): Promise<void> {
   try {
     // With the refresh token the server ends the whole session, not just the
     // current access token.
-    const refreshToken = useAuthStore.getState().refreshToken;
+    const {refreshToken} = useAuthStore.getState();
     await api.post('/auth/logout', refreshToken ? { refreshToken } : {});
   } catch {
     /* the session is ended locally regardless */

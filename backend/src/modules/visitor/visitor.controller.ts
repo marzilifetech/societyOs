@@ -1,18 +1,19 @@
 import { Controller, Get, Post, Patch, Body, Param, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
-import { VisitorService } from './visitor.service';
+import { UserRole } from '@prisma/client';
+
 import {
   CreateAtGateVisitorDto,
   CreateVisitorDto,
   CheckInVisitorDto,
   VisitorDecisionDto,
 } from './dto/visitor.dto';
-import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
-import { ActiveUserGuard } from '../../common/guards/active-user.guard';
-import { RolesGuard } from '../../common/guards/roles.guard';
-import { Roles } from '../../common/decorators/roles.decorator';
-import { UserRole } from '@prisma/client';
+import { VisitorService } from './visitor.service';
 import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
+import { Roles } from '../../common/decorators/roles.decorator';
+import { ActiveUserGuard } from '../../common/guards/active-user.guard';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { RolesGuard } from '../../common/guards/roles.guard';
 
 /**
  * Every route says who may call it. There was no role guard here at all, so a

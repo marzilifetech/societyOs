@@ -7,8 +7,9 @@ import {
   Logger,
 } from '@nestjs/common';
 import { ThrottlerException } from '@nestjs/throttler';
-import { Request, Response } from 'express';
 import { Prisma } from '@prisma/client';
+import { Request, Response } from 'express';
+
 import { shouldSkipEnvelope } from '../interceptors/response-envelope.interceptor';
 
 interface ErrorEnvelope {

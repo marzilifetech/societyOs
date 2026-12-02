@@ -1,12 +1,13 @@
-import { Alert, ScrollView, Text, TouchableOpacity, View } from 'react-native';
-import { Stack } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as LocalAuthentication from 'expo-local-authentication';
+import { Stack } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { Alert, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { AppHeader, Card } from '../../src/components/ui';
 import i18nInstance from '../../src/lib/i18n';
 import { useSettingsStore } from '../../src/store/settings.store';
-import { AppHeader, Card } from '../../src/components/ui';
 
 /**
  * Biometric unlock + auto-lock.

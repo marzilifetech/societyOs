@@ -1,6 +1,7 @@
 import { Controller, Post, Body, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags, ApiProperty } from '@nestjs/swagger';
 import { IsString, MaxLength, MinLength } from 'class-validator';
+
 import { TranslateService } from './translate.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 

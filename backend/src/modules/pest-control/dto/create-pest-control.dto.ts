@@ -1,5 +1,5 @@
-import { IsArray, IsDateString, IsEnum, IsOptional, IsString } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsArray, IsDateString, IsEnum, IsOptional, IsString } from 'class-validator';
 
 export enum PestControlType {
   MOSQUITO = 'MOSQUITO',

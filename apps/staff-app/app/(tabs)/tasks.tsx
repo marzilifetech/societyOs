@@ -1,4 +1,8 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useQuery } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import { memo, useState, useEffect, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   View,
   Text,
@@ -7,20 +11,18 @@ import {
   ActivityIndicator,
   RefreshControl,
 } from 'react-native';
-import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useQuery } from '@tanstack/react-query';
-import { useTranslation } from 'react-i18next';
-import i18nInstance from '../../src/lib/i18n';
+
 import { flatLabel, type ServiceRequest } from '@societyos/api-client';
-import { getUnwrappedArray } from '../../src/lib/unwrapped-get';
+import { colors } from '@societyos/theme';
+
 import { ElapsedChip } from '../../src/components/task/ElapsedChip';
 import { PriorityBadge } from '../../src/components/task/PriorityBadge';
 import { TaskEmptyState } from '../../src/components/task/TaskEmptyState';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { colors } from '@societyos/theme';
 import { Card, FilterChips, StatusChip } from '../../src/components/ui';
+import i18nInstance from '../../src/lib/i18n';
 import { TASK_STATUS_TONES, toneFor } from '../../src/lib/status-theme';
+import { getUnwrappedArray } from '../../src/lib/unwrapped-get';
 
 const FILTER_IDS = ['all', 'pending', 'inProgress', 'completed'] as const;
 type FilterId = (typeof FILTER_IDS)[number];

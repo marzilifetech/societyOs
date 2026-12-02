@@ -1,7 +1,8 @@
 import { Injectable, UnauthorizedException, Logger } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
 import { v4 as uuid } from 'uuid';
+
 import { AuthRedis } from './redis.client';
 
 /**

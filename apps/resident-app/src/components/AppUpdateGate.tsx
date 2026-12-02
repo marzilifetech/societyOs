@@ -1,9 +1,10 @@
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Tappable } from './ui/Tappable';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useAppUpdate } from '../hooks/useAppUpdate';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
 import { AppUpdateBanner } from './AppUpdateBanner';
+import { Tappable } from './ui/Tappable';
+import { useAppUpdate } from '../hooks/useAppUpdate';
 import { APP_NAME } from '../lib/app-version';
 
 const BRAND = '#821A52';

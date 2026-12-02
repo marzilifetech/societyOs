@@ -1,7 +1,8 @@
 import { Global, Module } from '@nestjs/common';
-import { PrismaModule } from '../../prisma/prisma.module';
-import { AuditService } from './audit.service';
+
 import { AuditInterceptor } from './audit.interceptor';
+import { AuditService } from './audit.service';
+import { PrismaModule } from '../../prisma/prisma.module';
 
 @Global()
 @Module({

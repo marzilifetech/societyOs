@@ -1,9 +1,10 @@
 import { Module } from '@nestjs/common';
-import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { JwtModule } from '@nestjs/jwt';
+
 import { SosController, AdminSosController } from './sos.controller';
-import { SosService } from './sos.service';
 import { SosGateway } from './sos.gateway';
+import { SosService } from './sos.service';
 import { RealtimeModule } from '../../common/realtime/realtime.module';
 
 @Module({

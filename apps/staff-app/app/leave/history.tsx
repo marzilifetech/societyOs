@@ -1,12 +1,14 @@
-import { useState } from 'react';
-import { View, Text, FlatList, TouchableOpacity, ActivityIndicator } from 'react-native';
-import { router } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
+import { router } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { View, Text, FlatList, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
 import { colors } from '@societyos/theme';
-import i18nInstance from '../../src/lib/i18n';
+
 import { AppHeader, EmptyState, FilterChips } from '../../src/components/ui';
+import i18nInstance from '../../src/lib/i18n';
 import { fetchMyLeaves } from '../../src/lib/leave';
 
 const STATUS_META: Record<string, { label: string; color: string; bg: string }> = {

@@ -1,7 +1,8 @@
 import React from 'react';
 import { View, Text } from 'react-native';
-import { useTheme } from '../hooks/useTheme';
+
 import { RoundCard, IconCircle, PillButton, rd } from './ui';
+import { useTheme } from '../hooks/useTheme';
 
 interface Props {
   message?: string;

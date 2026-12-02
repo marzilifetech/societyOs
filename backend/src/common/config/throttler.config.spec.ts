@@ -1,4 +1,5 @@
 import { sign } from 'jsonwebtoken';
+
 import { AppThrottlerGuard, bearerSubject } from './throttler.config';
 
 const SECRET = 'test-secret';

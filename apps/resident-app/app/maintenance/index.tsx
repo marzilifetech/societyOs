@@ -1,9 +1,10 @@
-import { ScrollView, View, Text, TouchableOpacity, ActivityIndicator, RefreshControl } from 'react-native';
-import { router } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
+import { useQuery } from '@tanstack/react-query';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { ScrollView, View, Text, TouchableOpacity, ActivityIndicator, RefreshControl } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
 import { api } from '../../src/lib/api';
 
 // Soft card shadow matching the redesign-kit RoundCard surface.
@@ -158,14 +159,14 @@ export default function MaintenanceScreen() {
                   className="bg-white border border-gray-100 rounded-2xl p-4 mb-3 flex-row items-center"
                   style={cardShadow}
                   accessibilityRole="button"
-                  accessibilityLabel={`View bill for ${new Date(bill.month + '-01').toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}`}
+                  accessibilityLabel={`View bill for ${new Date(`${bill.month  }-01`).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}`}
                 >
                   <View className="w-10 h-10 rounded-xl bg-green-100 items-center justify-center mr-3">
                     <Ionicons name="receipt" size={20} color="#16A34A" />
                   </View>
                   <View className="flex-1">
                     <Text className="text-gray-900 text-base font-semibold">
-                      {new Date(bill.month + '-01').toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}
+                      {new Date(`${bill.month  }-01`).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}
                     </Text>
                     <Text className="text-gray-500 text-sm mt-0.5">{bill.description ?? 'Society Maintenance'}</Text>
                   </View>

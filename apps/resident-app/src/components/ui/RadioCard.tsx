@@ -1,6 +1,7 @@
-import React from 'react';
-import { View, Text, TouchableOpacity, ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import React from 'react';
+import { View, Text, TouchableOpacity, type ViewStyle } from 'react-native';
+
 import { useTheme } from '../../hooks/useTheme';
 
 interface RadioCardProps {

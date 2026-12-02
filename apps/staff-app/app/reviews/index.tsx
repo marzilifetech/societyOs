@@ -1,15 +1,17 @@
+import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import { useState, useEffect, useRef } from 'react';
 import { View, Text, FlatList, TouchableOpacity, ActivityIndicator, RefreshControl, Modal, TextInput, Alert } from 'react-native';
-import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+
 import { colors } from '@societyos/theme';
+
+import { ErrorCard } from '../../src/components/ErrorCard';
+import { ReviewCard } from '../../src/components/review/ReviewCard';
+import { StarStrip } from '../../src/components/review/StarStrip';
+import { AppHeader, EmptyState, FilterChips } from '../../src/components/ui';
 import { api } from '../../src/lib/api';
 import { getUnwrapped } from '../../src/lib/unwrapped-get';
-import { StarStrip } from '../../src/components/review/StarStrip';
-import { ReviewCard } from '../../src/components/review/ReviewCard';
-import { ErrorCard } from '../../src/components/ErrorCard';
-import { AppHeader, EmptyState, FilterChips } from '../../src/components/ui';
 
 const FILTERS = ['All', '5★', '4★', '3★', 'Negative'] as const;
 type Filter = typeof FILTERS[number];

@@ -3,8 +3,8 @@
  * once it has.
  */
 
-import React from 'react';
 import { render, screen } from '@testing-library/react-native';
+import React from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 jest.mock('../src/lib/api', () => ({ api: { get: jest.fn() } }));

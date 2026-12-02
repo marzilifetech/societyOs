@@ -23,9 +23,10 @@ jest.mock('../src/lib/push', () => ({
 jest.mock('../src/lib/query-client', () => ({ queryClient: { clear: jest.fn() } }));
 
 import * as SecureStore from 'expo-secure-store';
-import { useAuthStore, HYDRATE_BUDGET_MS } from '../src/store/auth.store';
+
 import { api, setApiTokens } from '../src/lib/api';
 import { unregisterDeviceToken } from '../src/lib/push';
+import { useAuthStore, HYDRATE_BUDGET_MS } from '../src/store/auth.store';
 
 const mockUser = { id: 'u1', phone: '+91', role: 'RESIDENT', status: 'ACTIVE', name: 'Alice' };
 

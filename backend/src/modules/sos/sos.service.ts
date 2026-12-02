@@ -1,10 +1,11 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { PrismaService } from '../../prisma/prisma.service';
-import { RealtimeGateway, SOS_RESPONDER_ROLES } from '../../common/realtime/realtime.gateway';
-import { PushService } from '../../common/notification/push.service';
 import { SosStatus, UserRole } from '@prisma/client';
+
 import type { JwtPayload } from '../../common/decorators/current-user.decorator';
+import { PushService } from '../../common/notification/push.service';
+import { RealtimeGateway, SOS_RESPONDER_ROLES } from '../../common/realtime/realtime.gateway';
+import { PrismaService } from '../../prisma/prisma.service';
 
 /** Staff and admins respond to an alert; anyone else may act only on their own. */
 function isResponder(actor: Pick<JwtPayload, 'role'>): boolean {

@@ -1,7 +1,8 @@
 'use client';
 
-import type { ComponentType } from 'react';
 import { Activity, Droplet, Scale, Gauge } from 'lucide-react';
+import type { ComponentType } from 'react';
+
 import { Button, cn } from '@/components/primitives';
 import { careApi } from '@/lib/care-api';
 import { uploadViaMedia, type MediaUploadResult } from '@/lib/media-upload';

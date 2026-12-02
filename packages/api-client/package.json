@@ -9,13 +9,16 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src --ext .ts",
+    "lint": "eslint . --max-warnings 12",
     "test": "jest",
-    "test:coverage": "jest --coverage"
+    "test:coverage": "jest --coverage",
+    "lint:fix": "eslint . --fix"
   },
   "devDependencies": {
+    "@marzi/eslint-config": "workspace:*",
     "@societyos/config": "workspace:*",
     "@types/jest": "^29.5.14",
+    "eslint": "^9.0.0",
     "jest": "^29.7.0",
     "ts-jest": "^29.4.0",
     "typescript": "^5.7.2"

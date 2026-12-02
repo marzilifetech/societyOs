@@ -1,5 +1,7 @@
 import type { Ionicons } from '@expo/vector-icons';
+
 import { notificationEntityId, type NotificationData } from '@societyos/mobile-core';
+
 import { api } from './api';
 
 /**

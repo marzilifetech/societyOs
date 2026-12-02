@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+
 import { RealtimeGateway } from '../../common/realtime/realtime.gateway';
 
 @Injectable()

@@ -1,8 +1,9 @@
 // Geofence + GPS helpers used by attendance/photo flows.
-export type LatLng = { lat: number; lng: number };
-
 import * as Location from 'expo-location';
+
 import { checkPermission, ensurePermission } from './permissions';
+
+export type LatLng = { lat: number; lng: number };
 
 /**
  * @deprecated Prefer `ensurePermission('location')` from lib/permissions — it

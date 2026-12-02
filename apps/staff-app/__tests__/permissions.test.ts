@@ -27,7 +27,7 @@ jest.mock('react-native', () => ({
   },
 }));
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
+ 
 const perms = require('../src/lib/permissions') as typeof import('../src/lib/permissions');
 
 beforeEach(() => {
@@ -127,7 +127,7 @@ describe('ensurePermission', () => {
   it('reports notifications as unavailable off-device instead of pretending', async () => {
     jest.resetModules();
     jest.doMock('expo-constants', () => ({ isDevice: false }));
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
+     
     const p2 = require('../src/lib/permissions') as typeof import('../src/lib/permissions');
     expect((await p2.checkPermission('notifications')).outcome).toBe('unavailable');
   });

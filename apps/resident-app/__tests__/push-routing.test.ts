@@ -30,8 +30,9 @@ jest.mock('expo-notifications', () => ({
 }));
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { hrefForNotification, setupTapRouting, type PushData } from '../src/lib/push';
+
 import { api } from '../src/lib/api';
+import { hrefForNotification, setupTapRouting, type PushData } from '../src/lib/push';
 
 function response(id: string, data: PushData, actionIdentifier = 'default') {
   return { actionIdentifier, notification: { request: { identifier: id, content: { data } } } };

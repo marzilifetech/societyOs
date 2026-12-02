@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
 import { DevicePlatform } from '@prisma/client';
+
 import { RegisterDeviceDto } from './dto/notifications.dto';
+import { PrismaService } from '../../prisma/prisma.service';
 
 @Injectable()
 export class DevicesService {

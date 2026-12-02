@@ -1,7 +1,9 @@
 import { io, type Socket } from 'socket.io-client';
+
 import { swallow } from '@societyos/mobile-core';
-import { useAuthStore } from '../store/auth.store';
+
 import { api } from './api';
+import { useAuthStore } from '../store/auth.store';
 
 /**
  * The app's one realtime connection, to the backend's `/events` namespace.

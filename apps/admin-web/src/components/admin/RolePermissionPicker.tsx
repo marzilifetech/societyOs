@@ -2,10 +2,11 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { Lock } from 'lucide-react';
+
 import { api } from '@/lib/api';
-import { useAccess } from '@/lib/useAccess';
 import { cn } from '@/lib/cn';
 import type { Permission } from '@/lib/permissions';
+import { useAccess } from '@/lib/useAccess';
 
 type Catalogue = { groups: { group: string; permissions: Permission[] }[] };
 

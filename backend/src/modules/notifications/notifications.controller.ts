@@ -10,12 +10,13 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+
 import { DevicesService } from './devices.service';
-import { PreferencesService } from './preferences.service';
-import { InboxService } from './inbox.service';
 import { InboxListQueryDto, RegisterDeviceDto, UpdatePreferencesDto } from './dto/notifications.dto';
-import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { InboxService } from './inbox.service';
+import { PreferencesService } from './preferences.service';
 import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { NotificationAudience } from '../../common/notification/notification-categories';
 
 /**

@@ -1,13 +1,14 @@
 // Local security round timer; server status from GET /staff/rounds (checklist when enabled).
 
+import { useQuery } from '@tanstack/react-query';
+import { Stack } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, Alert } from 'react-native';
-import { Stack } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useQuery } from '@tanstack/react-query';
-import { api } from '../../src/lib/api';
+
 import { ErrorCard } from '../../src/components/ErrorCard';
 import { AppHeader, Card, EmptyState } from '../../src/components/ui';
+import { api } from '../../src/lib/api';
 
 type StaffRoundsResponse = { items: unknown[]; message?: string };
 

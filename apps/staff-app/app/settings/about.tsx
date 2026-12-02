@@ -1,9 +1,11 @@
-import { View, Text, TouchableOpacity, ScrollView, Linking } from 'react-native';
-import { router, Stack } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useTranslation } from 'react-i18next';
-import i18nInstance from '../../src/lib/i18n';
 import Constants from 'expo-constants';
+import { router, Stack } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import { View, Text, TouchableOpacity, ScrollView, Linking } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import i18nInstance from '../../src/lib/i18n';
+
 
 export default function AboutScreen() {
   const { t } = useTranslation(undefined, { i18n: i18nInstance });

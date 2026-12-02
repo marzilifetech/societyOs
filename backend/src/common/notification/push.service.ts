@@ -1,15 +1,16 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { Queue, Worker, ConnectionOptions } from 'bullmq';
 import * as admin from 'firebase-admin';
 import IORedis from 'ioredis';
-import { Queue, Worker, ConnectionOptions } from 'bullmq';
-import { PrismaService } from '../../prisma/prisma.service';
+
 import {
   getCategory,
   getNotificationType,
   isForceOn,
   type NotificationType,
 } from './notification-categories';
+import { PrismaService } from '../../prisma/prisma.service';
 
 /**
  * Outcome of a single-recipient send.
@@ -937,7 +938,7 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
     }
 
     // Batch eligibility (no per-user queries — avoids N+1 on a society broadcast).
-    const category = notification.category;
+    const {category} = notification;
     const bypass =
       notification.critical === true ||
       requiresResponse(notification) ||

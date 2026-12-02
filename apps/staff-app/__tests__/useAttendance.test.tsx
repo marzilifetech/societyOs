@@ -32,11 +32,12 @@ jest.mock('../src/store/auth.store', () => ({
   useAuthStore: (sel: (s: unknown) => unknown) => sel({ user: { id: 'staff-1' } }),
 }));
 
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, renderHook, waitFor } from '@testing-library/react-native';
+import * as Location from 'expo-location';
 import React from 'react';
 import { Alert } from 'react-native';
-import * as Location from 'expo-location';
-import { act, renderHook, waitFor } from '@testing-library/react-native';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
 import { useAttendance } from '../src/hooks/useAttendance';
 import { api } from '../src/lib/api';
 

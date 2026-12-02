@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException, ConflictException } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
+
 import { CreateSocietyBudgetDto, UpdateSocietyBudgetDto, CreateBylawDto, UpdateBylawDto } from './dto/society.dto';
+import { PrismaService } from '../../prisma/prisma.service';
 
 @Injectable()
 export class SocietyService {

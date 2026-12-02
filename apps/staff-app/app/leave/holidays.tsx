@@ -1,8 +1,9 @@
+import { useQuery } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import { useState, useMemo } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
-import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useQuery } from '@tanstack/react-query';
+
 import { api } from '../../src/lib/api';
 
 type Holiday = {

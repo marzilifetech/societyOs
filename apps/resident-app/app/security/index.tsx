@@ -1,8 +1,9 @@
-import { View, Text, TouchableOpacity, Linking, Alert, ScrollView, ActivityIndicator } from 'react-native';
-import { router } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
+import { router } from 'expo-router';
+import { View, Text, TouchableOpacity, Linking, Alert, ScrollView, ActivityIndicator } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
 import { api } from '../../src/lib/api';
 import {
   NATIONAL_EMERGENCY_NUMBERS,

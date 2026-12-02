@@ -1,9 +1,10 @@
 import { Controller, Get, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { JwtAuthGuard } from '../guards/jwt-auth.guard';
-import { CurrentUser, JwtPayload } from '../decorators/current-user.decorator';
+
 import { EventsGateway } from './events.gateway';
 import { RealtimeGateway } from './realtime.gateway';
+import { CurrentUser, JwtPayload } from '../decorators/current-user.decorator';
+import { JwtAuthGuard } from '../guards/jwt-auth.guard';
 
 /**
  * Realtime resync: clients pass `since=<isoTimestamp>` to fetch recent socket

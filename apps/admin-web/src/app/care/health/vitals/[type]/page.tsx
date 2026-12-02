@@ -1,11 +1,13 @@
 'use client';
 
-import { useParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { Activity } from 'lucide-react';
-import { careApi } from '@/lib/care-api';
+import { useParams } from 'next/navigation';
+
 import { CareHeader, CareBody } from '@/components/care/chrome';
 import { cn } from '@/components/primitives';
+import { careApi } from '@/lib/care-api';
+
 import {
   VITAL_META,
   MiniChart,
@@ -43,7 +45,7 @@ const FALLBACK_META: VitalMeta = {
 
 export default function VitalTypePage() {
   const params = useParams<{ type: string }>();
-  const type = params.type;
+  const {type} = params;
   const meta: VitalMeta = isVitalType(type) ? VITAL_META[type] : { ...FALLBACK_META, label: type };
 
   const { data, isLoading, isError, refetch } = useQuery<VitalHistory>({

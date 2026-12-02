@@ -1,6 +1,7 @@
-import { JwtService } from '@nestjs/jwt';
-import { ConfigService } from '@nestjs/config';
 import { UnauthorizedException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
+
 import { TokenService } from './token.service';
 
 // In-memory fake of AuthRedis with the same surface used by TokenService.
@@ -24,7 +25,7 @@ function makeFakeJwt() {
   // full payload through verify() so tests can assert against the same object
   // the production code sees.
   return {
-    sign: jest.fn((payload: any) => 'tok.' + Buffer.from(JSON.stringify(payload)).toString('base64')),
+    sign: jest.fn((payload: any) => `tok.${  Buffer.from(JSON.stringify(payload)).toString('base64')}`),
     verify: jest.fn((token: string) => {
       const b64 = token.replace(/^tok\./, '');
       const json = Buffer.from(b64, 'base64').toString();
@@ -59,9 +60,9 @@ describe('TokenService.rotateRefresh', () => {
 
   function presentRefresh(fid: string, tid: string, sub = 'u1') {
     // Same shape token.service.sign produces — verify() round-trips it.
-    return 'tok.' + Buffer.from(
+    return `tok.${  Buffer.from(
       JSON.stringify({ sub, fid, tid, typ: 'refresh' }),
-    ).toString('base64');
+    ).toString('base64')}`;
   }
 
   it('happy path: rotates tid, returns new pair, persists new tid in Redis', async () => {
@@ -186,9 +187,9 @@ describe('TokenService.rotateRefresh', () => {
     });
 
     it('non-refresh-typ token → INVALID_REFRESH', async () => {
-      const accessLikeToken = 'tok.' + Buffer.from(
+      const accessLikeToken = `tok.${  Buffer.from(
         JSON.stringify({ sub: 'u1', fid: 'fam-1', tid: 'tid-1', typ: 'access' }),
-      ).toString('base64');
+      ).toString('base64')}`;
       await expect(svc.rotateRefresh(accessLikeToken, base)).rejects.toThrow(
         UnauthorizedException,
       );
@@ -197,7 +198,7 @@ describe('TokenService.rotateRefresh', () => {
 });
 
 describe('TokenService.revokeRefresh (sign-out)', () => {
-  const token = (claims: object) => 'tok.' + Buffer.from(JSON.stringify(claims)).toString('base64');
+  const token = (claims: object) => `tok.${  Buffer.from(JSON.stringify(claims)).toString('base64')}`;
 
   it("ends the signing-out user's refresh family, so the token can't be rotated again", async () => {
     const redis = makeFakeRedis();

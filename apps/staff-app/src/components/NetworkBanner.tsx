@@ -1,7 +1,7 @@
+import NetInfo from '@react-native-community/netinfo';
 import { useContext, useEffect, useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
-import NetInfo from '@react-native-community/netinfo';
 
 /**
  * "No internet" notice above every screen while the phone is offline.

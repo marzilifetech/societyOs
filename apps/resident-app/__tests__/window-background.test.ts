@@ -10,6 +10,7 @@ jest.mock('expo-system-ui', () => ({
 }));
 
 import { Platform } from 'react-native';
+
 import {
   settleWindowBackground,
   APP_WINDOW_BACKGROUND,

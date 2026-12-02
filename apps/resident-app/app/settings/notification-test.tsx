@@ -1,23 +1,24 @@
+import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import * as Notifications from 'expo-notifications';
+import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
-import { Tappable } from '../../src/components/ui/Tappable';
-import { Redirect, router } from 'expo-router';
-import { UNFINISHED_SCREENS_ENABLED } from '../../src/lib/features';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
-import * as Notifications from 'expo-notifications';
-import * as Haptics from 'expo-haptics';
-import { useTheme } from '../../src/hooks/useTheme';
+
 import { ThemedText } from '../../src/components/ui';
+import { Tappable } from '../../src/components/ui/Tappable';
 import { useNotificationPermission } from '../../src/hooks/useNotificationPermission';
+import { getSmsRetrieverHash } from '../../src/hooks/useSmsOtpAutoRead';
+import { useTheme } from '../../src/hooks/useTheme';
+import { APP_NAME, APP_VERSION_LABEL } from '../../src/lib/app-version';
+import { UNFINISHED_SCREENS_ENABLED } from '../../src/lib/features';
 import {
   ensureAndroidChannels,
   ensurePermission,
   openNotificationSettings,
   registerDeviceToken,
 } from '../../src/lib/push';
-import { APP_NAME, APP_VERSION_LABEL } from '../../src/lib/app-version';
-import { getSmsRetrieverHash } from '../../src/hooks/useSmsOtpAutoRead';
 
 const BRAND_SOFT = 'rgba(130,26,82,0.08)';
 

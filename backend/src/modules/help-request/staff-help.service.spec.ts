@@ -1,4 +1,5 @@
 import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
+
 import { StaffHelpService } from './staff-help.service';
 
 function setup() {
@@ -21,7 +22,7 @@ describe('StaffHelpService', () => {
   it('lists requests assigned to me plus open ones I can pick up — from concierge requests', async () => {
     const { prisma, svc } = setup();
     await svc.list('u-staff', 'soc-1');
-    const where = prisma.conciergeRequest.findMany.mock.calls[0][0].where;
+    const {where} = prisma.conciergeRequest.findMany.mock.calls[0][0];
     expect(where.societyId).toBe('soc-1');
     expect(where.OR).toEqual(
       expect.arrayContaining([

@@ -1,7 +1,8 @@
 import { Global, Module, OnModuleInit } from '@nestjs/common';
-import { PrismaModule } from '../../prisma/prisma.module';
-import { AdminAccessService } from './admin-access.service';
+
 import { AdminAccessController } from './admin-access.controller';
+import { AdminAccessService } from './admin-access.service';
+import { PrismaModule } from '../../prisma/prisma.module';
 
 /**
  * Global so PermissionsGuard can be applied in any module without every one of

@@ -1,3 +1,6 @@
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { useQuery } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import {
   View,
@@ -7,14 +10,8 @@ import {
   TextInput,
   Image,
 } from 'react-native';
-import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useQuery } from '@tanstack/react-query';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 
-import { api } from '../../src/lib/api';
-import { useTheme } from '../../src/hooks/useTheme';
-import { useCancelServiceRequest } from '../../src/hooks/useServiceRequest';
 import { ErrorCard } from '../../src/components/ErrorCard';
 import {
   ScreenHeader,
@@ -26,6 +23,9 @@ import {
   rd,
   type RdStatusTone,
 } from '../../src/components/ui';
+import { useCancelServiceRequest } from '../../src/hooks/useServiceRequest';
+import { useTheme } from '../../src/hooks/useTheme';
+import { api } from '../../src/lib/api';
 
 // Figma reference: Utility Service.jpg / Utility Service-1.jpg
 
@@ -259,7 +259,7 @@ function CategoryCard({
             justifyContent: 'center',
           }}
         >
-          <IconCircle size={56} bg={cat.iconColor + '22'}>
+          <IconCircle size={56} bg={`${cat.iconColor  }22`}>
             <Ionicons name={cat.icon} size={28} color={cat.iconColor} />
           </IconCircle>
         </View>

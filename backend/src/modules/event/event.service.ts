@@ -1,7 +1,8 @@
 import { Injectable, Logger, NotFoundException, ConflictException } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
-import { findResidentByUserId, requireResidentByUserId } from '../../common/utils/resident-context';
+
 import { PushService } from '../../common/notification/push.service';
+import { findResidentByUserId, requireResidentByUserId } from '../../common/utils/resident-context';
+import { PrismaService } from '../../prisma/prisma.service';
 
 type EventWithCounts = {
   date: Date;

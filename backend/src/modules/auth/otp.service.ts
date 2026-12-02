@@ -8,8 +8,9 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as admin from 'firebase-admin';
-import { AuthRedis } from './redis.client';
+
 import { MarziAuthClient } from './marzi-auth.client';
+import { AuthRedis } from './redis.client';
 
 const OTP_TTL_SECONDS = 5 * 60; // 5 minutes
 const OTP_LOCKOUT_SECONDS = 15 * 60; // 15 minutes

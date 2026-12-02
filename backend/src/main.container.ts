@@ -1,17 +1,18 @@
 import 'reflect-metadata';
-import { NestFactory } from '@nestjs/core';
 import { ValidationPipe, VersioningType, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Logger as PinoBootstrapLogger } from 'nestjs-pino';
+import { NestFactory } from '@nestjs/core';
 import * as compression from 'compression';
-import helmet from 'helmet';
 import { json, raw, urlencoded } from 'express';
+import helmet from 'helmet';
+import { Logger as PinoBootstrapLogger } from 'nestjs-pino';
+
 import { AppModule } from './app.module';
-import { initSentry, flushSentry } from './common/logging/sentry';
-import { buildHelmetOptions } from './common/config/helmet.config';
 import { buildCorsOptions } from './common/config/cors.config';
+import { buildHelmetOptions } from './common/config/helmet.config';
 import { setupSwagger } from './common/config/swagger.config';
 import { shutdownState } from './common/health/health.controller';
+import { initSentry, flushSentry } from './common/logging/sentry';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, { bufferLogs: true });

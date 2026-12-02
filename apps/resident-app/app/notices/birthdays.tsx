@@ -1,9 +1,7 @@
-import { View, Text, ScrollView, ActivityIndicator } from 'react-native';
-import { useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
+import { useQuery } from '@tanstack/react-query';
+import { View, Text, ScrollView, ActivityIndicator } from 'react-native';
 
-import { api } from '../../src/lib/api';
-import { useTheme } from '../../src/hooks/useTheme';
 import { ErrorCard } from '../../src/components/ErrorCard';
 import {
   ScreenHeader,
@@ -11,6 +9,8 @@ import {
   IconCircle,
   rd,
 } from '../../src/components/ui';
+import { useTheme } from '../../src/hooks/useTheme';
+import { api } from '../../src/lib/api';
 
 type Birthday = {
   id: string;

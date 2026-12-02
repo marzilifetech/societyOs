@@ -1,12 +1,13 @@
+import { useQuery } from '@tanstack/react-query';
+import { Stack } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, Modal } from 'react-native';
-import { Stack } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useQuery } from '@tanstack/react-query';
 import WebView from 'react-native-webview';
-import { getUnwrappedArray } from '../../src/lib/unwrapped-get';
+
 import { ErrorCard } from '../../src/components/ErrorCard';
 import { AppHeader, Card, EmptyState } from '../../src/components/ui';
+import { getUnwrappedArray } from '../../src/lib/unwrapped-get';
 
 interface SalarySlip {
   id: string;

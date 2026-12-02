@@ -1,10 +1,10 @@
+import { ExecutionContext, Injectable } from '@nestjs/common';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import {
   ThrottlerAsyncOptions,
   ThrottlerModuleOptions,
   ThrottlerGuard,
 } from '@nestjs/throttler';
-import { ConfigModule, ConfigService } from '@nestjs/config';
-import { ExecutionContext, Injectable } from '@nestjs/common';
 import { verify } from 'jsonwebtoken';
 
 /**

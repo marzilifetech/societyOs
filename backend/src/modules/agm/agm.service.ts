@@ -1,9 +1,10 @@
 import { Injectable, Logger, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
 import { AgmMeetingStatus } from '@prisma/client';
-import { PrismaService } from '../../prisma/prisma.service';
+
+import { VoteDto, VoteChoice, CreateResolutionDto } from './dto/agm.dto';
 import { PushService } from '../../common/notification/push.service';
 import { findResidentByUserId, requireResidentByUserId } from '../../common/utils/resident-context';
-import { VoteDto, VoteChoice, CreateResolutionDto } from './dto/agm.dto';
+import { PrismaService } from '../../prisma/prisma.service';
 
 @Injectable()
 export class AgmService {

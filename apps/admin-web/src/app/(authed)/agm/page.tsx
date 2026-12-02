@@ -1,12 +1,13 @@
 'use client';
 
-import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
 import { Vote, Plus } from 'lucide-react';
+import { useState } from 'react';
+import { toast } from 'sonner';
+
+import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { fromDateTimeLocalValue, formatDateTime } from '@/lib/datetime';
-import { ErrorState } from '@/components/ui/ErrorState';
 
 type Resolution = {
   id: string;

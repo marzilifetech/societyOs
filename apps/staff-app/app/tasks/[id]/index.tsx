@@ -1,10 +1,11 @@
+import { router, useLocalSearchParams, Stack } from 'expo-router';
 import { useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, Image, FlatList } from 'react-native';
-import { router, useLocalSearchParams, Stack } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { AppHeader, Card, StatusChip } from '../../../src/components/ui';
+
 import { QueryScreen } from '../../../src/components/QueryScreen';
 import { TaskSummaryCard } from '../../../src/components/task/TaskSummaryCard';
+import { AppHeader, Card, StatusChip } from '../../../src/components/ui';
 import { useTask } from '../../../src/hooks/useTask';
 import { TASK_STATUS_TONES, toneFor } from '../../../src/lib/status-theme';
 

@@ -1,10 +1,11 @@
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { View, Text, FlatList, TouchableOpacity, ActivityIndicator, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useQuery } from '@tanstack/react-query';
-import { api } from '../../src/lib/api';
+
 import { CategoryPill } from '../../src/components/community/CategoryPill';
 import { ErrorCard } from '../../src/components/ErrorCard';
+import { api } from '../../src/lib/api';
 
 type Notice = {
   id: string;

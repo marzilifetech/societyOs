@@ -1,13 +1,10 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useQuery } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, RefreshControl } from 'react-native';
-import { router } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useQuery } from '@tanstack/react-query';
 
-import { api } from '../../src/lib/api';
-import { useTheme } from '../../src/hooks/useTheme';
-import { useRefreshOnFocus, usePullToRefresh } from '../../src/hooks/useRefreshOnFocus';
 import { ErrorCard } from '../../src/components/ErrorCard';
 import {
   ScreenHeader,
@@ -19,6 +16,9 @@ import {
   rd,
   type RdStatusTone,
 } from '../../src/components/ui';
+import { useRefreshOnFocus, usePullToRefresh } from '../../src/hooks/useRefreshOnFocus';
+import { useTheme } from '../../src/hooks/useTheme';
+import { api } from '../../src/lib/api';
 
 // Figma reference: Utility Service-2.jpg (history list) / Utility Service-3.jpg (empty state)
 

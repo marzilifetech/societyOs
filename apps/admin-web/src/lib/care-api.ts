@@ -1,4 +1,4 @@
-import { ApiClient, ApiClientConfig } from '@societyos/api-client';
+import { ApiClient, type ApiClientConfig } from '@societyos/api-client';
 
 /**
  * Resident "Care" portal API client — deliberately SEPARATE from the admin

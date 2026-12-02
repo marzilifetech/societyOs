@@ -1,3 +1,6 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useQueryClient } from '@tanstack/react-query';
+import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -10,11 +13,9 @@ import {
   Text,
   View,
 } from 'react-native';
-import { Tappable } from './ui/Tappable';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
-import { useQueryClient } from '@tanstack/react-query';
+
+import { Tappable } from './ui/Tappable';
 import { api } from '../lib/api';
 
 /**

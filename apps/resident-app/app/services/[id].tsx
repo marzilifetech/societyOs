@@ -1,3 +1,7 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { LinearGradient } from 'expo-linear-gradient';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import {
   View,
@@ -11,17 +15,8 @@ import {
   KeyboardAvoidingView,
   Alert,
 } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 
-import { api } from '../../src/lib/api';
-import { useTheme } from '../../src/hooks/useTheme';
-import { useRefreshOnFocus } from '../../src/hooks/useRefreshOnFocus';
-import { canRate } from '../../src/lib/serviceStatus';
-import { useServiceRequest } from '../../src/hooks/useServiceRequest';
 import { ErrorCard } from '../../src/components/ErrorCard';
 import {
   ScreenHeader,
@@ -33,6 +28,11 @@ import {
   rd,
   type RdStatusTone,
 } from '../../src/components/ui';
+import { useRefreshOnFocus } from '../../src/hooks/useRefreshOnFocus';
+import { useServiceRequest } from '../../src/hooks/useServiceRequest';
+import { useTheme } from '../../src/hooks/useTheme';
+import { api } from '../../src/lib/api';
+import { canRate } from '../../src/lib/serviceStatus';
 
 // Figma refs:
 //   Utility Service-8.jpg  → Track Request (Pending/Assigned/InProgress)
@@ -194,13 +194,13 @@ export default function ServiceDetailScreen() {
   ];
 
   // Beacon component (inline)
-  const BeaconCore = ({
+  function BeaconCore({
     tone,
     children,
   }: {
     tone: 'green' | 'red';
     children: React.ReactNode;
-  }) => {
+  }) {
     const base = tone === 'green' ? '46,158,91' : '196,40,71';
     const coreColors: [string, string] =
       tone === 'green' ? ['#5FB983', '#1F7A45'] : ['#D6537A', '#A81B3C'];
@@ -252,7 +252,7 @@ export default function ServiceDetailScreen() {
         </LinearGradient>
       </View>
     );
-  };
+  }
 
   // ---- COMPLETED PHASE -------------------------------------------------------
   if (uiPhase === 'completed') {

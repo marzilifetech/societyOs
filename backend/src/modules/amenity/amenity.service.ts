@@ -1,14 +1,16 @@
 import { Injectable, Logger, NotFoundException, BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
-import { requireResidentByUserId } from '../../common/utils/resident-context';
-import { PushService } from '../../common/notification/push.service';
+import { AmenityBookingStatus } from '@prisma/client';
+
 import {
   CreateAmenityBookingDto,
   RateAmenityBookingDto,
   CreateAmenityDto,
   UpdateAmenityDto,
 } from './dto/amenity.dto';
-import { AmenityBookingStatus } from '@prisma/client';
+import { PushService } from '../../common/notification/push.service';
+import { requireResidentByUserId } from '../../common/utils/resident-context';
+import { PrismaService } from '../../prisma/prisma.service';
+
 
 // TODO(schema): Amenity model lacks openTime/closeTime/slotDurationMin/pricePerSlot
 // columns. Until a migration adds them, we serialize these into the existing

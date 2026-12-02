@@ -1,16 +1,18 @@
-import { useRef, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useRef, useState } from 'react';
+import { ActivityIndicator, Alert, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
 import { flatLabel } from '@societyos/api-client';
 import { swallow } from '@societyos/mobile-core';
-import { api } from '../../../src/lib/api';
-import { AppHeader, Card } from '../../../src/components/ui';
+
 import { QueryScreen } from '../../../src/components/QueryScreen';
 import { PhotoPicker } from '../../../src/components/task/PhotoPicker';
+import { AppHeader, Card } from '../../../src/components/ui';
 import { usePhotoAttachments } from '../../../src/hooks/usePhotoAttachments';
+import { api } from '../../../src/lib/api';
 import {
   HOUSEKEEPING_KEY,
   fetchHousekeepingJob,

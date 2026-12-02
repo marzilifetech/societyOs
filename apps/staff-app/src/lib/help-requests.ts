@@ -1,5 +1,7 @@
 import type { Ionicons } from '@expo/vector-icons';
+
 import type { ResidentBrief } from '@societyos/api-client';
+
 import { getUnwrapped, getUnwrappedArray } from './unwrapped-get';
 
 /**

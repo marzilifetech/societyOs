@@ -1,11 +1,12 @@
 'use client';
 
-import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Star, X, MessageSquare } from 'lucide-react';
+import { useState } from 'react';
+
+import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
-import { ErrorState } from '@/components/ui/ErrorState';
 
 interface DishRating {
   dishId: string;

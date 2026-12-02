@@ -1,11 +1,10 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, View, Text, TouchableOpacity, ActivityIndicator, RefreshControl } from 'react-native';
-import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Ionicons } from '@expo/vector-icons';
-import { api } from '../../../src/lib/api';
-import { useTheme } from '../../../src/hooks/useTheme';
+
 import {
   ScreenHeader,
   Display,
@@ -17,6 +16,8 @@ import {
   rd,
   type RdStatusTone,
 } from '../../../src/components/ui';
+import { useTheme } from '../../../src/hooks/useTheme';
+import { api } from '../../../src/lib/api';
 
 // Figma: Appointment History (Medical Help Desk-14.jpg, Medical Help Desk-15.jpg)
 // API: GET /medical/appointments/mine

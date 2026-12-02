@@ -7,9 +7,10 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
-import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
-import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
+
 import { MarziMediaClient, MediaVisibility } from './marzi-media.client';
+import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 
 // Content types Marzi's media service accepts (mirrors its UNSUPPORTED_CONTENT_TYPE
 // list — kept here so we reject early with a clear message instead of a 400 round-trip).

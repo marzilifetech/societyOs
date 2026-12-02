@@ -1,10 +1,11 @@
-import { Test, TestingModule } from '@nestjs/testing';
 import { GoneException } from '@nestjs/common';
+import { Test, TestingModule } from '@nestjs/testing';
+
 import { NoticeService } from './notice.service';
-import { PrismaService } from '../../prisma/prisma.service';
-import { RealtimeGateway } from '../../common/realtime/realtime.gateway';
 import { PushService } from '../../common/notification/push.service';
 import { WhatsAppService } from '../../common/notification/whatsapp.service';
+import { RealtimeGateway } from '../../common/realtime/realtime.gateway';
+import { PrismaService } from '../../prisma/prisma.service';
 
 const mockPrisma = {
   notice: {

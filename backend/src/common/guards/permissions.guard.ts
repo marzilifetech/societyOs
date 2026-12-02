@@ -1,9 +1,10 @@
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { UserRole } from '@prisma/client';
+
+import { AdminAccessService } from '../../modules/admin-access/admin-access.service';
 import { PERMISSIONS_KEY } from '../decorators/require-permission.decorator';
 import type { Permission } from '../permissions/permissions';
-import { AdminAccessService } from '../../modules/admin-access/admin-access.service';
 
 /**
  * Enforces `@RequirePermission(...)`.
@@ -30,7 +31,7 @@ export class PermissionsGuard implements CanActivate {
     if (!required || required.length === 0) return true;
 
     const req = context.switchToHttp().getRequest();
-    const user = req.user;
+    const {user} = req;
     if (!user?.sub) throw new ForbiddenException('Not authenticated');
 
     // Super admin short-circuits before any lookup — unconditional by design.

@@ -1,4 +1,10 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import * as Haptics from 'expo-haptics';
+import * as Notifications from 'expo-notifications';
+import { Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   Alert,
@@ -8,21 +14,10 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { Stack, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
-import * as Notifications from 'expo-notifications';
-import * as Haptics from 'expo-haptics';
-import { useTranslation } from 'react-i18next';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import i18nInstance from '../../src/lib/i18n';
+
 import { AppHeader, Card } from '../../src/components/ui';
-import {
-  fetchNotificationPreferences,
-  updateNotificationPreferences,
-  registerForPushNotifications,
-  type NotificationPreference,
-} from '../../src/lib/notifications';
+import i18nInstance from '../../src/lib/i18n';
 import {
   DIAGNOSTIC_CHANNELS,
   areNotificationsEnabled,
@@ -36,6 +31,12 @@ import {
   needsAutostartStep,
   type ChannelStatus,
 } from '../../src/lib/native-notifications';
+import {
+  fetchNotificationPreferences,
+  updateNotificationPreferences,
+  registerForPushNotifications,
+  type NotificationPreference,
+} from '../../src/lib/notifications';
 
 const PREFS_KEY = ['notification-preferences'];
 

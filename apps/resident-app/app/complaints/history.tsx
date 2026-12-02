@@ -1,11 +1,10 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useQuery } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
-import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useQuery } from '@tanstack/react-query';
-import { Ionicons } from '@expo/vector-icons';
-import { api } from '../../src/lib/api';
-import { useTheme } from '../../src/hooks/useTheme';
+
 import { ErrorCard } from '../../src/components/ErrorCard';
 import {
   ScreenHeader,
@@ -17,6 +16,8 @@ import {
   rd,
   type RdStatusTone,
 } from '../../src/components/ui';
+import { useTheme } from '../../src/hooks/useTheme';
+import { api } from '../../src/lib/api';
 import { complaintCategoryLabel } from '../../src/utils/complaint';
 
 // Figma refs: Complaints Management-8.jpg (list), -9.jpg (empty state)
@@ -44,8 +45,8 @@ function fmtDateTime(iso?: string): string {
   if (!iso) return '';
   const d = new Date(iso);
   if (isNaN(d.getTime())) return '';
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
-    ', ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  return `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) 
+    }, ${  d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
 }
 
 export default function ComplaintHistoryScreen() {

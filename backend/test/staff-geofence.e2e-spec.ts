@@ -11,8 +11,8 @@ describe('Staff geofence check-in', () => {
   const distM = (a: [number, number], b: [number, number]) => {
     const R = 6371000;
     const toRad = (x: number) => (x * Math.PI) / 180;
-    const [lat1, lon1] = a, [lat2, lon2] = b;
-    const dLat = toRad(lat2 - lat1), dLon = toRad(lon2 - lon1);
+    const [lat1, lon1] = a; const [lat2, lon2] = b;
+    const dLat = toRad(lat2 - lat1); const dLon = toRad(lon2 - lon1);
     const s =
       Math.sin(dLat / 2) ** 2 +
       Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;

@@ -1,9 +1,10 @@
+import { useQueryClient } from '@tanstack/react-query';
+import * as DocumentPicker from 'expo-document-picker';
+import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, Alert, ActivityIndicator } from 'react-native';
-import { router, Stack } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import * as DocumentPicker from 'expo-document-picker';
-import { useQueryClient } from '@tanstack/react-query';
+
 import { api } from '../../src/lib/api';
 import { uploadViaMedia } from '../../src/lib/photo-upload';
 import { compressImageUnder, MAX_DOCUMENT_BYTES, MAX_IMAGE_BYTES } from '../../src/lib/upload';
@@ -49,7 +50,7 @@ export default function DocumentUploadScreen() {
     }
     setUploading(true);
     try {
-      let uri = file.uri;
+      let {uri} = file;
       if (!isPdf) {
         // Phone cameras often save HEIC, which the media service rejects; send
         // JPEG — and under its 1 MB image limit, shrinking until it fits.

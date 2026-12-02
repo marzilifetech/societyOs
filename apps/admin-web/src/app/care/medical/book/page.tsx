@@ -1,13 +1,15 @@
 'use client';
 
-import { Suspense, useMemo, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
 import { Stethoscope, Check, CalendarDays } from 'lucide-react';
-import { careApi } from '@/lib/care-api';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useMemo, useState } from 'react';
+import { toast } from 'sonner';
+
 import { CareHeader } from '@/components/care/chrome';
 import { Button, Field, Textarea, cn } from '@/components/primitives';
+import { careApi } from '@/lib/care-api';
+
 import {
   type Doctor,
   type Slot,

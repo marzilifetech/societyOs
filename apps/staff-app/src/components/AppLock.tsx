@@ -1,3 +1,7 @@
+import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import * as LocalAuthentication from 'expo-local-authentication';
+import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   BackHandler,
@@ -11,12 +15,10 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
-import * as LocalAuthentication from 'expo-local-authentication';
-import * as Haptics from 'expo-haptics';
+
 import { swallow } from '@societyos/mobile-core';
+
 import {
   MAX_PIN_ATTEMPTS,
   PIN_LENGTH,
@@ -26,9 +28,9 @@ import {
   verifyPin,
 } from '../lib/pin';
 import { PinDots } from './ui/PinDots';
-import { useSettingsStore } from '../store/settings.store';
 import { useAuthStore } from '../store/auth.store';
 import { useLockStore } from '../store/lock.store';
+import { useSettingsStore } from '../store/settings.store';
 
 /**
  * The PIN / biometric lock, drawn OVER the app while `useLockStore.locked`.

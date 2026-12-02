@@ -1,6 +1,7 @@
 import { Redirect } from 'expo-router';
-import { useAuthStore } from '../src/store/auth.store';
+
 import { BootScreen } from '../src/components/BootScreen';
+import { useAuthStore } from '../src/store/auth.store';
 
 /**
  * Entry route: sends the resident to sign-in, pending approval or Home.

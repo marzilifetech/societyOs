@@ -1,13 +1,15 @@
 'use client';
 
-import { useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
 import { FileText, ExternalLink, Trash2 } from 'lucide-react';
-import { careApi } from '@/lib/care-api';
+import { useParams, useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { toast } from 'sonner';
+
 import { CareHeader, CareBody } from '@/components/care/chrome';
 import { Button, Modal, cn } from '@/components/primitives';
+import { careApi } from '@/lib/care-api';
+
 import { LoadingRows, ErrorRetry, cardClass } from '../../_components';
 
 interface HealthRecord {
@@ -32,7 +34,7 @@ function MetaRow({ label, value }: { label: string; value: string }) {
 
 export default function RecordDetailPage() {
   const params = useParams<{ id: string }>();
-  const id = params.id;
+  const {id} = params;
   const router = useRouter();
   const qc = useQueryClient();
   const [confirmOpen, setConfirmOpen] = useState(false);

@@ -1,8 +1,10 @@
-import React from 'react';
-import { Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
+import React from 'react';
+import { Text, View } from 'react-native';
+
 import { colors } from '@societyos/theme';
+
 import { Button } from './ui/Button';
 
 interface Props {

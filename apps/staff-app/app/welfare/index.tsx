@@ -1,10 +1,11 @@
-import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
-import { router, Stack } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
-import { api } from '../../src/lib/api';
+import { useQuery } from '@tanstack/react-query';
+import { router, Stack } from 'expo-router';
+import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
 import { ErrorCard } from '../../src/components/ErrorCard';
+import { api } from '../../src/lib/api';
 
 type StaffNoticeCategory = 'WELFARE' | 'POLICY' | 'SAFETY' | 'SCHEDULE';
 

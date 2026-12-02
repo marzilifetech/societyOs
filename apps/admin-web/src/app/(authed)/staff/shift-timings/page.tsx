@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Clock, Plus, Trash2 } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { api } from '@/lib/api';
+
 import { Button, Input, Field, Card } from '@/components/primitives';
+import { api } from '@/lib/api';
 
 /**
  * Society-wide shift-timing templates.

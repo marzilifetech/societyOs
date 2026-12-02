@@ -1,13 +1,14 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
 import { ArrowLeft, Users } from 'lucide-react';
-import { api } from '@/lib/api';
-import { useParams } from 'next/navigation';
 import Link from 'next/link';
+import { useParams } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
+
 import { ErrorState } from '@/components/ui/ErrorState';
+import { api } from '@/lib/api';
 
 interface EventDetail {
   id: string;

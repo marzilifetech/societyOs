@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Alert } from 'react-native';
+
 import { swallow } from '@societyos/mobile-core';
+
 import { ensurePermission } from '../lib/permissions';
-import { compressImageUnder } from '../lib/upload';
 import { uploadMediaAndGetKey } from '../lib/photo-upload';
+import { compressImageUnder } from '../lib/upload';
 
 /**
  * Taking, keeping and uploading proof photos — one implementation for every

@@ -1,6 +1,7 @@
-import * as SecureStore from 'expo-secure-store';
-import { ApiClient, type TokenPair } from '@societyos/api-client';
 import { router } from 'expo-router';
+import * as SecureStore from 'expo-secure-store';
+
+import { ApiClient, type TokenPair } from '@societyos/api-client';
 
 const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000/v1';
 
@@ -33,7 +34,7 @@ export async function loadApiToken() {
  * are fully loaded.
  */
 function authStore(): (typeof import('../store/auth.store'))['useAuthStore'] {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
+   
   return require('../store/auth.store').useAuthStore;
 }
 

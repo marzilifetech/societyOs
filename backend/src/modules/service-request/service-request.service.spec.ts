@@ -1,12 +1,13 @@
-import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException, NotFoundException, ConflictException, BadRequestException } from '@nestjs/common';
-import { ServiceRequestService } from './service-request.service';
-import { PrismaService } from '../../prisma/prisma.service';
+import { Test, TestingModule } from '@nestjs/testing';
 import { ServiceRequestStatus, ServicePhase } from '@prisma/client';
-import { S3Service } from '../../common/storage/s3.service';
+
 import { ServiceRequestGateway } from './service-request.gateway';
-import { NotificationService } from '../notification/notification.service';
+import { ServiceRequestService } from './service-request.service';
 import { PushService } from '../../common/notification/push.service';
+import { S3Service } from '../../common/storage/s3.service';
+import { PrismaService } from '../../prisma/prisma.service';
+import { NotificationService } from '../notification/notification.service';
 
 const mockNotification = {
   notifyUser: jest.fn().mockResolvedValue(undefined),

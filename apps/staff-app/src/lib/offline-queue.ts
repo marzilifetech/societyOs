@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import NetInfo from '@react-native-community/netinfo';
 import Constants from 'expo-constants';
+
 import { api } from './api';
 
 const QUEUE_KEY = 'offline_queue_v1';
@@ -72,7 +73,7 @@ export async function drain(): Promise<{ ok: number; failed: number; dropped: nu
         dropped++;
         try {
           // best-effort breadcrumb; Sentry may not be configured yet at module import.
-          // eslint-disable-next-line @typescript-eslint/no-require-imports
+           
           const Sentry = require('@sentry/react-native');
           Sentry?.captureMessage?.('offline-queue: dropped mismatched-version item', {
             level: 'warning',

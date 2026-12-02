@@ -1,8 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
+
 import { ResidentService } from './resident.service';
+import { MarziMediaSigner } from '../../common/storage/marzi-media-signer.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { NotificationService } from '../notification/notification.service';
-import { MarziMediaSigner } from '../../common/storage/marzi-media-signer.service';
 
 const mockResident = {
   id: 'res-1',

@@ -1,8 +1,9 @@
-import { ScrollView, View, Text, TouchableOpacity, ActivityIndicator, Alert, Linking } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
+import { useQuery } from '@tanstack/react-query';
+import { router, useLocalSearchParams } from 'expo-router';
+import { ScrollView, View, Text, TouchableOpacity, ActivityIndicator, Alert, Linking } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
 import { api } from '../../../src/lib/api';
 import { billBreakdownRows } from '../../../src/utils/bill';
 
@@ -94,7 +95,7 @@ export default function BillDetailScreen() {
             )}
 
             <View className="bg-gray-50 border border-gray-200 rounded-2xl p-5 mb-4">
-              <Row label="Period" value={new Date(bill.month + '-01').toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })} />
+              <Row label="Period" value={new Date(`${bill.month  }-01`).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })} />
               {bill.dueDate && (
                 <Row label="Due Date" value={new Date(bill.dueDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })} highlight={isOverdue} />
               )}

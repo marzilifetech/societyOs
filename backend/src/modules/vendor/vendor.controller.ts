@@ -1,16 +1,17 @@
 import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
-import { ParseEntityIdPipe } from '../../common/pipes/parse-entity-id.pipe';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
-import { VendorService } from './vendor.service';
-import { CreateVendorDto, UpdateVendorDto } from './dto/create-vendor.dto';
+import { UserRole } from '@prisma/client';
+
 import { CreateVendorOrderDto, UpdateVendorOrderStatusDto } from './dto/create-order.dto';
+import { CreateVendorDto, UpdateVendorDto } from './dto/create-vendor.dto';
+import { VendorService } from './vendor.service';
+import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
+import { Roles } from '../../common/decorators/roles.decorator';
+import { SocietyId } from '../../common/decorators/society.decorator';
+import { ActiveUserGuard } from '../../common/guards/active-user.guard';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
-import { ActiveUserGuard } from '../../common/guards/active-user.guard';
-import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
-import { SocietyId } from '../../common/decorators/society.decorator';
-import { Roles } from '../../common/decorators/roles.decorator';
-import { UserRole } from '@prisma/client';
+import { ParseEntityIdPipe } from '../../common/pipes/parse-entity-id.pipe';
 
 @ApiTags('vendors')
 @ApiBearerAuth()

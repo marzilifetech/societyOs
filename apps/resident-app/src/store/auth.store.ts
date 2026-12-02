@@ -1,10 +1,12 @@
-import { create } from 'zustand';
 import * as SecureStore from 'expo-secure-store';
+import { create } from 'zustand';
+
 import { settleWithin, swallow } from '@societyos/mobile-core';
+
 import { setApiTokens, api } from '../lib/api';
+import { appNavigator } from '../lib/deferred-navigation';
 import { unregisterDeviceToken } from '../lib/push';
 import { queryClient } from '../lib/query-client';
-import { appNavigator } from '../lib/deferred-navigation';
 import { disconnect as disconnectSocket } from '../lib/socket';
 
 type AuthUser = { id: string; phone: string; role: string; status: string; name?: string | null };
@@ -119,7 +121,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       // expire on their TTL, and local state is wiped regardless.
       // The refresh token lets the server end this session's whole token
       // family, not just the current access token.
-      const refreshToken = get().refreshToken;
+      const {refreshToken} = get();
       const logout = settleWithin(
         swallow(() => api.post('/auth/logout', refreshToken ? { refreshToken } : {})),
         5000,

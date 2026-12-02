@@ -1,15 +1,17 @@
-import { create } from 'zustand';
 import * as SecureStore from 'expo-secure-store';
+import { create } from 'zustand';
+
 import type { StaffUser } from '@societyos/api-client';
 import { settleWithin, swallow } from '@societyos/mobile-core';
-import { setApiTokens, clientForSession } from '../lib/api';
-import { PIN_KEY, clearPin } from '../lib/pin';
-import { clearQueryCache } from '../lib/query-client';
-import { appNavigator } from '../lib/navigation';
-import { unregisterDeviceToken } from '../lib/notifications';
-import { disconnect as disconnectSocket } from '../lib/socket';
+
 import { useLockStore } from './lock.store';
 import { useSettingsStore } from './settings.store';
+import { setApiTokens, clientForSession } from '../lib/api';
+import { appNavigator } from '../lib/navigation';
+import { unregisterDeviceToken } from '../lib/notifications';
+import { PIN_KEY, clearPin } from '../lib/pin';
+import { clearQueryCache } from '../lib/query-client';
+import { disconnect as disconnectSocket } from '../lib/socket';
 
 export type { StaffUser };
 

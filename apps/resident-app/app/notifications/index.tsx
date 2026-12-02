@@ -1,3 +1,12 @@
+import { Ionicons } from '@expo/vector-icons';
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQueryClient,
+  type InfiniteData,
+} from '@tanstack/react-query';
+import * as Notifications from 'expo-notifications';
+import { Stack, router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -10,19 +19,11 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Stack, router, useFocusEffect } from 'expo-router';
-import * as Notifications from 'expo-notifications';
-import { Ionicons } from '@expo/vector-icons';
-import {
-  useInfiniteQuery,
-  useMutation,
-  useQueryClient,
-  type InfiniteData,
-} from '@tanstack/react-query';
+
+import { SkeletonPlaceholder } from '../../src/components/common/SkeletonPlaceholder';
+import { Display, IconCircle, SegmentedTabs } from '../../src/components/ui/redesign';
 import { api } from '../../src/lib/api';
 import { hrefForNotification } from '../../src/lib/push';
-import { Display, IconCircle, SegmentedTabs } from '../../src/components/ui/redesign';
-import { SkeletonPlaceholder } from '../../src/components/common/SkeletonPlaceholder';
 
 const BRAND = '#821A52';
 const INBOX_KEY = ['notifications', 'inbox'] as const;

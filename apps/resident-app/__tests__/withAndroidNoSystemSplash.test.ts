@@ -3,9 +3,10 @@
  * first frame. It must put the same logo in the same place as the OS splash
  * and the in-app BootScreen, or the logo jumps (or vanishes) during launch.
  */
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const { WINDOW_BACKGROUND_XML } = require('../plugins/withAndroidNoSystemSplash');
+ 
 import { ANDROID_SPLASH_ICON_DP } from '../src/components/BootScreen';
+
+const { WINDOW_BACKGROUND_XML } = require('../plugins/withAndroidNoSystemSplash');
 
 describe('withAndroidNoSystemSplash — window background', () => {
   it('is the splash colour with the launcher foreground on top', () => {

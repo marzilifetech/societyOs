@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import NetInfo from '@react-native-community/netinfo';
 import Constants from 'expo-constants';
+
 import { api } from './api';
 
 const QUEUE_KEY = 'resident_offline_queue_v1';

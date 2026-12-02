@@ -5,15 +5,16 @@ import {
   ForbiddenException,
   ConflictException,
 } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
-import { S3Service } from '../../common/storage/s3.service';
-import { RealtimeGateway } from '../../common/realtime/realtime.gateway';
-import { requireLeavePendingInSociety } from '../../common/utils/leave-admin.util';
-import { VisitorService } from '../visitor/visitor.service';
 import type { StaffMember } from '@prisma/client';
-import { RESIDENT_BRIEF } from '../../common/prisma-selects';
+
 import { istDateOf, isEarlyCheckOut, isLateCheckIn, resolveShift } from './attendance-time';
+import { RESIDENT_BRIEF } from '../../common/prisma-selects';
+import { RealtimeGateway } from '../../common/realtime/realtime.gateway';
+import { S3Service } from '../../common/storage/s3.service';
+import { requireLeavePendingInSociety } from '../../common/utils/leave-admin.util';
 import { normalizeIndianPhone } from '../../common/utils/phone';
+import { PrismaService } from '../../prisma/prisma.service';
+import { VisitorService } from '../visitor/visitor.service';
 
 const LEAVE_ENTITLEMENTS: Record<string, number> = {
   CASUAL: 12,
@@ -339,7 +340,7 @@ export class StaffService {
 
   validateGeofence(society: { config?: any }, lat: number, lng: number): boolean {
     const cfg = (society?.config as any) || {};
-    const geofence = cfg.geofence;
+    const {geofence} = cfg;
     if (!geofence) return true; // no geofence configured → permissive
     if (Array.isArray(geofence?.polygon) && geofence.polygon.length >= 3) {
       return this.pointInPolygon([lat, lng], geofence.polygon);
@@ -395,7 +396,7 @@ export class StaffService {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
-    let where: any = { staffId };
+    const where: any = { staffId };
     if (range === 'today') {
       where.date = today;
     } else if (range === 'week') {

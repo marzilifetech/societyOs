@@ -1,3 +1,7 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useQuery, useMutation } from '@tanstack/react-query';
+import * as ImagePicker from 'expo-image-picker';
+import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -14,18 +18,17 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
-import { colors } from '@societyos/theme';
-import * as ImagePicker from 'expo-image-picker';
-import { useQuery, useMutation } from '@tanstack/react-query';
+
 import { unwrapApiEnvelope } from '@societyos/api-client';
+import { colors } from '@societyos/theme';
+
+
+import { DELIVERY_PARTNERS } from '../../src/constants/delivery-partners';
 import { api } from '../../src/lib/api';
 import { ensurePermission } from '../../src/lib/permissions';
 import { uploadViaMedia } from '../../src/lib/photo-upload';
 import { compressImage } from '../../src/lib/upload';
-import { DELIVERY_PARTNERS } from '../../src/constants/delivery-partners';
 
 type FlatRow = {
   flatId: string;

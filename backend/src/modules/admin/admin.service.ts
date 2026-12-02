@@ -1,19 +1,20 @@
 import { Injectable, Logger, NotFoundException, BadRequestException, ConflictException, ForbiddenException, ServiceUnavailableException } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
-import { PrismaService } from '../../prisma/prisma.service';
-import { NotificationService } from '../notification/notification.service';
-import { MAX_SCHEDULE_AHEAD_MS, PushService } from '../../common/notification/push.service';
 import { UserStatus, UserRole, ComplaintStatus, TravelPauseStatus, InfrastructureType, InfrastructureStatus, EventStatus, IncidentSeverity, VisitorStatus } from '@prisma/client';
-import { requireLeavePendingInSociety } from '../../common/utils/leave-admin.util';
-import { ComplianceService } from '../compliance/compliance.service';
+import { randomUUID } from 'node:crypto';
+
 import { AuditService } from '../../common/audit/audit.service';
-import { parseCsv, rowToRecord, toCsvRow } from '../../common/utils/csv.util';
-import { formatIst, formatIstDate } from '../../common/utils/ist-time.util';
-import { SocietySeederService } from '../society/society-seeder.service';
+import { MAX_SCHEDULE_AHEAD_MS, PushService } from '../../common/notification/push.service';
+import { RESIDENT_BRIEF } from '../../common/prisma-selects';
+import { MarziMediaSigner } from '../../common/storage/marzi-media-signer.service';
 import { runWithTenantContext, getTenantContext } from '../../common/tenancy/tenant.context';
 import { asyncPool } from '../../common/utils/async-pool';
-import { MarziMediaSigner } from '../../common/storage/marzi-media-signer.service';
-import { RESIDENT_BRIEF } from '../../common/prisma-selects';
+import { parseCsv, rowToRecord, toCsvRow } from '../../common/utils/csv.util';
+import { formatIst, formatIstDate } from '../../common/utils/ist-time.util';
+import { requireLeavePendingInSociety } from '../../common/utils/leave-admin.util';
+import { PrismaService } from '../../prisma/prisma.service';
+import { ComplianceService } from '../compliance/compliance.service';
+import { NotificationService } from '../notification/notification.service';
+import { SocietySeederService } from '../society/society-seeder.service';
 import { istDateOf } from '../staff/attendance-time';
 
 // Concurrency ceiling for fan-out push delivery — keeps a 1k-resident society
@@ -1203,7 +1204,7 @@ export class AdminService {
       include: { payments: { where: { status: 'SUCCESS' }, orderBy: { paidAt: 'desc' }, take: 1 } },
     });
 
-    let totalBilled = 0, totalCollected = 0;
+    let totalBilled = 0; let totalCollected = 0;
     // Each bucket carries BOTH a count and an amount. The Reports page renders
     // `bucket.count` / `fmt(bucket.amount)`; when this returned bare numbers,
     // `undefined.toLocaleString()` threw and the whole page failed to render —
@@ -1586,7 +1587,7 @@ async createStaff(
       where: { staffMemberId: staffId, status: 'PENDING' },
     });
 
-    const user = staff.user;
+    const {user} = staff;
     return {
       id: staff.id,
       name: user.name,
@@ -2162,8 +2163,8 @@ async createStaff(
     });
 
     const rows = records.map((r) => {
-      const checkIn = r.checkIn;
-      const checkOut = r.checkOut;
+      const {checkIn} = r;
+      const {checkOut} = r;
       let hoursWorked: number | null = null;
       if (checkIn && checkOut) {
         hoursWorked = Math.round(((checkOut.getTime() - checkIn.getTime()) / 3_600_000) * 100) / 100;
@@ -3186,7 +3187,7 @@ async createStaff(
 
     const society = await this.prisma.society.findUnique({ where: { id: societyId } });
     if (!society) throw new NotFoundException('Society not found');
-    const status = (society as any).status;
+    const {status} = (society as any);
     if (status === 'SUSPENDED') {
       throw new BadRequestException('Society is already suspended');
     }

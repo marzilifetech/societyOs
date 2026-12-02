@@ -1,4 +1,5 @@
 import { SetMetadata } from '@nestjs/common';
+
 import type { Permission } from '../permissions/permissions';
 
 export const PERMISSIONS_KEY = 'required_permissions';

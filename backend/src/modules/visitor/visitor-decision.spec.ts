@@ -1,8 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { VisitorService } from './visitor.service';
-import { PrismaService } from '../../prisma/prisma.service';
+
 import { VisitorGateway } from './visitor.gateway';
+import { VisitorService } from './visitor.service';
 import { PushService } from '../../common/notification/push.service';
+import { PrismaService } from '../../prisma/prisma.service';
 
 const mockPrisma = {
   visitor: { updateMany: jest.fn(), findUnique: jest.fn() },

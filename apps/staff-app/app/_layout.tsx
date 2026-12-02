@@ -1,45 +1,47 @@
-import { useEffect } from 'react';
-import { AppState, View } from 'react-native';
-import { Stack } from 'expo-router';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { QueryClientProvider } from '@tanstack/react-query';
-import { useFonts } from 'expo-font';
+import { Lato_400Regular, Lato_700Bold } from '@expo-google-fonts/lato';
 import {
   Montserrat_400Regular,
   Montserrat_500Medium,
   Montserrat_600SemiBold,
   Montserrat_700Bold,
 } from '@expo-google-fonts/montserrat';
-import { Lato_400Regular, Lato_700Bold } from '@expo-google-fonts/lato';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { useFonts } from 'expo-font';
+import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { I18nextProvider } from 'react-i18next';
-import { colorScheme, useColorScheme } from 'nativewind';
 import { StatusBar } from 'expo-status-bar';
+import { colorScheme, useColorScheme } from 'nativewind';
+import { useEffect } from 'react';
+import { I18nextProvider } from 'react-i18next';
+import { AppState, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
 import { toBannerPayload, useBootGate } from '@societyos/mobile-core';
+
 import '../src/lib/nativewind';
 import './global.css';
-import { bootstrapWindowMetrics } from '../src/lib/safe-area-bootstrap';
-import { queryClient, startQueryLifecycle, startQueryPersistence } from '../src/lib/query-client';
-import { useAuthStore } from '../src/store/auth.store';
-import { useLockStore } from '../src/store/lock.store';
-import { useSettingsStore } from '../src/store/settings.store';
+import { AppLock } from '../src/components/AppLock';
+import { AppUpdateGate } from '../src/components/AppUpdateGate';
+import { BootScreen } from '../src/components/BootScreen';
+import { ErrorBoundary } from '../src/components/ErrorBoundary';
+import { InAppBanner } from '../src/components/InAppBanner';
+import { NetworkBanner } from '../src/components/NetworkBanner';
+import { NotificationOnboarding } from '../src/components/NotificationOnboarding';
+import { NotificationProvider, useNotificationBanner } from '../src/contexts/NotificationContext';
 import i18n, { startI18n, useI18nReady } from '../src/lib/i18n';
-import { startOfflineDrainListener } from '../src/lib/offline-queue';
 import {
   setupNotificationHandler,
   setupTapRouting,
   subscribeToForegroundReceived,
 } from '../src/lib/notifications';
-import { NotificationProvider, useNotificationBanner } from '../src/contexts/NotificationContext';
-import { InAppBanner } from '../src/components/InAppBanner';
-import { NotificationOnboarding } from '../src/components/NotificationOnboarding';
-import { AppUpdateGate } from '../src/components/AppUpdateGate';
-import { AppLock } from '../src/components/AppLock';
-import { BootScreen } from '../src/components/BootScreen';
+import { startOfflineDrainListener } from '../src/lib/offline-queue';
+import { queryClient, startQueryLifecycle, startQueryPersistence } from '../src/lib/query-client';
+import { bootstrapWindowMetrics } from '../src/lib/safe-area-bootstrap';
 import { initSentry, setSentryUser } from '../src/lib/sentry';
-import { ErrorBoundary } from '../src/components/ErrorBoundary';
-import { NetworkBanner } from '../src/components/NetworkBanner';
+import { useAuthStore } from '../src/store/auth.store';
+import { useLockStore } from '../src/store/lock.store';
+import { useSettingsStore } from '../src/store/settings.store';
 
 initSentry();
 

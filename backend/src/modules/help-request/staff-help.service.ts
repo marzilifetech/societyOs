@@ -6,11 +6,12 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ConciergeStatus } from '@prisma/client';
-import { PrismaService } from '../../prisma/prisma.service';
+
 import { PushService } from '../../common/notification/push.service';
-import { S3Service } from '../../common/storage/s3.service';
-import { RealtimeGateway } from '../../common/realtime/realtime.gateway';
 import { RESIDENT_BRIEF } from '../../common/prisma-selects';
+import { RealtimeGateway } from '../../common/realtime/realtime.gateway';
+import { S3Service } from '../../common/storage/s3.service';
+import { PrismaService } from '../../prisma/prisma.service';
 
 /** Still open for a staff member to work on. */
 const OPEN: ConciergeStatus[] = ['PENDING', 'ASSIGNED', 'ACCEPTED', 'IN_PROGRESS'];

@@ -1,8 +1,42 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import * as SplashScreen from 'expo-splash-screen';
+import { Lato_400Regular, Lato_700Bold } from '@expo-google-fonts/lato';
+import {
+  Montserrat_400Regular,
+  Montserrat_500Medium,
+  Montserrat_600SemiBold,
+  Montserrat_700Bold,
+} from '@expo-google-fonts/montserrat';
+import {
+  PlayfairDisplay_500Medium,
+  PlayfairDisplay_600SemiBold,
+  PlayfairDisplay_700Bold,
+} from '@expo-google-fonts/playfair-display';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
+import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { useCallback, useEffect, useState } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import {
+  notificationEntityId,
+  readNotificationData,
+  toBannerPayload,
+  useBootGate,
+} from '@societyos/mobile-core';
+
+import { AppUpdateGate } from '../src/components/AppUpdateGate';
+import { BootScreen } from '../src/components/BootScreen';
+import { DeliveryApprovalModal, type DeliveryPayload } from '../src/components/DeliveryApprovalModal';
+import { ErrorBoundary } from '../src/components/ErrorBoundary';
+import { InAppBanner } from '../src/components/InAppBanner';
+import { NetworkBanner } from '../src/components/NetworkBanner';
+import { NotificationOnboarding } from '../src/components/NotificationOnboarding';
+import { NotificationProvider, useNotificationBanner } from '../src/contexts/NotificationContext';
+import { useRealtime } from '../src/hooks/useRealtime';
+import { primeReducedMotion } from '../src/hooks/useReducedMotion';
+import { startOfflineDrainListener } from '../src/lib/offline-queue';
 import {
   setupNotificationHandler,
   setupNotificationCategories,
@@ -12,43 +46,11 @@ import {
   subscribeToTokenRotation,
   subscribeToForegroundReceived,
 } from '../src/lib/push';
-import { NotificationProvider, useNotificationBanner } from '../src/contexts/NotificationContext';
-import { InAppBanner } from '../src/components/InAppBanner';
-import { NotificationOnboarding } from '../src/components/NotificationOnboarding';
-import { AppUpdateGate } from '../src/components/AppUpdateGate';
-import { DeliveryApprovalModal, type DeliveryPayload } from '../src/components/DeliveryApprovalModal';
-import {
-  Montserrat_400Regular,
-  Montserrat_500Medium,
-  Montserrat_600SemiBold,
-  Montserrat_700Bold,
-} from '@expo-google-fonts/montserrat';
-import { Lato_400Regular, Lato_700Bold } from '@expo-google-fonts/lato';
-import {
-  PlayfairDisplay_500Medium,
-  PlayfairDisplay_600SemiBold,
-  PlayfairDisplay_700Bold,
-} from '@expo-google-fonts/playfair-display';
-import { QueryClientProvider } from '@tanstack/react-query';
-import {
-  notificationEntityId,
-  readNotificationData,
-  toBannerPayload,
-  useBootGate,
-} from '@societyos/mobile-core';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { bootstrapWindowMetrics } from '../src/lib/safe-area-bootstrap';
 import { queryClient, startQueryLifecycle } from '../src/lib/query-client';
-import { useAuthStore } from '../src/store/auth.store';
+import { bootstrapWindowMetrics } from '../src/lib/safe-area-bootstrap';
 import { initSentry, setSentryUser } from '../src/lib/sentry';
-import { ErrorBoundary } from '../src/components/ErrorBoundary';
-import { NetworkBanner } from '../src/components/NetworkBanner';
-import { useRealtime } from '../src/hooks/useRealtime';
-import { primeReducedMotion } from '../src/hooks/useReducedMotion';
-import { BootScreen } from '../src/components/BootScreen';
-import { startOfflineDrainListener } from '../src/lib/offline-queue';
 import { settleWindowBackground, SETTLE_FALLBACK_MS } from '../src/lib/window-background';
+import { useAuthStore } from '../src/store/auth.store';
 import '../src/lib/nativewind';
 import './global.css';
 

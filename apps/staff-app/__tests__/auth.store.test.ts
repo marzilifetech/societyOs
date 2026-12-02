@@ -28,13 +28,14 @@ jest.mock('../src/lib/query-client', () => ({
 }));
 
 import * as SecureStore from 'expo-secure-store';
+
+import { setApiTokens, clientForSession } from '../src/lib/api';
+import { appNavigator } from '../src/lib/navigation';
+import { unregisterDeviceToken } from '../src/lib/notifications';
+import { PIN_KEY } from '../src/lib/pin';
+import { clearQueryCache } from '../src/lib/query-client';
 import { useAuthStore, HYDRATE_BUDGET_MS } from '../src/store/auth.store';
 import { useLockStore } from '../src/store/lock.store';
-import { setApiTokens, clientForSession } from '../src/lib/api';
-import { unregisterDeviceToken } from '../src/lib/notifications';
-import { clearQueryCache } from '../src/lib/query-client';
-import { appNavigator } from '../src/lib/navigation';
-import { PIN_KEY } from '../src/lib/pin';
 
 /** Let the fire-and-forget server calls after the local wipe run. */
 const flush = () => new Promise((r) => setImmediate(r));

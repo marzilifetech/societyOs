@@ -1,3 +1,6 @@
+import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
   BackHandler,
@@ -10,10 +13,8 @@ import {
   ScrollView,
   Pressable,
 } from 'react-native';
-import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
+
 import { PinDots } from '../../src/components/ui/PinDots';
 import { PIN_LENGTH, WEAK_PINS, setPin } from '../../src/lib/pin';
 import { useLockStore } from '../../src/store/lock.store';

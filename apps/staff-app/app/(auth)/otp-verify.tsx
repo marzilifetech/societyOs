@@ -1,3 +1,6 @@
+import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState, useRef, useEffect } from 'react';
 import {
   View,
@@ -10,16 +13,15 @@ import {
   Platform,
   Pressable,
 } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
+
 import {
   unwrapApiEnvelope,
   isVerifyOtpTotpChallenge,
   type VerifyOtpPayload,
   type StaffUser,
 } from '@societyos/api-client';
+
 import { api } from '../../src/lib/api';
 import { useAuthStore } from '../../src/store/auth.store';
 import { useLockStore } from '../../src/store/lock.store';

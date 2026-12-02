@@ -1,8 +1,9 @@
 import { BadRequestException, Injectable, Logger, NotFoundException, ConflictException } from '@nestjs/common';
 import { AppointmentStatus } from '@prisma/client';
-import { PrismaService } from '../../prisma/prisma.service';
-import { requireResidentByUserId } from '../../common/utils/resident-context';
+
 import { PushService } from '../../common/notification/push.service';
+import { requireResidentByUserId } from '../../common/utils/resident-context';
+import { PrismaService } from '../../prisma/prisma.service';
 
 @Injectable()
 export class MedicalService {
@@ -503,7 +504,7 @@ export class MedicalService {
       return {
         id: a.id,
         residentName: a.resident?.name ?? 'Unknown resident',
-        flat: flat ? `${flat.block ? flat.block + '-' : ''}${flat.number}` : '\u2014',
+        flat: flat ? `${flat.block ? `${flat.block  }-` : ''}${flat.number}` : '\u2014',
         alertTime: a.createdAt,
         acknowledgedBy: a.acknowledgedBy ? ackNameById.get(a.acknowledgedBy) ?? null : null,
         acknowledgedAt: a.acknowledgedAt,

@@ -1,13 +1,15 @@
 'use client';
 
-import { useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
 import { UploadCloud, CheckCircle2, FileText, X } from 'lucide-react';
-import { careApi } from '@/lib/care-api';
+import { useRouter } from 'next/navigation';
+import { useRef, useState } from 'react';
+import { toast } from 'sonner';
+
 import { CareHeader, CareBody } from '@/components/care/chrome';
 import { Button, Field, Input, cn } from '@/components/primitives';
+import { careApi } from '@/lib/care-api';
+
 import { uploadViaCareMedia, cardClass } from '../../_components';
 
 // Labels shown to the resident → the backend HealthRecordType enum. Only the

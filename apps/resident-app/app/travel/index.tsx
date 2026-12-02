@@ -1,6 +1,7 @@
 import { Redirect } from 'expo-router';
-import { UNFINISHED_SCREENS_ENABLED } from '../../src/lib/features';
+
 import { ComingSoonScreen } from '../../src/components/ComingSoonScreen';
+import { UNFINISHED_SCREENS_ENABLED } from '../../src/lib/features';
 
 // Gated off on iOS (App Review: placeholder / developer screen) — see src/lib/features.ts.
 export default function TravelScreenGate() {

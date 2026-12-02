@@ -1,10 +1,12 @@
-import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Tappable } from './ui/Tappable';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
 import { colors } from '@societyos/theme';
-import { useAppUpdate } from '../hooks/useAppUpdate';
+
 import { AppUpdateBanner } from './AppUpdateBanner';
+import { useAppUpdate } from '../hooks/useAppUpdate';
+import { Tappable } from './ui/Tappable';
 
 const BRAND = colors.primary[500];
 

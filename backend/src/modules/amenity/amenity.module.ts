@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+
 import { AmenityController, AdminAmenityController } from './amenity.controller';
 import { AmenityService } from './amenity.service';
 

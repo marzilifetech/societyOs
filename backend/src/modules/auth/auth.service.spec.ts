@@ -1,15 +1,17 @@
+import { UnauthorizedException, ForbiddenException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
 import { Test, TestingModule } from '@nestjs/testing';
-import { UnauthorizedException, BadRequestException, ForbiddenException } from '@nestjs/common';
+import { UserRole, UserStatus } from '@prisma/client';
+
 import { AuthService } from './auth.service';
-import { PrismaService } from '../../prisma/prisma.service';
 import { OtpService } from './otp.service';
+import { AuthRedis } from './redis.client';
 import { TokenService } from './token.service';
 import { TotpService } from './totp.service';
-import { AuthRedis } from './redis.client';
+import { PrismaService } from '../../prisma/prisma.service';
 import { ComplianceService } from '../compliance/compliance.service';
-import { JwtService } from '@nestjs/jwt';
-import { ConfigService } from '@nestjs/config';
-import { UserRole, UserStatus } from '@prisma/client';
+
 
 const mockPrisma = {
   society: { findUnique: jest.fn() },
@@ -204,9 +206,9 @@ describe('AuthService app activation', () => {
         phone: '+91999',
         society: null,
       });
-      const fakeRefresh = 'tok.' + Buffer.from(
+      const fakeRefresh = `tok.${  Buffer.from(
         JSON.stringify({ sub: 'u1', fid: 'fam-1', tid: 'tid-1', typ: 'refresh' }),
-      ).toString('base64');
+      ).toString('base64')}`;
       // JwtService.decode is mocked in the harness to return undefined; replace
       // it just for this case so the service can read payload.sub.
       const jwtSvc = (service as any).jwt as { decode: jest.Mock };

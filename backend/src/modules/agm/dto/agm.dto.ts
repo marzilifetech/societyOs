@@ -1,6 +1,6 @@
-import { IsArray, IsString, IsEnum, IsOptional, IsISO8601, MaxLength } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { AgmMeetingStatus } from '@prisma/client';
+import { IsArray, IsString, IsEnum, IsOptional, IsISO8601, MaxLength } from 'class-validator';
 
 export enum VoteChoice {
   FOR = 'FOR',

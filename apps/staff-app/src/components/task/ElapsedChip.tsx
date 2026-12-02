@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { View, Text } from 'react-native';
+
 import { useTimerStore, formatElapsed } from '../../store/timer.store';
 
 export function ElapsedChip({ taskId }: { taskId: string }) {

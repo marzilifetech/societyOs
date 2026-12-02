@@ -1,7 +1,8 @@
 import React from 'react';
 import { View, Text, Switch, TouchableOpacity } from 'react-native';
-import { useAccessibilityStore } from '../../store/accessibility.store';
+
 import { useTheme } from '../../hooks/useTheme';
+import { useAccessibilityStore } from '../../store/accessibility.store';
 
 export function SeniorModeToggle() {
   const { seniorMode, toggleSeniorMode } = useAccessibilityStore();

@@ -5,9 +5,10 @@ import {
   NestInterceptor,
   StreamableFile,
 } from '@nestjs/common';
+import { Request, Response } from 'express';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { Request, Response } from 'express';
+
 import { stripSecrets } from '../utils/strip-secrets';
 
 const SKIP_ENVELOPE_PATHS = ['/health', '/readyz', '/api/docs', '/metrics'];
@@ -15,7 +16,7 @@ const SKIP_ENVELOPE_PATHS = ['/health', '/readyz', '/api/docs', '/metrics'];
 export function shouldSkipEnvelope(path: string | undefined): boolean {
   if (!path) return false;
   return SKIP_ENVELOPE_PATHS.some(
-    (p) => path === p || path.startsWith(`${p}/`) || path.startsWith(p + '?'),
+    (p) => path === p || path.startsWith(`${p}/`) || path.startsWith(`${p  }?`),
   );
 }
 

@@ -1,14 +1,15 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useMutation } from '@tanstack/react-query';
+import { Camera, CameraView } from 'expo-camera';
+import * as Haptics from 'expo-haptics';
+import { router } from 'expo-router';
 import { useState, useEffect } from 'react';
 import { View, Text, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
-import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Camera, CameraView } from 'expo-camera';
-import { useMutation } from '@tanstack/react-query';
-import * as Haptics from 'expo-haptics';
-import { Ionicons } from '@expo/vector-icons';
-import { api } from '../../src/lib/api';
-import { useTheme } from '../../src/hooks/useTheme';
+
 import { StatusPill, type RdStatusTone } from '../../src/components/ui';
+import { useTheme } from '../../src/hooks/useTheme';
+import { api } from '../../src/lib/api';
 
 type VisitorPass = {
   id: string;

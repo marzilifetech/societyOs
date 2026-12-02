@@ -3,8 +3,8 @@
  */
 
 import { render } from '@testing-library/react-native';
-import { Text } from 'react-native';
 import React from 'react';
+import { Text } from 'react-native';
 
 jest.mock('../src/store/accessibility.store', () => ({
   useAccessibilityStore: (sel: any) =>

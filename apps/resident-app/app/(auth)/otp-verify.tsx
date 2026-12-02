@@ -1,3 +1,7 @@
+import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import { router, useLocalSearchParams } from 'expo-router';
+import * as SecureStore from 'expo-secure-store';
 import { useState, useRef, useEffect, useCallback } from 'react';
 import {
   View,
@@ -11,22 +15,20 @@ import {
   ScrollView,
   Pressable,
 } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
-import * as SecureStore from 'expo-secure-store';
+
 import {
   unwrapApiEnvelope,
   isVerifyOtpTotpChallenge,
   type VerifyOtpPayload,
 } from '@societyos/api-client';
-import { api } from '../../src/lib/api';
-import { useAuthStore } from '../../src/store/auth.store';
+
 import { Display, rd } from '../../src/components/ui/redesign';
 import { Tappable } from '../../src/components/ui/Tappable';
 import { useSmsOtpAutoRead } from '../../src/hooks/useSmsOtpAutoRead';
+import { api } from '../../src/lib/api';
 import { BIOMETRIC_LOGIN_ENABLED } from '../../src/lib/features';
+import { useAuthStore } from '../../src/store/auth.store';
 
 // requires: npx expo install expo-local-authentication
 let LocalAuthentication: typeof import('expo-local-authentication') | null = null;

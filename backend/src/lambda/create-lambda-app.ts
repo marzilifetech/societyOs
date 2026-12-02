@@ -20,29 +20,27 @@ import {
 import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, NestFactory } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
-import { json, raw, urlencoded } from 'express';
-import type { Express } from 'express';
-
 import { configure as serverlessExpress } from '@vendia/serverless-express';
+import type { Express } from 'express';
+import { json, raw, urlencoded } from 'express';
 
-import { PrismaModule } from '../prisma/prisma.module';
-import { StorageModule } from '../common/storage/storage.module';
-import { HealthModule } from '../common/health/health.module';
+import { LambdaPushModule } from './lambda-push.module';
+import { LambdaRealtimeModule } from './lambda-realtime.module';
+import { MODULE_GROUPS, type LambdaName } from './module-groups';
 import { JwtCoreModule } from '../common/auth/jwt-core.module';
-import { AppLoggerModule } from '../common/logging/logger.module';
 import { envValidationSchema } from '../common/config/env.validation';
 import {
   AppThrottlerGuard,
   throttlerOptions,
 } from '../common/config/throttler.config';
-import { ResponseEnvelopeInterceptor } from '../common/interceptors/response-envelope.interceptor';
-import { RequestLoggingInterceptor } from '../common/interceptors/request-logging.interceptor';
 import { GlobalExceptionFilter } from '../common/filters/http-exception.filter';
+import { HealthModule } from '../common/health/health.module';
+import { RequestLoggingInterceptor } from '../common/interceptors/request-logging.interceptor';
+import { ResponseEnvelopeInterceptor } from '../common/interceptors/response-envelope.interceptor';
+import { AppLoggerModule } from '../common/logging/logger.module';
 import { RequestIdMiddleware } from '../common/middleware/request-id.middleware';
-
-import { LambdaPushModule } from './lambda-push.module';
-import { LambdaRealtimeModule } from './lambda-realtime.module';
-import { MODULE_GROUPS, type LambdaName } from './module-groups';
+import { StorageModule } from '../common/storage/storage.module';
+import { PrismaModule } from '../prisma/prisma.module';
 
 function buildAppModule(featureModules: Type<unknown>[]): DynamicModule {
   @Module({

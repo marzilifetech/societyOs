@@ -1,9 +1,10 @@
 import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
 import { PaymentStatus } from '@prisma/client';
-import { requireResidentByUserId } from '../../common/utils/resident-context';
-import { PushService } from '../../common/notification/push.service';
 import { createHmac } from 'crypto';
+
+import { PushService } from '../../common/notification/push.service';
+import { requireResidentByUserId } from '../../common/utils/resident-context';
+import { PrismaService } from '../../prisma/prisma.service';
 
 @Injectable()
 export class MaintenanceService {
@@ -23,7 +24,7 @@ export class MaintenanceService {
     if (!keyId || !keySecret) return;
     try {
       // Lazy require so missing dep at install time doesn't break boot.
-      // eslint-disable-next-line @typescript-eslint/no-var-requires
+       
       const Razorpay = require('razorpay');
       this.razorpay = new Razorpay({ key_id: keyId, key_secret: keySecret });
     } catch (e) {

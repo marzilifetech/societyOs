@@ -1,16 +1,20 @@
 import { Controller, Get, Post, Param, Body, UseGuards, ForbiddenException, Headers, RawBodyRequest, Req, Query, Header, StreamableFile } from '@nestjs/common';
-import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
-import { MaintenanceService } from './maintenance.service';
-import { onlinePaymentDisabled } from '../../common/utils/online-payment.util';
-import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
-import { RolesGuard } from '../../common/guards/roles.guard';
-import { ActiveUserGuard } from '../../common/guards/active-user.guard';
-import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
-import { Roles } from '../../common/decorators/roles.decorator';
+import { ApiTags, ApiBearerAuth , ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
 import { IsString, IsOptional, IsBoolean } from 'class-validator';
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
+import { MaintenanceService } from './maintenance.service';
+import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
+import { Roles } from '../../common/decorators/roles.decorator';
+import { ActiveUserGuard } from '../../common/guards/active-user.guard';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { RolesGuard } from '../../common/guards/roles.guard';
+import { onlinePaymentDisabled } from '../../common/utils/online-payment.util';
+
+// Dead: the Razorpay webhook handler takes `@Body() body: any` on purpose,
+// because the signature is an HMAC over the RAW body and any DTO transform
+// would invalidate it. Left in place rather than deleted — this is a payments
+// file, and the loop does not change payments code without review.
 class WebhookBodyDto {
   @ApiProperty()
   @IsString()

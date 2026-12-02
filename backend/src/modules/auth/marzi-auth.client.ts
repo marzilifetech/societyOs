@@ -1,13 +1,13 @@
+import { HttpService } from '@nestjs/axios';
 import {
   Injectable,
   Logger,
   HttpException,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { HttpService } from '@nestjs/axios';
 import { ConfigService } from '@nestjs/config';
-import { firstValueFrom } from 'rxjs';
 import { AxiosError } from 'axios';
+import { firstValueFrom } from 'rxjs';
 
 /**
  * Tokens issued by Marzi. Dual-envelope: legacy mobile clients read
@@ -122,7 +122,7 @@ export class MarziAuthClient {
     } catch (err) {
       const ax = err as AxiosError<{ error?: { code?: string; message?: string } }>;
       if (ax.response) {
-        const status = ax.response.status;
+        const {status} = ax.response;
         const ext = ax.response.data?.error;
         throw new HttpException(
           { code: ext?.code || 'MARZI_REFRESH_FAILED', message: ext?.message },
@@ -177,7 +177,7 @@ export class MarziAuthClient {
     } catch (err) {
       const ax = err as AxiosError<{ error?: { code?: string; message?: string } }>;
       if (ax.response) {
-        const status = ax.response.status;
+        const {status} = ax.response;
         const ext = ax.response.data?.error;
         // Re-raise with the external error code so callers can branch on it.
         throw new HttpException(

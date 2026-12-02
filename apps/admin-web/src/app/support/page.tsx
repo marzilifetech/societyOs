@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+
 import { LegalShell, H2, P, Bullets } from '@/components/legal/LegalShell';
 
 // Public support page: the App Store "Support URL" for One Community by Marzi.

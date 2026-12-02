@@ -19,6 +19,7 @@ jest.mock('../src/lib/api', () => ({
 jest.mock('../src/lib/push', () => ({ unregisterDeviceToken: jest.fn() }));
 
 import * as SecureStore from 'expo-secure-store';
+
 import { useAuthStore, HYDRATE_BUDGET_MS } from '../src/store/auth.store';
 
 const getItem = SecureStore.getItemAsync as jest.Mock;

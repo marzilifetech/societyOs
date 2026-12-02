@@ -1,11 +1,13 @@
-import { ActivityIndicator, RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native';
-import { router, Stack } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
-import { colors } from '@societyos/theme';
+import { router, Stack } from 'expo-router';
+import { ActivityIndicator, RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
 import { flatLabel } from '@societyos/api-client';
-import { AppHeader, Card, EmptyState } from '../../src/components/ui';
+import { colors } from '@societyos/theme';
+
 import { ErrorCard } from '../../src/components/ErrorCard';
+import { AppHeader, Card, EmptyState } from '../../src/components/ui';
 import {
   HOUSEKEEPING_KEY,
   fetchMyHousekeeping,

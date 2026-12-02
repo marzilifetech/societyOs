@@ -4,15 +4,17 @@
  * ErrorBoundary is a class component tested by rendering a child that throws.
  */
 
-import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
+import React from 'react';
 import { Text } from 'react-native';
+
 import { ErrorBoundary } from '../src/components/ErrorBoundary';
 
 jest.mock('../src/lib/sentry', () => ({
   Sentry: { captureException: jest.fn() },
 }));
 import { Sentry } from '../src/lib/sentry';
+
 const mockCaptureException = Sentry.captureException as jest.Mock;
 
 // Suppress React's error boundary console output in tests

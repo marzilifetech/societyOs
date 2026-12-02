@@ -1,11 +1,13 @@
 'use client';
 
-import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { Activity, Pill, FolderOpen, Plus, ChevronRight, CheckCircle2, Check } from 'lucide-react';
-import { careApi } from '@/lib/care-api';
+import Link from 'next/link';
+
 import { CareHeader, CareBody, BottomNav } from '@/components/care/chrome';
 import { cn } from '@/components/primitives';
+import { careApi } from '@/lib/care-api';
+
 import {
   VITAL_META,
   VITAL_TYPES,

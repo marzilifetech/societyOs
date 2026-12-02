@@ -1,6 +1,6 @@
+import * as Notifications from 'expo-notifications';
 import { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
-import * as Notifications from 'expo-notifications';
 
 export type PermissionState = 'unknown' | 'granted' | 'denied' | 'undetermined';
 

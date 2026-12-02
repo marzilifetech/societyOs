@@ -10,7 +10,7 @@ jest.mock('../src/store/accessibility.store', () => ({
     sel({ seniorMode: false, toggleSeniorMode: jest.fn(), setSeniorMode: jest.fn() }),
 }));
 
-import { StatusChip, StatusTone } from '../src/components/ui/StatusChip';
+import { StatusChip, type StatusTone } from '../src/components/ui/StatusChip';
 
 const TONES: StatusTone[] = [
   'neutral',

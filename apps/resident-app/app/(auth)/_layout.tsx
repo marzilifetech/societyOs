@@ -1,5 +1,6 @@
-import { useEffect } from 'react';
 import { Stack } from 'expo-router';
+import { useEffect } from 'react';
+
 import { settleWindowBackground } from '../../src/lib/window-background';
 
 export default function AuthLayout() {

@@ -1,14 +1,15 @@
+import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import {
   View,
   Text,
   TouchableOpacity,
   ActivityIndicator,
-  ViewStyle,
-  TextStyle,
-  StyleProp,
+  type ViewStyle,
+  type TextStyle,
+  type StyleProp,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+
 import { useTheme } from '../../hooks/useTheme';
 
 /**

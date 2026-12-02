@@ -1,19 +1,20 @@
+import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
+
+import { Display, rd } from '../../src/components/ui/redesign';
+import { Tappable } from '../../src/components/ui/Tappable';
 import { useNotificationPermission } from '../../src/hooks/useNotificationPermission';
+import { APP_NAME } from '../../src/lib/app-version';
+import { UNFINISHED_SCREENS_ENABLED } from '../../src/lib/features';
 import {
   ensurePermission,
   openChannelSettings,
   openNotificationSettings,
 } from '../../src/lib/push';
-import { Display, rd } from '../../src/components/ui/redesign';
-import { Tappable } from '../../src/components/ui/Tappable';
-import { UNFINISHED_SCREENS_ENABLED } from '../../src/lib/features';
-import { APP_NAME } from '../../src/lib/app-version';
 
 /**
  * Notification setup. Reached from Settings, or when a resident says alerts are

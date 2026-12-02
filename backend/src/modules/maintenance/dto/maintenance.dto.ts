@@ -1,6 +1,6 @@
-import { IsString, IsNumber, IsOptional, IsDateString, IsEnum, Min } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
+import { IsString, IsNumber, IsOptional, IsDateString, IsEnum, Min } from 'class-validator';
 
 export enum BillStatus {
   PENDING = 'PENDING',

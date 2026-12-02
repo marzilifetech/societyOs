@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+
 import { normalizeIndianPhone } from '../src/common/utils/phone';
 
 const prisma = new PrismaClient();
@@ -1237,9 +1238,9 @@ async function main() {
 
   console.log('Seed complete. Society ID:', society.id);
   console.log('Admin login:        phone +919000000001, OTP 1234 (dev mode).');
-  console.log('Super-admin login:  phone +91' + SUPER_ADMIN_PHONE + ', OTP 1234 — Platform society.');
-  console.log('Demo suspended id:  ' + SUSPENDED_DEMO_ID);
-  console.log('Demo archived id:   ' + ARCHIVED_DEMO_ID);
+  console.log(`Super-admin login:  phone +91${  SUPER_ADMIN_PHONE  }, OTP 1234 — Platform society.`);
+  console.log(`Demo suspended id:  ${  SUSPENDED_DEMO_ID}`);
+  console.log(`Demo archived id:   ${  ARCHIVED_DEMO_ID}`);
 }
 
 main()

@@ -1,7 +1,9 @@
-import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
+import { create } from 'zustand';
+
 import { settleWithin } from '@societyos/mobile-core';
+
 import { api } from '../lib/api';
 
 /** Same bound as the session read: the boot gate waits on settings too. */
@@ -190,5 +192,9 @@ async function persist(s: SettingsState) {
         notifications: s.notifications,
       }),
     );
-  } catch {}
+  } catch {
+    // Persisting settings is best-effort: a failed write leaves the in-memory
+    // store correct for this session and the next write retries. Nothing the
+    // user can act on, so no surfaced error.
+  }
 }

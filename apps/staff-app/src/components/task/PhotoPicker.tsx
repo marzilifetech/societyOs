@@ -1,6 +1,8 @@
-import { Image, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { Image, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+
 import { colors } from '@societyos/theme';
+
 import type { PhotoAttachments } from '../../hooks/usePhotoAttachments';
 
 /**

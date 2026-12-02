@@ -1,10 +1,12 @@
 import { Injectable, Logger, NotFoundException, BadRequestException } from '@nestjs/common';
-import { toEnumKey } from '../../common/utils/dto-transforms';
-import { PrismaService } from '../../prisma/prisma.service';
-import { PushService } from '../../common/notification/push.service';
-import { requireResidentByUserId } from '../../common/utils/resident-context';
-import { CreateDocumentRequestDto, RateDocumentRequestDto } from './dto/document-request.dto';
 import { DocumentRequestStatus, DocumentRequestType } from '@prisma/client';
+
+import { CreateDocumentRequestDto, RateDocumentRequestDto } from './dto/document-request.dto';
+import { PushService } from '../../common/notification/push.service';
+import { toEnumKey } from '../../common/utils/dto-transforms';
+import { requireResidentByUserId } from '../../common/utils/resident-context';
+import { PrismaService } from '../../prisma/prisma.service';
+
 
 /** App labels with no DocumentRequestType of their own. */
 const DOCUMENT_TYPE_ALIASES: Record<string, DocumentRequestType> = {

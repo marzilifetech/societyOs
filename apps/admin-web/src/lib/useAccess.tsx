@@ -1,7 +1,8 @@
 'use client';
 
-import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { createContext, useContext, useMemo, type ReactNode } from 'react';
+
 import { api } from '@/lib/api';
 import type { EffectiveAccess, Permission } from '@/lib/permissions';
 

@@ -1,12 +1,13 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { UserRole, UserStatus } from '@prisma/client';
-import { PrismaService } from '../../prisma/prisma.service';
+
 import {
   ALL_PERMISSIONS,
   PERMISSIONS,
   SYSTEM_ROLES,
   type Permission,
 } from '../../common/permissions/permissions';
+import { PrismaService } from '../../prisma/prisma.service';
 
 /** What a caller is allowed to do, resolved for one society. */
 export interface EffectiveAccess {

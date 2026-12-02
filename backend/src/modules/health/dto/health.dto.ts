@@ -1,7 +1,7 @@
-import { IsString, IsOptional, IsDateString, IsBoolean, IsEnum, IsArray, IsNumber, Min, Max } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
 import { HealthVitalType, HealthRecordType } from '@prisma/client';
+import { Type } from 'class-transformer';
+import { IsString, IsOptional, IsDateString, IsBoolean, IsEnum, IsArray, IsNumber, Min, Max } from 'class-validator';
 
 export class CreateVitalDto {
   @ApiProperty({ enum: HealthVitalType })

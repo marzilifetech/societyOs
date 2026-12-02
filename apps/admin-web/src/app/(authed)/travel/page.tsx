@@ -1,12 +1,13 @@
 'use client';
 
-import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
 import { Plane } from 'lucide-react';
+import { useState } from 'react';
+import { toast } from 'sonner';
+
+import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
-import { ErrorState } from '@/components/ui/ErrorState';
 
 type TravelPauseStatus = 'PENDING' | 'ACTIVE' | 'COMPLETED' | 'CANCELLED';
 
@@ -47,7 +48,7 @@ function PauseCard({
   loading: boolean;
 }) {
   const meta = STATUS_META[pause.status] ?? STATUS_META.PENDING;
-  const resident = pause.resident;
+  const {resident} = pause;
   const name = resident?.user?.name ?? 'Resident';
   const flat = resident?.flat ? `${resident.flat.block}-${resident.flat.number}` : '—';
 

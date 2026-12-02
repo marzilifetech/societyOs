@@ -1,13 +1,14 @@
-import { useMemo } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native';
-import { router, Stack } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useQuery } from '@tanstack/react-query';
-import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '@societyos/theme';
+import { useQuery } from '@tanstack/react-query';
+import { router, Stack } from 'expo-router';
+import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
+import { ActivityIndicator, RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
 import { flatLabel } from '@societyos/api-client';
-import i18nInstance from '../../src/lib/i18n';
+import { colors } from '@societyos/theme';
+
 import { ErrorCard } from '../../src/components/ErrorCard';
 import { AppHeader, Card, EmptyState } from '../../src/components/ui';
 import {
@@ -19,6 +20,7 @@ import {
   isUnclaimed,
   type HelpRequestRow,
 } from '../../src/lib/help-requests';
+import i18nInstance from '../../src/lib/i18n';
 
 export default function HelpRequestsScreen() {
   const { t } = useTranslation(undefined, { i18n: i18nInstance });

@@ -1,3 +1,7 @@
+/* eslint-disable import/order -- The blank-line groups below mirror MODULE_GROUPS
+   itself: each block is one bounded context, in the same order as the map. The
+   grouping is the information this file exists to carry, and alphabetising the
+   whole list into one block destroys it. See docs/guidelines/ARCHITECTURE.md §4. */
 // Maps each Lambda target to its NestJS module set.
 // Static imports here are intentional: bundlers (esbuild) tree-shake
 // any module not referenced by the chosen handler, keeping cold-start

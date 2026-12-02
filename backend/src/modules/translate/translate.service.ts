@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHash } from 'crypto';
+
 import { AuthRedis } from '../auth/redis.client';
 
 const TTL_SECONDS = 24 * 3600;

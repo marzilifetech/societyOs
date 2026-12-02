@@ -1,16 +1,13 @@
-import { ScrollView, View, Text, TouchableOpacity, RefreshControl } from 'react-native';
-import { router } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
-import { useQuery } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
-import { useAuthStore } from '../../src/store/auth.store';
-import { useTheme } from '../../src/hooks/useTheme';
-import { useCancelServiceRequest } from '../../src/hooks/useServiceRequest';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useQuery } from '@tanstack/react-query';
+import { LinearGradient } from 'expo-linear-gradient';
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { ScrollView, View, Text, TouchableOpacity, RefreshControl } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
 import { ErrorCard } from '../../src/components/ErrorCard';
-import { api } from '../../src/lib/api';
 import {
   Display,
   RoundCard,
@@ -22,9 +19,13 @@ import {
   type RdStatusTone,
 } from '../../src/components/ui';
 import { Tappable } from '../../src/components/ui/Tappable';
-import { CARE_PORTAL_ENABLED, HEALTH_ENABLED, UNFINISHED_SCREENS_ENABLED } from '../../src/lib/features';
+import { useCancelServiceRequest } from '../../src/hooks/useServiceRequest';
+import { useTheme } from '../../src/hooks/useTheme';
+import { api } from '../../src/lib/api';
 import { openCarePortal } from '../../src/lib/care-portal';
+import { CARE_PORTAL_ENABLED, HEALTH_ENABLED, UNFINISHED_SCREENS_ENABLED } from '../../src/lib/features';
 import { firstNameOf } from '../../src/lib/names';
+import { useAuthStore } from '../../src/store/auth.store';
 
 type IoniconName = keyof typeof Ionicons.glyphMap;
 
@@ -95,8 +96,8 @@ function fmtWhen(iso?: string): string {
   if (!iso) return '';
   const d = new Date(iso);
   if (isNaN(d.getTime())) return '';
-  return d.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }) +
-    ', ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  return `${d.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }) 
+    }, ${  d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
 }
 
 export default function HomeScreen() {

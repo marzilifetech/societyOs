@@ -4,16 +4,17 @@
  * Each block pins the exact behaviour a reported defect was missing, so the
  * bug cannot silently return. Grouped by the report they close.
  */
-import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException } from '@nestjs/common';
+import { Test, TestingModule } from '@nestjs/testing';
+
 import { AdminService } from './admin.service';
-import { PrismaService } from '../../prisma/prisma.service';
-import { NotificationService } from '../notification/notification.service';
-import { PushService } from '../../common/notification/push.service';
-import { ComplianceService } from '../compliance/compliance.service';
 import { AuditService } from '../../common/audit/audit.service';
-import { SocietySeederService } from '../society/society-seeder.service';
+import { PushService } from '../../common/notification/push.service';
 import { MarziMediaSigner } from '../../common/storage/marzi-media-signer.service';
+import { PrismaService } from '../../prisma/prisma.service';
+import { ComplianceService } from '../compliance/compliance.service';
+import { NotificationService } from '../notification/notification.service';
+import { SocietySeederService } from '../society/society-seeder.service';
 
 const prisma: Record<string, any> = {
   resident: { findMany: jest.fn() },
@@ -65,13 +66,13 @@ describe('AdminService — dashboard defect sweep', () => {
 
     it('excludes REJECTED registrations by default', async () => {
       await service.getResidents('soc-1');
-      const where = prisma.resident.findMany.mock.calls[0][0].where;
+      const {where} = prisma.resident.findMany.mock.calls[0][0];
       expect(where.user.status).toEqual({ not: 'REJECTED' });
     });
 
     it('returns only rejected rows when explicitly asked, so nothing is destroyed', async () => {
       await service.getResidents('soc-1', undefined, 'REJECTED');
-      const where = prisma.resident.findMany.mock.calls[0][0].where;
+      const {where} = prisma.resident.findMany.mock.calls[0][0];
       expect(where.user.status).toBe('REJECTED');
     });
   });

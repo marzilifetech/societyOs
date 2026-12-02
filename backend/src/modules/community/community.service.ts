@@ -1,9 +1,10 @@
 import { Injectable, Logger, NotFoundException, ForbiddenException } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
-import { requireResidentByUserId } from '../../common/utils/resident-context';
-import { CreatePostDto, CreateCommentDto } from './dto/community.dto';
 import { CommunityPostStatus, UserRole } from '@prisma/client';
+
+import { CreatePostDto, CreateCommentDto } from './dto/community.dto';
 import { PushService } from '../../common/notification/push.service';
+import { requireResidentByUserId } from '../../common/utils/resident-context';
+import { PrismaService } from '../../prisma/prisma.service';
 
 /**
  * What the feed shows of a post's author: name and flat. It used to include

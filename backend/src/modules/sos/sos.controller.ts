@@ -1,17 +1,18 @@
 import { Controller, Post, Patch, Get, Delete, Body, Param, UseGuards } from '@nestjs/common';
+import { ApiProperty , ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import { UserRole } from '@prisma/client';
 import { IsString, IsNotEmpty } from 'class-validator';
-import { ApiProperty } from '@nestjs/swagger';
-import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
-import { SosService } from './sos.service';
-import { SosGateway } from './sos.gateway';
+
 import { TriggerSosDto, SosNoteUpdateDto } from './dto/sos.dto';
+import { SosGateway } from './sos.gateway';
+import { SosService } from './sos.service';
+import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
+import { Roles } from '../../common/decorators/roles.decorator';
+import { SocietyId } from '../../common/decorators/society.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
-import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
-import { SocietyId } from '../../common/decorators/society.decorator';
-import { Roles } from '../../common/decorators/roles.decorator';
-import { UserRole } from '@prisma/client';
+
 
 /** Who may see and act on a society's open SOS alerts. ADMIN also admits BUILDING_ADMIN. */
 const SOS_RESPONDER_ROLES = [UserRole.STAFF, UserRole.ADMIN, UserRole.SUPER_ADMIN] as const;

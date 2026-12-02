@@ -1,5 +1,5 @@
-import { RealtimeGateway, viewerCanSeeRoom } from './realtime.gateway';
 import { EventsGateway } from './events.gateway';
+import { RealtimeGateway, viewerCanSeeRoom } from './realtime.gateway';
 
 describe('viewerCanSeeRoom', () => {
   const resident = { sub: 'u1', societyId: 's1', role: 'RESIDENT' };

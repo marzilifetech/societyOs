@@ -1,4 +1,4 @@
-import { ApiClient, ApiClientConfig } from '@societyos/api-client';
+import { ApiClient, type ApiClientConfig } from '@societyos/api-client';
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000/v1';
 

@@ -1,12 +1,13 @@
-import { Module } from '@nestjs/common';
-import { JwtModule } from '@nestjs/jwt';
 import { HttpModule } from '@nestjs/axios';
+import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { JwtModule } from '@nestjs/jwt';
 import { ThrottlerModule } from '@nestjs/throttler';
+
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
-import { OtpService } from './otp.service';
 import { MarziAuthClient } from './marzi-auth.client';
+import { OtpService } from './otp.service';
 import { TokenService } from './token.service';
 import { TotpService } from './totp.service';
 import { JwtCoreModule } from '../../common/auth/jwt-core.module';

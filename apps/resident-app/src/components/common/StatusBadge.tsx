@@ -1,4 +1,5 @@
 import { View, Text } from 'react-native';
+
 import { useTheme } from '../../hooks/useTheme';
 
 type Props = {

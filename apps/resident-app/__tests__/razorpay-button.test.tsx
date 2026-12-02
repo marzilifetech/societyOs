@@ -6,8 +6,8 @@
  * component import for the production one — assertions stay.
  */
 import { render, fireEvent, waitFor } from '@testing-library/react-native';
-import { Pressable, Text } from 'react-native';
 import React, { useState } from 'react';
+import { Pressable, Text } from 'react-native';
 
 function PayBillButton({
   amount,

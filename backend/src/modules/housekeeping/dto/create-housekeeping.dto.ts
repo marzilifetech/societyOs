@@ -1,5 +1,6 @@
-import { IsEnum, IsDateString, IsOptional, IsString } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsEnum, IsDateString, IsOptional, IsString } from 'class-validator';
+
 import { EnumLabel } from '../../../common/utils/dto-transforms';
 
 export enum HousekeepingType {

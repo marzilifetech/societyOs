@@ -1,6 +1,7 @@
+import { DomesticAttendanceStatus } from '@prisma/client';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { DomesticAttendanceStatus } from '@prisma/client';
+
 import { DomesticHelpService } from './domestic-help.service';
 import { CreateDomesticHelpDto, MarkAttendanceDto } from './dto/domestic-help.dto';
 

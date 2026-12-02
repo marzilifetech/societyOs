@@ -1,11 +1,12 @@
+import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import React from 'react';
 import { View, Text, TouchableOpacity, ScrollView, Platform } from 'react-native';
-import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+
+import { SeniorModeToggle } from '../../src/components/ui/SeniorModeToggle';
 import { useAccessibilityStore } from '../../src/store/accessibility.store';
 import { defaultTokens, seniorTokens } from '../../src/theme/tokens';
-import { SeniorModeToggle } from '../../src/components/ui/SeniorModeToggle';
 
 function PreviewCard({
   label,

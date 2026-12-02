@@ -1,11 +1,12 @@
 'use client';
 
-import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { Building2, Users, Home, ArrowUpRight, Plus, ShieldAlert } from 'lucide-react';
+import Link from 'next/link';
+
+import { Card, CardHeader, Stat, Button, SocietyStatusPill, EmptyState } from '@/components/primitives';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/store/auth.store';
-import { Card, CardHeader, Stat, Button, SocietyStatusPill, EmptyState } from '@/components/primitives';
 
 type PlatformStats = {
   societies: { total: number; active: number; suspended: number; archived: number };

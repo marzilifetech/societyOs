@@ -1,5 +1,5 @@
-import { IsString, IsOptional, IsBoolean, IsArray, MaxLength } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsString, IsOptional, IsBoolean, IsArray, MaxLength } from 'class-validator';
 
 export class CreatePostDto {
   @ApiProperty()

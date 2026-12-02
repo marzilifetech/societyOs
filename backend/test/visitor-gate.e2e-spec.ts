@@ -3,8 +3,9 @@
  */
 import { ForbiddenException, GoneException } from '@nestjs/common';
 import { VisitorStatus } from '@prisma/client';
-import { VisitorService } from '../src/modules/visitor/visitor.service';
+
 import { makePrismaMock } from './helpers/prisma-mock';
+import { VisitorService } from '../src/modules/visitor/visitor.service';
 
 describe('Visitor gate (VisitorService)', () => {
   const prisma = makePrismaMock(['visitor', 'resident']) as any;

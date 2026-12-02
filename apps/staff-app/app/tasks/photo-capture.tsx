@@ -1,3 +1,6 @@
+import NetInfo from '@react-native-community/netinfo';
+import { CameraView } from 'expo-camera';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useState, useEffect, useRef } from 'react';
 import {
   View,
@@ -8,18 +11,16 @@ import {
   Image,
   ScrollView,
 } from 'react-native';
-import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { CameraView } from 'expo-camera';
 import ViewShot from 'react-native-view-shot';
-import NetInfo from '@react-native-community/netinfo';
-import { compressImage } from '../../src/lib/upload';
-import { getCurrentPosition, type LatLng } from '../../src/lib/geo';
-import { requestCameraPermissions } from '../../src/lib/cameraUtils';
+
 import { PermissionFallback } from '../../src/components/common/PermissionFallback';
 import { PhaseChips } from '../../src/components/common/PhaseChips';
 import { usePhotoCapture } from '../../src/hooks/usePhotoCapture';
+import { requestCameraPermissions } from '../../src/lib/cameraUtils';
+import { getCurrentPosition, type LatLng } from '../../src/lib/geo';
 import type { PendingPhoto } from '../../src/lib/offline-photo-queue';
+import { compressImage } from '../../src/lib/upload';
 
 type Phase = 'BEFORE' | 'DURING' | 'AFTER';
 const PHASES: { id: Phase; label: Phase }[] = [

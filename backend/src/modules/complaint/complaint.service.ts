@@ -1,10 +1,11 @@
 import { ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { RESIDENT_BRIEF } from '../../common/prisma-selects';
-import { PrismaService } from '../../prisma/prisma.service';
-import { CreateComplaintDto, RateComplaintDto, UpdateComplaintStatusDto } from './dto/complaint.dto';
-import { requireResidentByUserId } from '../../common/utils/resident-context';
+
 import { ComplaintGateway } from './complaint.gateway';
+import { CreateComplaintDto, RateComplaintDto, UpdateComplaintStatusDto } from './dto/complaint.dto';
 import { PushService } from '../../common/notification/push.service';
+import { RESIDENT_BRIEF } from '../../common/prisma-selects';
+import { requireResidentByUserId } from '../../common/utils/resident-context';
+import { PrismaService } from '../../prisma/prisma.service';
 
 @Injectable()
 export class ComplaintService {

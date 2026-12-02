@@ -1,8 +1,9 @@
 import { Injectable, NotFoundException, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { PrismaService } from '../../prisma/prisma.service';
-import { ConsentService } from '../../common/consent/consent.service';
+
 import { AuditService } from '../../common/audit/audit.service';
+import { ConsentService } from '../../common/consent/consent.service';
+import { PrismaService } from '../../prisma/prisma.service';
 
 /**
  * ComplianceService — DPDP/right-to-erasure + data export.

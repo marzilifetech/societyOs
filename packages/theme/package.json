@@ -10,7 +10,8 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src --ext .ts,.tsx"
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix"
   },
   "peerDependencies": {
     "react": "^18.3.1 || ^19.0.0",
@@ -22,7 +23,10 @@
     }
   },
   "devDependencies": {
+    "@marzi/eslint-config": "workspace:*",
+    "@societyos/config": "workspace:*",
     "@types/react": "~18.3.12",
+    "eslint": "^9.0.0",
     "typescript": "^5.7.2"
   }
 }

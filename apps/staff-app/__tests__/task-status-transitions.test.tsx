@@ -3,8 +3,8 @@
  * pressable status button calls onChange with the right next-state.
  */
 import { render, fireEvent } from '@testing-library/react-native';
-import { Pressable, Text } from 'react-native';
 import React from 'react';
+import { Pressable, Text } from 'react-native';
 
 const NEXT: Record<string, string> = {
   PENDING: 'IN_PROGRESS',

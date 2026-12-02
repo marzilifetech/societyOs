@@ -138,6 +138,13 @@ framework migration.
 Relative imports are allowed only for **siblings** (`./Foo`) — a component and
 its own sub-parts.
 
+**The backend is exempt**, because it has no alias to use. `backend/tsconfig.json`
+defines no `paths`, NestJS convention is relative imports, and the generated
+Prisma client plus the Nest CLI both assume them. Applying the ban there flagged
+533 call sites for a rule the workspace cannot satisfy, so `@marzi/eslint-config/nest`
+does not include it. Introducing an `@/` alias in the backend is a Phase 3
+question, not a lint rule.
+
 ### 4.2 Import order `[enforced]`
 
 Three groups, blank line between, alphabetised within each:

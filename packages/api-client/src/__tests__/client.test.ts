@@ -273,7 +273,7 @@ describe('ApiClient', () => {
     it('passes AbortSignal to fetch', async () => {
       mockFetch.mockResolvedValueOnce(makeOkResponse({}));
       await client.get('/x');
-      const signal = mockFetch.mock.calls[0][1].signal;
+      const {signal} = mockFetch.mock.calls[0][1];
       expect(signal).toBeInstanceOf(AbortSignal);
     });
 

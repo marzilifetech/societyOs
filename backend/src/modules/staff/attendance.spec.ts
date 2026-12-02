@@ -1,4 +1,5 @@
 import { NotFoundException } from '@nestjs/common';
+
 import { StaffService } from './staff.service';
 
 /** An instant given as IST wall-clock time. */
@@ -67,7 +68,7 @@ describe('checkOut', () => {
 
     const out = await svc.checkOut('u1');
 
-    const where = prisma.staffAttendance.findFirst.mock.calls[0][0].where;
+    const {where} = prisma.staffAttendance.findFirst.mock.calls[0][0];
     expect(where.date.gte.toISOString()).toBe('2026-10-10T00:00:00.000Z');
     expect(where.checkOut).toBeNull();
     expect(prisma.staffAttendance.update.mock.calls[0][0].where).toEqual({ id: 'att-yesterday' });

@@ -1,9 +1,10 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useQuery } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
-import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useQuery } from '@tanstack/react-query';
-import { Ionicons } from '@expo/vector-icons';
+
 import { LeaveTypeCard } from '../../src/components/leave/LeaveTypeCard';
 import { fetchLeaveBalance, fetchMyLeaves, leaveDays } from '../../src/lib/leave';
 

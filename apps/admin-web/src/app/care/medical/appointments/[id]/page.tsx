@@ -1,9 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
 import {
   CalendarDays,
   CheckCircle2,
@@ -14,9 +11,14 @@ import {
   Check,
   History,
 } from 'lucide-react';
-import { careApi } from '@/lib/care-api';
+import { useParams, useRouter } from 'next/navigation';
+import { useMemo, useState } from 'react';
+import { toast } from 'sonner';
+
 import { CareHeader } from '@/components/care/chrome';
 import { Button, EmptyState, StatusPill, Modal, Field, Textarea, cn } from '@/components/primitives';
+import { careApi } from '@/lib/care-api';
+
 import {
   type Appointment,
   type Slot,

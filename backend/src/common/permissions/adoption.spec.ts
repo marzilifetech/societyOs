@@ -125,7 +125,7 @@ describe('@RequirePermission adoption', () => {
   it('only references permissions that exist in the catalogue', () => {
     // A typo'd constant is a TS error, but a stale one that was renamed in the
     // catalogue and left behind here would not be. Cheap to assert.
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
+     
     const { PERMISSIONS } = require('./permissions');
     const known = new Set(Object.keys(PERMISSIONS));
 

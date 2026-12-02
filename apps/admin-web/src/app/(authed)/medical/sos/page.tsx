@@ -2,9 +2,10 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { Check, AlertCircle, AlertTriangle, Siren } from 'lucide-react';
+
+import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
-import { ErrorState } from '@/components/ui/ErrorState';
 
 const STATUS_BADGE: Record<string, string> = {
   ACTIVE: 'bg-red-100 text-red-700',

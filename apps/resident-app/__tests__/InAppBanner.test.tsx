@@ -5,9 +5,9 @@
  * in, which never ran on device, so the alert stayed hidden.
  */
 
+import { render, screen, act } from '@testing-library/react-native';
 import React, { useEffect } from 'react';
 import { PanResponder, StyleSheet } from 'react-native';
-import { render, screen, act } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 jest.mock('../src/lib/api', () => ({ api: { post: jest.fn().mockResolvedValue(undefined) } }));

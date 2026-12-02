@@ -5,10 +5,11 @@ import {
   UnauthorizedException,
   BadRequestException,
 } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
 import { ConfigService } from '@nestjs/config';
-import { AuthRedis } from './redis.client';
 import { UserRole } from '@prisma/client';
+
+import { AuthRedis } from './redis.client';
+import { PrismaService } from '../../prisma/prisma.service';
 
 /**
  * TOTP (RFC 6238) service backed by `otplib`. Admin-only enable/disable.
@@ -31,7 +32,7 @@ export class TotpService {
     let auth: any = null;
     let qr: any = null;
     try {
-      // eslint-disable-next-line @typescript-eslint/no-var-requires
+       
       auth = require('otplib').authenticator;
       // ±1 window (A8): tolerate clock drift of one 30s step
       auth.options = { window: 1 };
@@ -39,7 +40,7 @@ export class TotpService {
       this.logger.warn(`otplib not available: ${(e as Error).message}`);
     }
     try {
-      // eslint-disable-next-line @typescript-eslint/no-var-requires
+       
       qr = require('qrcode');
     } catch (e) {
       this.logger.warn(`qrcode not available: ${(e as Error).message}`);

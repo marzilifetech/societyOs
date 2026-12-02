@@ -1,6 +1,7 @@
+import Constants from 'expo-constants';
 import { useEffect, useState } from 'react';
 import { AppState, Platform } from 'react-native';
-import Constants from 'expo-constants';
+
 import { api } from '../lib/api';
 
 /**

@@ -4,9 +4,9 @@
  * NetworkBanner subscribes to NetInfo and shows a banner when offline.
  */
 
+import { render, act } from '@testing-library/react-native';
 import React from 'react';
 import { StyleSheet } from 'react-native';
-import { render, act } from '@testing-library/react-native';
 
 jest.mock('@react-native-community/netinfo', () => ({
   __esModule: true,
@@ -15,6 +15,7 @@ jest.mock('@react-native-community/netinfo', () => ({
   },
 }));
 import NetInfo from '@react-native-community/netinfo';
+
 const mockAddEventListener = NetInfo.addEventListener as jest.Mock;
 
 import { NetworkBanner } from '../src/components/NetworkBanner';

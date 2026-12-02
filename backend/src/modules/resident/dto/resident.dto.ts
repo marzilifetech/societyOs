@@ -1,5 +1,5 @@
-import { IsString, IsOptional, IsEnum, IsBoolean } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsString, IsOptional, IsEnum, IsBoolean } from 'class-validator';
 
 export enum ResidentType {
   OWNER = 'OWNER',

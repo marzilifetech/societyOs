@@ -1,11 +1,13 @@
+import type { UseQueryResult } from '@tanstack/react-query';
+import { Stack } from 'expo-router';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Stack } from 'expo-router';
-import type { UseQueryResult } from '@tanstack/react-query';
+
 import { colors } from '@societyos/theme';
-import { AppHeader } from './ui/AppHeader';
+
 import { ErrorCard } from './ErrorCard';
+import { AppHeader } from './ui/AppHeader';
 
 /**
  * A detail screen's three states — loading, failed, loaded — in one place.

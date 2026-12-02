@@ -1,5 +1,6 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
+
 import { AppPolicyService, VersionPolicy } from './app-policy.service';
 
 /**

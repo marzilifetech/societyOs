@@ -1,5 +1,5 @@
-import { IsString, IsDateString } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
+import { IsString, IsDateString } from 'class-validator';
 
 export class CreateAppointmentDto {
   @ApiProperty()

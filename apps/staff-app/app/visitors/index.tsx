@@ -1,13 +1,15 @@
-import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, Alert, RefreshControl } from 'react-native';
-import { router, Stack } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { colors } from '@societyos/theme';
+import { router, Stack } from 'expo-router';
+import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, Alert, RefreshControl } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
 import { flatLabel, type ResidentBrief } from '@societyos/api-client';
-import { api } from '../../src/lib/api';
-import { getUnwrappedArray } from '../../src/lib/unwrapped-get';
+import { colors } from '@societyos/theme';
+
 import { ErrorCard } from '../../src/components/ErrorCard';
 import { AppHeader, Card, EmptyState } from '../../src/components/ui';
+import { api } from '../../src/lib/api';
+import { getUnwrappedArray } from '../../src/lib/unwrapped-get';
 
 /**
  * GET /staff/visitors has sent the resident in two shapes: `user.name` +

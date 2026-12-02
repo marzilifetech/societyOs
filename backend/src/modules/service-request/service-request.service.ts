@@ -6,8 +6,8 @@ import {
   ConflictException,
   BadRequestException,
 } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
 import { ServiceRequestStatus, ServicePhase, UserRole } from '@prisma/client';
+
 import {
   CreateServiceRequestDto,
   AdminCreateServiceRequestDto,
@@ -15,15 +15,16 @@ import {
   UpdateServiceRequestStatusDto,
   RateServiceRequestDto,
 } from './dto/service-request.dto';
-import { requireResidentByUserId } from '../../common/utils/resident-context';
-import { toCsvRow } from '../../common/utils/csv.util';
-import { formatIst } from '../../common/utils/ist-time.util';
-import { SERVICE_REQUEST_TRANSITIONS } from './service-request.transitions';
-import { S3Service } from '../../common/storage/s3.service';
 import { ServiceRequestGateway } from './service-request.gateway';
-import { NotificationService } from '../notification/notification.service';
+import { SERVICE_REQUEST_TRANSITIONS } from './service-request.transitions';
 import { PushService } from '../../common/notification/push.service';
 import { RESIDENT_BRIEF, PERSON_BRIEF_SELECT } from '../../common/prisma-selects';
+import { S3Service } from '../../common/storage/s3.service';
+import { toCsvRow } from '../../common/utils/csv.util';
+import { formatIst } from '../../common/utils/ist-time.util';
+import { requireResidentByUserId } from '../../common/utils/resident-context';
+import { PrismaService } from '../../prisma/prisma.service';
+import { NotificationService } from '../notification/notification.service';
 
 const SOCIETY_MISMATCH = { code: 'SERVICE_REQUEST_SOCIETY_MISMATCH', message: 'Service request belongs to another society' };
 
@@ -445,7 +446,7 @@ export class ServiceRequestService {
       ]);
     });
 
-    return [toCsvRow(header), ...lines].join('\n') + '\n';
+    return `${[toCsvRow(header), ...lines].join('\n')  }\n`;
   }
 
   /**

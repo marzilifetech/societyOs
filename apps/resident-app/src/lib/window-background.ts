@@ -1,5 +1,5 @@
-import { Platform } from 'react-native';
 import * as SystemUI from 'expo-system-ui';
+import { Platform } from 'react-native';
 
 /**
  * Android's window background is the splash (colour + logo, see

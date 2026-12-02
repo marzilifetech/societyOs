@@ -12,17 +12,18 @@ import {
   Header,
   HttpCode,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
-import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
-import { RolesGuard } from '../../common/guards/roles.guard';
-import { Roles } from '../../common/decorators/roles.decorator';
-import { CurrentUser } from '../../common/decorators/current-user.decorator';
+
 import { ComplianceService } from './compliance.service';
 import { ConsentService } from '../../common/consent/consent.service';
-import { PrismaService } from '../../prisma/prisma.service';
-import { Throttle } from '@nestjs/throttler';
-import { SocietyId } from '../../common/decorators/society.decorator';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import type { JwtPayload } from '../../common/decorators/current-user.decorator';
+import { Roles } from '../../common/decorators/roles.decorator';
+import { SocietyId } from '../../common/decorators/society.decorator';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { RolesGuard } from '../../common/guards/roles.guard';
+import { PrismaService } from '../../prisma/prisma.service';
 
 /**
  * Audit-log filter for the caller. A society admin sees their own society's

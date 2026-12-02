@@ -1,4 +1,4 @@
-import { ExpoConfig, ConfigContext } from '@expo/config';
+import { type ExpoConfig, type ConfigContext } from '@expo/config';
 
 /**
  * Dynamic config layer. The static fields stay in `app.json`; this file only

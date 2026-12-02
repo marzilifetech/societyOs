@@ -1,6 +1,7 @@
 import { Controller, Get, Post, Patch, Body, Param, Query, UseGuards, Header, StreamableFile } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
-import { ServiceRequestService } from './service-request.service';
+import { ServiceRequestStatus, UserRole } from '@prisma/client';
+
 import {
   CreateServiceRequestDto,
   UpdateServiceRequestStatusDto,
@@ -15,13 +16,14 @@ import {
   AssignWithScheduleDto,
   RejectTaskDto,
 } from './dto/service-request.dto';
-import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
-import { RolesGuard } from '../../common/guards/roles.guard';
-import { ActiveUserGuard } from '../../common/guards/active-user.guard';
+import { ServiceRequestService } from './service-request.service';
 import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { SocietyId } from '../../common/decorators/society.decorator';
-import { ServiceRequestStatus, UserRole } from '@prisma/client';
+import { ActiveUserGuard } from '../../common/guards/active-user.guard';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { RolesGuard } from '../../common/guards/roles.guard';
+
 
 @ApiTags('service-requests')
 @ApiBearerAuth()

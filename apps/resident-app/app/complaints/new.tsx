@@ -1,3 +1,8 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import * as ImagePicker from 'expo-image-picker';
+import { LinearGradient } from 'expo-linear-gradient';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import {
   View,
@@ -12,15 +17,8 @@ import {
   Platform,
   Modal,
 } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import * as ImagePicker from 'expo-image-picker';
-import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { api } from '../../src/lib/api';
-import { uploadViaMedia } from '../../src/lib/photo-upload';
-import { useTheme } from '../../src/hooks/useTheme';
+
 import {
   ScreenHeader,
   Display,
@@ -29,6 +27,9 @@ import {
   IconCircle,
   rd,
 } from '../../src/components/ui';
+import { useTheme } from '../../src/hooks/useTheme';
+import { api } from '../../src/lib/api';
+import { uploadViaMedia } from '../../src/lib/photo-upload';
 import { complaintCategoryLabel } from '../../src/utils/complaint';
 
 // Figma reference: Complaints Management-3.jpg (form), -4.jpg (filled+anon), -5.jpg (success sheet)
@@ -66,8 +67,8 @@ function fmtDateShort(iso?: string): string {
   if (!iso) return '';
   const d = new Date(iso);
   if (isNaN(d.getTime())) return '';
-  return d.toLocaleDateString('en-US', { day: 'numeric', month: 'short' }) +
-    ', ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  return `${d.toLocaleDateString('en-US', { day: 'numeric', month: 'short' }) 
+    }, ${  d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
 }
 
 export default function NewComplaintScreen() {

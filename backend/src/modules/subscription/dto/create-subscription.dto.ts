@@ -1,6 +1,6 @@
-import { IsString, IsOptional, IsEnum, IsDateString, IsArray, IsObject, IsInt, Min, Max, MaxLength } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { SubscriptionFrequency } from '@prisma/client';
+import { IsString, IsOptional, IsEnum, IsDateString, IsArray, IsObject, IsInt, Min, Max, MaxLength } from 'class-validator';
 
 export class CreateSubscriptionDto {
   @ApiPropertyOptional()

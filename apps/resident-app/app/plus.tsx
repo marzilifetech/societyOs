@@ -1,3 +1,4 @@
+import { Redirect, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -7,9 +8,9 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
-import { Redirect, Stack, useLocalSearchParams } from 'expo-router';
-import { WebView, type WebViewNavigation } from 'react-native-webview';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { WebView, type WebViewNavigation } from 'react-native-webview';
+
 import { CARE_PORTAL_ENABLED } from '../src/lib/features';
 
 /**

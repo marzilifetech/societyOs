@@ -1,13 +1,14 @@
+import { HttpService } from '@nestjs/axios';
 import {
   Injectable,
   Logger,
   HttpException,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { HttpService } from '@nestjs/axios';
 import { ConfigService } from '@nestjs/config';
-import { firstValueFrom } from 'rxjs';
 import { AxiosError } from 'axios';
+import { firstValueFrom } from 'rxjs';
+
 import { AuthRedis } from '../auth/redis.client';
 
 export type MediaVisibility = 'public' | 'private';
@@ -134,7 +135,7 @@ export class MarziMediaClient {
     } catch (err) {
       const ax = err as AxiosError<{ error_code?: string; message?: string }>;
       if (ax.response) {
-        const status = ax.response.status;
+        const {status} = ax.response;
         const code = ax.response.data?.error_code || 'MARZI_MEDIA_ERROR';
         const message = ax.response.data?.message;
         // Re-raise with Marzi's own error code so the client can branch.

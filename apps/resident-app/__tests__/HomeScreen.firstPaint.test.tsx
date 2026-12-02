@@ -7,8 +7,8 @@
  * tests pin the first frame to what is already known.
  */
 
-import React from 'react';
 import { render, screen } from '@testing-library/react-native';
+import React from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 jest.mock('../src/lib/api', () => ({
@@ -29,7 +29,7 @@ jest.mock('@tanstack/react-query', () => ({
   QueryClient: jest.fn(() => ({ clear: jest.fn() })),
 }));
 
-import HomeScreen from '../app/(tabs)/index';
+import HomeScreen from "../app/(tabs)";
 import { useAuthStore } from '../src/store/auth.store';
 
 const METRICS = {

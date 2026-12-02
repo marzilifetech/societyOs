@@ -1,3 +1,6 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState, useCallback } from 'react';
 import {
   ScrollView,
@@ -11,12 +14,8 @@ import {
   Platform,
   Alert,
 } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Ionicons } from '@expo/vector-icons';
-import { api } from '../../../src/lib/api';
-import { useTheme } from '../../../src/hooks/useTheme';
+
 import {
   ScreenHeader,
   Display,
@@ -26,6 +25,8 @@ import {
   IconCircle,
   rd,
 } from '../../../src/components/ui';
+import { useTheme } from '../../../src/hooks/useTheme';
+import { api } from '../../../src/lib/api';
 
 // Figma refs: frames 4,5,6,7,8,9,10,11,12,13
 // API: GET /medical/appointments/:id, PATCH /medical/appointments/:id/cancel,

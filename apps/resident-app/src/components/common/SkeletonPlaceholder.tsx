@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Animated, View } from 'react-native';
+
 import { useTheme } from '../../hooks/useTheme';
 
 type Props = {

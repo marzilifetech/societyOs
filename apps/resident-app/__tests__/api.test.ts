@@ -26,7 +26,7 @@ jest.mock('expo-secure-store', () => ({
 }));
 
 function getInternals() {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
+   
   const mod = require('../src/lib/api');
   const { ApiClient } = require('@societyos/api-client');
   const mockClientInstance = ApiClient.mock.results[0].value;

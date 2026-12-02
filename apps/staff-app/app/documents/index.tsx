@@ -1,14 +1,16 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useQuery } from '@tanstack/react-query';
+import { router, Stack } from 'expo-router';
 import { useState, type ComponentProps } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, Modal, Image, Dimensions } from 'react-native';
-import { router, Stack } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useQuery } from '@tanstack/react-query';
 import WebView from 'react-native-webview';
-import { Ionicons } from '@expo/vector-icons';
+
 import { colors } from '@societyos/theme';
-import { getUnwrappedArray } from '../../src/lib/unwrapped-get';
+
 import { ErrorCard } from '../../src/components/ErrorCard';
 import { AppHeader, Button, Card, EmptyState as EmptyStateBase } from '../../src/components/ui';
+import { getUnwrappedArray } from '../../src/lib/unwrapped-get';
 
 interface StaffDocument {
   id: string;

@@ -56,7 +56,7 @@ function remock() {
 }
 
 function getAsyncStorage() {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
+   
   const mod = require('@react-native-async-storage/async-storage');
   return mod.default ?? mod;
 }

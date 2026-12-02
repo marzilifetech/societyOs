@@ -1,11 +1,7 @@
 import { Controller, Get, Post, Patch, Delete, Param, Body, Query, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
-import { SocietyService } from './society.service';
-import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
-import { RolesGuard } from '../../common/guards/roles.guard';
-import { Roles } from '../../common/decorators/roles.decorator';
-import { SocietyId } from '../../common/decorators/society.decorator';
 import { UserRole } from '@prisma/client';
+
 import {
   CreateSocietyBudgetDto,
   UpdateSocietyBudgetDto,
@@ -13,6 +9,11 @@ import {
   CreateBylawDto,
   UpdateBylawDto,
 } from './dto/society.dto';
+import { SocietyService } from './society.service';
+import { Roles } from '../../common/decorators/roles.decorator';
+import { SocietyId } from '../../common/decorators/society.decorator';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { RolesGuard } from '../../common/guards/roles.guard';
 
 @ApiTags('society')
 @Controller('societies')
