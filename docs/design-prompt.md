@@ -1,5 +1,16 @@
 # SocietyOS — Full Design Prompt
+
 ## For: AI Design Tools, Figma, v0, Implementation Engineers
+
+> **This document is the screen catalogue, not the token source.**
+> Its 154 screen specifications (§3–§7) are current and valuable. Its token
+> block (§2) is **two brand generations out of date** — it describes indigo
+> `#3B3FBF` + Inter, which was superseded by Brandbook V4's burgundy `#821A52`
+> and then by the Oct 2026 maroon `#67003D` / teal `#51B7A2`.
+>
+> For any colour, size, radius, font or easing value, read
+> [docs/guidelines/DESIGN-SYSTEM.md](guidelines/DESIGN-SYSTEM.md). It is the
+> source of truth and this file is not.
 
 ---
 
@@ -14,6 +25,12 @@
 ---
 
 ## 2. DESIGN SYSTEM — GLOBAL TOKENS
+
+> **SUPERSEDED.** Every value in this section is historical. The live tokens
+> live in `packages/tokens` and are documented in
+> [docs/guidelines/DESIGN-SYSTEM.md](guidelines/DESIGN-SYSTEM.md). Kept here
+> because the screen specs below reference these names, and because knowing
+> what the indigo generation looked like is useful when reading an old screen.
 
 ### 2.1 Color System
 
@@ -180,6 +197,7 @@ Inactive nav:    outlined variant + Neutral-400 color
 ### 2.7 Component Library — Core
 
 **Buttons**
+
 ```
 Primary Button
   bg: Primary-500 | text: White | height: 52px | radius: SM (8px)
@@ -204,6 +222,7 @@ Icon Button
 ```
 
 **Input Fields**
+
 ```
 Text Input
   height: 52px | border: 1.5px Neutral-200 | radius: SM (8px)
@@ -242,6 +261,7 @@ Time Slot Picker
 ```
 
 **Cards**
+
 ```
 Standard Card
   bg: White | radius: MD (12px) | shadow: Level-1
@@ -267,6 +287,7 @@ Info Strip / Banner
 ```
 
 **Badges / Status Pills**
+
 ```
 Format: bg [semantic-100], text [semantic-700], Body-sm Medium, radius Full
 padding: 4px 10px | icon (12dp) + label, 4px gap
@@ -283,6 +304,7 @@ Status mappings:
 ```
 
 **List Items**
+
 ```
 Standard List Item (tappable row)
   height: 64px (56px Staff app) | padding: 0 16px
@@ -301,6 +323,7 @@ Avatar
 ```
 
 **Progress / Stepper**
+
 ```
 Status Stepper (horizontal, 4-5 steps)
   Each step: circle (20dp) + label below (Body-sm) + connecting line
@@ -322,6 +345,7 @@ Progress Bar
 ```
 
 **Bottom Sheet**
+
 ```
 Handle bar: 4px x 36px Neutral-300 radius-full, centered 12px from top
 Drag dismiss: swipe down to 40% of screen height → dismiss
@@ -333,6 +357,7 @@ Spring animation: overshoot 4px on open, smooth on dismiss
 ```
 
 **Empty States**
+
 ```
 Layout: centered column, icon (48dp outlined Neutral-300) + title (Heading-md Neutral-700) +
         body (Body-md Neutral-500, max 2 lines) + optional CTA button
@@ -348,6 +373,7 @@ Icons: specific to context (no generic empty boxes)
 ```
 
 **Skeleton Loaders**
+
 ```
 Use instead of spinners for content areas
 Color: Neutral-200 base, Neutral-100 shimmer
@@ -357,6 +383,7 @@ Show max 3 skeleton items (don't fill entire screen)
 ```
 
 **Toasts / Snackbars**
+
 ```
 Position: bottom, 16px above tab bar, 16px horizontal margin
 Min-width: full width minus margins | max-height: 56px
@@ -415,6 +442,7 @@ Line art alternative: 48dp outlined icon in Neutral-300 (simpler, loads instantl
 ## 3. APP 1 — RESIDENT MOBILE APP
 
 **Navigation:** Bottom Tab Bar (5 tabs)
+
 ```
 Tab 1: Home        — home icon
 Tab 2: Visitors    — users icon
@@ -436,6 +464,7 @@ Notification badge: red circle (8dp dot for unread / count badge for >1)
 ---
 
 **R-01: Splash Screen**
+
 ```
 Full screen bg: Primary-500 (deep indigo)
 Center: "Marzi" wordmark — Inter 700, 36px, White + tagline "Your community, simplified." Body-lg White/70 below
@@ -445,6 +474,7 @@ Bottom: "Powered by SocietyOS" Body-sm White/40 (16px from bottom safe area)
 ```
 
 **R-02: Welcome / Society Selection**
+
 ```
 LAYOUT: Full-page scroll. No tab bar. Back button top-left (hidden on first screen).
 
@@ -459,7 +489,7 @@ Search bar:
 
 Results section (appears after 1+ char):
   Grouped by City (section header: Body-sm SemiBold Neutral-500 uppercase)
-  Each society card: 
+  Each society card:
     height: 64px | padding: 0 16px
     Left: 40dp square logo/initial avatar (Primary-100 bg, Primary-500 initial)
     Center: society name (Heading-sm) | address (Body-md Neutral-500)
@@ -474,6 +504,7 @@ Bottom CTA strip (fixed, above keyboard):
 ```
 
 **R-03: Phone Number Entry**
+
 ```
 LAYOUT: Single-focus screen. Progress dots top (1 of 4 active).
 
@@ -491,11 +522,12 @@ Phone input:
 
 Privacy note: margin-top 16px
   lock icon (16dp Neutral-400) + "No spam. No ads. Ever." Body-sm Neutral-400
-  
+
 CTA: "Send OTP" Primary Button full-width | fixed 16px above keyboard
 ```
 
 **R-04: OTP Verification**
+
 ```
 LAYOUT: Same progress dots (2 of 4).
 
@@ -519,6 +551,7 @@ Loading: spinner overlays boxes, boxes opacity 0.5
 ```
 
 **R-05: Flat Verification**
+
 ```
 LAYOUT: Progress dots (3 of 4).
 
@@ -546,6 +579,7 @@ Below button: "Wrong society?" text link → back to R-02
 ```
 
 **R-06: Profile Setup**
+
 ```
 LAYOUT: Progress dots (4 of 4).
 
@@ -559,7 +593,7 @@ Avatar section:
 Form (16px gaps):
   Full name — text input (required)
   Email address — email input (optional) + "(optional)" label suffix
-  
+
 Biometric toggle row:
   Left: fingerprint icon (24dp) + "Enable Face ID / Fingerprint Login" Heading-sm
   Right: toggle switch (Primary-500 when on)
@@ -573,6 +607,7 @@ CTA: "Complete Setup" Primary Button full-width fixed bottom
 ```
 
 **R-07: Pending Approval**
+
 ```
 LAYOUT: Centered content. No back navigation possible (pending state).
 
@@ -599,6 +634,7 @@ Bottom: "Wrong details? Start over" ghost/text button (Error-700 color)
 ### HOME
 
 **R-08: Home Dashboard**
+
 ```
 LAYOUT: ScrollView. Header fixed (not sticky). Tab bar fixed bottom.
 
@@ -647,6 +683,7 @@ STATE HANDLING:
 ```
 
 **R-09: Notification Center**
+
 ```
 LAYOUT: Full-page list. Nav bar with "Notifications" heading + "Mark all read" text button right.
 
@@ -678,6 +715,7 @@ Swipe-left to dismiss individual notification
 ### VISITORS & GATE MANAGEMENT
 
 **R-10: Visitors Home**
+
 ```
 LAYOUT: Tab screen. Header "Visitors" Display-lg. Segmented tabs below header.
 
@@ -706,13 +744,14 @@ HISTORY TAB:
 ```
 
 **R-11: Pre-Approve Visitor (Form)**
+
 ```
 LAYOUT: Bottom sheet (full height, scrollable). Handle bar at top. "Pre-Approve Visitor" heading.
 
 FORM:
   Visitor's name — text input (required)
   Phone number — phone input (optional, helps guard contact)
-  
+
   Visit type toggle:
     "One-time" | "Recurring"
     (Recurring shows: day-of-week multi-select checkboxes)
@@ -728,6 +767,7 @@ On success: brief success toast + auto-opens R-12 (the QR pass)
 ```
 
 **R-12: Visitor Pass / QR Code**
+
 ```
 LAYOUT: Full screen. Close X top-right (dismiss). Share icon top-right.
 
@@ -744,7 +784,7 @@ QR CODE (center, white card):
 
 BELOW QR:
   "Show this QR at the gate" Body-md Neutral-500 center
-  
+
 ACTIONS ROW:
   Share (WhatsApp icon + label) | Copy Link | Download
   Each: ghost button style | icons 20dp | 3 columns
@@ -755,6 +795,7 @@ BOTTOM:
 ```
 
 **R-13: Visitor Arrival Notification (Fullscreen)**
+
 ```
 LAYOUT: Appears as fullscreen overlay when visitor arrives (even from background via push).
   Triggered by WebSocket + FCM push notification.
@@ -763,13 +804,13 @@ BG: rgba(0,0,0,0.85) blur(8px)
 
 Center card (radius XL, White bg, padding 32px, shadow Level-4):
   Top: "Someone's at the gate" Body-sm Neutral-500 uppercase
-  
+
   Visitor photo / avatar: 80dp circle | center
   Name: Display-xl margin-top: 12px
   "Requesting entry to [Flat A-304]" Body-lg Neutral-500
-  
+
   Gate info: "Main Gate • Just now" Body-sm Neutral-400 | gate icon leading
-  
+
   Guard name: "Guard: Ramesh Kumar" Body-md Neutral-500 (if available)
 
 ACTIONS:
@@ -786,6 +827,7 @@ On tap "Deny": entry denied → guard receives "Denied" notification
 ```
 
 **R-14: Delivery Management**
+
 ```
 LAYOUT: Full screen. Header "Deliveries". Two sections.
 
@@ -809,6 +851,7 @@ MISSED DELIVERIES (conditional section):
 ```
 
 **R-15: Cab / Vehicle Pre-Approval**
+
 ```
 LAYOUT: Bottom sheet form. "Cab / Vehicle Pass" heading.
 
@@ -829,6 +872,7 @@ Optional: "Share with Driver" row at bottom of success state:
 ```
 
 **R-16: Domestic Help & Frequent Visitors**
+
 ```
 LAYOUT: Full screen. "Frequent Visitors" header. FAB "Add New".
 
@@ -859,6 +903,7 @@ Detail screen per visitor:
 ### SOCIETY NOTICES & COMMUNICATION
 
 **R-20 to R-28: Community Hub**
+
 ```
 LAYOUT: Tab screen. "Community" header. 4 tabs.
 
@@ -954,6 +999,7 @@ R-28: Forum Thread Detail
 ### UTILITY SERVICES
 
 **R-29: Services Catalog**
+
 ```
 LAYOUT: Full screen. "Book a Service" header.
 
@@ -977,13 +1023,14 @@ Empty (no services configured): illustration + "Services coming soon" + "Contact
 ```
 
 **R-30: Service Provider List**
+
 ```
 LAYOUT: Full screen. "[Category] Providers" header. Back arrow.
 
 Sort/Filter row: "Sort: Best Rated" chip + "Available Now" chip (toggles)
 
 Provider cards (Standard Card):
-  Top: 
+  Top:
     Left: 52dp avatar (photo or initials) | Name Heading-sm | designation Body-md Neutral-500
     Right: star rating (amber star + "4.8" Body-md SemiBold) + total count below "(124 jobs)"
   Tags row: specialisation chips (e.g. "Leaks", "Pipe fitting", "Gas") — pill Neutral-100 style
@@ -994,6 +1041,7 @@ Empty: "No providers available" + "Admin will assign automatically" info text
 ```
 
 **R-31: Service Provider Profile**
+
 ```
 LAYOUT: Full screen. Back arrow. "Book This Staff" FAB fixed bottom.
 
@@ -1020,6 +1068,7 @@ FAB: "Book This Staff" Primary-500 | fixed bottom 16px margin
 ```
 
 **R-32: Book Service (Form)**
+
 ```
 LAYOUT: Full screen form. "Book [Service]" header. Back arrow.
 
@@ -1055,6 +1104,7 @@ CTA: "Confirm Request" Primary Button fixed bottom | shows request summary (serv
 ```
 
 **R-33: Service Request Status**
+
 ```
 LAYOUT: Full screen. "[Service Type] Request" header + request ID subtext. Back arrow.
 
@@ -1087,6 +1137,7 @@ RATE & REVIEW button:
 ```
 
 **R-34: Service Request History**
+
 ```
 LAYOUT: Full screen. "My Service Requests" header. Filter icon top-right.
 
@@ -1096,10 +1147,10 @@ FILTER SHEET (bottom sheet on filter icon tap):
   Category: same as service grid
 
 List of request cards:
-  Left: service category icon (40dp color circle) 
+  Left: service category icon (40dp color circle)
   Center: service type (Heading-sm) + "Flat A-304 • [date]" Body-md Neutral-500
   Right: status badge (pill) + "Repeat" icon button (refresh icon, ghost style, 32x32dp)
-  
+
 Tap card: navigates to R-33 (status detail)
 "Repeat" icon: pre-fills R-32 form with same category and description
 
@@ -1107,6 +1158,7 @@ Empty state: clipboard icon + "No service requests yet" + "Book a service" CTA b
 ```
 
 **R-35: Rate & Review Service**
+
 ```
 LAYOUT: Bottom sheet (full height). "Rate Your Experience" heading.
 
@@ -1137,6 +1189,7 @@ On submit: success state overlay:
 ### COMMUNITY CANTEEN
 
 **R-36: Canteen Home**
+
 ```
 LAYOUT: Tab-style inner tabs. "Today" | "This Week". Tab bar pill style under "Canteen" header.
 
@@ -1163,11 +1216,12 @@ TODAY TAB:
 
   "Pre-order" strip (if enabled): full-width Warning-100 banner "Pre-order dinner by 5 PM"
 
-EMPTY / WEEKEND: 
+EMPTY / WEEKEND:
   "No menu posted yet" illustration + "Check back later" + Admin contact note
 ```
 
 **R-37: Weekly Menu**
+
 ```
 LAYOUT: Full screen. Horizontal day tabs (scroll).
 
@@ -1181,6 +1235,7 @@ If no menu: "Menu not set for this day" neutral placeholder
 ```
 
 **R-38: Dish Detail**
+
 ```
 LAYOUT: Bottom sheet (85% height). Pull to dismiss.
 
@@ -1210,6 +1265,7 @@ CTA: "Rate This Dish" Primary Button full-width
 ```
 
 **R-39: Rate a Dish**
+
 ```
 LAYOUT: Bottom sheet (half height).
 
@@ -1221,6 +1277,7 @@ Post-submit: brief success toast, sheet dismisses
 ```
 
 **R-40: Pre-Order Meal**
+
 ```
 LAYOUT: Bottom sheet (full height). "Pre-Order Meal" heading.
 
@@ -1249,6 +1306,7 @@ Confirm card (summary):
 ### EVENTS
 
 **R-42: Events List**
+
 ```
 LAYOUT: Full screen. "Events" header. Filter chip row.
 
@@ -1258,7 +1316,7 @@ FILTER CHIPS (horizontal scroll, below header):
 UPCOMING section:
   Featured event (first upcoming): Large hero card
     Full-width | Height: 200dp | Cover photo (or color gradient bg)
-    Bottom overlay (gradient to black): 
+    Bottom overlay (gradient to black):
       Event name Display-lg White | Date + venue Body-md White/80
       "X going" chip (Success) | "Register" button (White bg Primary-500 text, small)
 
@@ -1278,6 +1336,7 @@ Empty: calendar icon + "No upcoming events" + "Check back soon"
 ```
 
 **R-43: Event Detail**
+
 ```
 LAYOUT: Full screen. Transparent nav bar over hero. Back arrow (White, bg circle for contrast).
 
@@ -1317,6 +1376,7 @@ CTA (fixed bottom strip, bg White):
 ```
 
 **R-44: RSVP Confirmation**
+
 ```
 LAYOUT: Full screen success state (not a modal — feels more celebratory).
 
@@ -1338,6 +1398,7 @@ Bottom: "We'll remind you 24 hours and 1 hour before" Body-sm Neutral-400 center
 ```
 
 **R-45: Attendees List**
+
 ```
 LAYOUT: Bottom sheet (70% height).
 
@@ -1357,19 +1418,20 @@ Note: "Only first name and flat number shown for privacy" Body-sm Neutral-400 at
 ### MEDICAL SOS
 
 **R-47: SOS Activation Screen**
+
 ```
 LAYOUT: Triggered by tap on SOS button on Home screen. Full screen overlay.
 
 INITIAL STATE (0–5 seconds):
   BG: Error-500 (#dc2626) full screen
-  Center: 
+  Center:
     "SENDING SOS" Display-2xl White Bold center | margin-top: 80px
     "Medical Emergency Alert" Body-lg White/70 center
 
   Circular countdown:
     120dp circle | stroke: White (12px stroke-width) | depleting clockwise in 5s
     Inside: countdown number "5" → "4" → "3" → "2" → "1" (Display-2xl White)
-    
+
   CANCEL button:
     "CANCEL" | 56dp height | White bg + Error-700 text | radius SM | full-width minus 48px margin
     Position: bottom 20% of screen
@@ -1388,6 +1450,7 @@ SENT STATE (after 5s, no cancel):
 ```
 
 **R-48: SOS Status / Acknowledgement**
+
 ```
 LAYOUT: Replaces SOS sent screen after acknowledgement received (WebSocket).
 
@@ -1395,7 +1458,7 @@ BG: Transitions from Error-700 to Neutral-900 (less alarming once acknowledged)
 
 TOP SECTION (Success green strip when acknowledged):
   checkmark icon (32dp) + "Help Acknowledged" Display-lg White
-  
+
 RESPONDER CARD:
   White card, radius XL, padding 24px
   "Responding" body-sm neutral-500 uppercase
@@ -1419,6 +1482,7 @@ SOS LOG note: "This alert has been recorded for admin review"
 ### MEDICAL APPOINTMENTS
 
 **R-49: Medical Help Desk Home**
+
 ```
 LAYOUT: Full screen. "Medical Help Desk" header.
 
@@ -1439,6 +1503,7 @@ TELEHEALTH BANNER (if enabled):
 ```
 
 **R-50: Doctor / Nurse Profile**
+
 ```
 LAYOUT: Bottom sheet (85% height) or full screen.
 
@@ -1461,6 +1526,7 @@ LANGUAGES: "Speaks: English, Hindi, Kannada" Body-md
 ```
 
 **R-51: Book Appointment**
+
 ```
 LAYOUT: Full screen form. "Book Appointment" header.
 
@@ -1487,6 +1553,7 @@ FORM:
 ```
 
 **R-52: My Appointments**
+
 ```
 LAYOUT: Full screen. "My Appointments" header. Tabs: "Upcoming" | "Past"
 
@@ -1495,7 +1562,7 @@ UPCOMING TAB:
     Doctor avatar (40dp) + Name Heading-sm | Date + time Body-md | Status badge
     "Reschedule" ghost button | "Cancel" ghost button (Error-700 text, small)
     "Add to Calendar" text link
-    
+
   Reminder strip: "Reminder will be sent 24 hours before" (if > 24h away)
 
 PAST TAB:
@@ -1511,6 +1578,7 @@ Empty (upcoming): calendar icon + "No upcoming appointments" + "Book Now" CTA
 ### COMPLAINTS
 
 **R-55: My Complaints**
+
 ```
 LAYOUT: Full screen. "My Complaints" header. FAB "+ Raise Complaint" bottom-right.
 
@@ -1530,6 +1598,7 @@ RESOLVED TAB:
 ```
 
 **R-56: Raise Complaint (Form)**
+
 ```
 LAYOUT: Full screen form (or tall bottom sheet). "Raise Complaint" header.
 
@@ -1540,7 +1609,7 @@ CATEGORY GRID (2x3 or 3x3, icon cards):
 
 FORM (below grid):
   Title — text input | "Brief description" placeholder | max 80 chars
-  
+
   Description — textarea | "Describe the issue in detail..." | min 80px height | required
 
   Photo attachments:
@@ -1556,6 +1625,7 @@ After submit: brief success animation → navigates to R-57 (status screen)
 ```
 
 **R-57: Complaint Detail / Status Tracking**
+
 ```
 LAYOUT: Full screen. "[Category] Complaint" header + "#COMP-1234" id subtitle.
 
@@ -1593,6 +1663,7 @@ RATE RESOLUTION (on Closed):
 ### MAINTENANCE PAYMENTS
 
 **R-62: Payments Dashboard**
+
 ```
 LAYOUT: Full screen. "Maintenance" header.
 
@@ -1625,6 +1696,7 @@ UPCOMING BILLS section:
 ```
 
 **R-63: Payment History**
+
 ```
 LAYOUT: Full screen. "Payment History" header. Year filter dropdown top-right.
 
@@ -1643,6 +1715,7 @@ Tap row: payment receipt detail bottom sheet
 ```
 
 **R-64: Payment Flow**
+
 ```
 LAYOUT: Full screen. "Pay Maintenance" header. Back arrow.
 
@@ -1666,6 +1739,7 @@ PAYMENT METHOD LIST:
 ```
 
 **R-65: Payment Success**
+
 ```
 LAYOUT: Full screen success. No tab bar visible.
 
@@ -1687,6 +1761,7 @@ Footer note: "Confirmation sent to [email] and [phone]" Body-sm Neutral-400 cent
 ```
 
 **R-66: Auto-Pay Setup**
+
 ```
 LAYOUT: Bottom sheet (full height). "Set Up Auto-Pay" heading.
 
@@ -1697,7 +1772,7 @@ Info card (Primary-50):
 FORM:
   Payment method: same method list as R-64 | UPI recommended
   Preferred debit date: day picker (1st / 5th / 10th / 15th)
-  
+
   Confirm toggle:
     "I authorise SocietyOS to debit ₹[estimated] monthly from the above method"
     Toggle (required to be ON to proceed)
@@ -1711,6 +1786,7 @@ Below: "Cancel anytime from Payments settings" Body-sm Neutral-400
 ### PROPERTY SALE
 
 **R-67: My Property Listing**
+
 ```
 LAYOUT: Full screen. "Property Listing" header.
 
@@ -1726,16 +1802,17 @@ ACTIVE LISTING STATE (card):
     Price: "₹[X]L / ₹[X]Cr" Display-xl White
     Furnished: "Semi-Furnished" chip White/20 bg
     Status badge: current status pill
-  
+
   Stats row (below card):
     "12 views" | "3 interested" | "Listed 5 days ago"
-  
+
   Admin note (if pending): "Awaiting admin approval" Warning strip
-  
+
   Actions: "Edit Listing" Secondary Button | "Remove Listing" Destructive Button (small)
 ```
 
 **R-68: Submit Property Listing**
+
 ```
 LAYOUT: Full screen form. "Create Property Listing" header.
 
@@ -1745,7 +1822,7 @@ FORM:
 
   Carpet area: numeric input | "sq.ft" trailing label | number keyboard
 
-  Asking price: 
+  Asking price:
     ₹ leading icon | numeric input | formatted with commas
     Below: "[Price] Lakhs / [Price] Crores" auto-calculated display Body-sm Primary-500
 
@@ -1758,7 +1835,7 @@ FORM:
     "How should interested parties reach you?"
     Radio: "Through admin (recommended)" | "Share my phone number directly"
 
-  Photos (optional): 
+  Photos (optional):
     "Add photos to attract more interest" label
     Grid of 4 empty squares + icon (camera) | max 8 photos
 
@@ -1768,6 +1845,7 @@ Info notice: "Listing will go live only after admin approval" Warning strip
 ```
 
 **R-69: Community Property Board**
+
 ```
 LAYOUT: Full screen. "Properties for Sale" header. Filter icon.
 
@@ -1795,6 +1873,7 @@ EMPTY: house icon + "No properties listed" + "Be the first to list your flat"
 ### TRAVEL MODE
 
 **R-71: Travel Mode Home**
+
 ```
 LAYOUT: Full screen. "Travel Mode" header.
 
@@ -1810,7 +1889,7 @@ ACTIVE PAUSE STATE:
     Travel dates: "[Start] → [Return]" Heading-md
     "Services paused: Canteen, Newspaper" Body-md chips
     Countdown: "Returns in 12 days" Body-sm Neutral-400
-  
+
   "I'm back early" Warning button (marks return)
 
 PAST REQUESTS (section below):
@@ -1818,6 +1897,7 @@ PAST REQUESTS (section below):
 ```
 
 **R-72: Submit Travel Request**
+
 ```
 LAYOUT: Bottom sheet (full height). "Submit Travel Request" heading.
 
@@ -1826,7 +1906,7 @@ FORM:
   Expected return date: date picker | min: start+1 day
   Duration display: "12 days" auto-calculated Body-md Primary-500
 
-  Reason (optional): 
+  Reason (optional):
     Text input | "Work trip, vacation..." placeholder
 
   Services to pause (multi-select checklist):
@@ -1845,6 +1925,7 @@ FORM:
 ### PROFILE & SETTINGS
 
 **R-74: My Profile**
+
 ```
 LAYOUT: Full screen. "Account" header (from tab bar).
 
@@ -1877,6 +1958,7 @@ SETTINGS SECTIONS (grouped list, section headers):
 ```
 
 **R-75: Notification Settings**
+
 ```
 LAYOUT: Full screen. "Notification Settings" header.
 
@@ -1901,6 +1983,7 @@ Toggle list (Standard List Item with toggle right):
 ```
 
 **R-76: Language Settings**
+
 ```
 LAYOUT: Bottom sheet or full screen. "Choose Language" heading.
 
@@ -1919,6 +2002,7 @@ Preview note below: "The app will restart to apply the language" Info strip
 ## 4. APP 2 — STAFF MOBILE APP
 
 **Design Philosophy for Staff App:**
+
 - Bigger everything: 18px body, 56dp touch targets, 24dp icons
 - Maximum contrast: all text meets WCAG AAA
 - Action-first: the most important action per screen is immediately visible
@@ -1927,6 +2011,7 @@ Preview note below: "The app will restart to apply the language" Info strip
 - Offline-first thinking: always show data even if stale (with "last synced" indicator)
 
 **Navigation:** Bottom Tab Bar (4 tabs)
+
 ```
 Tab 1: Home      — home icon
 Tab 2: Tasks     — clipboard-list icon
@@ -1943,6 +2028,7 @@ Inactive: outlined icon + label Neutral-400
 ---
 
 **S-01: Login (PIN)**
+
 ```
 LAYOUT: Full screen. No back. No skip.
 
@@ -1960,6 +2046,7 @@ Center PIN pad:
 ```
 
 **S-02: First Time Setup**
+
 ```
 LAYOUT: Step-by-step, 3 steps with progress bar at top.
 
@@ -1984,6 +2071,7 @@ Step 3b — Language:
 ```
 
 **S-03: Staff Home**
+
 ```
 LAYOUT: ScrollView. Fixed header with check-in CTA or status.
 
@@ -2021,6 +2109,7 @@ NOTICE BOARD (compact, 2 items):
 ```
 
 **S-04: Check-In Screen**
+
 ```
 LAYOUT: Full screen (navigated to from Home banner or Attendance tab).
 
@@ -2031,7 +2120,7 @@ LOCATION VERIFICATION:
     Loading: spinning ring Primary-500
     Inside society (geofence): checkmark animation → Success-500 ring + "Within [Society Name]" below
     Outside: X animation → Error-500 ring + "You're outside society boundaries" below
-    
+
   Body text below circle:
     Success: "Tap to check in" Body-lg Success-700
     Outside: "You must be inside the society to check in" Body-md Error-700
@@ -2051,6 +2140,7 @@ SUCCESS STATE (1.5s then auto-dismiss):
 ```
 
 **S-05: Attendance History**
+
 ```
 LAYOUT: Full screen. "Attendance" tab content. Month selector header row.
 
@@ -2080,6 +2170,7 @@ DAILY LOG LIST (below calendar):
 ```
 
 **S-08: My Tasks List**
+
 ```
 LAYOUT: Full screen. "My Tasks" header. Tabs below: Pending | In Progress | Completed.
 
@@ -2096,7 +2187,7 @@ Each task card (Status Card, left border color per status):
     Resident first name: "Resident: Priya" Body-sm Neutral-400
 
   DESCRIPTION: 2-line clamp Body-md Neutral-500
-  
+
   BOTTOM ROW:
     clock icon + "Assigned 2h ago" Body-sm Neutral-400 | "Due: 5 PM" if SLA set (Warning-700 if near)
     [Photo icon + count] if resident attached photos
@@ -2110,6 +2201,7 @@ EMPTY (pending): illustration of clipboard with checkmark + "All clear! No pendi
 ```
 
 **S-09: Task Detail**
+
 ```
 LAYOUT: Full screen. "[Service Type]" header + "#TASK-001" ID subtitle. Back arrow.
 
@@ -2140,12 +2232,13 @@ TIMELINE (activity log):
   Vertical | each: dot + "[Action] at [time]" | notes shown inline
 
 REJECT TASK (bottom sheet):
-  Reason selector (large radio rows for easy tapping): 
+  Reason selector (large radio rows for easy tapping):
     Not my specialisation | Requires materials | Unavailable | Needs admin clarity | Other
   "Reason" textarea | "Reject Task" Error button
 ```
 
 **S-10: Photo Upload (Proof of Work)**
+
 ```
 LAYOUT: Full screen (camera integration) or grid if reviewing.
 
@@ -2156,12 +2249,12 @@ BEFORE PHASE:
 
 PHOTO GRID:
   3-column grid of added photos (existing) + [+] add button
-  Each thumbnail: 
+  Each thumbnail:
     Full-width in its cell | rounded MD | ratio 4:3
     Bottom strip: timestamp + location pin icon (geotagged indicator)
     Remove X button top-right
 
-ADD PHOTO button: 
+ADD PHOTO button:
   Opens camera with overlay guidance grid | capture button (large circle) at bottom
   "Hold steady for geotagging" hint text | live location confirmation dot
 
@@ -2178,6 +2271,7 @@ Offline: "Photos saved — will upload when connected" Info strip
 ```
 
 **S-13: My Ratings**
+
 ```
 LAYOUT: Full screen. "My Performance" header.
 
@@ -2208,6 +2302,7 @@ REVIEWS LIST:
 ```
 
 **S-15: Leave Management Home**
+
 ```
 LAYOUT: Full screen. "Leave & Holidays" header.
 
@@ -2229,6 +2324,7 @@ HOLIDAY CALENDAR link:
 ```
 
 **S-16: Apply for Leave**
+
 ```
 LAYOUT: Bottom sheet (full height). Large touch targets throughout.
 
@@ -2257,6 +2353,7 @@ Below: "Admin will approve within [X] hours as per society policy" Body-sm Neutr
 ## 5. APP 3 — ADMIN PORTAL (Web)
 
 **Layout Philosophy:**
+
 - Sidebar left (240px) + top header (64px) + content area
 - Content area max-width 1280px, centered with 32px padding
 - Data-dense but breathing room between sections
@@ -2266,6 +2363,7 @@ Below: "Admin will approve within [X] hours as per society policy" Body-sm Neutr
 - Color-coded status throughout
 
 **Sidebar:**
+
 ```
 Top: Marzi/SocietyOS logo (40px) + society name + admin role chip
 Nav sections (with section headers in Body-sm uppercase Neutral-400):
@@ -2287,6 +2385,7 @@ Collapse button → icon-only sidebar (64px)
 ```
 
 **Top Header:**
+
 ```
 Height: 64px | bg White | bottom border 1px Neutral-100 | shadow Level-1
 Left: Breadcrumb: Home > Staff Management > [Staff Name]
@@ -2296,6 +2395,7 @@ Right: Search icon | notification bell (badge count) | admin avatar (32dp) + nam
 ---
 
 **A-04: Main Dashboard**
+
 ```
 LAYOUT: Full page. 32px padding. Grid-based layout.
 
@@ -2336,6 +2436,7 @@ ROW 5 — TABLES (2 columns):
 ```
 
 **A-05: Residents List**
+
 ```
 LAYOUT: Full page.
 
@@ -2353,19 +2454,20 @@ FILTER DRAWER (slides from right, 320px):
 TABLE:
   Column headers (sortable — chevron up/down on active sort):
     [] Checkbox | Flat | Resident | Type | Status | Last Active | Dues | Phone | Actions
-  
+
   Row (52px height):
     Checkbox | "A-304" Body-md | Avatar (24dp) + Name Body-md | Owner/Tenant chip | Status badge | "2 days ago" | Dues badge | phone | Edit icon + ⋯ more
-  
+
   Bulk action bar (appears when rows selected):
     bg Primary-50 | "[X] selected" | "Send Message" | "Export" | "Deactivate" buttons
-  
+
   Pagination: "Showing 1-25 of 234" + prev/next + page size selector
 
 Row click → R-07 (Resident Profile detail page)
 ```
 
 **A-07: Resident Profile (Admin View)**
+
 ```
 LAYOUT: Full page. Back breadcrumb. Action buttons top-right.
 
@@ -2395,6 +2497,7 @@ VISITOR LOG TAB:
 ```
 
 **A-09: Staff List**
+
 ```
 LAYOUT: Same structure as Residents List.
 
@@ -2407,6 +2510,7 @@ Row actions (⋯ dropdown): View Profile | Edit | Assign Task | Deactivate | Vie
 ```
 
 **A-15: Service Requests (All)**
+
 ```
 LAYOUT: Full page.
 
@@ -2440,6 +2544,7 @@ BULK ASSIGN:
 ```
 
 **A-16: Service Request Detail (Admin)**
+
 ```
 LAYOUT: Full page (or slide-in panel 640px from right — no full navigate).
 
@@ -2448,7 +2553,7 @@ LEFT PANEL (60% width):
   Status timeline (vertical, same as R-33 but with admin actions visible)
   Resident photos (grid)
   Staff proof-of-work photos (grid, after completion)
-  
+
   Dispute section (if Disputed):
     Split view: "Resident says:" card | "Staff says:" card
     "Resolve in favor of:" radio + resolution note textarea + "Resolve" button
@@ -2457,19 +2562,20 @@ RIGHT PANEL (40% width):
   STATUS BOX:
     Status dropdown (inline edit) | Update button
     Admin note textarea | "Add Note" button
-  
+
   ASSIGNMENT BOX:
     Current assignee avatar + name
     "Reassign" dropdown + confirm
-  
+
   SLA BOX:
     SLA deadline | "Extend SLA" link (date-time picker inline)
-  
+
   ACTIONS:
     "Mark Completed" (Success button) | "Escalate" | "Close" | "Send to Resident"
 ```
 
 **A-18: Menu Editor (Daily)**
+
 ```
 LAYOUT: Full page. "Canteen Menu" header. Date navigation.
 
@@ -2482,19 +2588,20 @@ DATE PICKER (top, centered):
 
   DISH ROW (within section):
     Drag handle ⠿ left | dish photo thumbnail (40x40dp) or food icon | Dish name (editable inline) | Veg dot | Calories | Price | Allergen chips | Edit pencil icon | Delete X icon
-    
+
   ADD DISH inline form (expands below last dish in section):
     Name | Calories | Price | Veg toggle | Allergens (tag input) | Photo upload | Add button | Cancel
 
 FOOTER ACTIONS:
   "Save as Draft" Secondary Button | "Publish Menu" Primary Button (Success-500)
   "Copy from [previous day]" ghost button
-  
+
 PUBLISH confirmation modal:
   "Publish this menu? Residents will be notified." | Publish / Cancel
 ```
 
 **A-22: Create / Edit Event**
+
 ```
 LAYOUT: Right-side slide-in panel (720px) or full page.
 
@@ -2524,6 +2631,7 @@ STATUS toggle at top:
 ```
 
 **A-31: All Complaints (Admin)**
+
 ```
 LAYOUT: Same list structure as service requests.
 
@@ -2542,6 +2650,7 @@ ROW click → A-32 (Complaint Detail)
 ```
 
 **A-35: Billing Configuration**
+
 ```
 LAYOUT: Full page. "Billing Settings" header. Two sections.
 
@@ -2570,6 +2679,7 @@ Confirmation modal: "This will affect [X] active residents. Are you sure?" + eff
 ```
 
 **A-36: Payments Overview**
+
 ```
 LAYOUT: Full page. Tabs: All | Received | Pending | Overdue
 
@@ -2579,12 +2689,12 @@ SUMMARY BAR (top, 4 stat boxes):
 OVERDUE TAB (most used by admin):
   Sort by: Days Overdue (default, descending)
   Table: Flat | Resident | Amount | Due Date | Days Overdue | Last Reminder | Actions
-  
+
   Row with > 30 days: Error-50 row bg tint
   Row with 8-30 days: Warning-50 tint
-  
+
   Actions: "Send Reminder" (ghost button, email/SMS icon) | "View" | ⋯
-  
+
   Bulk: Select multiple → "Send Reminders (12)" button
 
 SEND REMINDER MODAL:
@@ -2594,6 +2704,7 @@ SEND REMINDER MODAL:
 ```
 
 **A-44: Create Poll**
+
 ```
 LAYOUT: Slide-in panel or modal (640px wide).
 
@@ -2619,6 +2730,7 @@ On publish: "X residents will be notified" confirmation modal
 ```
 
 **A-51: Audit Trail**
+
 ```
 LAYOUT: Full page.
 
@@ -2627,13 +2739,13 @@ FILTERS (top bar):
 
 TABLE:
   Columns: Timestamp | Admin | Action | Module | Entity | Old Value | New Value
-  
+
   Action column color coding:
     Create: Success-100 badge | Update: Warning-100 | Delete: Error-100 | Approve: Info-100
-  
+
   Old/New Value: collapsed by default | "View diff" link expands inline diff view
     Diff: red strikethrough for old, green for new (git-diff style)
-  
+
   Timestamp: full ISO format on hover | relative time displayed
 
 Export: "Export Audit Log (CSV)" button | date range required for large exports
@@ -2646,9 +2758,11 @@ Export: "Export Audit Log (CSV)" button | date range required for large exports
 ### 6.1 Screens Present Across All 3 Apps
 
 **Loading / Splash:**
+
 - Each app: branded splash → transitions to appropriate home within 2s
 
 **Error States (standardised):**
+
 ```
 Network error: wifi-off icon + "No internet connection" + "Try Again" button
 Server error: server icon + "Something went wrong" + "Try Again" + "Contact Support" link
@@ -2659,6 +2773,7 @@ Permission denied: lock icon + "You don't have permission" + "Contact admin" inf
 **Pull to Refresh:** standard platform behavior (iOS rubber-band, Android spinner)
 
 **Offline Mode:**
+
 ```
 Top banner: "You're offline — showing saved data" | Neutral-900 bg White text | full-width | non-dismissable
 Stale data indicator: "(last updated 3 hours ago)" Body-sm Neutral-400 below section headers
@@ -2668,17 +2783,17 @@ Write actions: queued locally, synced on reconnect with toast "3 actions synced"
 
 ### 6.2 Status Color Reference (Unified)
 
-| Status | Bg | Text | Border |
-|---|---|---|---|
-| Requested / Pending | #dbeafe | #1d4ed8 | #93c5fd |
-| Assigned | #ede9fe | #6d28d9 | #c4b5fd |
-| In Progress | #fef3c7 | #b45309 | #fcd34d |
+| Status                          | Bg      | Text    | Border  |
+| ------------------------------- | ------- | ------- | ------- |
+| Requested / Pending             | #dbeafe | #1d4ed8 | #93c5fd |
+| Assigned                        | #ede9fe | #6d28d9 | #c4b5fd |
+| In Progress                     | #fef3c7 | #b45309 | #fcd34d |
 | Completed / Resolved / Approved | #dcfce7 | #15803d | #86efac |
-| Rejected / Overdue | #fee2e2 | #b91c1c | #fca5a5 |
-| Closed / Inactive | #f1f5f9 | #64748b | #cbd5e1 |
-| Under Review | #dbeafe | #1d4ed8 | #93c5fd |
-| Under Negotiation | #fef9c3 | #a16207 | #fde047 |
-| Sold | #d1fae5 | #065f46 | #6ee7b7 |
+| Rejected / Overdue              | #fee2e2 | #b91c1c | #fca5a5 |
+| Closed / Inactive               | #f1f5f9 | #64748b | #cbd5e1 |
+| Under Review                    | #dbeafe | #1d4ed8 | #93c5fd |
+| Under Negotiation               | #fef9c3 | #a16207 | #fde047 |
+| Sold                            | #d1fae5 | #065f46 | #6ee7b7 |
 
 ### 6.3 Form Validation Patterns
 
@@ -2710,7 +2825,7 @@ Mobile (React Navigation):
   Stack push: slide-left (new screen) / slide-right (back) | 280ms ease-out
   Modal/sheet: slide-up | 320ms spring | dismiss: swipe-down or slide-down 250ms
   Tab switch: fade (instant, no slide — avoids motion sickness)
-  
+
 Web Admin (Next.js):
   Route change: fade 150ms (no full-page slide on web)
   Panel open (service request detail etc): slide-in from right 280ms ease-out
@@ -2723,6 +2838,7 @@ Web Admin (Next.js):
 ## 7. DESIGN COVERAGE CHECKLIST
 
 ### Resident App — 77 Screens
+
 Auth & Onboarding: R-01 to R-07 (7 screens) ✓  
 Home & Notifications: R-08 to R-09 (2 screens) ✓  
 Visitors & Gate: R-10 to R-16 (7 screens) ✓  
@@ -2738,9 +2854,10 @@ Staff Help Requests: R-59 to R-61 (3 screens) ✓
 Maintenance Payments: R-62 to R-66 (5 screens) ✓  
 Property Sale: R-67 to R-70 (4 screens) ✓  
 Travel Mode: R-71 to R-73 (3 screens) ✓  
-Profile & Settings: R-74 to R-77 (4 screens) ✓  
+Profile & Settings: R-74 to R-77 (4 screens) ✓
 
 ### Staff App — 25 Screens
+
 Auth: S-01 to S-02 (2 screens) ✓  
 Home: S-03 (1 screen) ✓  
 Attendance: S-04 to S-07 (4 screens) ✓  
@@ -2748,9 +2865,10 @@ Tasks: S-08 to S-12 (5 screens) ✓
 Reviews: S-13 to S-14 (2 screens) ✓  
 Leave: S-15 to S-18 (4 screens) ✓  
 Community: S-19 to S-22 (4 screens) ✓  
-Profile & Documents: S-23 to S-25 (3 screens) ✓  
+Profile & Documents: S-23 to S-25 (3 screens) ✓
 
 ### Admin Portal — 52 Screens
+
 Auth: A-01 to A-03 (3 screens) ✓  
 Dashboard: A-04 (1 screen) ✓  
 Residents: A-05 to A-08 (4 screens) ✓  
@@ -2763,23 +2881,24 @@ Complaints: A-31 to A-34 (4 screens) ✓
 Financial: A-35 to A-39 (5 screens) ✓  
 Property & Travel: A-40 to A-41 (2 screens) ✓  
 Notices & Communication: A-42 to A-47 (6 screens) ✓  
-Admin Settings: A-48 to A-52 (5 screens) ✓  
+Admin Settings: A-48 to A-52 (5 screens) ✓
 
 **TOTAL: 154 screens fully specified**
 
 ### BRD Gaps Covered (screens BRD implies but doesn't name)
+
 - Society selection (multi-tenant onboarding) ✓
-- Pending approval waiting state ✓  
-- Global notification center ✓  
-- Payment success/receipt screen ✓  
-- Visitor arrival full-screen notification ✓  
-- QR pass generation ✓  
-- Event RSVP confirmation ✓  
-- Post-event feedback ✓  
-- SOS countdown + acknowledgement (2 separate states) ✓  
-- Canteen pre-order ✓  
-- Property community board (separate from my listing) ✓  
-- Push notification composer (distinct from notices) ✓  
-- Communication archive ✓  
-- Audit trail ✓  
-- Backup & data export ✓  
+- Pending approval waiting state ✓
+- Global notification center ✓
+- Payment success/receipt screen ✓
+- Visitor arrival full-screen notification ✓
+- QR pass generation ✓
+- Event RSVP confirmation ✓
+- Post-event feedback ✓
+- SOS countdown + acknowledgement (2 separate states) ✓
+- Canteen pre-order ✓
+- Property community board (separate from my listing) ✓
+- Push notification composer (distinct from notices) ✓
+- Communication archive ✓
+- Audit trail ✓
+- Backup & data export ✓

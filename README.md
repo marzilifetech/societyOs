@@ -6,10 +6,18 @@ Multi-tenant society management platform — three apps on one backend.
 | ------------------- | -------------------------------------------------- | -------------------------- |
 | `backend`           | NestJS 10 · Prisma 6 · PostgreSQL · Redis · BullMQ | API, websockets, jobs      |
 | `apps/admin-web`    | Next.js 15 · Tailwind · React Query                | RWA committee / managers   |
-| `apps/resident-app` | Expo SDK 52 · React Native · Nativewind            | Residents (iOS/Android)    |
-| `apps/staff-app`    | Expo SDK 52 · React Native · Nativewind            | Security/maintenance staff |
+| `apps/resident-app` | Expo SDK 54 · React Native 0.81 · NativeWind 4     | Residents (iOS/Android)    |
+| `apps/staff-app`    | Expo SDK 54 · React Native 0.81 · NativeWind 4     | Security/maintenance staff |
 
-Shared TypeScript packages live under `packages/` (api-client, ui, theme, config).
+Shared TypeScript packages live under `packages/` (tokens, eslint-config, api-client, mobile-core, config).
+
+## Engineering & design framework
+
+**[`docs/guidelines/`](docs/guidelines/README.md) is the source of truth for how
+code is written here** — the rulebook, the repository structure, the
+allowed-dependency architecture, the design system, and the testing charter.
+Agents read [`AGENTS.md`](AGENTS.md) first, which is the short version plus the
+landmines.
 
 ---
 
@@ -304,5 +312,7 @@ marzi-redesign/
 ## License
 
 Private — all rights reserved.
+
 # societyOS
+
 # societyOs
