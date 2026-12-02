@@ -1,50 +1,46 @@
 /**
  * DEPRECATED. Import from `@marzi/tokens` instead.
  *
- * This package is now a thin re-export of `@marzi/tokens/legacy` — the frozen
- * Brandbook-V4 surface (burgundy #821A52, aqua #49CDAD). Every value it exports
- * is byte-identical to what it exported before, on purpose:
+ * This package is a thin re-export. It exists only so staff-app's 23 import
+ * sites and resident-app's `src/theme/tokens.ts` shim keep compiling while the
+ * per-screen migration runs.
  *
- *   - staff-app has 23 import sites here and resident-app has one (its
- *     src/theme/tokens.ts shim),
- *   - #821A52 appears 9 times inside resident-app's committed snapshots, so a
- *     value change here would break the visual contract that makes the Phase 2
- *     UI migration safe on an app in active App Store review.
+ * ── FLIPPED TO THE CANONICAL BRAND ───────────────────────────────────────────
+ * Until now this re-exported `@marzi/tokens/legacy` — the frozen Brandbook-V4
+ * surface (burgundy #821A52, aqua #49CDAD) — specifically so that nothing moved
+ * visually. It now re-exports the CANONICAL brand: maroon #67003D, teal
+ * #51B7A2, and the contrast-tested semantic palette.
  *
- * So nothing moves today. The brand migration happens per screen in Phase 2,
- * behind those snapshots, swapping `@marzi/tokens/legacy` for `@marzi/tokens`
- * one directory at a time. This package is deleted when the last call site is
- * migrated.
+ * Every `t.accentPrimary` in both apps repaints as a result. The token KEY
+ * SHAPE is unchanged — see `compat.ts` in `@marzi/tokens` — so this is a
+ * one-line change rather than an edit at ~40 call sites per app.
  *
- * The canonical brand — #67003D / #51B7A2 — is in `@marzi/tokens`. New code
- * uses that, never this.
+ * WHAT THIS DOES NOT REACH: the 1,117 hex literals in resident-app and 294 in
+ * staff-app that bypass tokens entirely. Those screens keep their old colours
+ * until each is migrated, so expect a mixed palette until that work lands.
  *
- * See docs/guidelines/DESIGN-SYSTEM.md §11.
+ * `@marzi/tokens/legacy` is still there, and is the thing to diff against when
+ * a screen looks wrong.
  */
 
-import {
-  legacyColors,
-  legacyFontSize,
-  legacyRadius,
-  legacySpacing,
-  legacyTailwindFontFamily,
-} from '@marzi/tokens/legacy';
+import { colors, fontSize, radius, spacing, tailwindFontFamily } from '@marzi/tokens';
 
 export {
-  legacyColors as colors,
-  legacyFontFamilies as fontFamilies,
-  legacyTailwindFontFamily as tailwindFontFamily,
-  legacySpacing as spacing,
-  legacyRadius as radius,
-  legacyFontSize as fontSize,
-  legacyDefaultTokens as defaultTokens,
-  legacySeniorTokens as seniorTokens,
-} from '@marzi/tokens/legacy';
+  colors,
+  defaultTokens,
+  seniorTokens,
+  tailwindFontFamily,
+  fontSize,
+  spacing,
+  radius,
+  nativeFontFamilies as fontFamilies,
+  type AppTokens,
+} from '@marzi/tokens';
 
 export const tailwindThemeExtend = {
-  colors: legacyColors,
-  fontFamily: legacyTailwindFontFamily,
-  spacing: legacySpacing,
-  borderRadius: legacyRadius,
-  fontSize: legacyFontSize,
+  colors,
+  fontFamily: tailwindFontFamily,
+  spacing,
+  borderRadius: radius,
+  fontSize,
 };

@@ -203,9 +203,66 @@ const tailwindThemeExtend = {
   transitionDuration,
 };
 
+// Semantic names RESOLVED to hex for React Native, which has no CSS custom
+// properties: `hsl(var(--primary))` is an unparseable string on a device and
+// the style is silently dropped. Dark mode on native comes from the
+// `dark:` variant NativeWind compiles, not from re-pointing a variable.
+const nativeSemanticColors = {
+    "background": "#FFFFFF",
+    "foreground": "#000000",
+    "border": "#D9D9D9",
+    "card": "#FAFAFA",
+    "card-foreground": "#000000",
+    "card-border": "#E6E6E6",
+    "popover": "#FFFFFF",
+    "popover-foreground": "#000000",
+    "popover-border": "#E6E6E6",
+    "primary": "#67003D",
+    "primary-foreground": "#FFFFFF",
+    "secondary": "#51B7A2",
+    "secondary-foreground": "#000000",
+    "accent": "#51B7A2",
+    "accent-foreground": "#000000",
+    "platform": "#0A0A0A",
+    "platform-foreground": "#FFFFFF",
+    "muted": "#E6E6E6",
+    "muted-foreground": "#666666",
+    "destructive": "#DC2626",
+    "destructive-foreground": "#FFFFFF",
+    "success": "#16A34A",
+    "success-foreground": "#FFFFFF",
+    "warning": "#D97706",
+    "warning-foreground": "#000000",
+    "info": "#2563EB",
+    "info-foreground": "#FFFFFF",
+    "input": "#D9D9D9",
+    "ring": "#67003D"
+  };
+
+const nativeToneColors = {
+    "tone-info": "#E8F0FE",
+    "tone-info-ink": "#1D4ED8",
+    "tone-info-border": "#C3D9FD",
+    "tone-progress": "#FBF1D9",
+    "tone-progress-ink": "#8A5A00",
+    "tone-progress-border": "#F2DEAC",
+    "tone-success": "#E7F4EC",
+    "tone-success-ink": "#146C34",
+    "tone-success-border": "#C6E5D2",
+    "tone-warning": "#FEF3C7",
+    "tone-warning-ink": "#92400E",
+    "tone-warning-border": "#FCE1A2",
+    "tone-danger": "#FCE9EE",
+    "tone-danger-ink": "#B91C1C",
+    "tone-danger-border": "#F7CBD5",
+    "tone-neutral": "#F2F2F3",
+    "tone-neutral-ink": "#525252",
+    "tone-neutral-border": "#E0E0E2"
+  };
+
 /** The same, but with the React Native font files and numeric spacing. */
 const nativewindThemeExtend = {
-  colors: { ...colors, ...semanticColors, ...toneColors },
+  colors: { ...colors, ...nativeSemanticColors, ...nativeToneColors },
   fontFamily: nativeFontFamily,
   spacing: nativeSpacing,
   borderRadius,
@@ -216,6 +273,8 @@ module.exports = {
   colors,
   semanticColors,
   toneColors,
+  nativeSemanticColors,
+  nativeToneColors,
   fontFamily,
   nativeFontFamily,
   spacing,

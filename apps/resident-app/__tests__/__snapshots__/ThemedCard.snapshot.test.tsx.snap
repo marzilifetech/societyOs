@@ -40,7 +40,7 @@ exports[`ThemedCard glow="primary" adds primary shadow 1`] = `
         "borderWidth": 1,
         "elevation": 8,
         "padding": 16,
-        "shadowColor": "rgba(130,26,82,0.30)",
+        "shadowColor": "rgba(103,0,61,0.30)",
         "shadowOffset": {
           "height": 4,
           "width": 0,

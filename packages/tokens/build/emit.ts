@@ -254,9 +254,25 @@ const tailwindThemeExtend = {
   transitionDuration,
 };
 
+// Semantic names RESOLVED to hex for React Native, which has no CSS custom
+// properties: \`hsl(var(--primary))\` is an unparseable string on a device and
+// the style is silently dropped. Dark mode on native comes from the
+// \`dark:\` variant NativeWind compiles, not from re-pointing a variable.
+const nativeSemanticColors = ${j(light)};
+
+const nativeToneColors = ${j(
+    Object.fromEntries(
+      Object.entries(tonesLight).flatMap(([t, c]) => [
+        [`tone-${t}`, c.surface],
+        [`tone-${t}-ink`, c.ink],
+        [`tone-${t}-border`, c.border],
+      ]),
+    ),
+  )};
+
 /** The same, but with the React Native font files and numeric spacing. */
 const nativewindThemeExtend = {
-  colors: { ...colors, ...semanticColors, ...toneColors },
+  colors: { ...colors, ...nativeSemanticColors, ...nativeToneColors },
   fontFamily: nativeFontFamily,
   spacing: nativeSpacing,
   borderRadius,
@@ -267,6 +283,8 @@ module.exports = {
   colors,
   semanticColors,
   toneColors,
+  nativeSemanticColors,
+  nativeToneColors,
   fontFamily,
   nativeFontFamily,
   spacing,

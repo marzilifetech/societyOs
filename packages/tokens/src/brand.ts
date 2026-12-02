@@ -90,3 +90,22 @@ export const status = {
  * actions like "Delete society". The library models it as `tone="platform"`.
  */
 export const PLATFORM = '#0A0A0A';
+
+/**
+ * The brand gradient, light → dark, for full-bleed headers.
+ *
+ * Derived rather than picked. The pre-rebrand gradient was
+ * `['#9B2765', '#821A52', '#6E0043']` — hardcoded in
+ * apps/resident-app/app/(auth)/society-select.tsx, the first screen every
+ * resident sees. Its three stops sat at +7.4, 0 and -9 lightness around the
+ * old brand, so these sit at the same offsets around the new one. The header
+ * keeps its depth and its shape; only the hue moves.
+ *
+ * Exported as a token because a gradient hardcoded in a screen is three more
+ * literals that the next rebrand has to find.
+ */
+export const brandGradient: readonly [string, string, string] = [
+  hslToHex({ h: hexToHsl(PRIMARY).h, s: hexToHsl(PRIMARY).s, l: hexToHsl(PRIMARY).l + 7.4 }),
+  PRIMARY,
+  hslToHex({ h: hexToHsl(PRIMARY).h, s: hexToHsl(PRIMARY).s, l: hexToHsl(PRIMARY).l - 9 }),
+] as const;

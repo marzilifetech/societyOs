@@ -157,7 +157,7 @@ exports[`Button renders a spinner in place of the label while loading 2`] = `
   }
 >
   <ActivityIndicator
-    color="#821A52"
+    color="#67003D"
     size="small"
   />
 </View>
@@ -404,7 +404,7 @@ exports[`EmptyState renders title and body with a chosen glyph 1`] = `
       style={
         [
           {
-            "color": "#821A52",
+            "color": "#67003D",
             "fontSize": 28,
           },
           undefined,

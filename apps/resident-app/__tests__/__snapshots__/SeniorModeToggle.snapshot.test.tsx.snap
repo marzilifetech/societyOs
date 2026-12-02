@@ -109,7 +109,7 @@ exports[`SeniorModeToggle renders in OFF state snapshot 1`] = `
       onChange={[Function]}
       onResponderTerminationRequest={[Function]}
       onStartShouldSetResponder={[Function]}
-      onTintColor="#821A52"
+      onTintColor="#67003D"
       style={
         [
           {
@@ -223,7 +223,7 @@ exports[`SeniorModeToggle renders in ON state snapshot (shows ON badge) 1`] = `
         <View
           style={
             {
-              "backgroundColor": "#821A52",
+              "backgroundColor": "#67003D",
               "borderRadius": 8,
               "paddingHorizontal": 8,
               "paddingVertical": 2,
@@ -261,7 +261,7 @@ exports[`SeniorModeToggle renders in ON state snapshot (shows ON badge) 1`] = `
       onChange={[Function]}
       onResponderTerminationRequest={[Function]}
       onStartShouldSetResponder={[Function]}
-      onTintColor="#821A52"
+      onTintColor="#67003D"
       style={
         [
           {

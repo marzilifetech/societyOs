@@ -117,7 +117,7 @@ exports[`RadioCard selected snapshot 1`] = `
     {
       "alignItems": "center",
       "backgroundColor": "rgba(130,26,82,0.06)",
-      "borderColor": "#821A52",
+      "borderColor": "#67003D",
       "borderRadius": 12,
       "borderWidth": 2,
       "flexDirection": "row",
@@ -133,7 +133,7 @@ exports[`RadioCard selected snapshot 1`] = `
     style={
       {
         "alignItems": "center",
-        "backgroundColor": "#821A52",
+        "backgroundColor": "#67003D",
         "borderRadius": 12,
         "height": 40,
         "justifyContent": "center",
@@ -181,7 +181,7 @@ exports[`RadioCard selected snapshot 1`] = `
     style={
       {
         "alignItems": "center",
-        "borderColor": "#821A52",
+        "borderColor": "#67003D",
         "borderRadius": 4,
         "borderWidth": 2,
         "height": 22,
@@ -193,7 +193,7 @@ exports[`RadioCard selected snapshot 1`] = `
     <View
       style={
         {
-          "backgroundColor": "#821A52",
+          "backgroundColor": "#67003D",
           "borderRadius": 2,
           "height": 10,
           "width": 10,

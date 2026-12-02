@@ -1,42 +1,31 @@
 // DEPRECATED. CommonJS entry for Tailwind / NativeWind config consumers.
 //
-// This file used to be a HAND-MAINTAINED mirror of packages/theme/src/*.ts. Its
-// own header said "Keep in sync with packages/theme/src/{colors,fonts,spacing}"
-// — and it had drifted: it defined a `semantic` block (surface, ink, sos-soft,
-// warn-ink …) that existed nowhere in the TypeScript source. That drift is the
-// whole argument for generating token output instead of copying it by hand.
+// This used to be a HAND-MAINTAINED mirror of packages/theme/src/*.ts whose own
+// header said "Keep in sync" — and which had drifted, defining a `semantic`
+// block that existed nowhere in the TypeScript source. That drift is the whole
+// argument for generating token output instead of copying it.
 //
-// It is now a re-export of @marzi/tokens/legacy, so there is nothing left to
-// keep in sync. Every value is byte-identical to the mirror it replaces,
-// including the semantic block, so apps/staff-app/tailwind.config.js — the only
-// consumer — resolves exactly what it did before.
+// It now re-exports @marzi/tokens' generated Tailwind surface, so there is
+// nothing left to keep in sync, and it carries the CANONICAL brand (maroon
+// #67003D / teal #51B7A2) rather than the frozen burgundy.
 //
-// New config should read @marzi/tokens/tailwind, which is generated from
-// packages/tokens/src and carries the canonical #67003D / #51B7A2 brand.
+// `nativewindThemeExtend` is the right one for the Expo apps: its semantic
+// colours are RESOLVED HEX, because React Native has no CSS custom properties
+// and `hsl(var(--primary))` is an unparseable string on a device.
 
 const {
-  legacyColors,
-  legacyFontFamilies,
-  legacyRadius,
-  legacySemantic,
-  legacySpacing,
-  legacyTailwindFontFamily,
-} = require('@marzi/tokens/legacy-cjs');
-
-// The mirror mutated its own `colors` object with the semantic block before
-// exporting, and staff-app's config spreads the result. Preserved exactly.
-const colors = { ...legacyColors, ...legacySemantic };
+  nativewindThemeExtend,
+  colors,
+  nativeFontFamily,
+  nativeSpacing,
+  borderRadius,
+} = require('@marzi/tokens/tailwind');
 
 module.exports = {
   colors,
-  fontFamilies: legacyFontFamilies,
-  fontFamily: legacyTailwindFontFamily,
-  spacing: legacySpacing,
-  borderRadius: legacyRadius,
-  tailwindThemeExtend: {
-    colors,
-    fontFamily: legacyTailwindFontFamily,
-    spacing: legacySpacing,
-    borderRadius: legacyRadius,
-  },
+  fontFamilies: nativeFontFamily,
+  fontFamily: nativeFontFamily,
+  spacing: nativeSpacing,
+  borderRadius,
+  tailwindThemeExtend: nativewindThemeExtend,
 };

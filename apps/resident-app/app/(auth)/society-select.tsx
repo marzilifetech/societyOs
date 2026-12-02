@@ -1,6 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
+
+import { brandGradient } from '@marzi/tokens';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
@@ -76,7 +78,7 @@ export default function SocietySelectScreen() {
 
       {/* Branded gradient hero — full-bleed under the status bar, rounded base. */}
       <LinearGradient
-        colors={['#9B2765', '#821A52', '#6E0043']}
+        colors={[...brandGradient]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={{

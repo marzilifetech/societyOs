@@ -12,6 +12,14 @@
 
 export * from './color';
 export * from './brand';
+export {
+  defaultTokens,
+  seniorTokens,
+  colors,
+  tailwindFontFamily,
+  fontSize,
+  type AppTokens,
+} from './compat';
 export * from './semantic';
 export * from './typography';
 export * from './space';
