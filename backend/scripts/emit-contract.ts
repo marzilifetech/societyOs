@@ -114,6 +114,7 @@ async function main() {
       const classVersion = Reflect.getMetadata(VERSION_METADATA, ctrl);
       const classRoles: string[] = Reflect.getMetadata('roles', ctrl) ?? [];
       const classPerms: string[] = Reflect.getMetadata('required_permissions', ctrl) ?? [];
+      const classGuards: unknown[] = Reflect.getMetadata('__guards__', ctrl) ?? [];
 
       for (const name of Object.getOwnPropertyNames(ctrl.prototype)) {
         if (name === 'constructor') continue;
@@ -128,10 +129,17 @@ async function main() {
         const version = Reflect.getMetadata(VERSION_METADATA, handler) ?? classVersion ?? '1';
         const roles: string[] = Reflect.getMetadata('roles', handler) ?? classRoles;
         const perms: string[] = Reflect.getMetadata('required_permissions', handler) ?? classPerms;
+        // Guards are recorded because roles alone hide the worst failure: a handler with no
+        // JwtAuthGuard at all is reachable unauthenticated, and `roles=-` looks identical to
+        // a deliberately public route. GET /v1/societies/:id was exactly that.
+        const guardNames = [...classGuards, ...(Reflect.getMetadata('__guards__', handler) ?? [])]
+          .map((g) => (typeof g === 'function' ? g.name : (g as { constructor?: { name?: string } })?.constructor?.name))
+          .filter((n): n is string => !!n);
 
         const path = joinPath(`v${version}`, String(basePath), String(sub));
         lines.add(
-          `${verb.padEnd(6)} ${path} | roles=${[...roles].sort().join(',') || '-'}` +
+          `${verb.padEnd(6)} ${path} | guards=${[...new Set(guardNames)].sort().join(',') || 'NONE'}` +
+            ` | roles=${[...roles].sort().join(',') || '-'}` +
             ` | perms=${[...perms].sort().join(',') || '-'}`,
         );
       }
