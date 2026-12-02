@@ -52,7 +52,7 @@ byte-identical has demonstrably changed nothing a user can see.
 | `ErrorBoundary`, `AppUpdateGate` | pending                  | 86 and 47 changed lines; genuinely different, not drift.                                                                       |
 | `EmptyState`, `StatusChip`       | pending                  | The `status → tone` half already landed in `ui-core`.                                                                          |
 | `Button`, `Card`                 | pending                  | Triplicated; highest value, highest care.                                                                                      |
-| `DateField`                      | pending                  | A real behavioural divergence, not styling.                                                                                    |
+| `DateField`                      | **adopted by both apps** | 106 changed lines. Fixes a latent Android bug in staff-app — see below.                                                        |
 
 ### Why `Skeleton` is written but not adopted
 
@@ -127,3 +127,56 @@ The two also differ in copy ("No internet" vs "No internet connection") and
 invert their colour treatment entirely — staff uses a dark amber ground with
 light text, resident a light amber ground with dark text. That is three
 decisions, not one extraction.
+
+### Why `DateField` was worth the 106-line diff
+
+The two copies had drifted into genuinely different components, and only one of
+them was right.
+
+**Android has no native `datetime` picker.** Passing `mode="datetime"` to
+`@react-native-community/datetimepicker` on Android shows a DATE dialog and
+nothing else, so the time the user believes they set is silently discarded. The
+fix is to chain two dialogs — date, then time — and combine them, which is what
+`androidStage` and `androidDatePart` do. The `setTimeout(…, 0)` is load-bearing:
+the second dialog cannot open until the first has finished dismissing.
+
+resident-app had that chain. staff-app's copy did not. staff-app used
+`mode="date"` in both of its two call sites and never `datetime`, so the bug was
+**latent rather than live** — but it would have surfaced the first time anyone
+reached for a datetime.
+
+`dateAsYMD` is also gone. The shared component always returns the local calendar
+date as `YYYY-MM-DD` for `mode="date"`, because local midnight in IST is the
+previous day in UTC and `toISOString()` moves every date picked before 05:30
+back a day. Both staff-app call sites passed the flag, so they get exactly what
+they got before — and a flag that is the only way to ask for correct behaviour
+should never have been optional.
+
+16 tests now cover it, driven through staff-app's shim: the YMD return, the
+two-leg chain combining the date leg's day with the time leg's clock, the date
+bounds NOT clamping the time leg (a `minimumDate` of "today" applied to the time
+dialog makes every hour before now unpickable), restarting at the date leg on
+reopen, iOS taking the single-picker path with its Done button, `timeAsHHMM`
+round-tripping, the accessible name, and the 48px touch-target floor.
+NEGATIVE-TESTED: forcing `androidDatetime = false` — staff-app's old behaviour —
+fails exactly the three chain tests.
+
+Sizes in this component now come from `useTokens()` rather than from class
+names. At the default scale they are the same numbers `px-4` / `text-base` /
+`minHeight: 52` carried, so nothing changes today. Wrapping an app's tree in
+`<TokensProvider scale={seniorMode ? 'senior' : 'default'}>` is what makes the
+field grow with senior mode — which it has never done, because NativeWind
+compiles class names statically. That wiring is deliberately NOT done here: it
+is a real visual change under senior mode and wants a human looking at it.
+
+## The size-in-`className` rule
+
+`eslint.config.js` in this package makes a class name carrying a SIZE an error:
+`text-base`, `h-12`, `px-4`, `gap-3`, `leading-tight`, `min-w-*` and friends.
+Colour and layout class names are fine and encouraged.
+
+The reason is the one above: NativeWind compiles class names statically, senior
+mode swaps the token scale at runtime, and a size in a class name therefore
+freezes at the default scale and silently stops honouring an accessibility
+setting — with nothing in CI to notice and nothing visible in review. The rule
+caught every one of `DateField`'s on its first run.

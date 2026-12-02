@@ -27,6 +27,13 @@
  */
 
 export { Tappable, type TappableProps } from './Tappable';
+export { TokensProvider, useTokens, type TokenScale, type TokenScaleName } from './useTokens';
+export {
+  DateField,
+  DEFAULT_SURFACE_CLASSNAME,
+  type DateFieldMode,
+  type DateFieldProps,
+} from './DateField';
 export {
   AppUpdateBanner,
   DEFAULT_BANNER_PALETTE,

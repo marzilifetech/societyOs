@@ -142,7 +142,6 @@ export default function LeaveRequestScreen() {
               <Text className="text-sm font-medium text-gray-700 mb-1.5">From *</Text>
               <DateField
                 value={fromDate}
-                dateAsYMD
                 onChange={(v) => {
                   setFromDate(v);
                   const newTo = v > toDate ? v : toDate;
@@ -159,7 +158,6 @@ export default function LeaveRequestScreen() {
               <Text className="text-sm font-medium text-gray-700 mb-1.5">To *</Text>
               <DateField
                 value={toDate}
-                dateAsYMD
                 onChange={(v) => {
                   setToDate(v);
                   validateDates(fromDate, v);

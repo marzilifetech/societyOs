@@ -36,17 +36,19 @@ export type Size = 'sm' | 'md' | 'lg';
 /**
  * Props every component in the library accepts, on both platforms.
  *
- * `className` is OPTIONAL and a passthrough. staff-app uses NativeWind, so a
- * native renderer accepts it; resident-app does not, and nothing in the library
- * may require it. See ARCHITECTURE.md §3.3 for why sizing cannot come from
- * class names on native.
+ * `className` is a passthrough for COLOUR AND LAYOUT. Both apps use NativeWind,
+ * so both renderers accept it — but a class name may never carry a SIZE, which
+ * is a lint error in @marzi/ui-native. A statically-compiled size freezes at
+ * the default token scale and silently stops honouring senior mode. See
+ * ARCHITECTURE.md §3.3.
  */
 export type BaseProps = {
   /** Jest/Playwright hook. ui-web renders it as `data-testid`. */
   testID?: string;
   /**
-   * Optional NativeWind / Tailwind passthrough. Never load-bearing: a component
-   * must render correctly with this absent.
+   * NativeWind / Tailwind passthrough, for colour and layout only. A component
+   * must render correctly with this absent, and it must never be the source of
+   * a size — see the note above.
    */
   className?: string;
 };

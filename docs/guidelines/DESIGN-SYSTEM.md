@@ -215,8 +215,11 @@ Therefore:
 
 - **`@marzi/ui-native` components read numbers from `useTokens()` into
   `StyleSheet` objects.** Not from class names.
-- `className` is accepted as an **optional passthrough** for `staff-app`, which
-  does use NativeWind for layout and colour.
+- `className` is used freely for **colour and layout**, which do not change
+  between scales. It may **never carry a size** — `text-base`, `h-12`, `px-4`,
+  `gap-3` and friends are a lint error in `@marzi/ui-native`, because a size in
+  a statically-compiled class name freezes at the default scale and silently
+  stops honouring this setting.
 - Any native component that hardcodes a font size or a touch target has broken
   senior mode. That is the review question to ask.
 

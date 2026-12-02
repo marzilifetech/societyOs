@@ -137,9 +137,24 @@ touch targets, different contrast. NativeWind 4.1 compiles class names
 statically and cannot express that.
 
 Therefore **`ui-native` is StyleSheet + `useTokens()`**, with `className` as an
-optional passthrough for `staff-app`, which does use NativeWind. NativeWind is
-supported, never required. This is not a preference — it is the only design
+passthrough for colour and layout. This is not a preference — it is the only
+design
 that keeps an accessibility feature working.
+
+**Corrected after building it:** an earlier draft of this section said
+"NativeWind is supported, never required". That was imprecise. `ui-native`
+declares `nativewind` as a peer dependency and uses class names freely — for
+**colour and layout**, which do not change between scales. The constraint is
+narrower and sharper than "no class names":
+
+> A class name in `@marzi/ui-native` may never carry a **size**.
+
+`text-base`, `h-12`, `px-4`, `gap-3`, `leading-tight`, `min-w-*` and the rest
+are a lint **error** in that package, enforced by a `no-restricted-syntax`
+selector over `className` attributes. Sizes come from `useTokens()` into
+`StyleSheet` values. The rule flagged every one of `DateField`'s sizes the first
+time it ran, which is the evidence that the distinction needed enforcing rather
+than documenting.
 
 ### 3.4 Generated files are committed
 

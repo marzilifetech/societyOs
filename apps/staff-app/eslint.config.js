@@ -29,7 +29,7 @@ module.exports = [
     rules: {
       // ===== RATCHET — counts measured 2026-12-02, may only go down =====
       //
-      // Baseline: 808 → 803. The Phase 2a/2b extractions deleted duplicated
+      // Baseline: 808 → 803 → 802. Each Phase 2 extraction deleted duplicated
       // code, so the count fell on its own. Tightened rather than left slack:
       // a baseline with headroom in it stops being a ratchet.
 
