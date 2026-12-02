@@ -1,0 +1,17 @@
+# Generated artefacts — formatting them would make their drift gates permanently red.
+# backend/contract/* is emitted by backend/scripts/emit-contract.ts and compared
+# byte-for-byte by `pnpm contract:check`; prettier rewriting it guarantees a mismatch.
+backend/contract/
+backend/dist/
+backend/POSTMAN.json
+
+# Large vendored / captured payloads
+latest.json
+Marzi Senior Community — Unified API.postman_collection.json
+
+# Build output
+**/.next/
+**/.expo/
+**/dist/
+**/node_modules/
+pnpm-lock.yaml

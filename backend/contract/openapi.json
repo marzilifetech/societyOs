@@ -11,7 +11,9 @@
             "type": "string"
           }
         },
-        "required": ["body"],
+        "required": [
+          "body"
+        ],
         "type": "object"
       },
       "AddSosRecipientDto": {
@@ -29,7 +31,10 @@
             "type": "string"
           }
         },
-        "required": ["name", "phone"],
+        "required": [
+          "name",
+          "phone"
+        ],
         "type": "object"
       },
       "AddSosResponderDto": {
@@ -38,7 +43,9 @@
             "type": "string"
           }
         },
-        "required": ["userId"],
+        "required": [
+          "userId"
+        ],
         "type": "object"
       },
       "AdminCreateServiceRequestDto": {
@@ -69,7 +76,11 @@
             "type": "array"
           }
         },
-        "required": ["residentId", "category", "description"],
+        "required": [
+          "residentId",
+          "category",
+          "description"
+        ],
         "type": "object"
       },
       "AssignProxyDto": {
@@ -79,7 +90,9 @@
             "type": "string"
           }
         },
-        "required": ["residentId"],
+        "required": [
+          "residentId"
+        ],
         "type": "object"
       },
       "AssignWithScheduleDto": {
@@ -100,7 +113,9 @@
             "type": "array"
           }
         },
-        "required": ["staffId"],
+        "required": [
+          "staffId"
+        ],
         "type": "object"
       },
       "AutoPayDto": {
@@ -109,7 +124,9 @@
             "type": "boolean"
           }
         },
-        "required": ["enabled"],
+        "required": [
+          "enabled"
+        ],
         "type": "object"
       },
       "BroadcastDto": {
@@ -119,7 +136,11 @@
             "type": "string"
           },
           "severity": {
-            "enum": ["INFO", "WARNING", "EMERGENCY"],
+            "enum": [
+              "INFO",
+              "WARNING",
+              "EMERGENCY"
+            ],
             "type": "string"
           },
           "title": {
@@ -127,7 +148,11 @@
             "type": "string"
           }
         },
-        "required": ["title", "message", "severity"],
+        "required": [
+          "title",
+          "message",
+          "severity"
+        ],
         "type": "object"
       },
       "BudgetLineItemDto": {
@@ -147,7 +172,9 @@
             "type": "number"
           }
         },
-        "required": ["allocated"],
+        "required": [
+          "allocated"
+        ],
         "type": "object"
       },
       "CancelSubscriptionDto": {
@@ -165,17 +192,25 @@
             "type": "string"
           }
         },
-        "required": ["token"],
+        "required": [
+          "token"
+        ],
         "type": "object"
       },
       "CastResolutionVoteDto": {
         "properties": {
           "vote": {
-            "enum": ["FOR", "AGAINST", "ABSTAIN"],
+            "enum": [
+              "FOR",
+              "AGAINST",
+              "ABSTAIN"
+            ],
             "type": "string"
           }
         },
-        "required": ["vote"],
+        "required": [
+          "vote"
+        ],
         "type": "object"
       },
       "CheckInDto": {
@@ -201,14 +236,19 @@
       "CheckInVisitorDto": {
         "properties": {
           "decision": {
-            "enum": ["ALLOW", "DENY"],
+            "enum": [
+              "ALLOW",
+              "DENY"
+            ],
             "type": "string"
           },
           "qrToken": {
             "type": "string"
           }
         },
-        "required": ["qrToken"],
+        "required": [
+          "qrToken"
+        ],
         "type": "object"
       },
       "CheckOutDto": {
@@ -247,7 +287,9 @@
             "type": "array"
           }
         },
-        "required": ["photoUrls"],
+        "required": [
+          "photoUrls"
+        ],
         "type": "object"
       },
       "ConfirmServicePhotoDto": {
@@ -262,14 +304,22 @@
             "type": "number"
           },
           "phase": {
-            "enum": ["BEFORE", "DURING", "AFTER", "DISPUTE"],
+            "enum": [
+              "BEFORE",
+              "DURING",
+              "AFTER",
+              "DISPUTE"
+            ],
             "type": "string"
           },
           "takenAt": {
             "type": "string"
           }
         },
-        "required": ["key", "phase"],
+        "required": [
+          "key",
+          "phase"
+        ],
         "type": "object"
       },
       "ContactSellerDto": {
@@ -298,14 +348,21 @@
             "type": "string"
           },
           "status": {
-            "enum": ["UPCOMING", "IN_PROGRESS", "COMPLETED"],
+            "enum": [
+              "UPCOMING",
+              "IN_PROGRESS",
+              "COMPLETED"
+            ],
             "type": "string"
           },
           "title": {
             "type": "string"
           }
         },
-        "required": ["title", "date"],
+        "required": [
+          "title",
+          "date"
+        ],
         "type": "object"
       },
       "CreateAmenityBookingDto": {
@@ -339,7 +396,12 @@
             "type": "string"
           }
         },
-        "required": ["amenityId", "date", "startSlot", "endSlot"],
+        "required": [
+          "amenityId",
+          "date",
+          "startSlot",
+          "endSlot"
+        ],
         "type": "object"
       },
       "CreateAmenityDto": {
@@ -368,7 +430,11 @@
             "type": "number"
           }
         },
-        "required": ["name", "openTime", "closeTime"],
+        "required": [
+          "name",
+          "openTime",
+          "closeTime"
+        ],
         "type": "object"
       },
       "CreateAppointmentDto": {
@@ -385,7 +451,11 @@
             "type": "string"
           }
         },
-        "required": ["doctorId", "date", "timeSlot"],
+        "required": [
+          "doctorId",
+          "date",
+          "timeSlot"
+        ],
         "type": "object"
       },
       "CreateAtGateVisitorDto": {
@@ -411,14 +481,20 @@
           },
           "type": {
             "default": "GUEST",
-            "enum": ["GUEST", "DELIVERY"],
+            "enum": [
+              "GUEST",
+              "DELIVERY"
+            ],
             "type": "string"
           },
           "vehicleNo": {
             "type": "string"
           }
         },
-        "required": ["residentId", "name"],
+        "required": [
+          "residentId",
+          "name"
+        ],
         "type": "object"
       },
       "CreateBylawDto": {
@@ -433,7 +509,11 @@
             "type": "string"
           }
         },
-        "required": ["title", "section", "content"],
+        "required": [
+          "title",
+          "section",
+          "content"
+        ],
         "type": "object"
       },
       "CreateCommentDto": {
@@ -442,7 +522,9 @@
             "type": "string"
           }
         },
-        "required": ["content"],
+        "required": [
+          "content"
+        ],
         "type": "object"
       },
       "CreateComplaintDto": {
@@ -475,7 +557,10 @@
             "type": "string"
           }
         },
-        "required": ["category", "title"],
+        "required": [
+          "category",
+          "title"
+        ],
         "type": "object"
       },
       "CreateConciergeRequestDto": {
@@ -492,7 +577,9 @@
             "type": "string"
           }
         },
-        "required": ["type"],
+        "required": [
+          "type"
+        ],
         "type": "object"
       },
       "CreateDishDto": {
@@ -513,7 +600,10 @@
             "type": "number"
           }
         },
-        "required": ["name", "price"],
+        "required": [
+          "name",
+          "price"
+        ],
         "type": "object"
       },
       "CreateDocumentRequestDto": {
@@ -528,11 +618,18 @@
             "type": "string"
           },
           "type": {
-            "enum": ["NOC", "OWNERSHIP_CERT", "PAYMENT_CERT", "OTHER"],
+            "enum": [
+              "NOC",
+              "OWNERSHIP_CERT",
+              "PAYMENT_CERT",
+              "OTHER"
+            ],
             "type": "string"
           }
         },
-        "required": ["type"],
+        "required": [
+          "type"
+        ],
         "type": "object"
       },
       "CreateDomesticHelpDto": {
@@ -550,11 +647,21 @@
             "type": "string"
           },
           "role": {
-            "enum": ["COOK", "MAID", "DRIVER", "GARDENER", "OTHER"],
+            "enum": [
+              "COOK",
+              "MAID",
+              "DRIVER",
+              "GARDENER",
+              "OTHER"
+            ],
             "type": "string"
           }
         },
-        "required": ["name", "role", "phone"],
+        "required": [
+          "name",
+          "role",
+          "phone"
+        ],
         "type": "object"
       },
       "CreateEventDto": {
@@ -595,13 +702,26 @@
             "type": "string"
           }
         },
-        "required": ["title", "category", "date"],
+        "required": [
+          "title",
+          "category",
+          "date"
+        ],
         "type": "object"
       },
       "CreateFamilyMemberDto": {
         "properties": {
           "bloodGroup": {
-            "enum": ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"],
+            "enum": [
+              "A+",
+              "A-",
+              "B+",
+              "B-",
+              "AB+",
+              "AB-",
+              "O+",
+              "O-"
+            ],
             "type": "string"
           },
           "dateOfBirth": {
@@ -623,7 +743,10 @@
             "type": "string"
           }
         },
-        "required": ["name", "relationship"],
+        "required": [
+          "name",
+          "relationship"
+        ],
         "type": "object"
       },
       "CreateHealthRecordDto": {
@@ -641,11 +764,22 @@
             "type": "string"
           },
           "type": {
-            "enum": ["PRESCRIPTION", "LAB_REPORT", "SCAN", "VACCINATION", "INSURANCE"],
+            "enum": [
+              "PRESCRIPTION",
+              "LAB_REPORT",
+              "SCAN",
+              "VACCINATION",
+              "INSURANCE"
+            ],
             "type": "string"
           }
         },
-        "required": ["type", "title", "fileUrl", "date"],
+        "required": [
+          "type",
+          "title",
+          "fileUrl",
+          "date"
+        ],
         "type": "object"
       },
       "CreateHelpRequestDto": {
@@ -658,11 +792,18 @@
           },
           "urgency": {
             "default": "MEDIUM",
-            "enum": ["LOW", "MEDIUM", "HIGH"],
+            "enum": [
+              "LOW",
+              "MEDIUM",
+              "HIGH"
+            ],
             "type": "string"
           }
         },
-        "required": ["category", "description"],
+        "required": [
+          "category",
+          "description"
+        ],
         "type": "object"
       },
       "CreateHousekeepingDto": {
@@ -674,11 +815,20 @@
             "type": "string"
           },
           "type": {
-            "enum": ["DEEP_CLEAN", "REGULAR", "BATHROOM", "KITCHEN", "WINDOWS"],
+            "enum": [
+              "DEEP_CLEAN",
+              "REGULAR",
+              "BATHROOM",
+              "KITCHEN",
+              "WINDOWS"
+            ],
             "type": "string"
           }
         },
-        "required": ["type", "scheduledAt"],
+        "required": [
+          "type",
+          "scheduledAt"
+        ],
         "type": "object"
       },
       "CreateLaundryBookingDto": {
@@ -697,7 +847,14 @@
           },
           "leaveType": {
             "description": "Alias of `type`.",
-            "enum": ["CASUAL", "MEDICAL", "PRIVILEGE", "SICK", "ANNUAL", "EMERGENCY"],
+            "enum": [
+              "CASUAL",
+              "MEDICAL",
+              "PRIVILEGE",
+              "SICK",
+              "ANNUAL",
+              "EMERGENCY"
+            ],
             "type": "string"
           },
           "reason": {
@@ -713,11 +870,20 @@
           },
           "type": {
             "description": "Alias of `leaveType`.",
-            "enum": ["CASUAL", "MEDICAL", "PRIVILEGE", "SICK", "ANNUAL", "EMERGENCY"],
+            "enum": [
+              "CASUAL",
+              "MEDICAL",
+              "PRIVILEGE",
+              "SICK",
+              "ANNUAL",
+              "EMERGENCY"
+            ],
             "type": "string"
           }
         },
-        "required": ["reason"],
+        "required": [
+          "reason"
+        ],
         "type": "object"
       },
       "CreateListingDto": {
@@ -741,7 +907,10 @@
             "type": "number"
           }
         },
-        "required": ["areaSqft", "price"],
+        "required": [
+          "areaSqft",
+          "price"
+        ],
         "type": "object"
       },
       "CreateMedicationDto": {
@@ -762,7 +931,11 @@
             "type": "array"
           }
         },
-        "required": ["name", "dosage", "frequency"],
+        "required": [
+          "name",
+          "dosage",
+          "frequency"
+        ],
         "type": "object"
       },
       "CreateNoticeDto": {
@@ -771,7 +944,13 @@
             "type": "string"
           },
           "category": {
-            "enum": ["GENERAL", "MAINTENANCE", "EMERGENCY", "EVENT", "FINANCE"],
+            "enum": [
+              "GENERAL",
+              "MAINTENANCE",
+              "EMERGENCY",
+              "EVENT",
+              "FINANCE"
+            ],
             "type": "string"
           },
           "expiresAt": {
@@ -784,7 +963,11 @@
             "type": "string"
           }
         },
-        "required": ["title", "body", "category"],
+        "required": [
+          "title",
+          "body",
+          "category"
+        ],
         "type": "object"
       },
       "CreatePestControlDto": {
@@ -802,11 +985,21 @@
             "type": "string"
           },
           "type": {
-            "enum": ["MOSQUITO", "COCKROACH", "RODENT", "TERMITE", "GENERAL"],
+            "enum": [
+              "MOSQUITO",
+              "COCKROACH",
+              "RODENT",
+              "TERMITE",
+              "GENERAL"
+            ],
             "type": "string"
           }
         },
-        "required": ["type", "scheduledAt", "areas"],
+        "required": [
+          "type",
+          "scheduledAt",
+          "areas"
+        ],
         "type": "object"
       },
       "CreatePostDto": {
@@ -827,7 +1020,9 @@
             "type": "array"
           }
         },
-        "required": ["content"],
+        "required": [
+          "content"
+        ],
         "type": "object"
       },
       "CreatePreOrderDto": {
@@ -846,7 +1041,10 @@
             "type": "string"
           }
         },
-        "required": ["items", "pickupAt"],
+        "required": [
+          "items",
+          "pickupAt"
+        ],
         "type": "object"
       },
       "CreateResolutionDto": {
@@ -865,7 +1063,11 @@
             "type": "string"
           }
         },
-        "required": ["meetingId", "title", "votingDeadline"],
+        "required": [
+          "meetingId",
+          "title",
+          "votingDeadline"
+        ],
         "type": "object"
       },
       "CreateServiceRequestDto": {
@@ -898,7 +1100,10 @@
             "type": "array"
           }
         },
-        "required": ["category", "description"],
+        "required": [
+          "category",
+          "description"
+        ],
         "type": "object"
       },
       "CreateSocietyBudgetDto": {
@@ -932,7 +1137,9 @@
             "type": "number"
           }
         },
-        "required": ["year"],
+        "required": [
+          "year"
+        ],
         "type": "object"
       },
       "CreateSocietyDto": {
@@ -983,7 +1190,14 @@
             "type": "boolean"
           }
         },
-        "required": ["name", "address", "city", "pincode", "adminName", "adminPhone"],
+        "required": [
+          "name",
+          "address",
+          "city",
+          "pincode",
+          "adminName",
+          "adminPhone"
+        ],
         "type": "object"
       },
       "CreateStaffDto": {
@@ -1019,14 +1233,23 @@
             "type": "number"
           }
         },
-        "required": ["phone", "name", "designation", "categories"],
+        "required": [
+          "phone",
+          "name",
+          "designation",
+          "categories"
+        ],
         "type": "object"
       },
       "CreateSubscriptionDto": {
         "properties": {
           "frequency": {
             "default": "DAILY",
-            "enum": ["DAILY", "WEEKLY", "MONTHLY"],
+            "enum": [
+              "DAILY",
+              "WEEKLY",
+              "MONTHLY"
+            ],
             "type": "string"
           },
           "items": {
@@ -1055,7 +1278,9 @@
             "type": "string"
           }
         },
-        "required": ["frequency"],
+        "required": [
+          "frequency"
+        ],
         "type": "object"
       },
       "CreateTravelPauseDto": {
@@ -1076,7 +1301,11 @@
             "type": "string"
           }
         },
-        "required": ["startDate", "returnDate", "servicesPaused"],
+        "required": [
+          "startDate",
+          "returnDate",
+          "servicesPaused"
+        ],
         "type": "object"
       },
       "CreateVehicleDto": {
@@ -1094,11 +1323,18 @@
             "type": "string"
           },
           "type": {
-            "enum": ["CAR", "TWO_WHEELER", "SUV"],
+            "enum": [
+              "CAR",
+              "TWO_WHEELER",
+              "SUV"
+            ],
             "type": "string"
           }
         },
-        "required": ["plateNumber", "type"],
+        "required": [
+          "plateNumber",
+          "type"
+        ],
         "type": "object"
       },
       "CreateVendorDto": {
@@ -1134,7 +1370,10 @@
             "type": "string"
           }
         },
-        "required": ["name", "category"],
+        "required": [
+          "name",
+          "category"
+        ],
         "type": "object"
       },
       "CreateVendorOrderDto": {
@@ -1157,7 +1396,9 @@
             "type": "string"
           }
         },
-        "required": ["items"],
+        "required": [
+          "items"
+        ],
         "type": "object"
       },
       "CreateVisitorDto": {
@@ -1196,7 +1437,9 @@
             "type": "string"
           }
         },
-        "required": ["name"],
+        "required": [
+          "name"
+        ],
         "type": "object"
       },
       "CreateVitalDto": {
@@ -1208,7 +1451,14 @@
             "type": "string"
           },
           "type": {
-            "enum": ["BP_SYSTOLIC", "BP_DIASTOLIC", "BLOOD_SUGAR", "WEIGHT", "SPO2", "HEART_RATE"],
+            "enum": [
+              "BP_SYSTOLIC",
+              "BP_DIASTOLIC",
+              "BLOOD_SUGAR",
+              "WEIGHT",
+              "SPO2",
+              "HEART_RATE"
+            ],
             "type": "string"
           },
           "unit": {
@@ -1218,7 +1468,12 @@
             "type": "number"
           }
         },
-        "required": ["type", "value", "unit", "recordedAt"],
+        "required": [
+          "type",
+          "value",
+          "unit",
+          "recordedAt"
+        ],
         "type": "object"
       },
       "DisputeResponseDto": {
@@ -1233,7 +1488,9 @@
             "type": "string"
           }
         },
-        "required": ["response"],
+        "required": [
+          "response"
+        ],
         "type": "object"
       },
       "DocumentUploadDto": {
@@ -1249,7 +1506,9 @@
             "type": "string"
           }
         },
-        "required": ["type"],
+        "required": [
+          "type"
+        ],
         "type": "object"
       },
       "EmergencyContactDto": {
@@ -1264,7 +1523,10 @@
             "type": "string"
           }
         },
-        "required": ["name", "phone"],
+        "required": [
+          "name",
+          "phone"
+        ],
         "type": "object"
       },
       "FcmTokenDto": {
@@ -1273,7 +1535,9 @@
             "type": "string"
           }
         },
-        "required": ["fcmToken"],
+        "required": [
+          "fcmToken"
+        ],
         "type": "object"
       },
       "FlagReviewDto": {
@@ -1282,7 +1546,9 @@
             "type": "string"
           }
         },
-        "required": ["reason"],
+        "required": [
+          "reason"
+        ],
         "type": "object"
       },
       "GuestParkingRequestDto": {
@@ -1307,7 +1573,12 @@
             "type": "string"
           }
         },
-        "required": ["visitorName", "vehicleNumber", "date", "duration"],
+        "required": [
+          "visitorName",
+          "vehicleNumber",
+          "date",
+          "duration"
+        ],
         "type": "object"
       },
       "LateReasonDto": {
@@ -1320,7 +1591,9 @@
             "type": "string"
           }
         },
-        "required": ["reason"],
+        "required": [
+          "reason"
+        ],
         "type": "object"
       },
       "LogGuestParkingDto": {
@@ -1343,7 +1616,9 @@
             "type": "string"
           }
         },
-        "required": ["vehiclePlate"],
+        "required": [
+          "vehiclePlate"
+        ],
         "type": "object"
       },
       "LogSalaryPaymentDto": {
@@ -1356,7 +1631,9 @@
             "type": "string"
           }
         },
-        "required": ["amount"],
+        "required": [
+          "amount"
+        ],
         "type": "object"
       },
       "LogoutDto": {
@@ -1380,11 +1657,18 @@
             "type": "boolean"
           },
           "status": {
-            "enum": ["PRESENT", "ABSENT", "HALF_DAY", "HOLIDAY"],
+            "enum": [
+              "PRESENT",
+              "ABSENT",
+              "HALF_DAY",
+              "HOLIDAY"
+            ],
             "type": "string"
           }
         },
-        "required": ["date"],
+        "required": [
+          "date"
+        ],
         "type": "object"
       },
       "MarkPickedUpDto": {
@@ -1406,7 +1690,9 @@
             "type": "object"
           }
         },
-        "required": ["prefs"],
+        "required": [
+          "prefs"
+        ],
         "type": "object"
       },
       "OnboardResidentDto": {
@@ -1430,11 +1716,19 @@
             "type": "string"
           },
           "type": {
-            "enum": ["OWNER", "TENANT"],
+            "enum": [
+              "OWNER",
+              "TENANT"
+            ],
             "type": "string"
           }
         },
-        "required": ["flatId", "name", "type", "consentAccepted"],
+        "required": [
+          "flatId",
+          "name",
+          "type",
+          "consentAccepted"
+        ],
         "type": "object"
       },
       "PauseSubscriptionDto": {
@@ -1458,7 +1752,10 @@
             "type": "number"
           }
         },
-        "required": ["dishId", "quantity"],
+        "required": [
+          "dishId",
+          "quantity"
+        ],
         "type": "object"
       },
       "PreferenceUpdateDto": {
@@ -1471,13 +1768,18 @@
             "type": "boolean"
           }
         },
-        "required": ["category", "enabled"],
+        "required": [
+          "category",
+          "enabled"
+        ],
         "type": "object"
       },
       "ProofServiceRequestDto": {
         "properties": {
           "phase": {
-            "enum": ["BEFORE"],
+            "enum": [
+              "BEFORE"
+            ],
             "type": "string"
           },
           "photoUrl": {
@@ -1485,7 +1787,9 @@
             "type": "string"
           }
         },
-        "required": ["photoUrl"],
+        "required": [
+          "photoUrl"
+        ],
         "type": "object"
       },
       "PushTestDto": {
@@ -1521,7 +1825,9 @@
             "type": "string"
           }
         },
-        "required": ["reason"],
+        "required": [
+          "reason"
+        ],
         "type": "object"
       },
       "RateAmenityBookingDto": {
@@ -1535,7 +1841,9 @@
             "type": "string"
           }
         },
-        "required": ["rating"],
+        "required": [
+          "rating"
+        ],
         "type": "object"
       },
       "RateComplaintDto": {
@@ -1549,7 +1857,9 @@
             "type": "number"
           }
         },
-        "required": ["rating"],
+        "required": [
+          "rating"
+        ],
         "type": "object"
       },
       "RateConciergeDto": {
@@ -1566,7 +1876,9 @@
             "type": "string"
           }
         },
-        "required": ["rating"],
+        "required": [
+          "rating"
+        ],
         "type": "object"
       },
       "RateDocumentRequestDto": {
@@ -1580,7 +1892,9 @@
             "type": "number"
           }
         },
-        "required": ["rating"],
+        "required": [
+          "rating"
+        ],
         "type": "object"
       },
       "RateHousekeepingDto": {
@@ -1594,7 +1908,9 @@
             "type": "string"
           }
         },
-        "required": ["rating"],
+        "required": [
+          "rating"
+        ],
         "type": "object"
       },
       "RateServiceRequestDto": {
@@ -1608,7 +1924,9 @@
             "type": "number"
           }
         },
-        "required": ["rating"],
+        "required": [
+          "rating"
+        ],
         "type": "object"
       },
       "ReauthDto": {
@@ -1630,7 +1948,9 @@
             "type": "string"
           }
         },
-        "required": ["refreshToken"],
+        "required": [
+          "refreshToken"
+        ],
         "type": "object"
       },
       "RefundDto": {
@@ -1654,7 +1974,10 @@
             "type": "string"
           }
         },
-        "required": ["residentId", "amount"],
+        "required": [
+          "residentId",
+          "amount"
+        ],
         "type": "object"
       },
       "RegisterDeviceDto": {
@@ -1664,7 +1987,11 @@
             "type": "string"
           },
           "platform": {
-            "enum": ["ios", "android", "web"],
+            "enum": [
+              "ios",
+              "android",
+              "web"
+            ],
             "type": "string"
           },
           "token": {
@@ -1672,7 +1999,10 @@
             "type": "string"
           }
         },
-        "required": ["token", "platform"],
+        "required": [
+          "token",
+          "platform"
+        ],
         "type": "object"
       },
       "RejectTaskDto": {
@@ -1699,14 +2029,22 @@
             "type": "string"
           },
           "severity": {
-            "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"],
+            "enum": [
+              "LOW",
+              "MEDIUM",
+              "HIGH",
+              "CRITICAL"
+            ],
             "type": "string"
           },
           "title": {
             "type": "string"
           }
         },
-        "required": ["itemId", "description"],
+        "required": [
+          "itemId",
+          "description"
+        ],
         "type": "object"
       },
       "ReportUnauthorizedDto": {
@@ -1724,7 +2062,10 @@
             "type": "string"
           }
         },
-        "required": ["vehiclePlate", "slotNumber"],
+        "required": [
+          "vehiclePlate",
+          "slotNumber"
+        ],
         "type": "object"
       },
       "RequestGuestParkingDto": {
@@ -1739,7 +2080,9 @@
             "type": "string"
           }
         },
-        "required": ["vehiclePlate"],
+        "required": [
+          "vehiclePlate"
+        ],
         "type": "object"
       },
       "ResolveIncidentDto": {
@@ -1761,7 +2104,10 @@
             "type": "string"
           }
         },
-        "required": ["phone", "societyId"],
+        "required": [
+          "phone",
+          "societyId"
+        ],
         "type": "object"
       },
       "SendPushNotificationDto": {
@@ -1779,14 +2125,23 @@
             "type": "array"
           },
           "targetType": {
-            "enum": ["ALL", "FLAT", "BLOCK", "INDIVIDUAL"],
+            "enum": [
+              "ALL",
+              "FLAT",
+              "BLOCK",
+              "INDIVIDUAL"
+            ],
             "type": "string"
           },
           "title": {
             "type": "string"
           }
         },
-        "required": ["title", "body", "targetType"],
+        "required": [
+          "title",
+          "body",
+          "targetType"
+        ],
         "type": "object"
       },
       "SosNoteUpdateDto": {
@@ -1796,7 +2151,9 @@
             "type": "string"
           }
         },
-        "required": ["note"],
+        "required": [
+          "note"
+        ],
         "type": "object"
       },
       "SubmitFeedbackDto": {
@@ -1819,7 +2176,9 @@
             "type": "string"
           }
         },
-        "required": ["message"],
+        "required": [
+          "message"
+        ],
         "type": "object"
       },
       "TotpCodeDto": {
@@ -1828,7 +2187,9 @@
             "type": "string"
           }
         },
-        "required": ["code"],
+        "required": [
+          "code"
+        ],
         "type": "object"
       },
       "TranslateDto": {
@@ -1841,7 +2202,10 @@
             "type": "string"
           }
         },
-        "required": ["text", "target"],
+        "required": [
+          "text",
+          "target"
+        ],
         "type": "object"
       },
       "TriggerSosDto": {
@@ -1879,7 +2243,11 @@
             "type": "string"
           },
           "status": {
-            "enum": ["UPCOMING", "IN_PROGRESS", "COMPLETED"],
+            "enum": [
+              "UPCOMING",
+              "IN_PROGRESS",
+              "COMPLETED"
+            ],
             "type": "string"
           },
           "title": {
@@ -1939,11 +2307,19 @@
             "type": "string"
           },
           "status": {
-            "enum": ["OPEN", "UNDER_REVIEW", "RESOLVED", "REJECTED", "CLOSED"],
+            "enum": [
+              "OPEN",
+              "UNDER_REVIEW",
+              "RESOLVED",
+              "REJECTED",
+              "CLOSED"
+            ],
             "type": "string"
           }
         },
-        "required": ["status"],
+        "required": [
+          "status"
+        ],
         "type": "object"
       },
       "UpdateDomesticHelpDto": {
@@ -1964,7 +2340,13 @@
             "type": "string"
           },
           "role": {
-            "enum": ["COOK", "MAID", "DRIVER", "GARDENER", "OTHER"],
+            "enum": [
+              "COOK",
+              "MAID",
+              "DRIVER",
+              "GARDENER",
+              "OTHER"
+            ],
             "type": "string"
           }
         },
@@ -2007,7 +2389,16 @@
       "UpdateFamilyMemberDto": {
         "properties": {
           "bloodGroup": {
-            "enum": ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"],
+            "enum": [
+              "A+",
+              "A-",
+              "B+",
+              "B-",
+              "AB+",
+              "AB-",
+              "O+",
+              "O-"
+            ],
             "type": "string"
           },
           "dateOfBirth": {
@@ -2034,11 +2425,17 @@
       "UpdateHelpRequestStatusDto": {
         "properties": {
           "status": {
-            "enum": ["IN_PROGRESS", "COMPLETED", "CANCELLED"],
+            "enum": [
+              "IN_PROGRESS",
+              "COMPLETED",
+              "CANCELLED"
+            ],
             "type": "string"
           }
         },
-        "required": ["status"],
+        "required": [
+          "status"
+        ],
         "type": "object"
       },
       "UpdateHousekeepingStatusDto": {
@@ -2060,11 +2457,17 @@
             "type": "string"
           },
           "status": {
-            "enum": ["CONFIRMED", "IN_PROGRESS", "COMPLETED"],
+            "enum": [
+              "CONFIRMED",
+              "IN_PROGRESS",
+              "COMPLETED"
+            ],
             "type": "string"
           }
         },
-        "required": ["status"],
+        "required": [
+          "status"
+        ],
         "type": "object"
       },
       "UpdateLeaveStatusDto": {
@@ -2073,11 +2476,16 @@
             "type": "string"
           },
           "status": {
-            "enum": ["APPROVED", "REJECTED"],
+            "enum": [
+              "APPROVED",
+              "REJECTED"
+            ],
             "type": "string"
           }
         },
-        "required": ["status"],
+        "required": [
+          "status"
+        ],
         "type": "object"
       },
       "UpdateMaintenanceRateDto": {
@@ -2091,7 +2499,10 @@
             "type": "number"
           },
           "mode": {
-            "enum": ["FLAT", "PER_SQFT"],
+            "enum": [
+              "FLAT",
+              "PER_SQFT"
+            ],
             "type": "string"
           },
           "overrides": {
@@ -2141,11 +2552,20 @@
             "type": "array"
           },
           "mealType": {
-            "enum": ["BREAKFAST", "LUNCH", "SNACKS", "DINNER"],
+            "enum": [
+              "BREAKFAST",
+              "LUNCH",
+              "SNACKS",
+              "DINNER"
+            ],
             "type": "string"
           }
         },
-        "required": ["date", "mealType", "dishes"],
+        "required": [
+          "date",
+          "mealType",
+          "dishes"
+        ],
         "type": "object"
       },
       "UpdateNoticeDto": {
@@ -2154,7 +2574,13 @@
             "type": "string"
           },
           "category": {
-            "enum": ["GENERAL", "MAINTENANCE", "EMERGENCY", "EVENT", "FINANCE"],
+            "enum": [
+              "GENERAL",
+              "MAINTENANCE",
+              "EMERGENCY",
+              "EVENT",
+              "FINANCE"
+            ],
             "type": "string"
           },
           "expiresAt": {
@@ -2172,11 +2598,19 @@
       "UpdatePreOrderStatusDto": {
         "properties": {
           "status": {
-            "enum": ["PENDING", "CONFIRMED", "READY", "COLLECTED", "CANCELLED"],
+            "enum": [
+              "PENDING",
+              "CONFIRMED",
+              "READY",
+              "COLLECTED",
+              "CANCELLED"
+            ],
             "type": "string"
           }
         },
-        "required": ["status"],
+        "required": [
+          "status"
+        ],
         "type": "object"
       },
       "UpdatePreferencesDto": {
@@ -2188,7 +2622,9 @@
             "type": "array"
           }
         },
-        "required": ["prefs"],
+        "required": [
+          "prefs"
+        ],
         "type": "object"
       },
       "UpdateProfileDto": {
@@ -2242,7 +2678,9 @@
             "type": "string"
           }
         },
-        "required": ["status"],
+        "required": [
+          "status"
+        ],
         "type": "object"
       },
       "UpdateSocietyBudgetDto": {
@@ -2302,11 +2740,17 @@
       "UpdateStatusDto": {
         "properties": {
           "status": {
-            "enum": ["OPERATIONAL", "MAINTENANCE", "FAULT"],
+            "enum": [
+              "OPERATIONAL",
+              "MAINTENANCE",
+              "FAULT"
+            ],
             "type": "string"
           }
         },
-        "required": ["status"],
+        "required": [
+          "status"
+        ],
         "type": "object"
       },
       "UpdateVehicleDto": {
@@ -2324,7 +2768,11 @@
             "type": "string"
           },
           "type": {
-            "enum": ["CAR", "TWO_WHEELER", "SUV"],
+            "enum": [
+              "CAR",
+              "TWO_WHEELER",
+              "SUV"
+            ],
             "type": "string"
           }
         },
@@ -2368,11 +2816,19 @@
       "UpdateVendorOrderStatusDto": {
         "properties": {
           "status": {
-            "enum": ["PENDING", "CONFIRMED", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED"],
+            "enum": [
+              "PENDING",
+              "CONFIRMED",
+              "OUT_FOR_DELIVERY",
+              "DELIVERED",
+              "CANCELLED"
+            ],
             "type": "string"
           }
         },
-        "required": ["status"],
+        "required": [
+          "status"
+        ],
         "type": "object"
       },
       "UpsertAdminDto": {
@@ -2394,13 +2850,21 @@
             "type": "number"
           }
         },
-        "required": ["name", "quantity", "unitPrice"],
+        "required": [
+          "name",
+          "quantity",
+          "unitPrice"
+        ],
         "type": "object"
       },
       "VerifyOtpWithTotpDto": {
         "properties": {
           "client": {
-            "enum": ["resident", "staff", "admin"],
+            "enum": [
+              "resident",
+              "staff",
+              "admin"
+            ],
             "type": "string"
           },
           "otp": {
@@ -2420,17 +2884,27 @@
             "type": "string"
           }
         },
-        "required": ["phone", "societyId", "otp"],
+        "required": [
+          "phone",
+          "societyId",
+          "otp"
+        ],
         "type": "object"
       },
       "VisitorDecisionDto": {
         "properties": {
           "action": {
-            "enum": ["APPROVE", "REJECT", "LEAVE_AT_SECURITY"],
+            "enum": [
+              "APPROVE",
+              "REJECT",
+              "LEAVE_AT_SECURITY"
+            ],
             "type": "string"
           }
         },
-        "required": ["action"],
+        "required": [
+          "action"
+        ],
         "type": "object"
       },
       "VoteDto": {
@@ -2439,11 +2913,18 @@
             "type": "string"
           },
           "vote": {
-            "enum": ["FOR", "AGAINST", "ABSTAIN"],
+            "enum": [
+              "FOR",
+              "AGAINST",
+              "ABSTAIN"
+            ],
             "type": "string"
           }
         },
-        "required": ["resolutionId", "vote"],
+        "required": [
+          "resolutionId",
+          "vote"
+        ],
         "type": "object"
       }
     },
@@ -2477,7 +2958,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/admins": {
@@ -2489,7 +2972,9 @@
             "description": ""
           }
         },
-        "tags": ["AdminAccess"]
+        "tags": [
+          "AdminAccess"
+        ]
       },
       "post": {
         "operationId": "AdminAccessController_addAdmin_v1",
@@ -2509,7 +2994,9 @@
             "description": ""
           }
         },
-        "tags": ["AdminAccess"]
+        "tags": [
+          "AdminAccess"
+        ]
       }
     },
     "/v1/admin/admins/{grantId}": {
@@ -2530,7 +3017,9 @@
             "description": ""
           }
         },
-        "tags": ["AdminAccess"]
+        "tags": [
+          "AdminAccess"
+        ]
       },
       "patch": {
         "operationId": "AdminAccessController_updateAdmin_v1",
@@ -2559,7 +3048,9 @@
             "description": ""
           }
         },
-        "tags": ["AdminAccess"]
+        "tags": [
+          "AdminAccess"
+        ]
       }
     },
     "/v1/admin/amenities": {
@@ -2576,7 +3067,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       },
       "post": {
         "operationId": "AdminAmenityController_create_v1",
@@ -2601,7 +3094,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/amenities/{id}": {
@@ -2637,7 +3132,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/audit-logs": {
@@ -2706,7 +3203,9 @@
             "description": ""
           }
         },
-        "tags": ["AdminAuditLogs"]
+        "tags": [
+          "AdminAuditLogs"
+        ]
       }
     },
     "/v1/admin/audit-logs/export.csv": {
@@ -2743,7 +3242,9 @@
             "description": ""
           }
         },
-        "tags": ["AdminAuditLogs"]
+        "tags": [
+          "AdminAuditLogs"
+        ]
       }
     },
     "/v1/admin/blocks": {
@@ -2760,7 +3261,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/building-admins": {
@@ -2777,7 +3280,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       },
       "post": {
         "operationId": "AdminController_createBuildingAdmin_v1",
@@ -2792,7 +3297,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/building-admins/{id}": {
@@ -2818,7 +3325,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/building-admins/{id}/blocks": {
@@ -2844,7 +3353,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/complaints": {
@@ -2870,7 +3381,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/complaints/{id}/assign": {
@@ -2896,7 +3409,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/complaints/{id}/status": {
@@ -2922,7 +3437,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/dashboard/birthdays": {
@@ -2948,7 +3465,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/dashboard/complaints-by-category": {
@@ -2965,7 +3484,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/dashboard/financial": {
@@ -2982,7 +3503,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/dashboard/sr-trend": {
@@ -3008,7 +3531,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/dashboard/stats": {
@@ -3025,7 +3550,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/domestic-help": {
@@ -3042,7 +3569,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/events": {
@@ -3068,7 +3597,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       },
       "post": {
         "operationId": "AdminController_createEvent_v1",
@@ -3083,7 +3614,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/events/{id}": {
@@ -3109,7 +3642,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       },
       "patch": {
         "operationId": "AdminController_updateEventAdmin_v1",
@@ -3133,7 +3668,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/events/{id}/attendees": {
@@ -3159,7 +3696,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/events/{id}/cancel": {
@@ -3185,7 +3724,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/events/{id}/feedback": {
@@ -3211,7 +3752,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/events/{id}/notify": {
@@ -3237,7 +3780,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/flats": {
@@ -3271,7 +3816,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       },
       "post": {
         "operationId": "AdminController_createFlat_v1",
@@ -3286,7 +3833,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/flats/export": {
@@ -3303,7 +3852,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/flats/import": {
@@ -3320,7 +3871,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/flats/import/preview": {
@@ -3337,7 +3890,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/flats/import/template": {
@@ -3354,7 +3909,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/flats/{id}": {
@@ -3380,7 +3937,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       },
       "get": {
         "operationId": "AdminController_getFlat_v1",
@@ -3404,7 +3963,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       },
       "patch": {
         "operationId": "AdminController_updateFlat_v1",
@@ -3428,7 +3989,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/holidays": {
@@ -3454,7 +4017,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       },
       "post": {
         "operationId": "AdminController_createHoliday_v1",
@@ -3469,7 +4034,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/infrastructure": {
@@ -3486,7 +4053,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/infrastructure/export": {
@@ -3503,7 +4072,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/infrastructure/import": {
@@ -3520,7 +4091,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/infrastructure/import/preview": {
@@ -3537,7 +4110,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/infrastructure/import/template": {
@@ -3554,7 +4129,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/leaves": {
@@ -3580,7 +4157,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/leaves/{id}/approve": {
@@ -3606,7 +4185,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/leaves/{id}/reject": {
@@ -3632,7 +4213,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/maintenance/bills": {
@@ -3666,7 +4249,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/maintenance/bills/generate": {
@@ -3683,7 +4268,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/maintenance/bills/preview": {
@@ -3700,7 +4287,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/maintenance/bills/{id}/mark-failed": {
@@ -3726,7 +4315,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/maintenance/bills/{id}/remind": {
@@ -3752,7 +4343,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/maintenance/bills/{id}/status": {
@@ -3778,7 +4371,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/maintenance/rate-config": {
@@ -3795,7 +4390,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       },
       "put": {
         "operationId": "AdminController_updateMaintenanceRateConfig_v1",
@@ -3820,7 +4417,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/maintenance/reports": {
@@ -3846,7 +4445,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/maintenance/reports/export": {
@@ -3880,7 +4481,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/me/access": {
@@ -3892,7 +4495,9 @@
             "description": ""
           }
         },
-        "tags": ["AdminAccess"]
+        "tags": [
+          "AdminAccess"
+        ]
       }
     },
     "/v1/admin/notifications/push": {
@@ -3919,7 +4524,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/permissions": {
@@ -3931,7 +4538,9 @@
             "description": ""
           }
         },
-        "tags": ["AdminAccess"]
+        "tags": [
+          "AdminAccess"
+        ]
       }
     },
     "/v1/admin/pest-control": {
@@ -3948,7 +4557,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/platform/stats": {
@@ -3965,7 +4576,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/residents": {
@@ -3991,7 +4604,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       },
       "post": {
         "operationId": "AdminController_createResident_v1",
@@ -4006,7 +4621,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/residents/bulk-message": {
@@ -4023,7 +4640,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/residents/export": {
@@ -4040,7 +4659,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/residents/import": {
@@ -4057,7 +4678,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/residents/import/preview": {
@@ -4074,7 +4697,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/residents/import/template": {
@@ -4091,7 +4716,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/residents/pending": {
@@ -4108,7 +4735,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/residents/{id}": {
@@ -4134,7 +4763,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       },
       "get": {
         "operationId": "AdminController_getResidentDetail_v1",
@@ -4158,7 +4789,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       },
       "patch": {
         "operationId": "AdminController_updateResident_v1",
@@ -4182,7 +4815,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/residents/{id}/approve": {
@@ -4208,7 +4843,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/residents/{id}/data-export": {
@@ -4234,7 +4871,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/residents/{id}/dismiss": {
@@ -4260,7 +4899,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/residents/{id}/documents": {
@@ -4286,7 +4927,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/residents/{id}/documents/review": {
@@ -4312,7 +4955,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/residents/{id}/documents/verify": {
@@ -4338,7 +4983,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/residents/{id}/reject": {
@@ -4364,7 +5011,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/roles": {
@@ -4376,7 +5025,9 @@
             "description": ""
           }
         },
-        "tags": ["AdminAccess"]
+        "tags": [
+          "AdminAccess"
+        ]
       },
       "post": {
         "operationId": "AdminAccessController_createRole_v1",
@@ -4396,7 +5047,9 @@
             "description": ""
           }
         },
-        "tags": ["AdminAccess"]
+        "tags": [
+          "AdminAccess"
+        ]
       }
     },
     "/v1/admin/roles/{roleId}": {
@@ -4417,7 +5070,9 @@
             "description": ""
           }
         },
-        "tags": ["AdminAccess"]
+        "tags": [
+          "AdminAccess"
+        ]
       },
       "patch": {
         "operationId": "AdminAccessController_updateRole_v1",
@@ -4446,7 +5101,9 @@
             "description": ""
           }
         },
-        "tags": ["AdminAccess"]
+        "tags": [
+          "AdminAccess"
+        ]
       }
     },
     "/v1/admin/service-requests": {
@@ -4473,7 +5130,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/service-requests/{id}": {
@@ -4499,7 +5158,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       },
       "patch": {
         "operationId": "AdminController_adminUpdateServiceRequest_v1",
@@ -4523,7 +5184,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/societies": {
@@ -4565,7 +5228,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       },
       "post": {
         "operationId": "AdminController_createSociety_v1",
@@ -4590,7 +5255,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/societies/{id}": {
@@ -4616,7 +5283,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       },
       "get": {
         "operationId": "AdminController_getSocietyDetail_v1",
@@ -4640,7 +5309,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       },
       "patch": {
         "operationId": "AdminController_updateSocietyAdmin_v1",
@@ -4664,7 +5335,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/societies/{id}/restore": {
@@ -4690,7 +5363,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/societies/{id}/resume": {
@@ -4716,7 +5391,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/societies/{id}/suspend": {
@@ -4742,7 +5419,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/society": {
@@ -4759,7 +5438,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       },
       "patch": {
         "operationId": "AdminController_updateSociety_v1",
@@ -4784,7 +5465,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/sos/recipients": {
@@ -4801,7 +5484,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       },
       "post": {
         "operationId": "AdminController_addSosRecipient_v1",
@@ -4826,7 +5511,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/sos/recipients/{id}": {
@@ -4852,7 +5539,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/sos/responders": {
@@ -4869,7 +5558,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       },
       "post": {
         "operationId": "AdminSosController_addResponder_v1",
@@ -4894,7 +5585,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/sos/responders/{id}": {
@@ -4920,7 +5613,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/staff": {
@@ -4937,7 +5632,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       },
       "post": {
         "operationId": "AdminController_createStaff_v1",
@@ -4962,7 +5659,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/staff/attendance/today": {
@@ -4988,7 +5687,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/staff/import": {
@@ -5005,7 +5706,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/staff/import/preview": {
@@ -5022,7 +5725,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/staff/import/template": {
@@ -5039,7 +5744,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/staff/{id}": {
@@ -5065,7 +5772,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       },
       "patch": {
         "operationId": "AdminController_updateStaff_v1",
@@ -5089,7 +5798,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/staff/{id}/attendance": {
@@ -5123,7 +5834,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/staff/{id}/attendance/export": {
@@ -5157,7 +5870,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/staff/{id}/attendance/summary": {
@@ -5191,7 +5906,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/staff/{id}/deactivate": {
@@ -5217,7 +5934,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/staff/{id}/dismiss": {
@@ -5243,7 +5962,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/staff/{id}/documents": {
@@ -5269,7 +5990,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       },
       "post": {
         "operationId": "AdminController_addStaffDocument_v1",
@@ -5293,7 +6016,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/staff/{id}/documents/{docId}": {
@@ -5327,7 +6052,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/staff/{id}/documents/{docId}/review": {
@@ -5361,7 +6088,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/staff/{id}/documents/{docId}/verify": {
@@ -5395,7 +6124,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/staff/{id}/loans": {
@@ -5421,7 +6152,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       },
       "post": {
         "operationId": "AdminController_createStaffLoan_v1",
@@ -5445,7 +6178,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/staff/{id}/reactivate": {
@@ -5471,7 +6206,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/staff/{id}/salary-slips": {
@@ -5497,7 +6234,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/staff/{id}/transfer": {
@@ -5523,7 +6262,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/travel-pauses": {
@@ -5549,7 +6290,9 @@
             "bearer": []
           }
         ],
-        "tags": ["travel-pauses"]
+        "tags": [
+          "travel-pauses"
+        ]
       }
     },
     "/v1/admin/travel-pauses/{id}/approve": {
@@ -5575,7 +6318,9 @@
             "bearer": []
           }
         ],
-        "tags": ["travel-pauses"]
+        "tags": [
+          "travel-pauses"
+        ]
       }
     },
     "/v1/admin/travel-pauses/{id}/reject": {
@@ -5601,7 +6346,9 @@
             "bearer": []
           }
         ],
-        "tags": ["travel-pauses"]
+        "tags": [
+          "travel-pauses"
+        ]
       }
     },
     "/v1/admin/visitors": {
@@ -5635,7 +6382,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/visitors/{id}/approve": {
@@ -5661,7 +6410,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/visitors/{id}/reject": {
@@ -5687,7 +6438,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/wallet/activity": {
@@ -5704,7 +6457,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/wallet/refund": {
@@ -5731,7 +6486,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/admin/wallet/residents": {
@@ -5757,7 +6514,9 @@
             "bearer": []
           }
         ],
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/v1/agm/meetings": {
@@ -5774,7 +6533,9 @@
             "bearer": []
           }
         ],
-        "tags": ["agm"]
+        "tags": [
+          "agm"
+        ]
       },
       "post": {
         "operationId": "AgmController_createMeeting_v1",
@@ -5799,7 +6560,9 @@
             "bearer": []
           }
         ],
-        "tags": ["agm"]
+        "tags": [
+          "agm"
+        ]
       }
     },
     "/v1/agm/meetings/{id}": {
@@ -5825,7 +6588,9 @@
             "bearer": []
           }
         ],
-        "tags": ["agm"]
+        "tags": [
+          "agm"
+        ]
       },
       "patch": {
         "operationId": "AgmController_updateMeeting_v1",
@@ -5859,7 +6624,9 @@
             "bearer": []
           }
         ],
-        "tags": ["agm"]
+        "tags": [
+          "agm"
+        ]
       }
     },
     "/v1/agm/meetings/{id}/results": {
@@ -5885,7 +6652,9 @@
             "bearer": []
           }
         ],
-        "tags": ["agm"]
+        "tags": [
+          "agm"
+        ]
       }
     },
     "/v1/agm/meetings/{id}/vote": {
@@ -5921,7 +6690,9 @@
             "bearer": []
           }
         ],
-        "tags": ["agm"]
+        "tags": [
+          "agm"
+        ]
       }
     },
     "/v1/agm/resolutions": {
@@ -5948,7 +6719,9 @@
             "bearer": []
           }
         ],
-        "tags": ["agm"]
+        "tags": [
+          "agm"
+        ]
       }
     },
     "/v1/agm/resolutions/{id}/proxy": {
@@ -5984,7 +6757,9 @@
             "bearer": []
           }
         ],
-        "tags": ["agm"]
+        "tags": [
+          "agm"
+        ]
       }
     },
     "/v1/agm/resolutions/{id}/vote": {
@@ -6020,7 +6795,9 @@
             "bearer": []
           }
         ],
-        "tags": ["agm"]
+        "tags": [
+          "agm"
+        ]
       }
     },
     "/v1/amenities": {
@@ -6037,7 +6814,9 @@
             "bearer": []
           }
         ],
-        "tags": ["amenities"]
+        "tags": [
+          "amenities"
+        ]
       }
     },
     "/v1/amenities/bookings": {
@@ -6064,7 +6843,9 @@
             "bearer": []
           }
         ],
-        "tags": ["amenities"]
+        "tags": [
+          "amenities"
+        ]
       }
     },
     "/v1/amenities/bookings/my": {
@@ -6081,7 +6862,9 @@
             "bearer": []
           }
         ],
-        "tags": ["amenities"]
+        "tags": [
+          "amenities"
+        ]
       }
     },
     "/v1/amenities/bookings/{id}": {
@@ -6107,7 +6890,9 @@
             "bearer": []
           }
         ],
-        "tags": ["amenities"]
+        "tags": [
+          "amenities"
+        ]
       }
     },
     "/v1/amenities/bookings/{id}/rating": {
@@ -6143,7 +6928,9 @@
             "bearer": []
           }
         ],
-        "tags": ["amenities"]
+        "tags": [
+          "amenities"
+        ]
       }
     },
     "/v1/amenities/{id}": {
@@ -6169,7 +6956,9 @@
             "bearer": []
           }
         ],
-        "tags": ["amenities"]
+        "tags": [
+          "amenities"
+        ]
       }
     },
     "/v1/amenities/{id}/availability": {
@@ -6203,7 +6992,9 @@
             "bearer": []
           }
         ],
-        "tags": ["amenities"]
+        "tags": [
+          "amenities"
+        ]
       }
     },
     "/v1/app/version-policy": {
@@ -6240,7 +7031,9 @@
             "description": ""
           }
         },
-        "tags": ["app-policy"]
+        "tags": [
+          "app-policy"
+        ]
       }
     },
     "/v1/auth/2fa/disable": {
@@ -6267,7 +7060,9 @@
             "bearer": []
           }
         ],
-        "tags": ["auth"]
+        "tags": [
+          "auth"
+        ]
       }
     },
     "/v1/auth/2fa/setup": {
@@ -6284,7 +7079,9 @@
             "bearer": []
           }
         ],
-        "tags": ["auth"]
+        "tags": [
+          "auth"
+        ]
       }
     },
     "/v1/auth/2fa/verify": {
@@ -6311,7 +7108,9 @@
             "bearer": []
           }
         ],
-        "tags": ["auth"]
+        "tags": [
+          "auth"
+        ]
       }
     },
     "/v1/auth/care-handoff": {
@@ -6328,7 +7127,9 @@
             "bearer": []
           }
         ],
-        "tags": ["auth"]
+        "tags": [
+          "auth"
+        ]
       }
     },
     "/v1/auth/care-handoff/exchange": {
@@ -6350,7 +7151,9 @@
             "description": ""
           }
         },
-        "tags": ["auth"]
+        "tags": [
+          "auth"
+        ]
       }
     },
     "/v1/auth/delete": {
@@ -6376,7 +7179,9 @@
             "bearer": []
           }
         ],
-        "tags": ["auth"]
+        "tags": [
+          "auth"
+        ]
       }
     },
     "/v1/auth/device-token": {
@@ -6393,7 +7198,9 @@
             "bearer": []
           }
         ],
-        "tags": ["auth"]
+        "tags": [
+          "auth"
+        ]
       }
     },
     "/v1/auth/fcm-token": {
@@ -6420,7 +7227,9 @@
             "bearer": []
           }
         ],
-        "tags": ["auth"]
+        "tags": [
+          "auth"
+        ]
       }
     },
     "/v1/auth/logout": {
@@ -6447,7 +7256,9 @@
             "bearer": []
           }
         ],
-        "tags": ["auth"]
+        "tags": [
+          "auth"
+        ]
       }
     },
     "/v1/auth/me": {
@@ -6464,7 +7275,9 @@
             "bearer": []
           }
         ],
-        "tags": ["auth"]
+        "tags": [
+          "auth"
+        ]
       }
     },
     "/v1/auth/notification-prefs": {
@@ -6491,7 +7304,9 @@
             "bearer": []
           }
         ],
-        "tags": ["auth"]
+        "tags": [
+          "auth"
+        ]
       }
     },
     "/v1/auth/reauth": {
@@ -6518,7 +7333,9 @@
             "bearer": []
           }
         ],
-        "tags": ["auth"]
+        "tags": [
+          "auth"
+        ]
       }
     },
     "/v1/auth/refresh": {
@@ -6549,7 +7366,9 @@
             "description": ""
           }
         },
-        "tags": ["auth"]
+        "tags": [
+          "auth"
+        ]
       }
     },
     "/v1/auth/send-otp": {
@@ -6571,7 +7390,9 @@
             "description": ""
           }
         },
-        "tags": ["auth"]
+        "tags": [
+          "auth"
+        ]
       }
     },
     "/v1/auth/verify-otp": {
@@ -6593,7 +7414,9 @@
             "description": ""
           }
         },
-        "tags": ["auth"]
+        "tags": [
+          "auth"
+        ]
       }
     },
     "/v1/canteen/admin/canteen/analytics": {
@@ -6610,7 +7433,9 @@
             "bearer": []
           }
         ],
-        "tags": ["canteen"]
+        "tags": [
+          "canteen"
+        ]
       }
     },
     "/v1/canteen/admin/canteen/dishes/{id}": {
@@ -6636,7 +7461,9 @@
             "bearer": []
           }
         ],
-        "tags": ["canteen"]
+        "tags": [
+          "canteen"
+        ]
       },
       "patch": {
         "operationId": "CanteenController_updateDish_v1",
@@ -6660,7 +7487,9 @@
             "bearer": []
           }
         ],
-        "tags": ["canteen"]
+        "tags": [
+          "canteen"
+        ]
       }
     },
     "/v1/canteen/admin/canteen/dishes/{id}/reviews": {
@@ -6702,7 +7531,9 @@
             "bearer": []
           }
         ],
-        "tags": ["canteen"]
+        "tags": [
+          "canteen"
+        ]
       }
     },
     "/v1/canteen/admin/canteen/menus": {
@@ -6719,7 +7550,9 @@
             "bearer": []
           }
         ],
-        "tags": ["canteen"]
+        "tags": [
+          "canteen"
+        ]
       }
     },
     "/v1/canteen/admin/canteen/menus/copy-week": {
@@ -6736,7 +7569,9 @@
             "bearer": []
           }
         ],
-        "tags": ["canteen"]
+        "tags": [
+          "canteen"
+        ]
       }
     },
     "/v1/canteen/admin/canteen/menus/{id}": {
@@ -6762,7 +7597,9 @@
             "bearer": []
           }
         ],
-        "tags": ["canteen"]
+        "tags": [
+          "canteen"
+        ]
       },
       "put": {
         "operationId": "CanteenController_updateMenu_v1",
@@ -6786,7 +7623,9 @@
             "bearer": []
           }
         ],
-        "tags": ["canteen"]
+        "tags": [
+          "canteen"
+        ]
       }
     },
     "/v1/canteen/admin/canteen/menus/{id}/dishes": {
@@ -6812,7 +7651,9 @@
             "bearer": []
           }
         ],
-        "tags": ["canteen"]
+        "tags": [
+          "canteen"
+        ]
       }
     },
     "/v1/canteen/admin/canteen/ratings": {
@@ -6870,7 +7711,9 @@
             "bearer": []
           }
         ],
-        "tags": ["canteen"]
+        "tags": [
+          "canteen"
+        ]
       }
     },
     "/v1/canteen/dishes/{id}": {
@@ -6896,7 +7739,9 @@
             "bearer": []
           }
         ],
-        "tags": ["canteen"]
+        "tags": [
+          "canteen"
+        ]
       }
     },
     "/v1/canteen/dishes/{id}/rate": {
@@ -6922,7 +7767,9 @@
             "bearer": []
           }
         ],
-        "tags": ["canteen"]
+        "tags": [
+          "canteen"
+        ]
       }
     },
     "/v1/canteen/menu": {
@@ -6956,7 +7803,9 @@
             "bearer": []
           }
         ],
-        "tags": ["canteen"]
+        "tags": [
+          "canteen"
+        ]
       },
       "post": {
         "operationId": "CanteenController_upsertMenu_v1",
@@ -6981,7 +7830,9 @@
             "bearer": []
           }
         ],
-        "tags": ["canteen"]
+        "tags": [
+          "canteen"
+        ]
       }
     },
     "/v1/canteen/pre-orders": {
@@ -7023,7 +7874,9 @@
             "bearer": []
           }
         ],
-        "tags": ["canteen"]
+        "tags": [
+          "canteen"
+        ]
       },
       "post": {
         "operationId": "CanteenController_createPreOrder_v1",
@@ -7048,7 +7901,9 @@
             "bearer": []
           }
         ],
-        "tags": ["canteen"]
+        "tags": [
+          "canteen"
+        ]
       }
     },
     "/v1/canteen/pre-orders/{id}": {
@@ -7074,7 +7929,9 @@
             "bearer": []
           }
         ],
-        "tags": ["canteen"]
+        "tags": [
+          "canteen"
+        ]
       }
     },
     "/v1/canteen/pre-orders/{id}/cancel": {
@@ -7100,7 +7957,9 @@
             "bearer": []
           }
         ],
-        "tags": ["canteen"]
+        "tags": [
+          "canteen"
+        ]
       }
     },
     "/v1/canteen/pre-orders/{id}/status": {
@@ -7136,7 +7995,9 @@
             "bearer": []
           }
         ],
-        "tags": ["canteen"]
+        "tags": [
+          "canteen"
+        ]
       }
     },
     "/v1/community/posts": {
@@ -7153,7 +8014,9 @@
             "bearer": []
           }
         ],
-        "tags": ["community"]
+        "tags": [
+          "community"
+        ]
       },
       "post": {
         "operationId": "CommunityController_createPost_v1",
@@ -7178,7 +8041,9 @@
             "bearer": []
           }
         ],
-        "tags": ["community"]
+        "tags": [
+          "community"
+        ]
       }
     },
     "/v1/community/posts/{id}": {
@@ -7204,7 +8069,9 @@
             "bearer": []
           }
         ],
-        "tags": ["community"]
+        "tags": [
+          "community"
+        ]
       },
       "get": {
         "operationId": "CommunityController_getPost_v1",
@@ -7228,7 +8095,9 @@
             "bearer": []
           }
         ],
-        "tags": ["community"]
+        "tags": [
+          "community"
+        ]
       }
     },
     "/v1/community/posts/{id}/comments": {
@@ -7254,7 +8123,9 @@
             "bearer": []
           }
         ],
-        "tags": ["community"]
+        "tags": [
+          "community"
+        ]
       },
       "post": {
         "operationId": "CommunityController_addComment_v1",
@@ -7288,7 +8159,9 @@
             "bearer": []
           }
         ],
-        "tags": ["community"]
+        "tags": [
+          "community"
+        ]
       }
     },
     "/v1/community/posts/{id}/like": {
@@ -7314,7 +8187,9 @@
             "bearer": []
           }
         ],
-        "tags": ["community"]
+        "tags": [
+          "community"
+        ]
       }
     },
     "/v1/community/posts/{id}/pin": {
@@ -7340,7 +8215,9 @@
             "bearer": []
           }
         ],
-        "tags": ["community"]
+        "tags": [
+          "community"
+        ]
       }
     },
     "/v1/community/posts/{id}/react": {
@@ -7366,7 +8243,9 @@
             "bearer": []
           }
         ],
-        "tags": ["community"]
+        "tags": [
+          "community"
+        ]
       }
     },
     "/v1/complaints": {
@@ -7392,7 +8271,9 @@
             "bearer": []
           }
         ],
-        "tags": ["complaints"]
+        "tags": [
+          "complaints"
+        ]
       },
       "post": {
         "operationId": "ComplaintController_create_v1",
@@ -7417,7 +8298,9 @@
             "bearer": []
           }
         ],
-        "tags": ["complaints"]
+        "tags": [
+          "complaints"
+        ]
       }
     },
     "/v1/complaints/my": {
@@ -7434,7 +8317,9 @@
             "bearer": []
           }
         ],
-        "tags": ["complaints"]
+        "tags": [
+          "complaints"
+        ]
       }
     },
     "/v1/complaints/{id}": {
@@ -7460,7 +8345,9 @@
             "bearer": []
           }
         ],
-        "tags": ["complaints"]
+        "tags": [
+          "complaints"
+        ]
       }
     },
     "/v1/complaints/{id}/rate": {
@@ -7496,7 +8383,9 @@
             "bearer": []
           }
         ],
-        "tags": ["complaints"]
+        "tags": [
+          "complaints"
+        ]
       }
     },
     "/v1/complaints/{id}/status": {
@@ -7532,7 +8421,9 @@
             "bearer": []
           }
         ],
-        "tags": ["complaints"]
+        "tags": [
+          "complaints"
+        ]
       }
     },
     "/v1/compliance/consent": {
@@ -7544,7 +8435,9 @@
             "description": ""
           }
         },
-        "tags": ["Compliance"]
+        "tags": [
+          "Compliance"
+        ]
       }
     },
     "/v1/compliance/data-delete": {
@@ -7556,7 +8449,9 @@
             "description": ""
           }
         },
-        "tags": ["Compliance"]
+        "tags": [
+          "Compliance"
+        ]
       }
     },
     "/v1/compliance/data-export": {
@@ -7568,7 +8463,9 @@
             "description": ""
           }
         },
-        "tags": ["Compliance"]
+        "tags": [
+          "Compliance"
+        ]
       }
     },
     "/v1/compliance/my-data": {
@@ -7580,7 +8477,9 @@
             "description": ""
           }
         },
-        "tags": ["Compliance"]
+        "tags": [
+          "Compliance"
+        ]
       }
     },
     "/v1/concierge": {
@@ -7607,7 +8506,9 @@
             "bearer": []
           }
         ],
-        "tags": ["concierge"]
+        "tags": [
+          "concierge"
+        ]
       }
     },
     "/v1/concierge-requests": {
@@ -7624,7 +8525,9 @@
             "bearer": []
           }
         ],
-        "tags": ["concierge-requests"]
+        "tags": [
+          "concierge-requests"
+        ]
       }
     },
     "/v1/concierge-requests/{id}": {
@@ -7650,7 +8553,9 @@
             "bearer": []
           }
         ],
-        "tags": ["concierge-requests"]
+        "tags": [
+          "concierge-requests"
+        ]
       }
     },
     "/v1/concierge-requests/{id}/rate": {
@@ -7686,7 +8591,9 @@
             "bearer": []
           }
         ],
-        "tags": ["concierge-requests"]
+        "tags": [
+          "concierge-requests"
+        ]
       },
       "post": {
         "operationId": "ConciergeRequestsController_ratePost_v1",
@@ -7720,7 +8627,9 @@
             "bearer": []
           }
         ],
-        "tags": ["concierge-requests"]
+        "tags": [
+          "concierge-requests"
+        ]
       }
     },
     "/v1/concierge/admin/requests": {
@@ -7746,7 +8655,9 @@
             "bearer": []
           }
         ],
-        "tags": ["concierge"]
+        "tags": [
+          "concierge"
+        ]
       }
     },
     "/v1/concierge/admin/requests/{id}/status": {
@@ -7772,7 +8683,9 @@
             "bearer": []
           }
         ],
-        "tags": ["concierge"]
+        "tags": [
+          "concierge"
+        ]
       }
     },
     "/v1/concierge/my": {
@@ -7789,7 +8702,9 @@
             "bearer": []
           }
         ],
-        "tags": ["concierge"]
+        "tags": [
+          "concierge"
+        ]
       }
     },
     "/v1/concierge/{id}/cancel": {
@@ -7815,7 +8730,9 @@
             "bearer": []
           }
         ],
-        "tags": ["concierge"]
+        "tags": [
+          "concierge"
+        ]
       }
     },
     "/v1/dev/push-test": {
@@ -7843,7 +8760,9 @@
           }
         ],
         "summary": "Fire a sample push to the current user (dev only).",
-        "tags": ["dev"]
+        "tags": [
+          "dev"
+        ]
       }
     },
     "/v1/dev/seed-test-users": {
@@ -7856,7 +8775,9 @@
           }
         },
         "summary": "Run the dev seed-test-users SQL (dev only, public).",
-        "tags": ["dev"]
+        "tags": [
+          "dev"
+        ]
       }
     },
     "/v1/directory": {
@@ -7873,7 +8794,9 @@
             "bearer": []
           }
         ],
-        "tags": ["directory"]
+        "tags": [
+          "directory"
+        ]
       }
     },
     "/v1/document-requests": {
@@ -7890,7 +8813,9 @@
             "bearer": []
           }
         ],
-        "tags": ["document-requests"]
+        "tags": [
+          "document-requests"
+        ]
       },
       "post": {
         "operationId": "DocumentRequestController_create_v1",
@@ -7915,7 +8840,9 @@
             "bearer": []
           }
         ],
-        "tags": ["document-requests"]
+        "tags": [
+          "document-requests"
+        ]
       }
     },
     "/v1/document-requests/my": {
@@ -7932,7 +8859,9 @@
             "bearer": []
           }
         ],
-        "tags": ["document-requests"]
+        "tags": [
+          "document-requests"
+        ]
       }
     },
     "/v1/document-requests/{id}": {
@@ -7958,7 +8887,9 @@
             "bearer": []
           }
         ],
-        "tags": ["document-requests"]
+        "tags": [
+          "document-requests"
+        ]
       }
     },
     "/v1/document-requests/{id}/approve": {
@@ -7984,7 +8915,9 @@
             "bearer": []
           }
         ],
-        "tags": ["document-requests"]
+        "tags": [
+          "document-requests"
+        ]
       }
     },
     "/v1/document-requests/{id}/download": {
@@ -8010,7 +8943,9 @@
             "bearer": []
           }
         ],
-        "tags": ["document-requests"]
+        "tags": [
+          "document-requests"
+        ]
       }
     },
     "/v1/document-requests/{id}/rating": {
@@ -8046,7 +8981,9 @@
             "bearer": []
           }
         ],
-        "tags": ["document-requests"]
+        "tags": [
+          "document-requests"
+        ]
       }
     },
     "/v1/document-requests/{id}/reject": {
@@ -8072,7 +9009,9 @@
             "bearer": []
           }
         ],
-        "tags": ["document-requests"]
+        "tags": [
+          "document-requests"
+        ]
       }
     },
     "/v1/domestic-help": {
@@ -8089,7 +9028,9 @@
             "bearer": []
           }
         ],
-        "tags": ["domestic-help"]
+        "tags": [
+          "domestic-help"
+        ]
       },
       "post": {
         "operationId": "DomesticHelpController_create_v1",
@@ -8114,7 +9055,9 @@
             "bearer": []
           }
         ],
-        "tags": ["domestic-help"]
+        "tags": [
+          "domestic-help"
+        ]
       }
     },
     "/v1/domestic-help/{id}": {
@@ -8140,7 +9083,9 @@
             "bearer": []
           }
         ],
-        "tags": ["domestic-help"]
+        "tags": [
+          "domestic-help"
+        ]
       },
       "get": {
         "operationId": "DomesticHelpController_findOne_v1",
@@ -8164,7 +9109,9 @@
             "bearer": []
           }
         ],
-        "tags": ["domestic-help"]
+        "tags": [
+          "domestic-help"
+        ]
       },
       "put": {
         "operationId": "DomesticHelpController_update_v1",
@@ -8198,7 +9145,9 @@
             "bearer": []
           }
         ],
-        "tags": ["domestic-help"]
+        "tags": [
+          "domestic-help"
+        ]
       }
     },
     "/v1/domestic-help/{id}/attendance": {
@@ -8232,7 +9181,9 @@
             "bearer": []
           }
         ],
-        "tags": ["domestic-help"]
+        "tags": [
+          "domestic-help"
+        ]
       },
       "post": {
         "operationId": "DomesticHelpController_markAttendance_v1",
@@ -8266,7 +9217,9 @@
             "bearer": []
           }
         ],
-        "tags": ["domestic-help"]
+        "tags": [
+          "domestic-help"
+        ]
       }
     },
     "/v1/domestic-help/{id}/salary": {
@@ -8302,7 +9255,9 @@
             "bearer": []
           }
         ],
-        "tags": ["domestic-help"]
+        "tags": [
+          "domestic-help"
+        ]
       }
     },
     "/v1/events": {
@@ -8319,7 +9274,9 @@
             "bearer": []
           }
         ],
-        "tags": ["events"]
+        "tags": [
+          "events"
+        ]
       },
       "post": {
         "operationId": "EventController_create_v1",
@@ -8344,7 +9301,9 @@
             "bearer": []
           }
         ],
-        "tags": ["events"]
+        "tags": [
+          "events"
+        ]
       }
     },
     "/v1/events/admin/{id}": {
@@ -8370,7 +9329,9 @@
             "bearer": []
           }
         ],
-        "tags": ["events"]
+        "tags": [
+          "events"
+        ]
       },
       "patch": {
         "operationId": "EventController_update_v1",
@@ -8404,7 +9365,9 @@
             "bearer": []
           }
         ],
-        "tags": ["events"]
+        "tags": [
+          "events"
+        ]
       }
     },
     "/v1/events/{id}": {
@@ -8430,7 +9393,9 @@
             "bearer": []
           }
         ],
-        "tags": ["events"]
+        "tags": [
+          "events"
+        ]
       }
     },
     "/v1/events/{id}/cancel": {
@@ -8456,7 +9421,9 @@
             "bearer": []
           }
         ],
-        "tags": ["events"]
+        "tags": [
+          "events"
+        ]
       }
     },
     "/v1/events/{id}/cancel-registration": {
@@ -8482,7 +9449,9 @@
             "bearer": []
           }
         ],
-        "tags": ["events"]
+        "tags": [
+          "events"
+        ]
       }
     },
     "/v1/events/{id}/feedback": {
@@ -8508,7 +9477,9 @@
             "bearer": []
           }
         ],
-        "tags": ["events"]
+        "tags": [
+          "events"
+        ]
       }
     },
     "/v1/events/{id}/register": {
@@ -8534,7 +9505,9 @@
             "bearer": []
           }
         ],
-        "tags": ["events"]
+        "tags": [
+          "events"
+        ]
       },
       "post": {
         "operationId": "EventController_register_v1",
@@ -8558,7 +9531,9 @@
             "bearer": []
           }
         ],
-        "tags": ["events"]
+        "tags": [
+          "events"
+        ]
       }
     },
     "/v1/family-members": {
@@ -8575,7 +9550,9 @@
             "bearer": []
           }
         ],
-        "tags": ["family-members"]
+        "tags": [
+          "family-members"
+        ]
       },
       "post": {
         "operationId": "FamilyMemberController_create_v1",
@@ -8600,7 +9577,9 @@
             "bearer": []
           }
         ],
-        "tags": ["family-members"]
+        "tags": [
+          "family-members"
+        ]
       }
     },
     "/v1/family-members/{id}": {
@@ -8626,7 +9605,9 @@
             "bearer": []
           }
         ],
-        "tags": ["family-members"]
+        "tags": [
+          "family-members"
+        ]
       },
       "patch": {
         "operationId": "FamilyMemberController_update_v1",
@@ -8660,7 +9641,9 @@
             "bearer": []
           }
         ],
-        "tags": ["family-members"]
+        "tags": [
+          "family-members"
+        ]
       }
     },
     "/v1/feedback": {
@@ -8687,7 +9670,9 @@
             "bearer": []
           }
         ],
-        "tags": ["feedback"]
+        "tags": [
+          "feedback"
+        ]
       }
     },
     "/v1/feedback/admin/feedback": {
@@ -8713,7 +9698,9 @@
             "bearer": []
           }
         ],
-        "tags": ["feedback"]
+        "tags": [
+          "feedback"
+        ]
       }
     },
     "/v1/feedback/admin/feedback/{id}/resolve": {
@@ -8739,7 +9726,9 @@
             "bearer": []
           }
         ],
-        "tags": ["feedback"]
+        "tags": [
+          "feedback"
+        ]
       }
     },
     "/v1/feedback/admin/feedback/{id}/review": {
@@ -8765,7 +9754,9 @@
             "bearer": []
           }
         ],
-        "tags": ["feedback"]
+        "tags": [
+          "feedback"
+        ]
       }
     },
     "/v1/feedback/my": {
@@ -8782,7 +9773,9 @@
             "bearer": []
           }
         ],
-        "tags": ["feedback"]
+        "tags": [
+          "feedback"
+        ]
       }
     },
     "/v1/health/medications": {
@@ -8799,7 +9792,9 @@
             "bearer": []
           }
         ],
-        "tags": ["health"]
+        "tags": [
+          "health"
+        ]
       },
       "post": {
         "operationId": "HealthController_createMedication_v1",
@@ -8824,7 +9819,9 @@
             "bearer": []
           }
         ],
-        "tags": ["health"]
+        "tags": [
+          "health"
+        ]
       }
     },
     "/v1/health/medications/doses/{id}": {
@@ -8850,7 +9847,9 @@
             "bearer": []
           }
         ],
-        "tags": ["health"]
+        "tags": [
+          "health"
+        ]
       }
     },
     "/v1/health/medications/today": {
@@ -8867,7 +9866,9 @@
             "bearer": []
           }
         ],
-        "tags": ["health"]
+        "tags": [
+          "health"
+        ]
       }
     },
     "/v1/health/medications/{id}": {
@@ -8893,7 +9894,9 @@
             "bearer": []
           }
         ],
-        "tags": ["health"]
+        "tags": [
+          "health"
+        ]
       },
       "put": {
         "operationId": "HealthController_updateMedication_v1",
@@ -8927,7 +9930,9 @@
             "bearer": []
           }
         ],
-        "tags": ["health"]
+        "tags": [
+          "health"
+        ]
       }
     },
     "/v1/health/records": {
@@ -8944,7 +9949,9 @@
             "bearer": []
           }
         ],
-        "tags": ["health"]
+        "tags": [
+          "health"
+        ]
       },
       "post": {
         "operationId": "HealthController_createRecord_v1",
@@ -8969,7 +9976,9 @@
             "bearer": []
           }
         ],
-        "tags": ["health"]
+        "tags": [
+          "health"
+        ]
       }
     },
     "/v1/health/records/{id}": {
@@ -8995,7 +10004,9 @@
             "bearer": []
           }
         ],
-        "tags": ["health"]
+        "tags": [
+          "health"
+        ]
       },
       "get": {
         "operationId": "HealthController_getRecord_v1",
@@ -9019,7 +10030,9 @@
             "bearer": []
           }
         ],
-        "tags": ["health"]
+        "tags": [
+          "health"
+        ]
       }
     },
     "/v1/health/records/{id}/url": {
@@ -9045,7 +10058,9 @@
             "bearer": []
           }
         ],
-        "tags": ["health"]
+        "tags": [
+          "health"
+        ]
       }
     },
     "/v1/health/today": {
@@ -9062,7 +10077,9 @@
             "bearer": []
           }
         ],
-        "tags": ["health"]
+        "tags": [
+          "health"
+        ]
       }
     },
     "/v1/health/vitals": {
@@ -9096,7 +10113,9 @@
             "bearer": []
           }
         ],
-        "tags": ["health"]
+        "tags": [
+          "health"
+        ]
       },
       "post": {
         "operationId": "HealthController_createVital_v1",
@@ -9121,7 +10140,9 @@
             "bearer": []
           }
         ],
-        "tags": ["health"]
+        "tags": [
+          "health"
+        ]
       }
     },
     "/v1/health/vitals/summary": {
@@ -9138,7 +10159,9 @@
             "bearer": []
           }
         ],
-        "tags": ["health"]
+        "tags": [
+          "health"
+        ]
       }
     },
     "/v1/health/vitals/{type}": {
@@ -9172,7 +10195,9 @@
             "bearer": []
           }
         ],
-        "tags": ["health"]
+        "tags": [
+          "health"
+        ]
       }
     },
     "/v1/help-requests": {
@@ -9189,7 +10214,9 @@
             "bearer": []
           }
         ],
-        "tags": ["help-requests"]
+        "tags": [
+          "help-requests"
+        ]
       },
       "post": {
         "operationId": "HelpRequestController_createHelpRequest_v1",
@@ -9214,7 +10241,9 @@
             "bearer": []
           }
         ],
-        "tags": ["help-requests"]
+        "tags": [
+          "help-requests"
+        ]
       }
     },
     "/v1/help-requests/{id}": {
@@ -9240,7 +10269,9 @@
             "bearer": []
           }
         ],
-        "tags": ["help-requests"]
+        "tags": [
+          "help-requests"
+        ]
       }
     },
     "/v1/help-requests/{id}/cancel": {
@@ -9266,7 +10297,9 @@
             "bearer": []
           }
         ],
-        "tags": ["help-requests"]
+        "tags": [
+          "help-requests"
+        ]
       }
     },
     "/v1/help-requests/{id}/photo-upload-url": {
@@ -9300,7 +10333,9 @@
             "bearer": []
           }
         ],
-        "tags": ["help-requests"]
+        "tags": [
+          "help-requests"
+        ]
       }
     },
     "/v1/help-requests/{id}/rate": {
@@ -9326,7 +10361,9 @@
             "bearer": []
           }
         ],
-        "tags": ["help-requests"]
+        "tags": [
+          "help-requests"
+        ]
       }
     },
     "/v1/housekeeping": {
@@ -9368,7 +10405,9 @@
             "bearer": []
           }
         ],
-        "tags": ["housekeeping"]
+        "tags": [
+          "housekeeping"
+        ]
       },
       "post": {
         "operationId": "HousekeepingController_create_v1",
@@ -9393,7 +10432,9 @@
             "bearer": []
           }
         ],
-        "tags": ["housekeeping"]
+        "tags": [
+          "housekeeping"
+        ]
       }
     },
     "/v1/housekeeping/{id}": {
@@ -9419,7 +10460,9 @@
             "bearer": []
           }
         ],
-        "tags": ["housekeeping"]
+        "tags": [
+          "housekeeping"
+        ]
       }
     },
     "/v1/housekeeping/{id}/cancel": {
@@ -9445,7 +10488,9 @@
             "bearer": []
           }
         ],
-        "tags": ["housekeeping"]
+        "tags": [
+          "housekeeping"
+        ]
       }
     },
     "/v1/housekeeping/{id}/photo-upload-url": {
@@ -9487,7 +10532,9 @@
             "bearer": []
           }
         ],
-        "tags": ["housekeeping"]
+        "tags": [
+          "housekeeping"
+        ]
       }
     },
     "/v1/housekeeping/{id}/rate": {
@@ -9523,7 +10570,9 @@
             "bearer": []
           }
         ],
-        "tags": ["housekeeping"]
+        "tags": [
+          "housekeeping"
+        ]
       }
     },
     "/v1/housekeeping/{id}/status": {
@@ -9559,7 +10608,9 @@
             "bearer": []
           }
         ],
-        "tags": ["housekeeping"]
+        "tags": [
+          "housekeeping"
+        ]
       }
     },
     "/v1/infrastructure/incidents/{id}/resolve": {
@@ -9595,7 +10646,9 @@
             "bearer": []
           }
         ],
-        "tags": ["infrastructure"]
+        "tags": [
+          "infrastructure"
+        ]
       }
     },
     "/v1/infrastructure/report": {
@@ -9622,7 +10675,9 @@
             "bearer": []
           }
         ],
-        "tags": ["infrastructure"]
+        "tags": [
+          "infrastructure"
+        ]
       }
     },
     "/v1/infrastructure/status": {
@@ -9639,7 +10694,9 @@
             "bearer": []
           }
         ],
-        "tags": ["infrastructure"]
+        "tags": [
+          "infrastructure"
+        ]
       }
     },
     "/v1/infrastructure/{id}": {
@@ -9665,7 +10722,9 @@
             "bearer": []
           }
         ],
-        "tags": ["infrastructure"]
+        "tags": [
+          "infrastructure"
+        ]
       }
     },
     "/v1/infrastructure/{id}/status": {
@@ -9701,7 +10760,9 @@
             "bearer": []
           }
         ],
-        "tags": ["infrastructure"]
+        "tags": [
+          "infrastructure"
+        ]
       }
     },
     "/v1/laundry/admin/laundry/bookings": {
@@ -9718,7 +10779,9 @@
             "bearer": []
           }
         ],
-        "tags": ["laundry"]
+        "tags": [
+          "laundry"
+        ]
       }
     },
     "/v1/laundry/admin/laundry/bookings/{id}/status": {
@@ -9744,7 +10807,9 @@
             "bearer": []
           }
         ],
-        "tags": ["laundry"]
+        "tags": [
+          "laundry"
+        ]
       }
     },
     "/v1/laundry/bookings": {
@@ -9771,7 +10836,9 @@
             "bearer": []
           }
         ],
-        "tags": ["laundry"]
+        "tags": [
+          "laundry"
+        ]
       }
     },
     "/v1/laundry/bookings/my": {
@@ -9788,7 +10855,9 @@
             "bearer": []
           }
         ],
-        "tags": ["laundry"]
+        "tags": [
+          "laundry"
+        ]
       }
     },
     "/v1/laundry/bookings/{id}/cancel": {
@@ -9814,7 +10883,9 @@
             "bearer": []
           }
         ],
-        "tags": ["laundry"]
+        "tags": [
+          "laundry"
+        ]
       }
     },
     "/v1/laundry/slots": {
@@ -9840,7 +10911,9 @@
             "bearer": []
           }
         ],
-        "tags": ["laundry"]
+        "tags": [
+          "laundry"
+        ]
       }
     },
     "/v1/laundry/{id}": {
@@ -9866,7 +10939,9 @@
             "bearer": []
           }
         ],
-        "tags": ["laundry"]
+        "tags": [
+          "laundry"
+        ]
       }
     },
     "/v1/laundry/{id}/photo-upload-url": {
@@ -9900,7 +10975,9 @@
             "bearer": []
           }
         ],
-        "tags": ["laundry"]
+        "tags": [
+          "laundry"
+        ]
       }
     },
     "/v1/laundry/{id}/pickup": {
@@ -9936,7 +11013,9 @@
             "bearer": []
           }
         ],
-        "tags": ["laundry"]
+        "tags": [
+          "laundry"
+        ]
       }
     },
     "/v1/maintenance/auto-pay": {
@@ -9963,7 +11042,9 @@
             "bearer": []
           }
         ],
-        "tags": ["maintenance"]
+        "tags": [
+          "maintenance"
+        ]
       }
     },
     "/v1/maintenance/bills": {
@@ -9980,7 +11061,9 @@
             "bearer": []
           }
         ],
-        "tags": ["maintenance"]
+        "tags": [
+          "maintenance"
+        ]
       }
     },
     "/v1/maintenance/bills/export": {
@@ -10014,7 +11097,9 @@
             "bearer": []
           }
         ],
-        "tags": ["maintenance"]
+        "tags": [
+          "maintenance"
+        ]
       }
     },
     "/v1/maintenance/bills/{id}": {
@@ -10040,7 +11125,9 @@
             "bearer": []
           }
         ],
-        "tags": ["maintenance"]
+        "tags": [
+          "maintenance"
+        ]
       }
     },
     "/v1/maintenance/bills/{id}/pay": {
@@ -10057,7 +11144,9 @@
             "bearer": []
           }
         ],
-        "tags": ["maintenance"]
+        "tags": [
+          "maintenance"
+        ]
       }
     },
     "/v1/maintenance/payment-order": {
@@ -10074,7 +11163,9 @@
             "bearer": []
           }
         ],
-        "tags": ["maintenance"]
+        "tags": [
+          "maintenance"
+        ]
       }
     },
     "/v1/maintenance/payment-status/{id}": {
@@ -10100,7 +11191,9 @@
             "bearer": []
           }
         ],
-        "tags": ["maintenance"]
+        "tags": [
+          "maintenance"
+        ]
       }
     },
     "/v1/maintenance/payments/{id}/verify": {
@@ -10117,7 +11210,9 @@
             "bearer": []
           }
         ],
-        "tags": ["maintenance"]
+        "tags": [
+          "maintenance"
+        ]
       }
     },
     "/v1/maintenance/receipt/{id}": {
@@ -10143,7 +11238,9 @@
             "bearer": []
           }
         ],
-        "tags": ["maintenance"]
+        "tags": [
+          "maintenance"
+        ]
       }
     },
     "/v1/maintenance/verify-payment": {
@@ -10160,7 +11257,9 @@
             "bearer": []
           }
         ],
-        "tags": ["maintenance"]
+        "tags": [
+          "maintenance"
+        ]
       }
     },
     "/v1/maintenance/webhook": {
@@ -10186,7 +11285,9 @@
             "bearer": []
           }
         ],
-        "tags": ["maintenance"]
+        "tags": [
+          "maintenance"
+        ]
       }
     },
     "/v1/media": {
@@ -10203,7 +11304,9 @@
             "bearer": []
           }
         ],
-        "tags": ["media"]
+        "tags": [
+          "media"
+        ]
       }
     },
     "/v1/media/{assetId}/confirm": {
@@ -10229,7 +11332,9 @@
             "bearer": []
           }
         ],
-        "tags": ["media"]
+        "tags": [
+          "media"
+        ]
       }
     },
     "/v1/medical/admin/medical/appointments": {
@@ -10263,7 +11368,9 @@
             "bearer": []
           }
         ],
-        "tags": ["medical"]
+        "tags": [
+          "medical"
+        ]
       }
     },
     "/v1/medical/admin/medical/appointments/{id}": {
@@ -10289,7 +11396,9 @@
             "bearer": []
           }
         ],
-        "tags": ["medical"]
+        "tags": [
+          "medical"
+        ]
       }
     },
     "/v1/medical/admin/medical/staff": {
@@ -10306,7 +11415,9 @@
             "bearer": []
           }
         ],
-        "tags": ["medical"]
+        "tags": [
+          "medical"
+        ]
       }
     },
     "/v1/medical/admin/medical/staff/{id}": {
@@ -10332,7 +11443,9 @@
             "bearer": []
           }
         ],
-        "tags": ["medical"]
+        "tags": [
+          "medical"
+        ]
       },
       "get": {
         "operationId": "MedicalController_getAdminMedicalStaffById_v1",
@@ -10356,7 +11469,9 @@
             "bearer": []
           }
         ],
-        "tags": ["medical"]
+        "tags": [
+          "medical"
+        ]
       },
       "patch": {
         "operationId": "MedicalController_updateMedicalStaff_v1",
@@ -10380,7 +11495,9 @@
             "bearer": []
           }
         ],
-        "tags": ["medical"]
+        "tags": [
+          "medical"
+        ]
       }
     },
     "/v1/medical/admin/medical/staff/{id}/ratings": {
@@ -10406,7 +11523,9 @@
             "bearer": []
           }
         ],
-        "tags": ["medical"]
+        "tags": [
+          "medical"
+        ]
       }
     },
     "/v1/medical/admin/medical/staff/{id}/reactivate": {
@@ -10432,7 +11551,9 @@
             "bearer": []
           }
         ],
-        "tags": ["medical"]
+        "tags": [
+          "medical"
+        ]
       }
     },
     "/v1/medical/admin/sos/log": {
@@ -10449,7 +11570,9 @@
             "bearer": []
           }
         ],
-        "tags": ["medical"]
+        "tags": [
+          "medical"
+        ]
       }
     },
     "/v1/medical/appointments": {
@@ -10466,7 +11589,9 @@
             "bearer": []
           }
         ],
-        "tags": ["medical"]
+        "tags": [
+          "medical"
+        ]
       },
       "post": {
         "operationId": "MedicalController_bookAppointment_v1",
@@ -10491,7 +11616,9 @@
             "bearer": []
           }
         ],
-        "tags": ["medical"]
+        "tags": [
+          "medical"
+        ]
       }
     },
     "/v1/medical/appointments/mine": {
@@ -10508,7 +11635,9 @@
             "bearer": []
           }
         ],
-        "tags": ["medical"]
+        "tags": [
+          "medical"
+        ]
       }
     },
     "/v1/medical/appointments/{id}": {
@@ -10534,7 +11663,9 @@
             "bearer": []
           }
         ],
-        "tags": ["medical"]
+        "tags": [
+          "medical"
+        ]
       }
     },
     "/v1/medical/appointments/{id}/cancel": {
@@ -10560,7 +11691,9 @@
             "bearer": []
           }
         ],
-        "tags": ["medical"]
+        "tags": [
+          "medical"
+        ]
       }
     },
     "/v1/medical/appointments/{id}/complete": {
@@ -10586,7 +11719,9 @@
             "bearer": []
           }
         ],
-        "tags": ["medical"]
+        "tags": [
+          "medical"
+        ]
       }
     },
     "/v1/medical/appointments/{id}/notes": {
@@ -10612,7 +11747,9 @@
             "bearer": []
           }
         ],
-        "tags": ["medical"]
+        "tags": [
+          "medical"
+        ]
       }
     },
     "/v1/medical/appointments/{id}/rate": {
@@ -10638,7 +11775,9 @@
             "bearer": []
           }
         ],
-        "tags": ["medical"]
+        "tags": [
+          "medical"
+        ]
       }
     },
     "/v1/medical/appointments/{id}/reschedule": {
@@ -10664,7 +11803,9 @@
             "bearer": []
           }
         ],
-        "tags": ["medical"]
+        "tags": [
+          "medical"
+        ]
       }
     },
     "/v1/medical/doctor/availability": {
@@ -10681,7 +11822,9 @@
             "bearer": []
           }
         ],
-        "tags": ["medical"]
+        "tags": [
+          "medical"
+        ]
       }
     },
     "/v1/medical/doctor/my-appointments": {
@@ -10698,7 +11841,9 @@
             "bearer": []
           }
         ],
-        "tags": ["medical"]
+        "tags": [
+          "medical"
+        ]
       }
     },
     "/v1/medical/doctor/slots": {
@@ -10715,7 +11860,9 @@
             "bearer": []
           }
         ],
-        "tags": ["medical"]
+        "tags": [
+          "medical"
+        ]
       }
     },
     "/v1/medical/doctors": {
@@ -10732,7 +11879,9 @@
             "bearer": []
           }
         ],
-        "tags": ["medical"]
+        "tags": [
+          "medical"
+        ]
       }
     },
     "/v1/medical/doctors/{id}": {
@@ -10758,7 +11907,9 @@
             "bearer": []
           }
         ],
-        "tags": ["medical"]
+        "tags": [
+          "medical"
+        ]
       }
     },
     "/v1/medical/doctors/{id}/slots": {
@@ -10792,7 +11943,9 @@
             "bearer": []
           }
         ],
-        "tags": ["medical"]
+        "tags": [
+          "medical"
+        ]
       }
     },
     "/v1/medical/emergency-contacts": {
@@ -10809,7 +11962,9 @@
             "bearer": []
           }
         ],
-        "tags": ["medical"]
+        "tags": [
+          "medical"
+        ]
       }
     },
     "/v1/medical/slots": {
@@ -10843,7 +11998,9 @@
             "bearer": []
           }
         ],
-        "tags": ["medical"]
+        "tags": [
+          "medical"
+        ]
       }
     },
     "/v1/medical/staff": {
@@ -10860,7 +12017,9 @@
             "bearer": []
           }
         ],
-        "tags": ["medical"]
+        "tags": [
+          "medical"
+        ]
       }
     },
     "/v1/notices": {
@@ -10894,7 +12053,9 @@
             "bearer": []
           }
         ],
-        "tags": ["notices"]
+        "tags": [
+          "notices"
+        ]
       },
       "post": {
         "operationId": "NoticeController_createNotice_v1",
@@ -10919,7 +12080,9 @@
             "bearer": []
           }
         ],
-        "tags": ["notices"]
+        "tags": [
+          "notices"
+        ]
       }
     },
     "/v1/notices/admin/polls": {
@@ -10936,7 +12099,9 @@
             "bearer": []
           }
         ],
-        "tags": ["notices"]
+        "tags": [
+          "notices"
+        ]
       },
       "post": {
         "operationId": "NoticeController_createPoll_v1",
@@ -10951,7 +12116,9 @@
             "bearer": []
           }
         ],
-        "tags": ["notices"]
+        "tags": [
+          "notices"
+        ]
       }
     },
     "/v1/notices/admin/polls/{id}/close": {
@@ -10977,7 +12144,9 @@
             "bearer": []
           }
         ],
-        "tags": ["notices"]
+        "tags": [
+          "notices"
+        ]
       }
     },
     "/v1/notices/admin/polls/{id}/results": {
@@ -11003,7 +12172,9 @@
             "bearer": []
           }
         ],
-        "tags": ["notices"]
+        "tags": [
+          "notices"
+        ]
       }
     },
     "/v1/notices/admin/property/listings": {
@@ -11029,7 +12200,9 @@
             "bearer": []
           }
         ],
-        "tags": ["notices"]
+        "tags": [
+          "notices"
+        ]
       }
     },
     "/v1/notices/admin/property/listings/{id}/approve": {
@@ -11055,7 +12228,9 @@
             "bearer": []
           }
         ],
-        "tags": ["notices"]
+        "tags": [
+          "notices"
+        ]
       }
     },
     "/v1/notices/admin/property/listings/{id}/reject": {
@@ -11081,7 +12256,9 @@
             "bearer": []
           }
         ],
-        "tags": ["notices"]
+        "tags": [
+          "notices"
+        ]
       }
     },
     "/v1/notices/admin/travel/pauses": {
@@ -11107,7 +12284,9 @@
             "bearer": []
           }
         ],
-        "tags": ["notices"]
+        "tags": [
+          "notices"
+        ]
       }
     },
     "/v1/notices/admin/travel/pauses/{id}/approve": {
@@ -11133,7 +12312,9 @@
             "bearer": []
           }
         ],
-        "tags": ["notices"]
+        "tags": [
+          "notices"
+        ]
       }
     },
     "/v1/notices/admin/travel/pauses/{id}/reject": {
@@ -11159,7 +12340,9 @@
             "bearer": []
           }
         ],
-        "tags": ["notices"]
+        "tags": [
+          "notices"
+        ]
       }
     },
     "/v1/notices/broadcast": {
@@ -11186,7 +12369,9 @@
             "bearer": []
           }
         ],
-        "tags": ["notices"]
+        "tags": [
+          "notices"
+        ]
       }
     },
     "/v1/notices/broadcasts": {
@@ -11203,7 +12388,9 @@
             "bearer": []
           }
         ],
-        "tags": ["notices"]
+        "tags": [
+          "notices"
+        ]
       }
     },
     "/v1/notices/polls": {
@@ -11220,7 +12407,9 @@
             "bearer": []
           }
         ],
-        "tags": ["notices"]
+        "tags": [
+          "notices"
+        ]
       }
     },
     "/v1/notices/polls/{id}/results": {
@@ -11246,7 +12435,9 @@
             "bearer": []
           }
         ],
-        "tags": ["notices"]
+        "tags": [
+          "notices"
+        ]
       }
     },
     "/v1/notices/polls/{id}/vote": {
@@ -11272,7 +12463,9 @@
             "bearer": []
           }
         ],
-        "tags": ["notices"]
+        "tags": [
+          "notices"
+        ]
       }
     },
     "/v1/notices/property/listings": {
@@ -11289,7 +12482,9 @@
             "bearer": []
           }
         ],
-        "tags": ["notices"]
+        "tags": [
+          "notices"
+        ]
       },
       "post": {
         "operationId": "NoticeController_createPropertyListing_v1",
@@ -11304,7 +12499,9 @@
             "bearer": []
           }
         ],
-        "tags": ["notices"]
+        "tags": [
+          "notices"
+        ]
       }
     },
     "/v1/notices/property/listings/my": {
@@ -11321,7 +12518,9 @@
             "bearer": []
           }
         ],
-        "tags": ["notices"]
+        "tags": [
+          "notices"
+        ]
       }
     },
     "/v1/notices/property/listings/{id}/interest": {
@@ -11347,7 +12546,9 @@
             "bearer": []
           }
         ],
-        "tags": ["notices"]
+        "tags": [
+          "notices"
+        ]
       }
     },
     "/v1/notices/travel/pauses": {
@@ -11364,7 +12565,9 @@
             "bearer": []
           }
         ],
-        "tags": ["notices"]
+        "tags": [
+          "notices"
+        ]
       }
     },
     "/v1/notices/travel/pauses/my": {
@@ -11381,7 +12584,9 @@
             "bearer": []
           }
         ],
-        "tags": ["notices"]
+        "tags": [
+          "notices"
+        ]
       }
     },
     "/v1/notices/travel/pauses/{id}/return": {
@@ -11407,7 +12612,9 @@
             "bearer": []
           }
         ],
-        "tags": ["notices"]
+        "tags": [
+          "notices"
+        ]
       }
     },
     "/v1/notices/{id}": {
@@ -11433,7 +12640,9 @@
             "bearer": []
           }
         ],
-        "tags": ["notices"]
+        "tags": [
+          "notices"
+        ]
       },
       "get": {
         "operationId": "NoticeController_getNotice_v1",
@@ -11457,7 +12666,9 @@
             "bearer": []
           }
         ],
-        "tags": ["notices"]
+        "tags": [
+          "notices"
+        ]
       },
       "patch": {
         "operationId": "NoticeController_updateNotice_v1",
@@ -11491,7 +12702,9 @@
             "bearer": []
           }
         ],
-        "tags": ["notices"]
+        "tags": [
+          "notices"
+        ]
       }
     },
     "/v1/notices/{id}/pin": {
@@ -11517,7 +12730,9 @@
             "bearer": []
           }
         ],
-        "tags": ["notices"]
+        "tags": [
+          "notices"
+        ]
       }
     },
     "/v1/notices/{id}/results": {
@@ -11543,7 +12758,9 @@
             "bearer": []
           }
         ],
-        "tags": ["notices"]
+        "tags": [
+          "notices"
+        ]
       }
     },
     "/v1/notices/{id}/unpin": {
@@ -11569,7 +12786,9 @@
             "bearer": []
           }
         ],
-        "tags": ["notices"]
+        "tags": [
+          "notices"
+        ]
       }
     },
     "/v1/notices/{id}/vote": {
@@ -11595,7 +12814,9 @@
             "bearer": []
           }
         ],
-        "tags": ["notices"]
+        "tags": [
+          "notices"
+        ]
       }
     },
     "/v1/notifications": {
@@ -11631,7 +12852,9 @@
             "bearer": []
           }
         ],
-        "tags": ["notifications"]
+        "tags": [
+          "notifications"
+        ]
       }
     },
     "/v1/notifications/devices": {
@@ -11648,7 +12871,9 @@
             "bearer": []
           }
         ],
-        "tags": ["notifications"]
+        "tags": [
+          "notifications"
+        ]
       },
       "post": {
         "operationId": "NotificationsController_registerDevice_v1",
@@ -11673,7 +12898,9 @@
             "bearer": []
           }
         ],
-        "tags": ["notifications"]
+        "tags": [
+          "notifications"
+        ]
       }
     },
     "/v1/notifications/devices/release": {
@@ -11695,7 +12922,9 @@
             "description": ""
           }
         },
-        "tags": ["notifications"]
+        "tags": [
+          "notifications"
+        ]
       }
     },
     "/v1/notifications/devices/{token}": {
@@ -11721,7 +12950,9 @@
             "bearer": []
           }
         ],
-        "tags": ["notifications"]
+        "tags": [
+          "notifications"
+        ]
       }
     },
     "/v1/notifications/preferences": {
@@ -11738,7 +12969,9 @@
             "bearer": []
           }
         ],
-        "tags": ["notifications"]
+        "tags": [
+          "notifications"
+        ]
       },
       "patch": {
         "operationId": "NotificationsController_setPreferences_v1",
@@ -11763,7 +12996,9 @@
             "bearer": []
           }
         ],
-        "tags": ["notifications"]
+        "tags": [
+          "notifications"
+        ]
       }
     },
     "/v1/notifications/read-all": {
@@ -11780,7 +13015,9 @@
             "bearer": []
           }
         ],
-        "tags": ["notifications"]
+        "tags": [
+          "notifications"
+        ]
       }
     },
     "/v1/notifications/unread-count": {
@@ -11797,7 +13034,9 @@
             "bearer": []
           }
         ],
-        "tags": ["notifications"]
+        "tags": [
+          "notifications"
+        ]
       }
     },
     "/v1/notifications/{id}/read": {
@@ -11823,7 +13062,9 @@
             "bearer": []
           }
         ],
-        "tags": ["notifications"]
+        "tags": [
+          "notifications"
+        ]
       }
     },
     "/v1/packages": {
@@ -11840,7 +13081,9 @@
             "bearer": []
           }
         ],
-        "tags": ["packages"]
+        "tags": [
+          "packages"
+        ]
       },
       "post": {
         "operationId": "PackageController_logArrival_v1",
@@ -11855,7 +13098,9 @@
             "bearer": []
           }
         ],
-        "tags": ["packages"]
+        "tags": [
+          "packages"
+        ]
       }
     },
     "/v1/packages/my": {
@@ -11872,7 +13117,9 @@
             "bearer": []
           }
         ],
-        "tags": ["packages"]
+        "tags": [
+          "packages"
+        ]
       }
     },
     "/v1/packages/{id}/collect": {
@@ -11898,7 +13145,9 @@
             "bearer": []
           }
         ],
-        "tags": ["packages"]
+        "tags": [
+          "packages"
+        ]
       }
     },
     "/v1/parking/admin/guest": {
@@ -11924,7 +13173,9 @@
             "bearer": []
           }
         ],
-        "tags": ["parking"]
+        "tags": [
+          "parking"
+        ]
       },
       "post": {
         "operationId": "ParkingController_logGuestParking_v1",
@@ -11949,7 +13200,9 @@
             "bearer": []
           }
         ],
-        "tags": ["parking"]
+        "tags": [
+          "parking"
+        ]
       }
     },
     "/v1/parking/admin/guest/{id}/exit": {
@@ -11975,7 +13228,9 @@
             "bearer": []
           }
         ],
-        "tags": ["parking"]
+        "tags": [
+          "parking"
+        ]
       }
     },
     "/v1/parking/availability": {
@@ -11992,7 +13247,9 @@
             "bearer": []
           }
         ],
-        "tags": ["parking"]
+        "tags": [
+          "parking"
+        ]
       }
     },
     "/v1/parking/guest": {
@@ -12019,7 +13276,9 @@
             "bearer": []
           }
         ],
-        "tags": ["parking"]
+        "tags": [
+          "parking"
+        ]
       }
     },
     "/v1/parking/guest-history": {
@@ -12036,7 +13295,9 @@
             "bearer": []
           }
         ],
-        "tags": ["parking"]
+        "tags": [
+          "parking"
+        ]
       }
     },
     "/v1/parking/guest-request": {
@@ -12063,7 +13324,9 @@
             "bearer": []
           }
         ],
-        "tags": ["parking"]
+        "tags": [
+          "parking"
+        ]
       }
     },
     "/v1/parking/guest-requests": {
@@ -12080,7 +13343,9 @@
             "bearer": []
           }
         ],
-        "tags": ["parking"]
+        "tags": [
+          "parking"
+        ]
       }
     },
     "/v1/parking/my": {
@@ -12097,7 +13362,9 @@
             "bearer": []
           }
         ],
-        "tags": ["parking"]
+        "tags": [
+          "parking"
+        ]
       }
     },
     "/v1/parking/my-slot": {
@@ -12114,7 +13381,9 @@
             "bearer": []
           }
         ],
-        "tags": ["parking"]
+        "tags": [
+          "parking"
+        ]
       }
     },
     "/v1/parking/report": {
@@ -12141,7 +13410,9 @@
             "bearer": []
           }
         ],
-        "tags": ["parking"]
+        "tags": [
+          "parking"
+        ]
       }
     },
     "/v1/parking/slots": {
@@ -12158,7 +13429,9 @@
             "bearer": []
           }
         ],
-        "tags": ["parking"]
+        "tags": [
+          "parking"
+        ]
       }
     },
     "/v1/pest-control": {
@@ -12175,7 +13448,9 @@
             "bearer": []
           }
         ],
-        "tags": ["pest-control"]
+        "tags": [
+          "pest-control"
+        ]
       },
       "post": {
         "operationId": "PestControlController_create_v1",
@@ -12200,7 +13475,9 @@
             "bearer": []
           }
         ],
-        "tags": ["pest-control"]
+        "tags": [
+          "pest-control"
+        ]
       }
     },
     "/v1/pest-control/{id}": {
@@ -12226,7 +13503,9 @@
             "bearer": []
           }
         ],
-        "tags": ["pest-control"]
+        "tags": [
+          "pest-control"
+        ]
       }
     },
     "/v1/pest-control/{id}/cancel": {
@@ -12252,7 +13531,9 @@
             "bearer": []
           }
         ],
-        "tags": ["pest-control"]
+        "tags": [
+          "pest-control"
+        ]
       }
     },
     "/v1/pest-control/{id}/complete": {
@@ -12278,7 +13559,9 @@
             "bearer": []
           }
         ],
-        "tags": ["pest-control"]
+        "tags": [
+          "pest-control"
+        ]
       }
     },
     "/v1/property": {
@@ -12295,7 +13578,9 @@
             "bearer": []
           }
         ],
-        "tags": ["property"]
+        "tags": [
+          "property"
+        ]
       },
       "post": {
         "operationId": "PropertyController_createListing_v1",
@@ -12320,7 +13605,9 @@
             "bearer": []
           }
         ],
-        "tags": ["property"]
+        "tags": [
+          "property"
+        ]
       }
     },
     "/v1/property/my": {
@@ -12337,7 +13624,9 @@
             "bearer": []
           }
         ],
-        "tags": ["property"]
+        "tags": [
+          "property"
+        ]
       }
     },
     "/v1/property/my-rental": {
@@ -12354,7 +13643,9 @@
             "bearer": []
           }
         ],
-        "tags": ["property"]
+        "tags": [
+          "property"
+        ]
       }
     },
     "/v1/property/{id}": {
@@ -12380,7 +13671,9 @@
             "bearer": []
           }
         ],
-        "tags": ["property"]
+        "tags": [
+          "property"
+        ]
       }
     },
     "/v1/property/{id}/close": {
@@ -12406,7 +13699,9 @@
             "bearer": []
           }
         ],
-        "tags": ["property"]
+        "tags": [
+          "property"
+        ]
       }
     },
     "/v1/property/{id}/contact": {
@@ -12442,7 +13737,9 @@
             "bearer": []
           }
         ],
-        "tags": ["property"]
+        "tags": [
+          "property"
+        ]
       }
     },
     "/v1/realtime/connected": {
@@ -12459,7 +13756,9 @@
             "bearer": []
           }
         ],
-        "tags": ["realtime"]
+        "tags": [
+          "realtime"
+        ]
       }
     },
     "/v1/realtime/events": {
@@ -12485,7 +13784,9 @@
             "bearer": []
           }
         ],
-        "tags": ["realtime"]
+        "tags": [
+          "realtime"
+        ]
       }
     },
     "/v1/residents": {
@@ -12502,7 +13803,9 @@
             "bearer": []
           }
         ],
-        "tags": ["residents"]
+        "tags": [
+          "residents"
+        ]
       }
     },
     "/v1/residents/birthdays": {
@@ -12519,7 +13822,9 @@
             "bearer": []
           }
         ],
-        "tags": ["residents"]
+        "tags": [
+          "residents"
+        ]
       }
     },
     "/v1/residents/documents": {
@@ -12536,7 +13841,9 @@
             "bearer": []
           }
         ],
-        "tags": ["residents"]
+        "tags": [
+          "residents"
+        ]
       }
     },
     "/v1/residents/documents/me": {
@@ -12553,7 +13860,9 @@
             "bearer": []
           }
         ],
-        "tags": ["residents"]
+        "tags": [
+          "residents"
+        ]
       }
     },
     "/v1/residents/documents/status": {
@@ -12570,7 +13879,9 @@
             "bearer": []
           }
         ],
-        "tags": ["residents"]
+        "tags": [
+          "residents"
+        ]
       }
     },
     "/v1/residents/me": {
@@ -12587,7 +13898,9 @@
             "bearer": []
           }
         ],
-        "tags": ["residents"]
+        "tags": [
+          "residents"
+        ]
       },
       "patch": {
         "operationId": "ResidentController_updateProfile_v1",
@@ -12612,7 +13925,9 @@
             "bearer": []
           }
         ],
-        "tags": ["residents"]
+        "tags": [
+          "residents"
+        ]
       }
     },
     "/v1/residents/me/directory-visibility": {
@@ -12629,7 +13944,9 @@
             "bearer": []
           }
         ],
-        "tags": ["residents"]
+        "tags": [
+          "residents"
+        ]
       }
     },
     "/v1/residents/onboard": {
@@ -12656,7 +13973,9 @@
             "bearer": []
           }
         ],
-        "tags": ["residents"]
+        "tags": [
+          "residents"
+        ]
       }
     },
     "/v1/residents/society/emergency-contacts": {
@@ -12673,7 +13992,9 @@
             "bearer": []
           }
         ],
-        "tags": ["residents"]
+        "tags": [
+          "residents"
+        ]
       }
     },
     "/v1/security/incidents": {
@@ -12694,7 +14015,9 @@
             "description": ""
           }
         },
-        "tags": ["Security"]
+        "tags": [
+          "Security"
+        ]
       },
       "post": {
         "operationId": "SecurityController_reportIncident_v1",
@@ -12704,7 +14027,9 @@
             "description": ""
           }
         },
-        "tags": ["Security"]
+        "tags": [
+          "Security"
+        ]
       }
     },
     "/v1/security/incidents/{id}": {
@@ -12725,7 +14050,9 @@
             "description": ""
           }
         },
-        "tags": ["Security"]
+        "tags": [
+          "Security"
+        ]
       }
     },
     "/v1/security/rounds": {
@@ -12746,7 +14073,9 @@
             "description": ""
           }
         },
-        "tags": ["Security"]
+        "tags": [
+          "Security"
+        ]
       }
     },
     "/v1/security/rounds/start": {
@@ -12758,7 +14087,9 @@
             "description": ""
           }
         },
-        "tags": ["Security"]
+        "tags": [
+          "Security"
+        ]
       }
     },
     "/v1/security/rounds/{id}/complete": {
@@ -12779,7 +14110,9 @@
             "description": ""
           }
         },
-        "tags": ["Security"]
+        "tags": [
+          "Security"
+        ]
       }
     },
     "/v1/service-requests": {
@@ -12796,7 +14129,9 @@
             "bearer": []
           }
         ],
-        "tags": ["service-requests"]
+        "tags": [
+          "service-requests"
+        ]
       },
       "post": {
         "operationId": "ServiceRequestController_create_v1",
@@ -12821,7 +14156,9 @@
             "bearer": []
           }
         ],
-        "tags": ["service-requests"]
+        "tags": [
+          "service-requests"
+        ]
       }
     },
     "/v1/service-requests/assigned": {
@@ -12838,7 +14175,9 @@
             "bearer": []
           }
         ],
-        "tags": ["service-requests"]
+        "tags": [
+          "service-requests"
+        ]
       }
     },
     "/v1/service-requests/export": {
@@ -12880,7 +14219,9 @@
             "bearer": []
           }
         ],
-        "tags": ["service-requests"]
+        "tags": [
+          "service-requests"
+        ]
       }
     },
     "/v1/service-requests/my": {
@@ -12897,7 +14238,9 @@
             "bearer": []
           }
         ],
-        "tags": ["service-requests"]
+        "tags": [
+          "service-requests"
+        ]
       }
     },
     "/v1/service-requests/{id}": {
@@ -12923,7 +14266,9 @@
             "bearer": []
           }
         ],
-        "tags": ["service-requests"]
+        "tags": [
+          "service-requests"
+        ]
       }
     },
     "/v1/service-requests/{id}/accept": {
@@ -12949,7 +14294,9 @@
             "bearer": []
           }
         ],
-        "tags": ["service-requests"]
+        "tags": [
+          "service-requests"
+        ]
       }
     },
     "/v1/service-requests/{id}/assign": {
@@ -12985,7 +14332,9 @@
             "bearer": []
           }
         ],
-        "tags": ["service-requests"]
+        "tags": [
+          "service-requests"
+        ]
       }
     },
     "/v1/service-requests/{id}/auto-assign": {
@@ -13011,7 +14360,9 @@
             "bearer": []
           }
         ],
-        "tags": ["service-requests"]
+        "tags": [
+          "service-requests"
+        ]
       }
     },
     "/v1/service-requests/{id}/cancel": {
@@ -13037,7 +14388,9 @@
             "bearer": []
           }
         ],
-        "tags": ["service-requests"]
+        "tags": [
+          "service-requests"
+        ]
       }
     },
     "/v1/service-requests/{id}/complete": {
@@ -13073,7 +14426,9 @@
             "bearer": []
           }
         ],
-        "tags": ["service-requests"]
+        "tags": [
+          "service-requests"
+        ]
       }
     },
     "/v1/service-requests/{id}/confirm": {
@@ -13099,7 +14454,9 @@
             "bearer": []
           }
         ],
-        "tags": ["service-requests"]
+        "tags": [
+          "service-requests"
+        ]
       }
     },
     "/v1/service-requests/{id}/dispute": {
@@ -13135,7 +14492,9 @@
             "bearer": []
           }
         ],
-        "tags": ["service-requests"]
+        "tags": [
+          "service-requests"
+        ]
       }
     },
     "/v1/service-requests/{id}/dispute-response": {
@@ -13171,7 +14530,9 @@
             "bearer": []
           }
         ],
-        "tags": ["service-requests"]
+        "tags": [
+          "service-requests"
+        ]
       }
     },
     "/v1/service-requests/{id}/notes": {
@@ -13207,7 +14568,9 @@
             "bearer": []
           }
         ],
-        "tags": ["service-requests"]
+        "tags": [
+          "service-requests"
+        ]
       }
     },
     "/v1/service-requests/{id}/photo-upload-url": {
@@ -13227,7 +14590,12 @@
             "name": "phase",
             "required": true,
             "schema": {
-              "enum": ["BEFORE", "DURING", "AFTER", "DISPUTE"],
+              "enum": [
+                "BEFORE",
+                "DURING",
+                "AFTER",
+                "DISPUTE"
+              ],
               "type": "string"
             }
           },
@@ -13250,7 +14618,9 @@
             "bearer": []
           }
         ],
-        "tags": ["service-requests"]
+        "tags": [
+          "service-requests"
+        ]
       }
     },
     "/v1/service-requests/{id}/photos": {
@@ -13286,7 +14656,9 @@
             "bearer": []
           }
         ],
-        "tags": ["service-requests"]
+        "tags": [
+          "service-requests"
+        ]
       }
     },
     "/v1/service-requests/{id}/photos/presign": {
@@ -13306,7 +14678,12 @@
             "name": "phase",
             "required": true,
             "schema": {
-              "enum": ["BEFORE", "DURING", "AFTER", "DISPUTE"],
+              "enum": [
+                "BEFORE",
+                "DURING",
+                "AFTER",
+                "DISPUTE"
+              ],
               "type": "string"
             }
           },
@@ -13329,7 +14706,9 @@
             "bearer": []
           }
         ],
-        "tags": ["service-requests"]
+        "tags": [
+          "service-requests"
+        ]
       }
     },
     "/v1/service-requests/{id}/proof": {
@@ -13365,7 +14744,9 @@
             "bearer": []
           }
         ],
-        "tags": ["service-requests"]
+        "tags": [
+          "service-requests"
+        ]
       }
     },
     "/v1/service-requests/{id}/rate": {
@@ -13401,7 +14782,9 @@
             "bearer": []
           }
         ],
-        "tags": ["service-requests"]
+        "tags": [
+          "service-requests"
+        ]
       }
     },
     "/v1/service-requests/{id}/reject": {
@@ -13437,7 +14820,9 @@
             "bearer": []
           }
         ],
-        "tags": ["service-requests"]
+        "tags": [
+          "service-requests"
+        ]
       }
     },
     "/v1/service-requests/{id}/status": {
@@ -13473,7 +14858,9 @@
             "bearer": []
           }
         ],
-        "tags": ["service-requests"]
+        "tags": [
+          "service-requests"
+        ]
       }
     },
     "/v1/service-requests/{id}/voice-upload-url": {
@@ -13507,7 +14894,9 @@
             "bearer": []
           }
         ],
-        "tags": ["service-requests"]
+        "tags": [
+          "service-requests"
+        ]
       }
     },
     "/v1/societies": {
@@ -13519,7 +14908,9 @@
             "description": ""
           }
         },
-        "tags": ["society"]
+        "tags": [
+          "society"
+        ]
       }
     },
     "/v1/societies/budget": {
@@ -13553,7 +14944,9 @@
             "bearer": []
           }
         ],
-        "tags": ["society"]
+        "tags": [
+          "society"
+        ]
       },
       "post": {
         "operationId": "SocietyController_createBudget_v1",
@@ -13578,7 +14971,9 @@
             "bearer": []
           }
         ],
-        "tags": ["society"]
+        "tags": [
+          "society"
+        ]
       }
     },
     "/v1/societies/budget/history": {
@@ -13595,7 +14990,9 @@
             "bearer": []
           }
         ],
-        "tags": ["society"]
+        "tags": [
+          "society"
+        ]
       }
     },
     "/v1/societies/budget/{id}": {
@@ -13631,7 +15028,9 @@
             "bearer": []
           }
         ],
-        "tags": ["society"]
+        "tags": [
+          "society"
+        ]
       }
     },
     "/v1/societies/bylaws": {
@@ -13648,7 +15047,9 @@
             "bearer": []
           }
         ],
-        "tags": ["society"]
+        "tags": [
+          "society"
+        ]
       },
       "post": {
         "operationId": "SocietyController_createBylaw_v1",
@@ -13673,7 +15074,9 @@
             "bearer": []
           }
         ],
-        "tags": ["society"]
+        "tags": [
+          "society"
+        ]
       }
     },
     "/v1/societies/bylaws/{id}": {
@@ -13699,7 +15102,9 @@
             "bearer": []
           }
         ],
-        "tags": ["society"]
+        "tags": [
+          "society"
+        ]
       },
       "patch": {
         "operationId": "SocietyController_updateBylaw_v1",
@@ -13733,7 +15138,9 @@
             "bearer": []
           }
         ],
-        "tags": ["society"]
+        "tags": [
+          "society"
+        ]
       }
     },
     "/v1/societies/{id}": {
@@ -13754,7 +15161,9 @@
             "description": ""
           }
         },
-        "tags": ["society"]
+        "tags": [
+          "society"
+        ]
       }
     },
     "/v1/societies/{id}/flats": {
@@ -13775,7 +15184,9 @@
             "description": ""
           }
         },
-        "tags": ["society"]
+        "tags": [
+          "society"
+        ]
       }
     },
     "/v1/sos/active": {
@@ -13792,7 +15203,9 @@
             "bearer": []
           }
         ],
-        "tags": ["sos"]
+        "tags": [
+          "sos"
+        ]
       }
     },
     "/v1/sos/history": {
@@ -13809,7 +15222,9 @@
             "bearer": []
           }
         ],
-        "tags": ["sos"]
+        "tags": [
+          "sos"
+        ]
       }
     },
     "/v1/sos/staff": {
@@ -13836,7 +15251,9 @@
             "bearer": []
           }
         ],
-        "tags": ["sos"]
+        "tags": [
+          "sos"
+        ]
       }
     },
     "/v1/sos/trigger": {
@@ -13863,7 +15280,9 @@
             "bearer": []
           }
         ],
-        "tags": ["sos"]
+        "tags": [
+          "sos"
+        ]
       }
     },
     "/v1/sos/{id}/acknowledge": {
@@ -13889,7 +15308,9 @@
             "bearer": []
           }
         ],
-        "tags": ["sos"]
+        "tags": [
+          "sos"
+        ]
       }
     },
     "/v1/sos/{id}/cancel": {
@@ -13915,7 +15336,9 @@
             "bearer": []
           }
         ],
-        "tags": ["sos"]
+        "tags": [
+          "sos"
+        ]
       }
     },
     "/v1/sos/{id}/false-alarm": {
@@ -13941,7 +15364,9 @@
             "bearer": []
           }
         ],
-        "tags": ["sos"]
+        "tags": [
+          "sos"
+        ]
       }
     },
     "/v1/sos/{id}/note": {
@@ -13977,7 +15402,9 @@
             "bearer": []
           }
         ],
-        "tags": ["sos"]
+        "tags": [
+          "sos"
+        ]
       }
     },
     "/v1/sos/{id}/resolve": {
@@ -14003,7 +15430,9 @@
             "bearer": []
           }
         ],
-        "tags": ["sos"]
+        "tags": [
+          "sos"
+        ]
       }
     },
     "/v1/staff": {
@@ -14020,7 +15449,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff"]
+        "tags": [
+          "staff"
+        ]
       }
     },
     "/v1/staff/attendance": {
@@ -14054,7 +15485,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff"]
+        "tags": [
+          "staff"
+        ]
       }
     },
     "/v1/staff/attendance/check-in": {
@@ -14081,7 +15514,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff"]
+        "tags": [
+          "staff"
+        ]
       }
     },
     "/v1/staff/attendance/check-out": {
@@ -14108,7 +15543,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff"]
+        "tags": [
+          "staff"
+        ]
       }
     },
     "/v1/staff/attendance/today": {
@@ -14125,7 +15562,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff"]
+        "tags": [
+          "staff"
+        ]
       }
     },
     "/v1/staff/check-in": {
@@ -14152,7 +15591,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff"]
+        "tags": [
+          "staff"
+        ]
       }
     },
     "/v1/staff/check-in/late-reason": {
@@ -14179,7 +15620,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff"]
+        "tags": [
+          "staff"
+        ]
       }
     },
     "/v1/staff/check-in/voice-upload-url": {
@@ -14205,7 +15648,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff"]
+        "tags": [
+          "staff"
+        ]
       }
     },
     "/v1/staff/check-out": {
@@ -14232,7 +15677,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff"]
+        "tags": [
+          "staff"
+        ]
       }
     },
     "/v1/staff/community/groups": {
@@ -14249,7 +15696,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff-community"]
+        "tags": [
+          "staff-community"
+        ]
       }
     },
     "/v1/staff/community/messages/{groupId}": {
@@ -14283,7 +15732,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff-community"]
+        "tags": [
+          "staff-community"
+        ]
       },
       "post": {
         "operationId": "StaffCommunityController_sendMessage_v1",
@@ -14307,7 +15758,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff-community"]
+        "tags": [
+          "staff-community"
+        ]
       }
     },
     "/v1/staff/community/notices": {
@@ -14324,7 +15777,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff-community"]
+        "tags": [
+          "staff-community"
+        ]
       }
     },
     "/v1/staff/community/recognition": {
@@ -14350,7 +15805,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff-community"]
+        "tags": [
+          "staff-community"
+        ]
       },
       "post": {
         "operationId": "StaffCommunityController_sendKudos_v1",
@@ -14365,7 +15822,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff-community"]
+        "tags": [
+          "staff-community"
+        ]
       }
     },
     "/v1/staff/community/staff-list": {
@@ -14382,7 +15841,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff-community"]
+        "tags": [
+          "staff-community"
+        ]
       }
     },
     "/v1/staff/community/training": {
@@ -14408,7 +15869,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff-community"]
+        "tags": [
+          "staff-community"
+        ]
       }
     },
     "/v1/staff/devices": {
@@ -14425,7 +15888,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff"]
+        "tags": [
+          "staff"
+        ]
       }
     },
     "/v1/staff/documents": {
@@ -14442,7 +15907,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff"]
+        "tags": [
+          "staff"
+        ]
       },
       "post": {
         "operationId": "StaffController_getDocumentUploadUrl_v1",
@@ -14467,7 +15934,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff"]
+        "tags": [
+          "staff"
+        ]
       }
     },
     "/v1/staff/documents/confirm": {
@@ -14484,7 +15953,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff"]
+        "tags": [
+          "staff"
+        ]
       }
     },
     "/v1/staff/emergency-contact": {
@@ -14501,7 +15972,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff"]
+        "tags": [
+          "staff"
+        ]
       },
       "put": {
         "operationId": "StaffController_updateEmergencyContact_v1",
@@ -14526,7 +15999,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff"]
+        "tags": [
+          "staff"
+        ]
       }
     },
     "/v1/staff/flats": {
@@ -14543,7 +16018,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff"]
+        "tags": [
+          "staff"
+        ]
       }
     },
     "/v1/staff/help-requests": {
@@ -14560,7 +16037,9 @@
             "bearer": []
           }
         ],
-        "tags": ["help-requests"]
+        "tags": [
+          "help-requests"
+        ]
       }
     },
     "/v1/staff/help-requests/{id}": {
@@ -14586,7 +16065,9 @@
             "bearer": []
           }
         ],
-        "tags": ["help-requests"]
+        "tags": [
+          "help-requests"
+        ]
       }
     },
     "/v1/staff/help-requests/{id}/accept": {
@@ -14612,7 +16093,9 @@
             "bearer": []
           }
         ],
-        "tags": ["help-requests"]
+        "tags": [
+          "help-requests"
+        ]
       }
     },
     "/v1/staff/help-requests/{id}/complete": {
@@ -14648,7 +16131,9 @@
             "bearer": []
           }
         ],
-        "tags": ["help-requests"]
+        "tags": [
+          "help-requests"
+        ]
       }
     },
     "/v1/staff/help-requests/{id}/decline": {
@@ -14674,7 +16159,9 @@
             "bearer": []
           }
         ],
-        "tags": ["help-requests"]
+        "tags": [
+          "help-requests"
+        ]
       }
     },
     "/v1/staff/help-requests/{id}/status": {
@@ -14710,7 +16197,9 @@
             "bearer": []
           }
         ],
-        "tags": ["help-requests"]
+        "tags": [
+          "help-requests"
+        ]
       }
     },
     "/v1/staff/holidays": {
@@ -14736,7 +16225,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff"]
+        "tags": [
+          "staff"
+        ]
       }
     },
     "/v1/staff/leaderboard": {
@@ -14749,7 +16240,11 @@
             "required": false,
             "schema": {
               "default": "MONTH",
-              "enum": ["WEEK", "MONTH", "QUARTER"],
+              "enum": [
+                "WEEK",
+                "MONTH",
+                "QUARTER"
+              ],
               "type": "string"
             }
           }
@@ -14764,7 +16259,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff"]
+        "tags": [
+          "staff"
+        ]
       }
     },
     "/v1/staff/leave": {
@@ -14791,7 +16288,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff"]
+        "tags": [
+          "staff"
+        ]
       }
     },
     "/v1/staff/leave-balance": {
@@ -14808,7 +16307,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff"]
+        "tags": [
+          "staff"
+        ]
       }
     },
     "/v1/staff/leave/{id}": {
@@ -14844,7 +16345,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff"]
+        "tags": [
+          "staff"
+        ]
       }
     },
     "/v1/staff/leaves": {
@@ -14861,7 +16364,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff"]
+        "tags": [
+          "staff"
+        ]
       }
     },
     "/v1/staff/me": {
@@ -14878,7 +16383,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff"]
+        "tags": [
+          "staff"
+        ]
       }
     },
     "/v1/staff/notices": {
@@ -14895,7 +16402,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff"]
+        "tags": [
+          "staff"
+        ]
       }
     },
     "/v1/staff/performance": {
@@ -14912,7 +16421,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff"]
+        "tags": [
+          "staff"
+        ]
       }
     },
     "/v1/staff/profile": {
@@ -14929,7 +16440,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff"]
+        "tags": [
+          "staff"
+        ]
       }
     },
     "/v1/staff/profile/photo": {
@@ -14946,7 +16459,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff"]
+        "tags": [
+          "staff"
+        ]
       }
     },
     "/v1/staff/residents/lookup": {
@@ -14972,7 +16487,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff"]
+        "tags": [
+          "staff"
+        ]
       }
     },
     "/v1/staff/reviews": {
@@ -14998,7 +16515,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff"]
+        "tags": [
+          "staff"
+        ]
       }
     },
     "/v1/staff/reviews/{id}/flag": {
@@ -15034,7 +16553,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff"]
+        "tags": [
+          "staff"
+        ]
       }
     },
     "/v1/staff/rounds": {
@@ -15051,7 +16572,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff"]
+        "tags": [
+          "staff"
+        ]
       }
     },
     "/v1/staff/salary": {
@@ -15077,7 +16600,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff"]
+        "tags": [
+          "staff"
+        ]
       }
     },
     "/v1/staff/shifts": {
@@ -15089,7 +16614,11 @@
             "name": "range",
             "required": false,
             "schema": {
-              "enum": ["today", "week", "upcoming"],
+              "enum": [
+                "today",
+                "week",
+                "upcoming"
+              ],
               "type": "string"
             }
           }
@@ -15104,7 +16633,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff"]
+        "tags": [
+          "staff"
+        ]
       }
     },
     "/v1/staff/society": {
@@ -15121,7 +16652,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff"]
+        "tags": [
+          "staff"
+        ]
       }
     },
     "/v1/staff/summary": {
@@ -15138,7 +16671,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff"]
+        "tags": [
+          "staff"
+        ]
       }
     },
     "/v1/staff/tasks/history": {
@@ -15180,7 +16715,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff"]
+        "tags": [
+          "staff"
+        ]
       }
     },
     "/v1/staff/visitors": {
@@ -15206,7 +16743,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff"]
+        "tags": [
+          "staff"
+        ]
       }
     },
     "/v1/staff/visitors/lookup": {
@@ -15232,7 +16771,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff"]
+        "tags": [
+          "staff"
+        ]
       }
     },
     "/v1/staff/visitors/{id}": {
@@ -15258,7 +16799,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff"]
+        "tags": [
+          "staff"
+        ]
       }
     },
     "/v1/staff/visitors/{id}/approve": {
@@ -15284,7 +16827,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff"]
+        "tags": [
+          "staff"
+        ]
       }
     },
     "/v1/staff/visitors/{id}/reject": {
@@ -15310,7 +16855,9 @@
             "bearer": []
           }
         ],
-        "tags": ["staff"]
+        "tags": [
+          "staff"
+        ]
       }
     },
     "/v1/subscriptions": {
@@ -15327,7 +16874,9 @@
             "bearer": []
           }
         ],
-        "tags": ["subscriptions"]
+        "tags": [
+          "subscriptions"
+        ]
       },
       "post": {
         "operationId": "SubscriptionController_create_v1",
@@ -15352,7 +16901,9 @@
             "bearer": []
           }
         ],
-        "tags": ["subscriptions"]
+        "tags": [
+          "subscriptions"
+        ]
       }
     },
     "/v1/subscriptions/{id}": {
@@ -15378,7 +16929,9 @@
             "bearer": []
           }
         ],
-        "tags": ["subscriptions"]
+        "tags": [
+          "subscriptions"
+        ]
       }
     },
     "/v1/subscriptions/{id}/cancel": {
@@ -15414,7 +16967,9 @@
             "bearer": []
           }
         ],
-        "tags": ["subscriptions"]
+        "tags": [
+          "subscriptions"
+        ]
       }
     },
     "/v1/subscriptions/{id}/pause": {
@@ -15450,7 +17005,9 @@
             "bearer": []
           }
         ],
-        "tags": ["subscriptions"]
+        "tags": [
+          "subscriptions"
+        ]
       }
     },
     "/v1/subscriptions/{id}/resume": {
@@ -15476,7 +17033,9 @@
             "bearer": []
           }
         ],
-        "tags": ["subscriptions"]
+        "tags": [
+          "subscriptions"
+        ]
       }
     },
     "/v1/super-admin/societies/{societyId}/admins": {
@@ -15497,7 +17056,9 @@
             "description": ""
           }
         },
-        "tags": ["AdminAccess"]
+        "tags": [
+          "AdminAccess"
+        ]
       },
       "post": {
         "operationId": "AdminAccessController_addAnyAdmin_v1",
@@ -15526,7 +17087,9 @@
             "description": ""
           }
         },
-        "tags": ["AdminAccess"]
+        "tags": [
+          "AdminAccess"
+        ]
       }
     },
     "/v1/super-admin/societies/{societyId}/admins/{grantId}": {
@@ -15555,7 +17118,9 @@
             "description": ""
           }
         },
-        "tags": ["AdminAccess"]
+        "tags": [
+          "AdminAccess"
+        ]
       },
       "patch": {
         "operationId": "AdminAccessController_updateAnyAdmin_v1",
@@ -15592,7 +17157,9 @@
             "description": ""
           }
         },
-        "tags": ["AdminAccess"]
+        "tags": [
+          "AdminAccess"
+        ]
       }
     },
     "/v1/super-admin/societies/{societyId}/roles": {
@@ -15613,7 +17180,9 @@
             "description": ""
           }
         },
-        "tags": ["AdminAccess"]
+        "tags": [
+          "AdminAccess"
+        ]
       },
       "post": {
         "operationId": "AdminAccessController_createAnyRole_v1",
@@ -15642,7 +17211,9 @@
             "description": ""
           }
         },
-        "tags": ["AdminAccess"]
+        "tags": [
+          "AdminAccess"
+        ]
       }
     },
     "/v1/super-admin/societies/{societyId}/roles/{roleId}": {
@@ -15671,7 +17242,9 @@
             "description": ""
           }
         },
-        "tags": ["AdminAccess"]
+        "tags": [
+          "AdminAccess"
+        ]
       },
       "patch": {
         "operationId": "AdminAccessController_updateAnyRole_v1",
@@ -15708,7 +17281,9 @@
             "description": ""
           }
         },
-        "tags": ["AdminAccess"]
+        "tags": [
+          "AdminAccess"
+        ]
       }
     },
     "/v1/translate": {
@@ -15735,7 +17310,9 @@
             "bearer": []
           }
         ],
-        "tags": ["translate"]
+        "tags": [
+          "translate"
+        ]
       }
     },
     "/v1/travel-pauses": {
@@ -15762,7 +17339,9 @@
             "bearer": []
           }
         ],
-        "tags": ["travel-pauses"]
+        "tags": [
+          "travel-pauses"
+        ]
       }
     },
     "/v1/travel-pauses/my": {
@@ -15779,7 +17358,9 @@
             "bearer": []
           }
         ],
-        "tags": ["travel-pauses"]
+        "tags": [
+          "travel-pauses"
+        ]
       }
     },
     "/v1/travel-pauses/{id}/return": {
@@ -15805,7 +17386,9 @@
             "bearer": []
           }
         ],
-        "tags": ["travel-pauses"]
+        "tags": [
+          "travel-pauses"
+        ]
       }
     },
     "/v1/upload/presign": {
@@ -15822,7 +17405,9 @@
             "bearer": []
           }
         ],
-        "tags": ["upload"]
+        "tags": [
+          "upload"
+        ]
       }
     },
     "/v1/vehicles": {
@@ -15839,7 +17424,9 @@
             "bearer": []
           }
         ],
-        "tags": ["vehicles"]
+        "tags": [
+          "vehicles"
+        ]
       },
       "post": {
         "operationId": "VehicleController_create_v1",
@@ -15864,7 +17451,9 @@
             "bearer": []
           }
         ],
-        "tags": ["vehicles"]
+        "tags": [
+          "vehicles"
+        ]
       }
     },
     "/v1/vehicles/entry-log": {
@@ -15881,7 +17470,9 @@
             "bearer": []
           }
         ],
-        "tags": ["vehicles"]
+        "tags": [
+          "vehicles"
+        ]
       }
     },
     "/v1/vehicles/{id}": {
@@ -15907,7 +17498,9 @@
             "bearer": []
           }
         ],
-        "tags": ["vehicles"]
+        "tags": [
+          "vehicles"
+        ]
       },
       "patch": {
         "operationId": "VehicleController_update_v1",
@@ -15941,7 +17534,9 @@
             "bearer": []
           }
         ],
-        "tags": ["vehicles"]
+        "tags": [
+          "vehicles"
+        ]
       }
     },
     "/v1/vendors": {
@@ -15967,7 +17562,9 @@
             "bearer": []
           }
         ],
-        "tags": ["vendors"]
+        "tags": [
+          "vendors"
+        ]
       },
       "post": {
         "operationId": "VendorController_createVendor_v1",
@@ -15992,7 +17589,9 @@
             "bearer": []
           }
         ],
-        "tags": ["vendors"]
+        "tags": [
+          "vendors"
+        ]
       }
     },
     "/v1/vendors/orders": {
@@ -16026,7 +17625,9 @@
             "bearer": []
           }
         ],
-        "tags": ["vendors"]
+        "tags": [
+          "vendors"
+        ]
       }
     },
     "/v1/vendors/orders/mine": {
@@ -16052,7 +17653,9 @@
             "bearer": []
           }
         ],
-        "tags": ["vendors"]
+        "tags": [
+          "vendors"
+        ]
       }
     },
     "/v1/vendors/orders/{id}/status": {
@@ -16088,7 +17691,9 @@
             "bearer": []
           }
         ],
-        "tags": ["vendors"]
+        "tags": [
+          "vendors"
+        ]
       }
     },
     "/v1/vendors/{id}": {
@@ -16114,7 +17719,9 @@
             "bearer": []
           }
         ],
-        "tags": ["vendors"]
+        "tags": [
+          "vendors"
+        ]
       },
       "get": {
         "operationId": "VendorController_getVendor_v1",
@@ -16138,7 +17745,9 @@
             "bearer": []
           }
         ],
-        "tags": ["vendors"]
+        "tags": [
+          "vendors"
+        ]
       },
       "patch": {
         "operationId": "VendorController_updateVendor_v1",
@@ -16172,7 +17781,9 @@
             "bearer": []
           }
         ],
-        "tags": ["vendors"]
+        "tags": [
+          "vendors"
+        ]
       }
     },
     "/v1/vendors/{id}/orders": {
@@ -16208,7 +17819,9 @@
             "bearer": []
           }
         ],
-        "tags": ["vendors"]
+        "tags": [
+          "vendors"
+        ]
       }
     },
     "/v1/visitors": {
@@ -16235,7 +17848,9 @@
             "bearer": []
           }
         ],
-        "tags": ["visitors"]
+        "tags": [
+          "visitors"
+        ]
       }
     },
     "/v1/visitors/at-gate": {
@@ -16262,7 +17877,9 @@
             "bearer": []
           }
         ],
-        "tags": ["visitors"]
+        "tags": [
+          "visitors"
+        ]
       }
     },
     "/v1/visitors/check-in": {
@@ -16289,7 +17906,9 @@
             "bearer": []
           }
         ],
-        "tags": ["visitors"]
+        "tags": [
+          "visitors"
+        ]
       }
     },
     "/v1/visitors/my": {
@@ -16306,7 +17925,9 @@
             "bearer": []
           }
         ],
-        "tags": ["visitors"]
+        "tags": [
+          "visitors"
+        ]
       }
     },
     "/v1/visitors/qr/{token}": {
@@ -16332,7 +17953,9 @@
             "bearer": []
           }
         ],
-        "tags": ["visitors"]
+        "tags": [
+          "visitors"
+        ]
       }
     },
     "/v1/visitors/{id}": {
@@ -16358,7 +17981,9 @@
             "bearer": []
           }
         ],
-        "tags": ["visitors"]
+        "tags": [
+          "visitors"
+        ]
       }
     },
     "/v1/visitors/{id}/check-out": {
@@ -16384,7 +18009,9 @@
             "bearer": []
           }
         ],
-        "tags": ["visitors"]
+        "tags": [
+          "visitors"
+        ]
       }
     },
     "/v1/visitors/{id}/decision": {
@@ -16420,7 +18047,9 @@
             "bearer": []
           }
         ],
-        "tags": ["visitors"]
+        "tags": [
+          "visitors"
+        ]
       }
     },
     "/v1/visitors/{id}/deny": {
@@ -16446,7 +18075,9 @@
             "bearer": []
           }
         ],
-        "tags": ["visitors"]
+        "tags": [
+          "visitors"
+        ]
       }
     },
     "/v1/wallet/balance": {
@@ -16463,7 +18094,9 @@
             "bearer": []
           }
         ],
-        "tags": ["wallet"]
+        "tags": [
+          "wallet"
+        ]
       }
     },
     "/v1/wallet/topup": {
@@ -16480,7 +18113,9 @@
             "bearer": []
           }
         ],
-        "tags": ["wallet"]
+        "tags": [
+          "wallet"
+        ]
       }
     },
     "/v1/wallet/topup/verify": {
@@ -16497,7 +18132,9 @@
             "bearer": []
           }
         ],
-        "tags": ["wallet"]
+        "tags": [
+          "wallet"
+        ]
       }
     },
     "/v1/wallet/transactions": {
@@ -16533,7 +18170,9 @@
             "bearer": []
           }
         ],
-        "tags": ["wallet"]
+        "tags": [
+          "wallet"
+        ]
       }
     }
   },
