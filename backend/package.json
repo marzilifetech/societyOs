@@ -16,7 +16,11 @@
     "db:migrate": "prisma migrate dev",
     "db:generate": "prisma generate",
     "db:studio": "prisma studio",
-    "db:seed": "ts-node prisma/seed.ts"
+    "db:seed": "ts-node prisma/seed.ts",
+    "typecheck": "tsc --noEmit",
+    "typecheck:spec": "tsc --noEmit -p tsconfig.spec.json",
+    "contract:emit": "ts-node --transpile-only scripts/emit-contract.ts",
+    "contract:check": "bash scripts/contract-check.sh"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1039.0",

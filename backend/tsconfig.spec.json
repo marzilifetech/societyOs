@@ -1,0 +1,11 @@
+{
+  "//": "Specs are excluded from tsconfig.json, so 12k+ lines of test code are never typechecked. This config brings them into the graph. It starts at strict:false and non-blocking: the goal is a baseline number that ratchets down, not a red CI on day one. See docs/guidelines/TESTING.md.",
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "strict": false,
+    "types": ["jest", "node"]
+  },
+  "include": ["src/**/*.ts", "test/**/*.ts", "scripts/**/*.ts"],
+  "exclude": ["node_modules", "dist"]
+}
