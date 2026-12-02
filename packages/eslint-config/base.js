@@ -103,6 +103,10 @@ function base(options = {}) {
         // mechanism. Enforcing import/first here would churn 30 test files to
         // make them read worse.
         'import/first': 'off',
+        // Same reason: a jest.mock between two imports splits them into
+        // "groups" the rule then wants merged and alphabetised, which would
+        // move each import away from the mock that explains it.
+        'import/order': 'off',
       },
     },
     {

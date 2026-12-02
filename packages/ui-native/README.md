@@ -43,14 +43,16 @@ byte-identical has demonstrably changed nothing a user can see.
 
 ## Status
 
-| Component                  | State                    | Note                                                                                               |
-| -------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------- |
-| `Tappable`                 | **adopted by both apps** | The two copies differed by 16 lines, all comment text. 47 snapshots byte-identical after the swap. |
-| `Skeleton`                 | written, **not adopted** | The merge changes pixels in both apps — see below.                                                 |
-| app-shell banners          | pending                  | `AppUpdateBanner`, `NetworkBanner`, `ErrorBoundary`, `AppUpdateGate`                               |
-| `EmptyState`, `StatusChip` | pending                  | The `status → tone` half already landed in `ui-core`.                                              |
-| `Button`, `Card`           | pending                  | Triplicated; highest value, highest care.                                                          |
-| `DateField`                | pending                  | A real behavioural divergence, not styling.                                                        |
+| Component                        | State                    | Note                                                                                                                           |
+| -------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| `Tappable`                       | **adopted by both apps** | The two copies differed by 16 lines, all comment text. All 72 snapshots byte-identical after the swap.                         |
+| `AppUpdateBanner`                | **adopted by both apps** | 20 changed lines: 16 of comment and 4 colour values. Shared behind a `palette` prop so neither app's pixels moved — see below. |
+| `Skeleton`                       | written, **not adopted** | The merge changes pixels in both apps — see below.                                                                             |
+| `NetworkBanner`                  | **not extracted**        | A real behavioural divergence, not styling — see below.                                                                        |
+| `ErrorBoundary`, `AppUpdateGate` | pending                  | 86 and 47 changed lines; genuinely different, not drift.                                                                       |
+| `EmptyState`, `StatusChip`       | pending                  | The `status → tone` half already landed in `ui-core`.                                                                          |
+| `Button`, `Card`                 | pending                  | Triplicated; highest value, highest care.                                                                                      |
+| `DateField`                      | pending                  | A real behavioural divergence, not styling.                                                                                    |
 
 ### Why `Skeleton` is written but not adopted
 
@@ -75,3 +77,53 @@ staff's dark mode — and `staff-app` not honouring reduced motion is a real
 charter violation (DESIGN-SYSTEM.md §7 rule 5). But adopting it changes the
 rendered output in **both** apps, which changes committed snapshots, which is a
 stop-for-review condition. It needs a human to look at the diff, not a loop.
+
+### Why `AppUpdateBanner` takes a `palette` prop
+
+The two copies had diverged by 20 lines: 16 of comment text and **four colour
+values** — staff-app's `#DBEAFE` / `#93C5FD` / `#1E3A8A` against resident-app's
+`#EAF1FD` / `rgba(29,78,216,0.16)` / `#1D4ED8`. Every piece of logic, every
+size, every layout rule was identical.
+
+Unifying on one palette is correct, and it changes pixels in at least one app.
+So the colours arrive as a prop with a token-derived default (`info` from
+`@marzi/tokens`), each app's shim passes its **current** values explicitly, and
+97 lines of duplicated logic collapse to one implementation today with zero
+visual change.
+
+Deleting those two overrides is then a four-line, isolated, reviewable pixel
+change — a far better thing to put in front of a human than a 97-line
+extraction that also happens to recolour a banner.
+
+Both apps gained an `AppUpdateBanner.test.tsx` that reads the four values back
+off the rendered tree, so the override cannot be dropped silently.
+Negative-tested: removing `palette={PALETTE}` from staff-app's shim fails two
+tests by name.
+
+### Why `NetworkBanner` is not extracted at all
+
+This one is not drift. The two copies disagree about something no reviewer would
+spot:
+
+```ts
+staff-app:     setIsOffline(state.isConnected === false);
+resident-app:  setIsOffline(!state.isConnected);
+```
+
+`isConnected` is `boolean | null`, and `null` means "NetInfo does not know yet" —
+the normal state for the first moments after a cold start. **staff-app treats
+unknown as online and stays quiet; resident-app treats unknown as offline and
+flashes "No internet connection" at a resident whose connection is fine.**
+
+staff-app's reading is the safer one: a spurious offline banner on every cold
+start trains people to ignore the banner, which costs you the one time it is
+true. But picking the semantics is a product decision, so neither app was
+changed. Instead the divergence is now **asserted in both directions** — a new
+`NetworkBanner.test.tsx` in staff-app (which had none at all) pins
+`null → quiet`, and resident-app's existing suite gained a characterisation test
+pinning `null → banner`, labelled as current behaviour rather than endorsed.
+
+The two also differ in copy ("No internet" vs "No internet connection") and
+invert their colour treatment entirely — staff uses a dark amber ground with
+light text, resident a light amber ground with dark text. That is three
+decisions, not one extraction.

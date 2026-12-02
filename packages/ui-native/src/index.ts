@@ -13,12 +13,23 @@
  * safest first, measured by how far the two copies had diverged.
  *
  *   ✅ Tappable          16 changed lines, comments only, logic identical
- *   ⏸  Skeleton          see Skeleton.tsx — the merge changes pixels in BOTH
- *                        apps, so it is written and NOT yet adopted
- *   ⏳ app-shell banners  AppUpdateBanner, NetworkBanner, ErrorBoundary
+ *   ✅ AppUpdateBanner   20 changed lines: 16 of comment, 4 colour values.
+ *                        Shared behind a `palette` prop so neither app's
+ *                        pixels move — see the note in that file.
+ *   ⏸  Skeleton          the merge changes pixels in BOTH apps, so it is
+ *                        documented and NOT adopted. See the README.
+ *   ⏸  NetworkBanner     a real BEHAVIOURAL divergence, not styling: the two
+ *                        apps disagree on `isConnected === null`. See the README.
+ *   ⏳ app-shell rest     ErrorBoundary, AppUpdateGate
  *   ⏳ EmptyState + StatusChip
  *   ⏳ Button, Card
  *   ⏳ DateField          a real behavioural divergence, not styling
  */
 
 export { Tappable, type TappableProps } from './Tappable';
+export {
+  AppUpdateBanner,
+  DEFAULT_BANNER_PALETTE,
+  type AppUpdateBannerProps,
+  type BannerPalette,
+} from './AppUpdateBanner';
