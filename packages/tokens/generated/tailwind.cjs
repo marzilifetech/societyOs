@@ -112,6 +112,21 @@ const toneColors = {
     "tone-neutral-border": "hsl(var(--tone-neutral-border) / <alpha-value>)"
   };
 
+/**
+ * Semantic names that match a ramp (primary, secondary, accent) become the
+ * ramp's DEFAULT instead of replacing it. A plain spread swapped the whole
+ * 50-900 object for one string, and every bg-primary-500 class compiled to
+ * nothing.
+ */
+function withRamps(ramps, semantic) {
+  const out = { ...ramps };
+  for (const [name, value] of Object.entries(semantic)) {
+    const ramp = out[name];
+    out[name] = ramp && typeof ramp === 'object' ? { ...ramp, DEFAULT: value } : value;
+  }
+  return out;
+}
+
 const fontFamily = {
   heading: ['Montserrat'],
   body: ['Lato'],
@@ -193,7 +208,7 @@ const transitionDuration = {
 
 /** Spread into `theme.extend` in a Tailwind 3 config. */
 const tailwindThemeExtend = {
-  colors: { ...colors, ...semanticColors, ...toneColors },
+  colors: { ...withRamps(colors, semanticColors), ...toneColors },
   fontFamily,
   spacing,
   borderRadius,
@@ -262,7 +277,7 @@ const nativeToneColors = {
 
 /** The same, but with the React Native font files and numeric spacing. */
 const nativewindThemeExtend = {
-  colors: { ...colors, ...nativeSemanticColors, ...nativeToneColors },
+  colors: { ...withRamps(colors, nativeSemanticColors), ...nativeToneColors },
   fontFamily: nativeFontFamily,
   spacing: nativeSpacing,
   borderRadius,
