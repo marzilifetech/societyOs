@@ -508,6 +508,7 @@ model User {
   notificationPreferences NotificationPreference[]
   notificationLogs        NotificationLog[]
   recurringNotifications  RecurringNotification[]
+  noticesAuthored         Notice[]                 @relation("NoticeAuthor")
 
   @@unique([phone, societyId])
   @@index([societyId])
@@ -1059,8 +1060,12 @@ model Notice {
   publishedAt DateTime?
   expiresAt   DateTime?
   createdAt   DateTime         @default(now())
+  /// Who posted it. Null for notices from before it was recorded (shown as
+  /// "Society office"), and if that user is ever deleted.
+  createdById String?
 
-  society Society @relation(fields: [societyId], references: [id])
+  society   Society @relation(fields: [societyId], references: [id])
+  createdBy User?   @relation("NoticeAuthor", fields: [createdById], references: [id], onDelete: SetNull)
 
   @@index([societyId])
   @@map("notices")

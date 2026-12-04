@@ -41,6 +41,13 @@ function visibleNoticeWhere(now = new Date()): Prisma.NoticeWhereInput {
   };
 }
 
+/**
+ * Who posted a notice — the name only (never their phone or account data).
+ * Null for notices from before the author was recorded; the apps show
+ * "Society office" then.
+ */
+const AUTHOR = { createdBy: { select: { name: true } } } as const;
+
 @Injectable()
 export class NoticeService {
   constructor(
@@ -58,6 +65,7 @@ export class NoticeService {
         ...(opts?.onlyPinned ? { isPinned: true } : {}),
       },
       orderBy: [{ isPinned: 'desc' }, { publishedAt: 'desc' }, { createdAt: 'desc' }],
+      include: AUTHOR,
       ...(opts?.limit ? { take: opts.limit } : {}),
     });
   }
@@ -70,16 +78,17 @@ export class NoticeService {
         societyId,
         ...visibleNoticeWhere(),
       },
+      include: AUTHOR,
     });
     if (!notice) throw new NotFoundException('Notice not found');
     return notice;
   }
 
-  async createNotice(societyId: string, data: any) {
+  async createNotice(societyId: string, data: any, authorId?: string) {
     const { category, ...rest } = data;
 
     const notice = await this.prisma.notice.create({
-      data: { societyId, category, ...rest, publishedAt: new Date() },
+      data: { societyId, category, ...rest, publishedAt: new Date(), createdById: authorId },
     });
 
     // Emergency notices go through broadcastEmergency (notices_urgent / emergency).
@@ -119,7 +128,7 @@ export class NoticeService {
     return notice;
   }
 
-  async broadcastEmergency(societyId: string, dto: BroadcastDto) {
+  async broadcastEmergency(societyId: string, dto: BroadcastDto, authorId?: string) {
     const notice = await this.prisma.notice.create({
       data: {
         societyId,
@@ -128,6 +137,7 @@ export class NoticeService {
         category: 'EMERGENCY',
         isPinned: dto.severity === 'EMERGENCY',
         publishedAt: new Date(),
+        createdById: authorId,
       },
     });
 
@@ -168,6 +178,7 @@ export class NoticeService {
       where: { societyId, category: 'EMERGENCY' },
       orderBy: { publishedAt: 'desc' },
       take: limit,
+      include: AUTHOR,
     });
   }
 

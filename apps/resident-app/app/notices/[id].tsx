@@ -27,10 +27,11 @@ import {
 } from '../../src/components/ui';
 import { useTheme } from '../../src/hooks/useTheme';
 import { api } from '../../src/lib/api';
+import { noticeAuthor, type NoticeAuthorFields } from '../../src/lib/notice-author';
 
 type Attachment = { url: string; name?: string; mimeType?: string };
 
-type Notice = {
+type Notice = NoticeAuthorFields & {
   id: string;
   title: string;
   body: string;
@@ -190,7 +191,10 @@ export default function NoticeDetailScreen() {
           {data.title || data.question}
         </Display>
 
-        {/* Date */}
+        {/* Who posted it, and when */}
+        <Text style={{ fontSize: t.fontSm, color: t.textSecondary }}>
+          {`Posted by ${noticeAuthor(data)}`}
+        </Text>
         {dateStr ? (
           <Text style={{ fontSize: t.fontSm, color: t.textMuted, marginBottom: 18 }}>
             {dateStr}

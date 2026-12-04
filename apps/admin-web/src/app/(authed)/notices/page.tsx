@@ -541,6 +541,10 @@ export default function NoticesPage() {
                   </button>
                 </div>
               </div>
+              {/* Who posted it — older notices have no author recorded. */}
+              <p className="mb-1 text-xs text-muted-foreground">
+                Posted by {notice.createdBy?.name?.trim() || 'Society office'}
+              </p>
               <p className="line-clamp-2 text-sm leading-5 text-gray-600">{notice.body}</p>
               {notice.expiresAt && (
                 <p className="mt-2 text-xs text-amber-500">

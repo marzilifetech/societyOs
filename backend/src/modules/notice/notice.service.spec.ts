@@ -10,6 +10,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 const mockPrisma = {
   notice: {
     findMany: jest.fn(),
+    findFirst: jest.fn(),
     create: jest.fn(),
     findUnique: jest.fn(),
     update: jest.fn(),
@@ -64,6 +65,61 @@ describe('NoticeService', () => {
           where: expect.objectContaining({ societyId: 'society-1' }),
           orderBy: [{ isPinned: 'desc' }, { publishedAt: 'desc' }, { createdAt: 'desc' }],
         }),
+      );
+    });
+  });
+
+  // Residents saw no name on a notice: the table had no author. Every read
+  // now carries who posted it (name only — never their phone or role data),
+  // and every write records them.
+  describe('who posted it', () => {
+    const AUTHOR = { createdBy: { select: { name: true } } };
+
+    it('every notice list carries the author name', async () => {
+      mockPrisma.notice.findMany.mockResolvedValue([]);
+      await service.getNotices('society-1');
+      expect(mockPrisma.notice.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ include: AUTHOR }),
+      );
+
+      await service.getEmergencyBroadcasts('society-1');
+      expect(mockPrisma.notice.findMany).toHaveBeenLastCalledWith(
+        expect.objectContaining({ include: AUTHOR }),
+      );
+    });
+
+    it('a single notice carries the author name', async () => {
+      mockPrisma.notice.findFirst.mockResolvedValue({
+        id: 'n-1',
+        createdBy: { name: 'Ravi Kumar' },
+      });
+      await service.getNotice('n-1', 'society-1');
+      expect(mockPrisma.notice.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({ include: AUTHOR }),
+      );
+    });
+
+    it('records the admin who posts a notice', async () => {
+      mockPrisma.notice.create.mockResolvedValue({ id: 'n-1', title: 'T', body: 'B' });
+      await service.createNotice(
+        'society-1',
+        { title: 'T', body: 'B', category: 'GENERAL' },
+        'admin-1',
+      );
+      expect(mockPrisma.notice.create).toHaveBeenCalledWith(
+        expect.objectContaining({ data: expect.objectContaining({ createdById: 'admin-1' }) }),
+      );
+    });
+
+    it('records the admin who sends an emergency broadcast', async () => {
+      mockPrisma.notice.create.mockResolvedValue({ id: 'n-1', publishedAt: new Date() });
+      await service.broadcastEmergency(
+        'society-1',
+        { title: 'Water', message: 'No water 10-12', severity: 'WARNING' as any },
+        'admin-1',
+      );
+      expect(mockPrisma.notice.create).toHaveBeenCalledWith(
+        expect.objectContaining({ data: expect.objectContaining({ createdById: 'admin-1' }) }),
       );
     });
   });

@@ -19,11 +19,12 @@ import {
 } from '../../src/components/ui';
 import { useTheme } from '../../src/hooks/useTheme';
 import { api } from '../../src/lib/api';
+import { noticeAuthor, type NoticeAuthorFields } from '../../src/lib/notice-author';
 
 type Tab = 'notices' | 'polls';
 
 // Shape from GET /notices
-type Notice = {
+type Notice = NoticeAuthorFields & {
   id: string;
   title: string;
   body?: string;
@@ -317,9 +318,9 @@ function NoticeCard({ notice, t }: { notice: Notice; t: ReturnType<typeof useThe
               {notice.body}
             </Text>
           ) : null}
-          {dateStr ? (
-            <Text style={{ fontSize: t.fontXs, color: t.textMuted, marginTop: 6 }}>{dateStr}</Text>
-          ) : null}
+          <Text style={{ fontSize: t.fontXs, color: t.textMuted, marginTop: 6 }}>
+            {dateStr ? `${noticeAuthor(notice)} · ${dateStr}` : noticeAuthor(notice)}
+          </Text>
         </View>
       </View>
     </RoundCard>

@@ -43,8 +43,12 @@ export class NoticeController {
 
   @Post()
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
-  createNotice(@SocietyId() societyId: string, @Body() dto: CreateNoticeDto) {
-    return this.noticeService.createNotice(societyId, dto);
+  createNotice(
+    @SocietyId() societyId: string,
+    @Body() dto: CreateNoticeDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.noticeService.createNotice(societyId, dto, user.sub);
   }
 
   @Delete(':id')
@@ -78,8 +82,12 @@ export class NoticeController {
   @Post('broadcast')
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
   @Throttle({ default: { limit: 5, ttl: 60000 } })
-  broadcastEmergency(@SocietyId() societyId: string, @Body() dto: BroadcastDto) {
-    return this.noticeService.broadcastEmergency(societyId, dto);
+  broadcastEmergency(
+    @SocietyId() societyId: string,
+    @Body() dto: BroadcastDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.noticeService.broadcastEmergency(societyId, dto, user.sub);
   }
 
   @Get('broadcasts')
