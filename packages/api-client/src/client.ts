@@ -99,6 +99,23 @@ export class ApiClient {
     this.config = config;
   }
 
+  /**
+   * Refreshes the session now, as a 401 would. The backend re-parks
+   * server-side state on every refresh (a resident's Marzi session), so a
+   * caller told that state is missing can refresh and retry once.
+   *
+   * Joins a refresh already running, never a second one. A refused refresh
+   * ends the session (tokens wiped, onUnauthorized) exactly as a 401 does; an
+   * unreachable server keeps it. Resolves true only when tokens were renewed.
+   */
+  async refreshSession(): Promise<boolean> {
+    // A client built without refresh wiring has nothing to renew.
+    if (!this.config.getRefreshToken || !this.config.setTokens) return false;
+    const outcome = await this.tryRefresh();
+    if (outcome.kind === 'rejected') this.config.onUnauthorized?.();
+    return outcome.kind === 'refreshed';
+  }
+
   private async tryRefresh(): Promise<RefreshOutcome> {
     if (!this.config.getRefreshToken || !this.config.setTokens) return { kind: 'rejected' };
     if (this._refreshInFlight) return this._refreshInFlight;
