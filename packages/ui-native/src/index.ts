@@ -40,6 +40,12 @@ export {
 export { Text, type TextProps } from './Text';
 export { Button, type ButtonProps } from './Button';
 export { Card } from './Card';
+export { Heading } from './Heading';
+export { IconButton } from './IconButton';
+export { TextLink } from './TextLink';
+export { Section } from './Section';
+export { Badge, StatusChip } from './Badge';
+export { ListRow } from './ListRow';
 export {
   DateField,
   DEFAULT_SURFACE_CLASSNAME,
