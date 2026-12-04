@@ -197,7 +197,7 @@ export default function PhoneEntryScreen() {
                 paddingHorizontal: t.cardPadding - (focused || error ? 1 : 0),
                 fontSize: t.font2xl,
                 color: t.textPrimary,
-                backgroundColor: palette.background,
+                backgroundColor: palette.card,
               },
             ]}
           />

@@ -324,7 +324,7 @@ export default function OtpVerifyScreen() {
                   paddingHorizontal: t.cardPadding,
                   gap: 6,
                   borderColor: palette.primary,
-                  backgroundColor: showResendProminent ? ramps.primary['50'] : palette.background,
+                  backgroundColor: showResendProminent ? ramps.primary['50'] : palette.card,
                 },
               ]}
               pressedStyle={styles.pressed}

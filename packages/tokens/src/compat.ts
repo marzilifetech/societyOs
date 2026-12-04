@@ -24,9 +24,19 @@
 
 import { PRIMARY, SECONDARY, primary, secondary, status } from './brand';
 import { hexToHsl } from './color';
-import { light } from './semantic';
 import { defaultSpaceScale, radius, seniorSpaceScale } from './space';
 import { defaultFontScale, nativeFontFamilies, seniorFontScale, weights } from './typography';
+
+/**
+ * The pre-v2 canvas and ink, pinned. compat.ts is the bridge the apps' 56
+ * `useTheme()` call sites and staff's `colors` import read; v2 moved the
+ * semantic background to ivory and the foreground to warm near-black, and
+ * reading those here would have repainted every screen before the apps are
+ * migrated. The app-wiring step replaces compat; until then it does not move.
+ * Pinned by compat.test.ts.
+ */
+const COMPAT_CANVAS = '#FFFFFF';
+const COMPAT_INK = '#000000';
 
 /**
  * `rgba()` from a hex, for the glow/shadow tokens that want transparency.
@@ -87,14 +97,14 @@ function build(s: Scale) {
     radiusLg: radius.lg,
     radiusXl: radius.xl,
 
-    bgPrimary: light.background,
+    bgPrimary: COMPAT_CANVAS,
     bgCard: s.card,
     bgCardHover: s.cardHover,
     bgCardStrong: s.cardStrong,
     borderSubtle: ink(s.borderSubtleAlpha),
     borderDefault: ink(s.borderDefaultAlpha),
 
-    textPrimary: light.foreground,
+    textPrimary: COMPAT_INK,
     textSecondary: ink(s.secondaryTextAlpha),
     textMuted: ink(s.mutedTextAlpha),
     textDisabled: ink(s.disabledTextAlpha),
@@ -161,8 +171,8 @@ export const colors = {
   primary,
   secondary,
   accent: secondary,
-  white: light.background,
-  black: light.foreground,
+  white: COMPAT_CANVAS,
+  black: COMPAT_INK,
   success: status.success,
   warning: status.warning,
   error: status.danger,

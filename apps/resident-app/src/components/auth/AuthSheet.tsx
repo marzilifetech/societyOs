@@ -23,7 +23,7 @@ export function AuthSheet({ children }: { children: ReactNode }) {
           marginHorizontal: t.screenPadding,
           padding: t.cardPaddingLg,
           borderRadius: t.radiusXl,
-          backgroundColor: palette.background,
+          backgroundColor: palette.card,
           borderColor: palette['card-border'],
           shadowColor: palette.foreground,
         },

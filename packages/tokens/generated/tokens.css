@@ -6,25 +6,36 @@
 */
 
 :root {
-  --background: 0 0% 100%;
-  --foreground: 0 0% 0%;
-  --border: 0 0% 85.1%;
-  --card: 0 0% 98%;
-  --card-foreground: 0 0% 0%;
-  --card-border: 0 0% 90.2%;
+  --background: 36.9 86.7% 97.1%;
+  --foreground: 325.7 13.7% 10%;
+  --border: 325.7 9.9% 86.1%;
+  --border-strong: 325.7 6.3% 43.9%;
+  --card: 0 0% 100%;
+  --card-foreground: 325.7 13.7% 10%;
+  --card-border: 324 25% 92.2%;
+  --band: 40 63.9% 88%;
+  --band-foreground: 325.7 13.7% 10%;
+  --band-subtle: 40 63.6% 93.5%;
   --popover: 0 0% 100%;
-  --popover-foreground: 0 0% 0%;
-  --popover-border: 0 0% 90.2%;
+  --popover-foreground: 325.7 13.7% 10%;
+  --popover-border: 324 25% 92.2%;
   --primary: 324.5 100% 20.2%;
   --primary-foreground: 0 0% 100%;
+  --primary-band-foreground: 40 63.9% 88%;
+  --emphasis: 336.9 70.7% 37.5%;
+  --emphasis-foreground: 0 0% 100%;
+  --link: 324.5 100% 20.2%;
+  --link-hover: 336.9 70.7% 37.5%;
   --secondary: 167.6 41.5% 51.8%;
-  --secondary-foreground: 0 0% 0%;
+  --secondary-foreground: 325.7 13.7% 10%;
+  --secondary-ink: 167.8 44.3% 23.9%;
   --accent: 167.6 41.5% 51.8%;
-  --accent-foreground: 0 0% 0%;
+  --accent-foreground: 325.7 13.7% 10%;
   --platform: 0 0% 3.9%;
   --platform-foreground: 0 0% 100%;
-  --muted: 0 0% 90.2%;
-  --muted-foreground: 0 0% 40%;
+  --muted: 32.5 48% 90.2%;
+  --muted-foreground: 325 6.9% 34.1%;
+  --skeleton: 32.5 48% 90.2%;
   --destructive: 0 72.2% 50.6%;
   --destructive-foreground: 0 0% 100%;
   --success: 142.1 76.2% 36.3%;
@@ -33,8 +44,9 @@
   --warning-foreground: 0 0% 0%;
   --info: 221.2 83.2% 53.3%;
   --info-foreground: 0 0% 100%;
-  --input: 0 0% 85.1%;
+  --input: 325.7 6.3% 43.9%;
   --ring: 324.5 100% 20.2%;
+  --scrim: 325.7 13.7% 10%;
 
   --tone-info-surface: 218.2 91.7% 95.3%;
   --tone-info-ink: 224.3 76.3% 48%;
@@ -98,25 +110,36 @@
 }
 
 .dark {
-  --background: 0 0% 0%;
-  --foreground: 0 0% 100%;
-  --border: 0 0% 20%;
-  --card: 0 0% 7.8%;
-  --card-foreground: 0 0% 100%;
-  --card-border: 0 0% 14.9%;
-  --popover: 0 0% 7.8%;
-  --popover-foreground: 0 0% 100%;
-  --popover-border: 0 0% 18%;
-  --primary: 324.5 100% 20.2%;
+  --background: 325.7 13.7% 10%;
+  --foreground: 300 12.5% 96.9%;
+  --border: 327.3 8.3% 26.1%;
+  --border-strong: 324 7% 57.8%;
+  --card: 326.7 10.3% 17.1%;
+  --card-foreground: 300 12.5% 96.9%;
+  --card-border: 327.3 8.3% 26.1%;
+  --band: 326.7 10.3% 17.1%;
+  --band-foreground: 300 12.5% 96.9%;
+  --band-subtle: 330 11.4% 13.7%;
+  --popover: 326.7 10.3% 17.1%;
+  --popover-foreground: 300 12.5% 96.9%;
+  --popover-border: 327.3 8.3% 26.1%;
+  --primary: 324.6 70.3% 44.9%;
   --primary-foreground: 0 0% 100%;
+  --primary-band-foreground: 0 0% 100%;
+  --emphasis: 324 51.7% 65.9%;
+  --emphasis-foreground: 325.7 13.7% 10%;
+  --link: 324 51.7% 65.9%;
+  --link-hover: 324.5 45.8% 79%;
   --secondary: 167.6 41.5% 51.8%;
-  --secondary-foreground: 0 0% 0%;
+  --secondary-foreground: 325.7 13.7% 10%;
+  --secondary-ink: 167.5 41.1% 68%;
   --accent: 167.6 41.5% 51.8%;
-  --accent-foreground: 0 0% 0%;
+  --accent-foreground: 325.7 13.7% 10%;
   --platform: 0 0% 100%;
   --platform-foreground: 0 0% 0%;
-  --muted: 0 0% 14.9%;
-  --muted-foreground: 0 0% 60%;
+  --muted: 324 9.1% 21.6%;
+  --muted-foreground: 321.8 8.3% 73.9%;
+  --skeleton: 327.3 8.3% 26.1%;
   --destructive: 0 72.2% 50.6%;
   --destructive-foreground: 0 0% 100%;
   --success: 142.1 76.2% 36.3%;
@@ -125,8 +148,9 @@
   --warning-foreground: 0 0% 0%;
   --info: 221.2 83.2% 53.3%;
   --info-foreground: 0 0% 100%;
-  --input: 0 0% 25.1%;
-  --ring: 324.5 100% 20.2%;
+  --input: 324 7% 57.8%;
+  --ring: 324 51.7% 65.9%;
+  --scrim: 0 0% 0%;
 
   --tone-info-surface: 217.1 52.5% 15.7%;
   --tone-info-ink: 221.3 96.4% 78.4%;
@@ -179,6 +203,25 @@
   --warning-border: hsl(
       from hsl(var(--warning)) h s calc(l + var(--opaque-button-border-intensity)) / alpha
     );
+}
+
+/* Senior scale (the in-app Care portal sets data-scale="senior"): stronger
+   secondary text and control borders, same surfaces. */
+[data-scale="senior"] {
+  --border: 321.8 8.3% 73.9%;
+  --border-strong: 325 6.9% 34.1%;
+  --card-border: 324.7 26.2% 87.3%;
+  --popover-border: 324.7 26.2% 87.3%;
+  --muted-foreground: 327.3 8.3% 26.1%;
+  --input: 325 6.9% 34.1%;
+}
+
+.dark [data-scale="senior"],
+[data-scale="senior"].dark {
+  --border: 325 6.9% 34.1%;
+  --border-strong: 321.8 8.3% 73.9%;
+  --muted-foreground: 325.7 9.9% 86.1%;
+  --input: 321.8 8.3% 73.9%;
 }
 
 /* Every animation stops for a reader who asked it to. The end state is applied

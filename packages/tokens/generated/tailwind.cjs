@@ -63,22 +63,33 @@ const semanticColors = {
     "background": "hsl(var(--background) / <alpha-value>)",
     "foreground": "hsl(var(--foreground) / <alpha-value>)",
     "border": "hsl(var(--border) / <alpha-value>)",
+    "border-strong": "hsl(var(--border-strong) / <alpha-value>)",
     "card": "hsl(var(--card) / <alpha-value>)",
     "card-foreground": "hsl(var(--card-foreground) / <alpha-value>)",
     "card-border": "hsl(var(--card-border) / <alpha-value>)",
+    "band": "hsl(var(--band) / <alpha-value>)",
+    "band-foreground": "hsl(var(--band-foreground) / <alpha-value>)",
+    "band-subtle": "hsl(var(--band-subtle) / <alpha-value>)",
     "popover": "hsl(var(--popover) / <alpha-value>)",
     "popover-foreground": "hsl(var(--popover-foreground) / <alpha-value>)",
     "popover-border": "hsl(var(--popover-border) / <alpha-value>)",
     "primary": "hsl(var(--primary) / <alpha-value>)",
     "primary-foreground": "hsl(var(--primary-foreground) / <alpha-value>)",
+    "primary-band-foreground": "hsl(var(--primary-band-foreground) / <alpha-value>)",
+    "emphasis": "hsl(var(--emphasis) / <alpha-value>)",
+    "emphasis-foreground": "hsl(var(--emphasis-foreground) / <alpha-value>)",
+    "link": "hsl(var(--link) / <alpha-value>)",
+    "link-hover": "hsl(var(--link-hover) / <alpha-value>)",
     "secondary": "hsl(var(--secondary) / <alpha-value>)",
     "secondary-foreground": "hsl(var(--secondary-foreground) / <alpha-value>)",
+    "secondary-ink": "hsl(var(--secondary-ink) / <alpha-value>)",
     "accent": "hsl(var(--accent) / <alpha-value>)",
     "accent-foreground": "hsl(var(--accent-foreground) / <alpha-value>)",
     "platform": "hsl(var(--platform) / <alpha-value>)",
     "platform-foreground": "hsl(var(--platform-foreground) / <alpha-value>)",
     "muted": "hsl(var(--muted) / <alpha-value>)",
     "muted-foreground": "hsl(var(--muted-foreground) / <alpha-value>)",
+    "skeleton": "hsl(var(--skeleton) / <alpha-value>)",
     "destructive": "hsl(var(--destructive) / <alpha-value>)",
     "destructive-foreground": "hsl(var(--destructive-foreground) / <alpha-value>)",
     "success": "hsl(var(--success) / <alpha-value>)",
@@ -88,7 +99,8 @@ const semanticColors = {
     "info": "hsl(var(--info) / <alpha-value>)",
     "info-foreground": "hsl(var(--info-foreground) / <alpha-value>)",
     "input": "hsl(var(--input) / <alpha-value>)",
-    "ring": "hsl(var(--ring) / <alpha-value>)"
+    "ring": "hsl(var(--ring) / <alpha-value>)",
+    "scrim": "hsl(var(--scrim) / <alpha-value>)"
   };
 
 const toneColors = {
@@ -127,12 +139,14 @@ function withRamps(ramps, semantic) {
   return out;
 }
 
+// next/font sets --font-sans on <html>; the family name is the fallback.
+const fontStack = ['var(--font-sans)', 'Bricolage Grotesque', 'ui-sans-serif', 'system-ui', 'sans-serif'];
 const fontFamily = {
-  heading: ['Montserrat'],
-  body: ['Lato'],
-  display: ['Playfair Display'],
-  ui: ['Plus Jakarta Sans'],
-  sans: ['Lato'],
+  sans: fontStack,
+  heading: fontStack,
+  body: fontStack,
+  display: fontStack,
+  ui: fontStack,
 };
 
 const nativeFontFamily = {
@@ -191,6 +205,108 @@ const fontSize = {
     "4xl": "2rem"
   };
 
+// Web theme: ROLE keys only. Redefining Tailwind's own sm/md/lg/xl/2xl radius
+// or text sizes would silently change thousands of existing admin-web classes.
+const webBorderRadius = {
+    "control": "0.75rem",
+    "card": "1rem",
+    "media": "0.75rem",
+    "panel": "1.5rem",
+    "sheet": "1.5rem",
+    "badge": "9999px",
+    "pill": "9999px"
+  };
+
+const webBoxShadow = {
+    "card": "0 1px 2px 0 rgb(29 22 26 / 0.06), 0 1px 3px 0 rgb(29 22 26 / 0.05)",
+    "card-raised": "0 10px 15px -3px rgb(29 22 26 / 0.10), 0 4px 6px -4px rgb(29 22 26 / 0.08)",
+    "cta": "0 4px 6px -1px rgb(29 22 26 / 0.12), 0 2px 4px -2px rgb(29 22 26 / 0.10)",
+    "sheet": "0 -8px 24px -6px rgb(29 22 26 / 0.18)"
+  };
+
+/** `text-body`, `text-title-1`, …: size with its line height, tracking and weight. */
+const webTextRoles = {
+    "display": [
+      "2rem",
+      {
+        "lineHeight": "1.15",
+        "fontWeight": "800",
+        "letterSpacing": "-0.5px"
+      }
+    ],
+    "title-1": [
+      "1.625rem",
+      {
+        "lineHeight": "1.2",
+        "fontWeight": "700"
+      }
+    ],
+    "title-2": [
+      "1.375rem",
+      {
+        "lineHeight": "1.25",
+        "fontWeight": "700"
+      }
+    ],
+    "title-3": [
+      "1.25rem",
+      {
+        "lineHeight": "1.3",
+        "fontWeight": "600"
+      }
+    ],
+    "headline": [
+      "1.125rem",
+      {
+        "lineHeight": "1.35",
+        "fontWeight": "600"
+      }
+    ],
+    "body": [
+      "1rem",
+      {
+        "lineHeight": "1.5",
+        "fontWeight": "400"
+      }
+    ],
+    "bodyStrong": [
+      "1rem",
+      {
+        "lineHeight": "1.5",
+        "fontWeight": "600"
+      }
+    ],
+    "label": [
+      "1rem",
+      {
+        "lineHeight": "1.3",
+        "fontWeight": "700"
+      }
+    ],
+    "caption": [
+      "0.875rem",
+      {
+        "lineHeight": "1.45",
+        "fontWeight": "400"
+      }
+    ],
+    "overline": [
+      "0.75rem",
+      {
+        "lineHeight": "1.3",
+        "fontWeight": "700",
+        "letterSpacing": "0.8px"
+      }
+    ],
+    "numeric": [
+      "1rem",
+      {
+        "lineHeight": "1.4",
+        "fontWeight": "600"
+      }
+    ]
+  };
+
 const fontWeight = {
     "regular": "400",
     "medium": "500",
@@ -211,8 +327,9 @@ const tailwindThemeExtend = {
   colors: { ...withRamps(colors, semanticColors), ...toneColors },
   fontFamily,
   spacing,
-  borderRadius,
-  fontSize,
+  borderRadius: webBorderRadius,
+  boxShadow: webBoxShadow,
+  fontSize: webTextRoles,
   fontWeight,
   transitionTimingFunction,
   transitionDuration,
@@ -223,25 +340,36 @@ const tailwindThemeExtend = {
 // the style is silently dropped. Dark mode on native comes from the
 // `dark:` variant NativeWind compiles, not from re-pointing a variable.
 const nativeSemanticColors = {
-    "background": "#FFFFFF",
-    "foreground": "#000000",
-    "border": "#D9D9D9",
-    "card": "#FAFAFA",
-    "card-foreground": "#000000",
-    "card-border": "#E6E6E6",
+    "background": "#FEF9F1",
+    "foreground": "#1D161A",
+    "border": "#DFD8DC",
+    "border-strong": "#776971",
+    "card": "#FFFFFF",
+    "card-foreground": "#1D161A",
+    "card-border": "#F0E6EC",
+    "band": "#F4E7CD",
+    "band-foreground": "#1D161A",
+    "band-subtle": "#F9F2E4",
     "popover": "#FFFFFF",
-    "popover-foreground": "#000000",
-    "popover-border": "#E6E6E6",
+    "popover-foreground": "#1D161A",
+    "popover-border": "#F0E6EC",
     "primary": "#67003D",
     "primary-foreground": "#FFFFFF",
+    "primary-band-foreground": "#F4E7CD",
+    "emphasis": "#A31C50",
+    "emphasis-foreground": "#FFFFFF",
+    "link": "#67003D",
+    "link-hover": "#A31C50",
     "secondary": "#51B7A2",
-    "secondary-foreground": "#000000",
+    "secondary-foreground": "#1D161A",
+    "secondary-ink": "#22584D",
     "accent": "#51B7A2",
-    "accent-foreground": "#000000",
+    "accent-foreground": "#1D161A",
     "platform": "#0A0A0A",
     "platform-foreground": "#FFFFFF",
-    "muted": "#E6E6E6",
-    "muted-foreground": "#666666",
+    "muted": "#F2E7DA",
+    "muted-foreground": "#5D5158",
+    "skeleton": "#F2E7DA",
     "destructive": "#DC2626",
     "destructive-foreground": "#FFFFFF",
     "success": "#16A34A",
@@ -250,8 +378,9 @@ const nativeSemanticColors = {
     "warning-foreground": "#000000",
     "info": "#2563EB",
     "info-foreground": "#FFFFFF",
-    "input": "#D9D9D9",
-    "ring": "#67003D"
+    "input": "#776971",
+    "ring": "#67003D",
+    "scrim": "#1D161A"
   };
 
 const nativeToneColors = {
@@ -280,7 +409,15 @@ const nativewindThemeExtend = {
   colors: { ...withRamps(colors, nativeSemanticColors), ...nativeToneColors },
   fontFamily: nativeFontFamily,
   spacing: nativeSpacing,
-  borderRadius,
+  borderRadius: { ...borderRadius, ...{
+    "control": 12,
+    "card": 16,
+    "media": 12,
+    "panel": 24,
+    "sheet": 24,
+    "badge": 9999,
+    "pill": 9999
+  } },
   fontWeight,
 };
 

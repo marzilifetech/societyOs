@@ -9,34 +9,65 @@
  * the reason in color.ts.
  */
 
-import { PLATFORM, primary, secondary, status } from './brand';
+import { PLATFORM, PRIMARY, ROSE, WARM, neutral, primary, secondary, status } from './brand';
+import { hexToHsl, hslToHex, mix } from './color';
 
 export type SemanticPalette = Record<string, string>;
 
+/**
+ * The light palette: the website's warm canvas with white cards.
+ *
+ * Surface hierarchy, back to front: `background` (ivory canvas) → `band` /
+ * `band-subtle` (cream / parchment section bands) → `card` (white). `muted`
+ * (sand) fills chips, skeletons and inactive controls.
+ *
+ * Two border roles, on purpose:
+ *   - `card-border`, `border`: decorative. Maroon at 10% over white, as the
+ *     website draws its cards. Never the only thing marking a control's edge.
+ *   - `border-strong` (= `input`): the edge of a control. 3:1 on every surface,
+ *     because someone with low contrast sensitivity has to find the field.
+ *
+ * `link` and `ring` are the brand maroon; teal is a fill, never text on light
+ * (≈2.4:1 on white) — teal text uses `secondary-ink`.
+ */
 export const light: SemanticPalette = {
-  background: '#FFFFFF',
-  foreground: '#000000',
-  border: '#D9D9D9',
+  background: WARM.ivory,
+  foreground: neutral[900],
+  border: neutral[200],
+  'border-strong': neutral[500],
 
-  card: '#FAFAFA',
-  'card-foreground': '#000000',
-  'card-border': '#E6E6E6',
+  card: '#FFFFFF',
+  'card-foreground': neutral[900],
+  'card-border': mix(primary[500], '#FFFFFF', 0.1),
+
+  band: WARM.cream,
+  'band-foreground': neutral[900],
+  'band-subtle': WARM.parchment,
 
   popover: '#FFFFFF',
-  'popover-foreground': '#000000',
-  'popover-border': '#E6E6E6',
+  'popover-foreground': neutral[900],
+  'popover-border': mix(primary[500], '#FFFFFF', 0.1),
 
   primary: primary[500],
   'primary-foreground': '#FFFFFF',
+  /** Headings and text on a maroon band (the website's cream-on-maroon). */
+  'primary-band-foreground': WARM.cream,
+  emphasis: ROSE,
+  'emphasis-foreground': '#FFFFFF',
+  link: primary[500],
+  'link-hover': ROSE,
+
   secondary: secondary[500],
-  'secondary-foreground': '#000000',
+  'secondary-foreground': neutral[900],
+  'secondary-ink': secondary[800],
   accent: secondary[500],
-  'accent-foreground': '#000000',
+  'accent-foreground': neutral[900],
   platform: PLATFORM,
   'platform-foreground': '#FFFFFF',
 
-  muted: '#E6E6E6',
-  'muted-foreground': '#666666',
+  muted: WARM.sand,
+  'muted-foreground': neutral[600],
+  skeleton: WARM.sand,
 
   destructive: status.danger,
   'destructive-foreground': '#FFFFFF',
@@ -47,32 +78,91 @@ export const light: SemanticPalette = {
   info: status.info,
   'info-foreground': '#FFFFFF',
 
-  input: '#D9D9D9',
+  input: neutral[500],
   ring: primary[500],
+  /** Behind sheets and dialogs; used with opacity (`bg-scrim/50`). */
+  scrim: neutral[900],
 };
 
+/**
+ * Senior mode: the same surfaces, with stronger secondary text and borders.
+ * This replaces the alpha tweaks compat.ts applied to the old key shape.
+ */
+export const lightSenior: SemanticPalette = {
+  ...light,
+  'muted-foreground': neutral[700],
+  border: neutral[300],
+  'border-strong': neutral[600],
+  input: neutral[600],
+  'card-border': mix(primary[500], '#FFFFFF', 0.16),
+  'popover-border': mix(primary[500], '#FFFFFF', 0.16),
+};
+
+/**
+ * The dark-mode primary FILL. It has to clear 3:1 against the near-black
+ * canvas (to read as a button at all) AND keep a white label at 4.5:1, which
+ * leaves a narrow lightness band; 45% lightness at the brand hue sits in it.
+ */
+const DARK_PRIMARY_FILL = hslToHex({ h: hexToHsl(PRIMARY).h, s: 70, l: 45 });
+
+/**
+ * Dark: a warm near-black canvas. The brand maroon (#67003D) measured about
+ * 1.6:1 on black, so the primary fill lifts (DARK_PRIMARY_FILL) and links and
+ * the focus ring move to primary-300.
+ */
 export const dark: SemanticPalette = {
   ...light,
-  background: '#000000',
-  foreground: '#FFFFFF',
-  border: '#333333',
+  background: neutral[900],
+  foreground: neutral[50],
+  border: neutral[700],
+  'border-strong': neutral[400],
 
-  card: '#141414',
-  'card-foreground': '#FFFFFF',
-  'card-border': '#262626',
+  card: neutral[800],
+  'card-foreground': neutral[50],
+  'card-border': neutral[700],
 
-  popover: '#141414',
-  'popover-foreground': '#FFFFFF',
-  'popover-border': '#2E2E2E',
+  band: neutral[800],
+  'band-foreground': neutral[50],
+  'band-subtle': mix(neutral[800], neutral[900], 0.5),
 
+  popover: neutral[800],
+  'popover-foreground': neutral[50],
+  'popover-border': neutral[700],
+
+  primary: DARK_PRIMARY_FILL,
+  'primary-foreground': '#FFFFFF',
+  // Cream measures 4.44:1 on the lifted fill; white clears 4.5.
+  'primary-band-foreground': '#FFFFFF',
+  emphasis: primary[300],
+  'emphasis-foreground': neutral[900],
+  link: primary[300],
+  'link-hover': primary[200],
+
+  'secondary-foreground': neutral[900],
+  'secondary-ink': secondary[300],
+  'accent-foreground': neutral[900],
   platform: '#FFFFFF',
   'platform-foreground': '#000000',
 
-  muted: '#262626',
-  'muted-foreground': '#999999',
+  muted: mix(neutral[700], neutral[800], 0.5),
+  'muted-foreground': neutral[300],
+  skeleton: neutral[700],
 
-  input: '#404040',
+  input: neutral[400],
+  ring: primary[300],
+  scrim: '#000000',
 };
+
+export const darkSenior: SemanticPalette = {
+  ...dark,
+  'muted-foreground': neutral[200],
+  border: neutral[600],
+  'border-strong': neutral[300],
+  input: neutral[300],
+};
+
+/** Scheme × scale. `TokensProvider` picks one at runtime. */
+export const palettes = { light, lightSenior, dark, darkSenior } as const;
 
 /**
  * Status tones. ONE map, keyed by DOMAIN STATUS rather than by colour, so a

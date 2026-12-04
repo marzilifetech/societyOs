@@ -100,7 +100,7 @@ export function OtpCodeField({
                   backgroundColor: error
                     ? danger.surface
                     : char || active
-                      ? palette.background
+                      ? palette.card
                       : ramps.primary['50'],
                   opacity: disabled ? 0.5 : 1,
                 },

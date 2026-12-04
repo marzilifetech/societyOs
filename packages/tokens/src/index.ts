@@ -24,5 +24,6 @@ export * from './semantic';
 export * from './typography';
 export * from './space';
 export * from './motion';
+export * from './elevation';
 
 export { PRIMARY as BRAND_PRIMARY, SECONDARY as BRAND_SECONDARY } from './brand';

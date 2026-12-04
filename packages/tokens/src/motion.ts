@@ -44,3 +44,21 @@ export const REVEAL_DISTANCE = 20;
 
 /** Seconds between siblings revealed as a group, so a row reads as one gesture. */
 export const REVEAL_STAGGER = 0.08;
+
+/**
+ * Interaction presets (v2). Press feedback is a slight shrink, never a bounce;
+ * the website's hover scale (1.03) is softened for this audience. Sheets enter
+ * a little slower than they leave, so arriving content can be followed.
+ */
+export const motionPresets = {
+  pressScale: 0.98,
+  hoverScaleWeb: 1.02,
+  /** "Explore →" chevron nudge on hover/press. */
+  chevronNudgePx: 4,
+  durationMs: {
+    press: 120,
+    sheetEnter: 300,
+    sheetExit: 200,
+    toast: 200,
+  },
+} as const;

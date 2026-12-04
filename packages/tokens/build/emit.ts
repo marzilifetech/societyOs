@@ -24,7 +24,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-import { PLATFORM, primary, secondary, status } from '../src/brand';
+import { PLATFORM, WARM, neutral, primary, secondary, status } from '../src/brand';
 import { hslTriplet } from '../src/color';
 import {
   EASE_OUT,
@@ -33,21 +33,35 @@ import {
   REVEAL_STAGGER,
   duration,
   durationMs,
+  motionPresets,
 } from '../src/motion';
+import { shadow } from '../src/elevation';
 import {
   dark,
+  darkSenior,
   elevation,
   light,
+  lightSenior,
   opaqueButtonBorderIntensity,
   tonesDark,
   tonesLight,
 } from '../src/semantic';
-import { defaultSpaceScale, radius, seniorSpaceScale, spacing, webSpacing } from '../src/space';
 import {
+  defaultSpaceScale,
+  radius,
+  radiusRoles,
+  seniorSpaceScale,
+  spacing,
+  webSpacing,
+} from '../src/space';
+import {
+  BRICOLAGE,
   defaultFontScale,
   families,
   nativeFontFamilies,
+  scriptTypography,
   seniorFontScale,
+  textRoles,
   webFontSize,
   weights,
 } from '../src/typography';
@@ -77,6 +91,11 @@ function cssVars(palette: Record<string, string>, indent = '  '): string {
   return Object.entries(palette)
     .map(([name, hex]) => `${indent}--${name}: ${hslTriplet(hex)};`)
     .join('\n');
+}
+
+/** Only the roles that `next` changes relative to `base`. */
+function diff(next: Record<string, string>, base: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(Object.entries(next).filter(([k, v]) => base[k] !== v));
 }
 
 function toneVars(tones: typeof tonesLight, indent = '  '): string {
@@ -141,6 +160,17 @@ ${toneVars(tonesDark)}
   --opaque-button-border-intensity: ${opaqueButtonBorderIntensity.dark};
 
 ${derivedBorders(DERIVED)}
+}
+
+/* Senior scale (the in-app Care portal sets data-scale="senior"): stronger
+   secondary text and control borders, same surfaces. */
+[data-scale="senior"] {
+${cssVars(diff(lightSenior, light))}
+}
+
+.dark [data-scale="senior"],
+[data-scale="senior"].dark {
+${cssVars(diff(darkSenior, dark))}
 }
 
 /* Every animation stops for a reader who asked it to. The end state is applied
@@ -213,12 +243,14 @@ function withRamps(ramps, semantic) {
   return out;
 }
 
+// next/font sets --font-sans on <html>; the family name is the fallback.
+const fontStack = ['var(--font-sans)', '${families.sans}', 'ui-sans-serif', 'system-ui', 'sans-serif'];
 const fontFamily = {
-  heading: ['${families.heading}'],
-  body: ['${families.body}'],
-  display: ['${families.display}'],
-  ui: ['${families.ui}'],
-  sans: ['${families.body}'],
+  sans: fontStack,
+  heading: fontStack,
+  body: fontStack,
+  display: fontStack,
+  ui: fontStack,
 };
 
 const nativeFontFamily = {
@@ -239,6 +271,38 @@ const borderRadius = ${j(radius)};
 
 const fontSize = ${j(webFontSize)};
 
+// Web theme: ROLE keys only. Redefining Tailwind's own sm/md/lg/xl/2xl radius
+// or text sizes would silently change thousands of existing admin-web classes.
+const webBorderRadius = ${j(
+    Object.fromEntries(
+      Object.entries(radiusRoles).map(([k, v]) => [k, v >= 9999 ? '9999px' : `${v / 16}rem`]),
+    ),
+  )};
+
+const webBoxShadow = ${j({
+    card: shadow.card.web,
+    'card-raised': shadow.cardRaised.web,
+    cta: shadow.cta.web,
+    sheet: shadow.sheet.web,
+  })};
+
+/** \`text-body\`, \`text-title-1\`, …: size with its line height, tracking and weight. */
+const webTextRoles = ${j(
+    Object.fromEntries(
+      Object.entries(textRoles).map(([name, r]) => [
+        name.replace(/([a-z])([0-9])/, '$1-$2'),
+        [
+          `${defaultFontScale[r.size] / 16}rem`,
+          {
+            lineHeight: String(r.lineHeight),
+            fontWeight: String(r.weight),
+            ...('letterSpacing' in r ? { letterSpacing: `${r.letterSpacing}px` } : {}),
+          },
+        ],
+      ]),
+    ),
+  )};
+
 const fontWeight = ${j(weights)};
 
 const transitionTimingFunction = { 'ease-out-marzi': '${EASE_OUT_CSS}' };
@@ -254,8 +318,9 @@ const tailwindThemeExtend = {
   colors: { ...withRamps(colors, semanticColors), ...toneColors },
   fontFamily,
   spacing,
-  borderRadius,
-  fontSize,
+  borderRadius: webBorderRadius,
+  boxShadow: webBoxShadow,
+  fontSize: webTextRoles,
   fontWeight,
   transitionTimingFunction,
   transitionDuration,
@@ -282,7 +347,7 @@ const nativewindThemeExtend = {
   colors: { ...withRamps(colors, nativeSemanticColors), ...nativeToneColors },
   fontFamily: nativeFontFamily,
   spacing: nativeSpacing,
-  borderRadius,
+  borderRadius: { ...borderRadius, ...${j(radiusRoles)} },
   fontWeight,
 };
 
@@ -331,6 +396,22 @@ export const palette = ${j(light)} as const;
 
 export const paletteDark = ${j(dark)} as const;
 
+/** Senior scale: stronger secondary text and control borders, same surfaces. */
+export const paletteSenior = ${j(lightSenior)} as const;
+
+export const paletteDarkSenior = ${j(darkSenior)} as const;
+
+/** Scheme × scale; TokensProvider picks one at runtime. */
+export const palettes = {
+  light: palette,
+  lightSenior: paletteSenior,
+  dark: paletteDark,
+  darkSenior: paletteDarkSenior,
+} as const;
+
+/** The website's warm surfaces. Prefer the semantic roles above. */
+export const warm = ${j(WARM)} as const;
+
 export const tones: Record<Tone, ToneColors> = ${j(tonesLight)};
 
 export const tonesDarkResolved: Record<Tone, ToneColors> = ${j(tonesDark)};
@@ -338,7 +419,40 @@ export const tonesDarkResolved: Record<Tone, ToneColors> = ${j(tonesDark)};
 export const ramps = {
   primary: ${j(primary)},
   secondary: ${j(secondary)},
+  neutral: ${j(neutral)},
 } as const;
+
+/** Shadows (iOS fields + Android elevation), by role. */
+export const shadows = ${j(Object.fromEntries(Object.entries(shadow).map(([k, v]) => [k, v.native])))} as const;
+
+/** Radius by role: control, card, media, panel, sheet, badge, pill. */
+export const radiusRoles = ${j(radiusRoles)} as const;
+
+/** Text roles; sizes resolve from the active scale (defaultTokens / seniorTokens). */
+export const textRoles = ${j(textRoles)} as const;
+
+export type TextRoleName = keyof typeof textRoles;
+
+/** Indic scripts keep the system face with taller lines (Bricolage has no Indic glyphs). */
+export const scriptTypography = ${j(scriptTypography)} as const;
+
+/** Bricolage Grotesque files; also the \`fontFamily\` names on both platforms. */
+export const BRICOLAGE = ${j(BRICOLAGE)} as const;
+
+/** The Bricolage file for a weight (each weight is its own family on React Native). */
+export function fontForWeight(weight: number | string | undefined | null): string {
+  let n = 400;
+  if (weight === 'bold') n = 700;
+  else if (weight != null && weight !== 'normal') n = Number(weight) || 400;
+  if (n >= 750) return BRICOLAGE.extrabold;
+  if (n >= 650) return BRICOLAGE.bold;
+  if (n >= 550) return BRICOLAGE.semibold;
+  if (n >= 450) return BRICOLAGE.medium;
+  return BRICOLAGE.regular;
+}
+
+/** Press, hover and sheet timings (v2). Nothing exceeds motion.durationMs.max. */
+export const motionPresets = ${j(motionPresets)} as const;
 
 export const fonts = ${j(nativeFontFamilies)} as const;
 

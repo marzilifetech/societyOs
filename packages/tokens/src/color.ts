@@ -89,3 +89,17 @@ export function contrast(a: string, b: string): number {
   const lb = luminance(b);
   return round((Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05), 2);
 }
+
+/**
+ * `fg` at `alpha` composited over `bg`, as a solid hex. The website writes
+ * `border-marzi-maroon/10`; native has no alpha-over-whatever-is-behind, so the
+ * token is the solid colour that alpha produces over the surface it sits on.
+ */
+export function mix(fg: string, bg: string, alpha: number): string {
+  const ch = (hex: string, i: number) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
+  const out = [0, 1, 2].map((i) => Math.round(ch(fg, i) * alpha + ch(bg, i) * (1 - alpha)));
+  return `#${out
+    .map((v) => v.toString(16).padStart(2, '0'))
+    .join('')
+    .toUpperCase()}`;
+}

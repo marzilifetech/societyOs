@@ -9,25 +9,36 @@ import type { Tone, ToneColors } from '../src/semantic';
 
 /** Resolved hex values. React Native has no CSS custom properties. */
 export const palette = {
-    "background": "#FFFFFF",
-    "foreground": "#000000",
-    "border": "#D9D9D9",
-    "card": "#FAFAFA",
-    "card-foreground": "#000000",
-    "card-border": "#E6E6E6",
+    "background": "#FEF9F1",
+    "foreground": "#1D161A",
+    "border": "#DFD8DC",
+    "border-strong": "#776971",
+    "card": "#FFFFFF",
+    "card-foreground": "#1D161A",
+    "card-border": "#F0E6EC",
+    "band": "#F4E7CD",
+    "band-foreground": "#1D161A",
+    "band-subtle": "#F9F2E4",
     "popover": "#FFFFFF",
-    "popover-foreground": "#000000",
-    "popover-border": "#E6E6E6",
+    "popover-foreground": "#1D161A",
+    "popover-border": "#F0E6EC",
     "primary": "#67003D",
     "primary-foreground": "#FFFFFF",
+    "primary-band-foreground": "#F4E7CD",
+    "emphasis": "#A31C50",
+    "emphasis-foreground": "#FFFFFF",
+    "link": "#67003D",
+    "link-hover": "#A31C50",
     "secondary": "#51B7A2",
-    "secondary-foreground": "#000000",
+    "secondary-foreground": "#1D161A",
+    "secondary-ink": "#22584D",
     "accent": "#51B7A2",
-    "accent-foreground": "#000000",
+    "accent-foreground": "#1D161A",
     "platform": "#0A0A0A",
     "platform-foreground": "#FFFFFF",
-    "muted": "#E6E6E6",
-    "muted-foreground": "#666666",
+    "muted": "#F2E7DA",
+    "muted-foreground": "#5D5158",
+    "skeleton": "#F2E7DA",
     "destructive": "#DC2626",
     "destructive-foreground": "#FFFFFF",
     "success": "#16A34A",
@@ -36,30 +47,42 @@ export const palette = {
     "warning-foreground": "#000000",
     "info": "#2563EB",
     "info-foreground": "#FFFFFF",
-    "input": "#D9D9D9",
-    "ring": "#67003D"
+    "input": "#776971",
+    "ring": "#67003D",
+    "scrim": "#1D161A"
   } as const;
 
 export const paletteDark = {
-    "background": "#000000",
-    "foreground": "#FFFFFF",
-    "border": "#333333",
-    "card": "#141414",
-    "card-foreground": "#FFFFFF",
-    "card-border": "#262626",
-    "popover": "#141414",
-    "popover-foreground": "#FFFFFF",
-    "popover-border": "#2E2E2E",
-    "primary": "#67003D",
+    "background": "#1D161A",
+    "foreground": "#F8F6F8",
+    "border": "#483D43",
+    "border-strong": "#9B8C95",
+    "card": "#30272C",
+    "card-foreground": "#F8F6F8",
+    "card-border": "#483D43",
+    "band": "#30272C",
+    "band-foreground": "#F8F6F8",
+    "band-subtle": "#271F23",
+    "popover": "#30272C",
+    "popover-foreground": "#F8F6F8",
+    "popover-border": "#483D43",
+    "primary": "#C32281",
     "primary-foreground": "#FFFFFF",
+    "primary-band-foreground": "#FFFFFF",
+    "emphasis": "#D57BB1",
+    "emphasis-foreground": "#1D161A",
+    "link": "#D57BB1",
+    "link-hover": "#E2B1CE",
     "secondary": "#51B7A2",
-    "secondary-foreground": "#000000",
+    "secondary-foreground": "#1D161A",
+    "secondary-ink": "#8CCFC1",
     "accent": "#51B7A2",
-    "accent-foreground": "#000000",
+    "accent-foreground": "#1D161A",
     "platform": "#FFFFFF",
     "platform-foreground": "#000000",
-    "muted": "#262626",
-    "muted-foreground": "#999999",
+    "muted": "#3C3238",
+    "muted-foreground": "#C2B7BE",
+    "skeleton": "#483D43",
     "destructive": "#DC2626",
     "destructive-foreground": "#FFFFFF",
     "success": "#16A34A",
@@ -68,8 +91,114 @@ export const paletteDark = {
     "warning-foreground": "#000000",
     "info": "#2563EB",
     "info-foreground": "#FFFFFF",
-    "input": "#404040",
-    "ring": "#67003D"
+    "input": "#9B8C95",
+    "ring": "#D57BB1",
+    "scrim": "#000000"
+  } as const;
+
+/** Senior scale: stronger secondary text and control borders, same surfaces. */
+export const paletteSenior = {
+    "background": "#FEF9F1",
+    "foreground": "#1D161A",
+    "border": "#C2B7BE",
+    "border-strong": "#5D5158",
+    "card": "#FFFFFF",
+    "card-foreground": "#1D161A",
+    "card-border": "#E7D6E0",
+    "band": "#F4E7CD",
+    "band-foreground": "#1D161A",
+    "band-subtle": "#F9F2E4",
+    "popover": "#FFFFFF",
+    "popover-foreground": "#1D161A",
+    "popover-border": "#E7D6E0",
+    "primary": "#67003D",
+    "primary-foreground": "#FFFFFF",
+    "primary-band-foreground": "#F4E7CD",
+    "emphasis": "#A31C50",
+    "emphasis-foreground": "#FFFFFF",
+    "link": "#67003D",
+    "link-hover": "#A31C50",
+    "secondary": "#51B7A2",
+    "secondary-foreground": "#1D161A",
+    "secondary-ink": "#22584D",
+    "accent": "#51B7A2",
+    "accent-foreground": "#1D161A",
+    "platform": "#0A0A0A",
+    "platform-foreground": "#FFFFFF",
+    "muted": "#F2E7DA",
+    "muted-foreground": "#483D43",
+    "skeleton": "#F2E7DA",
+    "destructive": "#DC2626",
+    "destructive-foreground": "#FFFFFF",
+    "success": "#16A34A",
+    "success-foreground": "#FFFFFF",
+    "warning": "#D97706",
+    "warning-foreground": "#000000",
+    "info": "#2563EB",
+    "info-foreground": "#FFFFFF",
+    "input": "#5D5158",
+    "ring": "#67003D",
+    "scrim": "#1D161A"
+  } as const;
+
+export const paletteDarkSenior = {
+    "background": "#1D161A",
+    "foreground": "#F8F6F8",
+    "border": "#5D5158",
+    "border-strong": "#C2B7BE",
+    "card": "#30272C",
+    "card-foreground": "#F8F6F8",
+    "card-border": "#483D43",
+    "band": "#30272C",
+    "band-foreground": "#F8F6F8",
+    "band-subtle": "#271F23",
+    "popover": "#30272C",
+    "popover-foreground": "#F8F6F8",
+    "popover-border": "#483D43",
+    "primary": "#C32281",
+    "primary-foreground": "#FFFFFF",
+    "primary-band-foreground": "#FFFFFF",
+    "emphasis": "#D57BB1",
+    "emphasis-foreground": "#1D161A",
+    "link": "#D57BB1",
+    "link-hover": "#E2B1CE",
+    "secondary": "#51B7A2",
+    "secondary-foreground": "#1D161A",
+    "secondary-ink": "#8CCFC1",
+    "accent": "#51B7A2",
+    "accent-foreground": "#1D161A",
+    "platform": "#FFFFFF",
+    "platform-foreground": "#000000",
+    "muted": "#3C3238",
+    "muted-foreground": "#DFD8DC",
+    "skeleton": "#483D43",
+    "destructive": "#DC2626",
+    "destructive-foreground": "#FFFFFF",
+    "success": "#16A34A",
+    "success-foreground": "#FFFFFF",
+    "warning": "#D97706",
+    "warning-foreground": "#000000",
+    "info": "#2563EB",
+    "info-foreground": "#FFFFFF",
+    "input": "#C2B7BE",
+    "ring": "#D57BB1",
+    "scrim": "#000000"
+  } as const;
+
+/** Scheme × scale; TokensProvider picks one at runtime. */
+export const palettes = {
+  light: palette,
+  lightSenior: paletteSenior,
+  dark: paletteDark,
+  darkSenior: paletteDarkSenior,
+} as const;
+
+/** The website's warm surfaces. Prefer the semantic roles above. */
+export const warm = {
+    "ivory": "#FEF9F1",
+    "cream": "#F4E7CD",
+    "parchment": "#F9F2E4",
+    "sand": "#F2E7DA"
   } as const;
 
 export const tones: Record<Tone, ToneColors> = {
@@ -163,7 +292,212 @@ export const ramps = {
     "800": "#22584D",
     "900": "#173A33"
   },
+  neutral: {
+    "50": "#F8F6F8",
+    "100": "#EFEBED",
+    "200": "#DFD8DC",
+    "300": "#C2B7BE",
+    "400": "#9B8C95",
+    "500": "#776971",
+    "600": "#5D5158",
+    "700": "#483D43",
+    "800": "#30272C",
+    "900": "#1D161A"
+  },
 } as const;
+
+/** Shadows (iOS fields + Android elevation), by role. */
+export const shadows = {
+    "none": {
+      "shadowColor": "#1D161A",
+      "shadowOffset": {
+        "width": 0,
+        "height": 0
+      },
+      "shadowOpacity": 0,
+      "shadowRadius": 0,
+      "elevation": 0
+    },
+    "card": {
+      "shadowColor": "#1D161A",
+      "shadowOffset": {
+        "width": 0,
+        "height": 1
+      },
+      "shadowOpacity": 0.07,
+      "shadowRadius": 3,
+      "elevation": 1
+    },
+    "cardRaised": {
+      "shadowColor": "#1D161A",
+      "shadowOffset": {
+        "width": 0,
+        "height": 6
+      },
+      "shadowOpacity": 0.12,
+      "shadowRadius": 12,
+      "elevation": 6
+    },
+    "cta": {
+      "shadowColor": "#1D161A",
+      "shadowOffset": {
+        "width": 0,
+        "height": 3
+      },
+      "shadowOpacity": 0.14,
+      "shadowRadius": 6,
+      "elevation": 3
+    },
+    "sheet": {
+      "shadowColor": "#1D161A",
+      "shadowOffset": {
+        "width": 0,
+        "height": -6
+      },
+      "shadowOpacity": 0.16,
+      "shadowRadius": 16,
+      "elevation": 12
+    }
+  } as const;
+
+/** Radius by role: control, card, media, panel, sheet, badge, pill. */
+export const radiusRoles = {
+    "control": 12,
+    "card": 16,
+    "media": 12,
+    "panel": 24,
+    "sheet": 24,
+    "badge": 9999,
+    "pill": 9999
+  } as const;
+
+/** Text roles; sizes resolve from the active scale (defaultTokens / seniorTokens). */
+export const textRoles = {
+    "display": {
+      "size": "font4xl",
+      "weight": 800,
+      "lineHeight": 1.15,
+      "letterSpacing": -0.5,
+      "maxFontSizeMultiplier": 1.4
+    },
+    "title1": {
+      "size": "font3xl",
+      "weight": 700,
+      "lineHeight": 1.2,
+      "maxFontSizeMultiplier": 1.4
+    },
+    "title2": {
+      "size": "font2xl",
+      "weight": 700,
+      "lineHeight": 1.25,
+      "maxFontSizeMultiplier": 1.4
+    },
+    "title3": {
+      "size": "fontXl",
+      "weight": 600,
+      "lineHeight": 1.3,
+      "maxFontSizeMultiplier": 1.6
+    },
+    "headline": {
+      "size": "fontLg",
+      "weight": 600,
+      "lineHeight": 1.35,
+      "maxFontSizeMultiplier": 1.6
+    },
+    "body": {
+      "size": "fontBase",
+      "weight": 400,
+      "lineHeight": 1.5,
+      "maxFontSizeMultiplier": 2
+    },
+    "bodyStrong": {
+      "size": "fontBase",
+      "weight": 600,
+      "lineHeight": 1.5,
+      "maxFontSizeMultiplier": 2
+    },
+    "label": {
+      "size": "fontBase",
+      "weight": 700,
+      "lineHeight": 1.3,
+      "maxFontSizeMultiplier": 1.6
+    },
+    "caption": {
+      "size": "fontSm",
+      "weight": 400,
+      "lineHeight": 1.45,
+      "maxFontSizeMultiplier": 2
+    },
+    "overline": {
+      "size": "fontXs",
+      "weight": 700,
+      "lineHeight": 1.3,
+      "letterSpacing": 0.8,
+      "maxFontSizeMultiplier": 1.6
+    },
+    "numeric": {
+      "size": "fontBase",
+      "weight": 600,
+      "lineHeight": 1.4,
+      "maxFontSizeMultiplier": 1.6,
+      "tabular": true
+    }
+  } as const;
+
+export type TextRoleName = keyof typeof textRoles;
+
+/** Indic scripts keep the system face with taller lines (Bricolage has no Indic glyphs). */
+export const scriptTypography = {
+    "hi": {
+      "lineHeightScale": 1.15
+    },
+    "mr": {
+      "lineHeightScale": 1.15
+    },
+    "kn": {
+      "lineHeightScale": 1.15
+    },
+    "ta": {
+      "lineHeightScale": 1.15
+    },
+    "te": {
+      "lineHeightScale": 1.15
+    }
+  } as const;
+
+/** Bricolage Grotesque files; also the `fontFamily` names on both platforms. */
+export const BRICOLAGE = {
+    "regular": "BricolageGrotesque_400Regular",
+    "medium": "BricolageGrotesque_500Medium",
+    "semibold": "BricolageGrotesque_600SemiBold",
+    "bold": "BricolageGrotesque_700Bold",
+    "extrabold": "BricolageGrotesque_800ExtraBold"
+  } as const;
+
+/** The Bricolage file for a weight (each weight is its own family on React Native). */
+export function fontForWeight(weight: number | string | undefined | null): string {
+  let n = 400;
+  if (weight === 'bold') n = 700;
+  else if (weight != null && weight !== 'normal') n = Number(weight) || 400;
+  if (n >= 750) return BRICOLAGE.extrabold;
+  if (n >= 650) return BRICOLAGE.bold;
+  if (n >= 550) return BRICOLAGE.semibold;
+  if (n >= 450) return BRICOLAGE.medium;
+  return BRICOLAGE.regular;
+}
+
+/** Press, hover and sheet timings (v2). Nothing exceeds motion.durationMs.max. */
+export const motionPresets = {
+    "pressScale": 0.98,
+    "hoverScaleWeb": 1.02,
+    "chevronNudgePx": 4,
+    "durationMs": {
+      "press": 120,
+      "sheetEnter": 300,
+      "sheetExit": 200,
+      "toast": 200
+    }
+  } as const;
 
 export const fonts = {
     "montserratRegular": "Montserrat_400Regular",
@@ -243,6 +577,9 @@ export const defaultTokens = {
     "iconMd": 22,
     "iconLg": 28,
     "iconXl": 36,
+    "bandPaddingY": 32,
+    "listRowMinHeight": 56,
+    "controlHeight": 48,
     "fontWeight": {
       "regular": "400",
       "medium": "500",
@@ -282,6 +619,9 @@ export const seniorTokens: TokenScale = {
     "iconMd": 24,
     "iconLg": 32,
     "iconXl": 42,
+    "bandPaddingY": 36,
+    "listRowMinHeight": 64,
+    "controlHeight": 56,
     "fontWeight": {
       "regular": "400",
       "medium": "500",

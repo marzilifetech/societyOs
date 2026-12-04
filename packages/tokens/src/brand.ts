@@ -13,8 +13,22 @@ import { hslToHex, hexToHsl } from './color';
 
 /** Deep Maroon. The brand action. */
 export const PRIMARY = '#67003D';
-/** Teal. The supporting action, and the accent. */
+/** Teal. The supporting action, and the accent. Never text on a light surface. */
 export const SECONDARY = '#51B7A2';
+/** Rose. The website's hover/press tint and promo accent (`--color-marzi-rose`). */
+export const ROSE = '#A31C50';
+
+/**
+ * The website's warm surfaces (marzi-web-next globals.css, Oct 2026 home
+ * redesign): an ivory canvas, cream and parchment section bands, sand for
+ * muted fills. Cards stay white on top of them.
+ */
+export const WARM = {
+  ivory: '#FEF9F1',
+  cream: '#F4E7CD',
+  parchment: '#F9F2E4',
+  sand: '#F2E7DA',
+} as const;
 
 export type Ramp = Record<50 | 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900, string>;
 
@@ -43,6 +57,22 @@ const RAMP_SHAPE = {
     800: [100, 10],
     900: [100, 7],
   },
+  /**
+   * Warm greys: the maroon hue at 6–12% saturation, so text and dividers sit
+   * naturally on ivory and cream instead of reading as cold blue-grey.
+   */
+  neutral: {
+    50: [12, 97],
+    100: [10, 93],
+    200: [9, 86],
+    300: [8, 74],
+    400: [7, 58],
+    500: [6, 44],
+    600: [7, 34],
+    700: [8, 26],
+    800: [10, 17],
+    900: [12, 10],
+  },
   secondary: {
     50: [45, 95],
     100: [44, 88],
@@ -68,6 +98,7 @@ function buildRamp(hex: string, shape: Record<string, readonly [number, number] 
 
 export const primary: Ramp = buildRamp(PRIMARY, RAMP_SHAPE.primary);
 export const secondary: Ramp = buildRamp(SECONDARY, RAMP_SHAPE.secondary);
+export const neutral: Ramp = buildRamp(PRIMARY, RAMP_SHAPE.neutral);
 
 /**
  * Status colours.
