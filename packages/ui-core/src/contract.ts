@@ -28,8 +28,25 @@
 
 import type { ReactNode, Ref } from 'react';
 
-/** Visual intent. See DESIGN-SYSTEM.md §10. */
-export type Tone = 'primary' | 'secondary' | 'platform' | 'destructive' | 'ghost';
+import type { AsyncState } from './async-state';
+
+/**
+ * Visual intent. See DESIGN-SYSTEM.md §10.
+ *   outline  bordered, transparent — the secondary action next to a primary
+ *   inverse  for a maroon band: light fill, maroon label (the website's
+ *            ivory-on-maroon pill)
+ */
+export type Tone =
+  | 'primary'
+  | 'secondary'
+  | 'outline'
+  | 'inverse'
+  | 'platform'
+  | 'destructive'
+  | 'ghost';
+
+/** `compact` is for admin data tables only; everything else is comfortable. */
+export type Density = 'comfortable' | 'compact';
 
 export type Size = 'sm' | 'md' | 'lg';
 
@@ -88,8 +105,13 @@ export type CardPadding = 'none' | 'sm' | 'md' | 'lg';
 export type CardProps = BaseProps & {
   children: ReactNode;
   padding?: CardPadding;
+  /** elevated: white + shadow (default). flat: border only. tinted: a status tone's surface. */
+  variant?: 'elevated' | 'flat' | 'tinted';
+  tint?: StatusTone;
   /** Makes the whole card activatable. Adds the button role and press feedback. */
   onPress?: () => void;
+  /** Required with onPress when the card's text does not say what it does. */
+  accessibilityLabel?: string;
 };
 
 // ─── StatusChip ──────────────────────────────────────────────────────────────
@@ -119,4 +141,198 @@ export type SkeletonProps = BaseProps & {
   width?: number | `${number}%`;
   height?: number;
   radius?: number;
+};
+
+// ─── Text ────────────────────────────────────────────────────────────────────
+
+/** Text roles from @marzi/tokens textRoles. A screen names a role, never a size. */
+export type TextVariant =
+  | 'display'
+  | 'title1'
+  | 'title2'
+  | 'title3'
+  | 'headline'
+  | 'body'
+  | 'bodyStrong'
+  | 'label'
+  | 'caption'
+  | 'overline'
+  | 'numeric';
+
+export type TextTone =
+  | 'default'
+  | 'muted'
+  | 'primary'
+  | 'emphasis'
+  | 'inverse'
+  | 'link'
+  | 'destructive'
+  | 'success';
+
+export type TextProps = BaseProps & {
+  children: ReactNode;
+  variant?: TextVariant;
+  tone?: TextTone;
+  /** Truncate after N lines; the full text stays in the accessible name. */
+  numberOfLines?: number;
+};
+
+export type HeadingProps = BaseProps & {
+  children: ReactNode;
+  level: 1 | 2 | 3;
+  /** The website's maroon underline accent under a section heading. */
+  underline?: boolean;
+};
+
+// ─── Actions ─────────────────────────────────────────────────────────────────
+
+export type IconButtonProps = BaseProps & {
+  /** Platform glyph: an Ionicons name on native, a node on web. */
+  icon: unknown;
+  onPress: () => void;
+  /** Required: an icon alone has no accessible name. */
+  accessibilityLabel: string;
+  tone?: Tone;
+  size?: Size;
+  disabled?: boolean;
+};
+
+export type TextLinkProps = BaseProps & {
+  children: ReactNode;
+  onPress: () => void;
+  /** The website's "Explore →" chevron. */
+  chevron?: boolean;
+};
+
+// ─── Surfaces and layout ─────────────────────────────────────────────────────
+
+export type MediaCardProps = BaseProps & {
+  /** Image source: a URI on native, a src string on web. */
+  image: unknown;
+  /** Describes the image for a screen reader; '' when purely decorative. */
+  imageAlt: string;
+  title: string;
+  /** The maroon bold line under the title. */
+  tagline?: string;
+  body?: string;
+  /** A maroon pill over the photo, e.g. "This Saturday". */
+  badge?: string;
+  actionLabel?: string;
+  onPress?: () => void;
+};
+
+export type SectionSurface = 'canvas' | 'band' | 'band-subtle' | 'primary' | 'emphasis';
+
+export type SectionProps = BaseProps & {
+  children: ReactNode;
+  surface?: SectionSurface;
+  title?: string;
+  action?: { label: string; onPress: () => void };
+};
+
+export type HeroProps = BaseProps & {
+  title: string;
+  subtitle?: string;
+  icon?: unknown;
+  step?: { current: number; total: number };
+  onBack?: () => void;
+  /** Collapses to the title while the keyboard is open. */
+  compact?: boolean;
+  surface?: 'gradient' | 'band' | 'primary';
+};
+
+export type ScreenHeaderProps = BaseProps & {
+  title: string;
+  subtitle?: string;
+  onBack?: () => void;
+  actions?: ReactNode;
+  variant?: 'large' | 'compact' | 'onBand';
+};
+
+export type ListRowProps = BaseProps & {
+  title: string;
+  subtitle?: string;
+  meta?: string;
+  leading?: ReactNode;
+  trailing?: 'chevron' | ReactNode;
+  onPress?: () => void;
+  disabled?: boolean;
+};
+
+export type BadgeProps = BaseProps & {
+  children: ReactNode;
+  tone?: StatusTone | 'primary';
+  /** Over a photo: solid maroon pill, as on the website. */
+  onMedia?: boolean;
+};
+
+export type SegmentedOption<T extends string> = { value: T; label: string };
+
+export type SegmentedControlProps<T extends string> = BaseProps & {
+  options: SegmentedOption<T>[];
+  value: T;
+  onChange: (value: T) => void;
+  /** What the group chooses, e.g. "Period". */
+  accessibilityLabel: string;
+};
+
+// ─── Forms ───────────────────────────────────────────────────────────────────
+
+export type TextFieldProps = BaseProps & {
+  /** Always visible above the field. A placeholder is not a label. */
+  label: string;
+  value: string;
+  onChangeText: (text: string) => void;
+  onBlur?: () => void;
+  hint?: string;
+  /** Shown under the field, announced, and the field's border turns destructive. */
+  error?: string;
+  /** e.g. "+91" before a phone number. */
+  prefix?: string;
+  placeholder?: string;
+  keyboardType?: 'default' | 'number-pad' | 'phone-pad' | 'email-address';
+  secureTextEntry?: boolean;
+  autoComplete?: string;
+  maxLength?: number;
+  disabled?: boolean;
+};
+
+// ─── States and feedback ─────────────────────────────────────────────────────
+
+export type ErrorStateProps = BaseProps & {
+  title?: string;
+  body?: string;
+  onRetry?: () => void;
+  /** Offline wording and icon instead of the generic failure. */
+  offline?: boolean;
+};
+
+export type AsyncStateProps = BaseProps & {
+  /** From resolveAsyncState(). */
+  state: AsyncState;
+  children: ReactNode;
+  /** A skeleton shaped like the content; a spinner is the fallback. */
+  loading?: ReactNode;
+  empty: EmptyStateProps;
+  onRetry?: () => void;
+};
+
+export type BannerProps = BaseProps & {
+  tone: StatusTone;
+  title: string;
+  body?: string;
+  action?: { label: string; onPress: () => void };
+  onDismiss?: () => void;
+};
+
+export type ConfirmDialogProps = BaseProps & {
+  visible: boolean;
+  title: string;
+  body?: string;
+  confirmLabel: string;
+  cancelLabel?: string;
+  /** The confirm button turns destructive; use for anything irreversible. */
+  destructive?: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
 };

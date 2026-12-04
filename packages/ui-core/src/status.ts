@@ -170,3 +170,20 @@ export function statusToTone(domain: StatusDomain, status: string): StatusTone {
 export function knownStatuses(domain: StatusDomain): string[] {
   return Object.keys(DOMAINS[domain]);
 }
+
+/** Words that read better than the code would, per domain. */
+const LABEL_OVERRIDES: Partial<Record<StatusDomain, Record<string, string>>> = {
+  request: { UNDER_REVIEW: 'Being reviewed', OVERDUE: 'Overdue' },
+  visitor: { LEFT_AT_SECURITY: 'Left at security' },
+};
+
+/**
+ * A status as words: `IN_PROGRESS` → "In progress". Unknown statuses still
+ * read as words (the backend can add one before the apps know about it).
+ */
+export function statusLabel(domain: StatusDomain, status: string): string {
+  const override = LABEL_OVERRIDES[domain]?.[status];
+  if (override) return override;
+  const words = status.toLowerCase().replace(/_/g, ' ').trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
