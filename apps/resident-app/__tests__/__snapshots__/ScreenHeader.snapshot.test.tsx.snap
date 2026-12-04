@@ -4,7 +4,7 @@ exports[`ScreenHeader renders title + subtitle 1`] = `
 <View
   style={
     {
-      "backgroundColor": "#FFFFFF",
+      "backgroundColor": "#FEF9F1",
       "paddingTop": 0,
     }
   }
@@ -71,7 +71,7 @@ exports[`ScreenHeader renders title + subtitle 1`] = `
       }
     >
       <Icon
-        color="#000000"
+        color="#1D161A"
         name="chevron-back"
         size={24}
       />
@@ -92,7 +92,7 @@ exports[`ScreenHeader renders title + subtitle 1`] = `
             {},
             null,
             {
-              "color": "#000000",
+              "color": "#1D161A",
               "fontSize": 20,
               "fontWeight": "700",
               "letterSpacing": 0.2,
@@ -111,7 +111,7 @@ exports[`ScreenHeader renders title + subtitle 1`] = `
             {},
             null,
             {
-              "color": "rgba(0,0,0,0.70)",
+              "color": "#5D5158",
               "fontSize": 14,
               "marginTop": 2,
             },
@@ -130,7 +130,7 @@ exports[`ScreenHeader renders title only (default) 1`] = `
 <View
   style={
     {
-      "backgroundColor": "#FFFFFF",
+      "backgroundColor": "#FEF9F1",
       "paddingTop": 0,
     }
   }
@@ -197,7 +197,7 @@ exports[`ScreenHeader renders title only (default) 1`] = `
       }
     >
       <Icon
-        color="#000000"
+        color="#1D161A"
         name="chevron-back"
         size={24}
       />
@@ -218,7 +218,7 @@ exports[`ScreenHeader renders title only (default) 1`] = `
             {},
             null,
             {
-              "color": "#000000",
+              "color": "#1D161A",
               "fontSize": 20,
               "fontWeight": "700",
               "letterSpacing": 0.2,
