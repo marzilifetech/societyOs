@@ -1,8 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
-import { LinearGradient } from 'expo-linear-gradient';
-
-import { brandGradient } from '@marzi/tokens';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
@@ -17,10 +14,13 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Skeleton, ThemedText } from '../../src/components/ui';
-import { useTheme } from '../../src/hooks/useTheme';
-import { api } from '../../src/lib/api';
-import { APP_VERSION_LABEL } from '../../src/lib/app-version';
+import { palette, ramps } from '@marzi/tokens/native';
+
+import { AuthHero, HERO_OVERLAP_MULTIPLIER } from '@/components/auth/AuthHero';
+import { Skeleton, ThemedText } from '@/components/ui';
+import { useTheme } from '@/hooks/useTheme';
+import { api } from '@/lib/api';
+import { APP_VERSION_LABEL } from '@/lib/app-version';
 
 interface Society {
   id: string;
@@ -30,11 +30,11 @@ interface Society {
 
 const SUPPORT_PHONE = '+918047188888';
 
-// Soft brand tint for avatars / icon chips (accentPrimary #821A52 @ ~8%).
-const BRAND_SOFT = 'rgba(130,26,82,0.08)';
+// Soft brand tint for avatars, icon chips and the support button.
+const BRAND_SOFT = ramps.primary['50'];
 
 const cardShadow = {
-  shadowColor: '#000',
+  shadowColor: palette.foreground,
   shadowOffset: { width: 0, height: 2 },
   shadowOpacity: 0.06,
   shadowRadius: 10,
@@ -76,50 +76,19 @@ export default function SocietySelectScreen() {
       {/* Dark maroon header → light status-bar icons */}
       <StatusBar style="light" />
 
-      {/* Branded gradient hero — full-bleed under the status bar, rounded base. */}
-      <LinearGradient
-        colors={[...brandGradient]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={{
-          paddingTop: insets.top + 24,
-          paddingBottom: 52,
-          paddingHorizontal: t.screenPadding,
-          borderBottomLeftRadius: 28,
-          borderBottomRightRadius: 28,
-        }}
-      >
-        <View
-          style={{
-            width: 52,
-            height: 52,
-            borderRadius: 16,
-            backgroundColor: 'rgba(255,255,255,0.16)',
-            alignItems: 'center',
-            justifyContent: 'center',
-            marginBottom: 16,
-          }}
-        >
-          <Ionicons name="business" size={26} color="#FFFFFF" />
-        </View>
-        <ThemedText
-          variant="heading"
-          accessibilityRole="header"
-          color="#FFFFFF"
-          style={{ marginBottom: 6 }}
-        >
-          Find your society
-        </ThemedText>
-        <ThemedText variant="body" color="rgba(255,255,255,0.82)">
-          Search by name or city to get started
-        </ThemedText>
-      </LinearGradient>
+      {/* The maroon top every sign-in step shares (AuthHero). */}
+      <AuthHero
+        icon="business"
+        step={{ current: 1, total: 3 }}
+        title="Find your society"
+        subtitle="Search by name or city to get started."
+      />
 
       {/* Floating search pill — overlaps the gradient's rounded base. */}
       <View
         style={{
           paddingHorizontal: t.screenPadding,
-          marginTop: -26,
+          marginTop: -t.sectionGap * HERO_OVERLAP_MULTIPLIER,
           marginBottom: t.sectionGap,
         }}
       >

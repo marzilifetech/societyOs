@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 
 import { ApiClient, type TokenPair } from '@societyos/api-client';
+import { classifyOtpError, type OtpErrorKind } from '@societyos/mobile-core';
 
 const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000/v1';
 
@@ -147,4 +148,43 @@ export function clientForSession(
   });
   // The CURRENT refresh token: a refresh on the way rotates the captured one.
   return Object.assign(client, { refreshToken: () => refresh });
+}
+
+/** Sign-in step an OTP error happened on. */
+export type OtpStep = 'send' | 'verify';
+
+export type OtpErrorCopy = { kind: OtpErrorKind; message: string };
+
+/** The usual wrong-code lockout on the server (OTP_LOCKOUT_SECONDS). */
+const DEFAULT_LOCK_MINUTES = 15;
+
+/**
+ * What to tell a guard or staff member when sending or checking the sign-in
+ * code fails. Says what to do next; a wrong code used to read "Unauthorized
+ * Exception". In production an expired code also arrives as a wrong one.
+ */
+export function otpErrorMessage(err: unknown, step: OtpStep): OtpErrorCopy {
+  const { kind, retryAfterSeconds } = classifyOtpError(err);
+  const minutes = Math.max(1, Math.ceil((retryAfterSeconds ?? DEFAULT_LOCK_MINUTES * 60) / 60));
+  const wait = minutes === 1 ? 'a minute' : `${minutes} minutes`;
+  const messages: Record<OtpErrorKind, string> = {
+    wrong_code:
+      'That code is not right. Check the latest SMS and type it again, or tap “Resend code” for a new one.',
+    expired: 'That code has expired. Tap “Resend code” to get a new one.',
+    locked: `Too many wrong codes. Please wait ${wait}, then ask for a new code.`,
+    rate_limited:
+      step === 'send'
+        ? `Several codes were requested. Please wait ${retryAfterSeconds ? wait : 'a minute'} and try again.`
+        : `Too many tries. Please wait ${retryAfterSeconds ? wait : 'a minute'} and try again.`,
+    not_registered:
+      'This number is not registered as staff for this society. Please ask your supervisor to add you.',
+    blocked: 'This account cannot sign in right now. Please contact your supervisor.',
+    network: 'No internet connection. Please check your data or Wi-Fi and try again.',
+    server: 'Our service had a hiccup. Please try again in a moment.',
+    unknown:
+      step === 'send'
+        ? 'We could not send the code. Check the number and try again.'
+        : 'We could not check the code. Please try again.',
+  };
+  return { kind, message: messages[kind] };
 }

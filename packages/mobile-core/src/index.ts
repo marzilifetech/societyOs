@@ -10,3 +10,10 @@ export {
   type BannerPayload,
   type BannerPayloadInput,
 } from './notification-payload';
+export {
+  toAsciiDigits,
+  formatIndianMobile,
+  classifyOtpError,
+  type OtpErrorInfo,
+  type OtpErrorKind,
+} from './otp-auth';

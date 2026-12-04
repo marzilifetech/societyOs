@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState, useRef, useEffect } from 'react';
+import { useCallback, useState, useRef, useEffect } from 'react';
 import {
   View,
   Text,
@@ -12,6 +12,8 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  AccessibilityInfo,
+  Keyboard,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -21,40 +23,16 @@ import {
   type VerifyOtpPayload,
   type StaffUser,
 } from '@societyos/api-client';
+import { toAsciiDigits } from '@societyos/mobile-core';
 
-import { api } from '../../src/lib/api';
+import { api, otpErrorMessage } from '../../src/lib/api';
 import { useAuthStore } from '../../src/store/auth.store';
 import { useLockStore } from '../../src/store/lock.store';
 
 const OTP_LENGTH = 4;
 const RESEND_SECONDS = 30;
-
-/** Same regional-script normalisation as phone-entry — see the note there. */
-const NUMERIC_RANGES: Array<[number, number]> = [
-  [0x0660, 0x0669],
-  [0x06f0, 0x06f9],
-  [0x0966, 0x096f],
-  [0x09e6, 0x09ef],
-  [0x0a66, 0x0a6f],
-  [0x0ae6, 0x0aef],
-  [0x0b66, 0x0b6f],
-  [0x0be6, 0x0bef],
-  [0x0c66, 0x0c6f],
-  [0x0ce6, 0x0cef],
-  [0x0d66, 0x0d6f],
-];
-
-const toAsciiDigits = (input: string) =>
-  Array.from(input)
-    .map((ch) => {
-      const code = ch.codePointAt(0) ?? 0;
-      for (const [start, end] of NUMERIC_RANGES) {
-        if (code >= start && code <= end) return String.fromCharCode(0x30 + (code - start));
-      }
-      return ch;
-    })
-    .join('')
-    .replace(/\D/g, '');
+/** Seconds a lockout lasts when the server does not say (OTP_LOCKOUT_SECONDS). */
+const DEFAULT_LOCK_SECONDS = 15 * 60;
 
 /**
  * OTP entry: ONE hidden input behind four drawn boxes.
@@ -84,6 +62,7 @@ export default function OtpVerifyScreen() {
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [locked, setLocked] = useState(false);
   const [resendCountdown, setResendCountdown] = useState(RESEND_SECONDS);
 
   const hiddenInput = useRef<TextInput | null>(null);
@@ -97,7 +76,29 @@ export default function OtpVerifyScreen() {
     return () => clearTimeout(t);
   }, [resendCountdown]);
 
+  /**
+   * Back to the code field with the keyboard open. If the field kept focus but
+   * the keyboard was dismissed, Android ignores focus(), so blur first and
+   * focus on the next frame. (A plain focus() here left a guard who typed a
+   * wrong code with no keyboard.)
+   */
+  const reopenKeyboard = useCallback(() => {
+    const input = hiddenInput.current;
+    if (!input) return;
+    if (input.isFocused() && Keyboard.isVisible()) return;
+    if (input.isFocused()) input.blur();
+    requestAnimationFrame(() => hiddenInput.current?.focus());
+  }, []);
+
+  /** Show an error and read it out, since red boxes alone say nothing to TalkBack. */
+  const showError = (message: string) => {
+    setError(message);
+    AccessibilityInfo.announceForAccessibility(message);
+  };
+
   const handleChange = (text: string) => {
+    // Typing over a code that is being checked would race it.
+    if (loading) return;
     const digits = toAsciiDigits(text).slice(0, OTP_LENGTH);
     setCode(digits);
     if (error) setError(null);
@@ -108,7 +109,7 @@ export default function OtpVerifyScreen() {
   };
 
   const handleVerify = async (value: string) => {
-    if (submitting.current) return;
+    if (submitting.current || locked) return;
     if (!societyId) {
       router.replace('/(auth)/society-select' as any);
       return;
@@ -157,10 +158,20 @@ export default function OtpVerifyScreen() {
       // Inline, not an Alert: the old modal had to be dismissed before the
       // user could even see the boxes again, and it cleared the code out from
       // under them with no explanation left on screen.
-      setError(err instanceof Error ? err.message : 'That code did not work. Please try again.');
+      const copy = otpErrorMessage(err, 'verify');
+      showError(copy.message);
       setCode('');
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
-      hiddenInput.current?.focus();
+      if (copy.kind === 'locked') {
+        // Nothing typed now can work: wait out the lock, then a new code.
+        setLocked(true);
+        setResendCountdown(DEFAULT_LOCK_SECONDS);
+        Keyboard.dismiss();
+      } else {
+        // An expired code: a new one can be requested straight away.
+        if (copy.kind === 'expired') setResendCountdown(0);
+        reopenKeyboard();
+      }
     } finally {
       submitting.current = false;
       setLoading(false);
@@ -174,10 +185,12 @@ export default function OtpVerifyScreen() {
     try {
       await api.post('/auth/send-otp', { phone: `+91${phone}`, societyId });
       setResendCountdown(RESEND_SECONDS);
+      setLocked(false);
       setCode('');
-      hiddenInput.current?.focus();
+      AccessibilityInfo.announceForAccessibility('A new code has been sent.');
+      reopenKeyboard();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not resend the code.');
+      showError(otpErrorMessage(err, 'send').message);
     } finally {
       setResending(false);
     }
@@ -231,6 +244,7 @@ export default function OtpVerifyScreen() {
             keyboardType="number-pad"
             inputMode="numeric"
             maxLength={OTP_LENGTH}
+            editable={!locked}
             autoFocus
             // These two are what make the OS offer the code from the SMS.
             autoComplete="sms-otp"
@@ -248,18 +262,21 @@ export default function OtpVerifyScreen() {
           >
             {Array.from({ length: OTP_LENGTH }).map((_, i) => {
               const char = code[i] ?? '';
-              const active = i === code.length;
+              const active = !locked && i === code.length;
               return (
                 <View
                   key={i}
-                  className={`w-16 h-[68px] rounded-2xl items-center justify-center border-2 ${
-                    error
-                      ? 'bg-white/10 border-red-300'
-                      : char
-                        ? 'bg-white border-white'
-                        : active
-                          ? 'bg-white/15 border-white'
-                          : 'bg-white/10 border-white/25'
+                  className={`w-16 h-[68px] rounded-2xl items-center justify-center ${
+                    error && active
+                      ? // After a wrong code: the box to type into is ringed.
+                        'bg-white/20 border-[3px] border-red-200'
+                      : error
+                        ? 'bg-white/10 border-2 border-red-300'
+                        : char
+                          ? 'bg-white border-2 border-white'
+                          : active
+                            ? 'bg-white/15 border-2 border-white'
+                            : 'bg-white/10 border-2 border-white/25'
                   }`}
                 >
                   {char ? (

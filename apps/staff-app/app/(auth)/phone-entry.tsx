@@ -13,46 +13,10 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { toAsciiDigits } from '@societyos/mobile-core';
 import { colors } from '@societyos/theme';
 
-import { api } from '../../src/lib/api';
-
-/**
- * Normalise digits from non-Latin scripts (Devanagari, Arabic-Indic, Bengali,
- * Tamil, Telugu, Kannada…) to ASCII 0-9.
- *
- * Staff phones are very often set to a regional keyboard, which emits e.g.
- * '९' rather than '9'. The old screen passed the raw string straight through:
- * `maxLength` still allowed 10 characters, but `isValid` stripped them with
- * `\D` and the field could never validate — the Get OTP button simply stayed
- * dead with no explanation. Worse, the value POSTed was the un-stripped string,
- * so any stray space or dash went to the API inside the phone number.
- */
-const NUMERIC_RANGES: Array<[number, number]> = [
-  [0x0660, 0x0669], // Arabic-Indic
-  [0x06f0, 0x06f9], // Extended Arabic-Indic (Persian/Urdu)
-  [0x0966, 0x096f], // Devanagari (Hindi/Marathi)
-  [0x09e6, 0x09ef], // Bengali
-  [0x0a66, 0x0a6f], // Gurmukhi
-  [0x0ae6, 0x0aef], // Gujarati
-  [0x0b66, 0x0b6f], // Oriya
-  [0x0be6, 0x0bef], // Tamil
-  [0x0c66, 0x0c6f], // Telugu
-  [0x0ce6, 0x0cef], // Kannada
-  [0x0d66, 0x0d6f], // Malayalam
-];
-
-const toAsciiDigits = (input: string) =>
-  Array.from(input)
-    .map((ch) => {
-      const code = ch.codePointAt(0) ?? 0;
-      for (const [start, end] of NUMERIC_RANGES) {
-        if (code >= start && code <= end) return String.fromCharCode(0x30 + (code - start));
-      }
-      return ch;
-    })
-    .join('')
-    .replace(/\D/g, '');
+import { api, otpErrorMessage } from '../../src/lib/api';
 
 /** 98765 43210 — the grouping Indian users read a mobile number in. */
 const formatPhone = (digits: string) =>
@@ -85,10 +49,11 @@ export default function PhoneEntryScreen() {
     try {
       await api.post('/auth/send-otp', { phone: `+91${phone}`, societyId });
       router.push({ pathname: '/(auth)/otp-verify', params: { phone, societyId } } as any);
-    } catch (err: any) {
+    } catch (err) {
       // Inline, next to the field it concerns. An Alert here forced a second
-      // tap to dismiss before the user could correct the number.
-      setError(err?.message ?? 'We could not send the code. Check the number and try again.');
+      // tap to dismiss before the user could correct the number. Mapped, never
+      // the server's own text (RULEBOOK §6.3).
+      setError(otpErrorMessage(err, 'send').message);
     } finally {
       setLoading(false);
     }

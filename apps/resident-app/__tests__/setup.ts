@@ -34,8 +34,9 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 );
 
 jest.mock('expo-haptics', () => ({
-  notificationAsync: jest.fn(),
-  impactAsync: jest.fn(),
+  notificationAsync: jest.fn().mockResolvedValue(undefined),
+  impactAsync: jest.fn().mockResolvedValue(undefined),
+  selectionAsync: jest.fn().mockResolvedValue(undefined),
   ImpactFeedbackStyle: { Light: 'Light', Medium: 'Medium', Heavy: 'Heavy' },
   NotificationFeedbackType: { Success: 'Success', Warning: 'Warning', Error: 'Error' },
 }));

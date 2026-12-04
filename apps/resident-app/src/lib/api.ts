@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 
 import { ApiClient, type TokenPair } from '@societyos/api-client';
+import { classifyOtpError, type OtpErrorKind } from '@societyos/mobile-core';
 
 // Reference process.env.EXPO_PUBLIC_API_URL directly so babel-preset-expo
 // inlines the value into the production bundle. (A dynamic/aliased lookup is
@@ -208,4 +209,46 @@ export async function getText(path: string): Promise<string> {
   );
   if (!res.ok) throw new Error(`Request failed (${res.status})`);
   return res.text();
+}
+
+/** Sign-in step an OTP error happened on. */
+export type OtpStep = 'send' | 'verify';
+
+export type OtpErrorCopy = { kind: OtpErrorKind; message: string };
+
+/** The usual wrong-code lockout on the server (OTP_LOCKOUT_SECONDS). */
+const DEFAULT_LOCK_MINUTES = 15;
+
+/**
+ * What to tell a resident when sending or checking their sign-in code fails.
+ *
+ * Every message says what to do next, not what went wrong in the server's
+ * words: a wrong code used to read "Unauthorized Exception". In production a
+ * code that has EXPIRED also arrives as a wrong code, so that message points
+ * at Resend as well.
+ */
+export function otpErrorMessage(err: unknown, step: OtpStep): OtpErrorCopy {
+  const { kind, retryAfterSeconds } = classifyOtpError(err);
+  const minutes = Math.max(1, Math.ceil((retryAfterSeconds ?? DEFAULT_LOCK_MINUTES * 60) / 60));
+  const wait = minutes === 1 ? 'a minute' : `${minutes} minutes`;
+  const messages: Record<OtpErrorKind, string> = {
+    wrong_code:
+      'That code is not right. Please check the latest SMS and type it again, or tap “Resend code” for a new one.',
+    expired: 'That code has expired. Tap “Resend code” to get a new one.',
+    locked: `Too many wrong codes. For your safety, please wait ${wait}, then ask for a new code.`,
+    rate_limited:
+      step === 'send'
+        ? `You have asked for several codes. Please wait ${retryAfterSeconds ? wait : 'a minute'} and try again.`
+        : `Too many tries. Please wait ${retryAfterSeconds ? wait : 'a minute'} and try again.`,
+    not_registered:
+      'This number is not registered with this society. Please check the number, or ask your society office to add you.',
+    blocked: 'This account cannot sign in right now. Please contact your society office.',
+    network: 'You seem to be offline. Please check your internet connection and try again.',
+    server: 'Our service had a hiccup. Please try again in a moment.',
+    unknown:
+      step === 'send'
+        ? 'We could not send the code. Please try again.'
+        : 'We could not check the code. Please try again.',
+  };
+  return { kind, message: messages[kind] };
 }
