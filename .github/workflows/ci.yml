@@ -352,19 +352,38 @@ jobs:
         run: pnpm contract:check
 
   docs:
-    name: Guidelines (section references, links, component coverage)
+    name: Guidelines and the snapshot protocol
     runs-on: ubuntu-latest
-    # Plain Node and no dependencies: it reads docs/guidelines and the ui-*
-    # package exports. Fails when code cites a section that does not exist, a
-    # guideline links to a missing file, or a component has no COMPONENTS.md entry.
+    # Plain Node and no dependencies. The docs check fails when code cites a
+    # guideline section that does not exist, a guideline links to a missing file,
+    # or a component has no COMPONENTS.md entry. The snapshot check fails a commit
+    # that changes a committed snapshot beside other files or without the
+    # "accept visual change" subject (docs/guidelines/TESTING.md §4.1).
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The snapshot check reads every commit in the range.
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
 
-      - run: node scripts/check-docs.mjs
+      - name: Script tests
+        run: node --test scripts/check-snapshot-commits.test.mjs
+
+      - name: Guidelines
+        run: node scripts/check-docs.mjs
+
+      - name: Snapshot protocol
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
+            node scripts/check-snapshot-commits.mjs origin/main..HEAD
+          else
+            node scripts/check-snapshot-commits.mjs "$BASE..HEAD"
+          fi
 
   typecheck-specs:
     name: Typecheck specs (backend)

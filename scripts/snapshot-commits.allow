@@ -1,0 +1,6 @@
+# Commits that changed committed snapshots before the snapshot protocol
+# (docs/guidelines/TESTING.md §4.1) existed. Each line: <sha> <reason>.
+# This list may only shrink — never add a commit to excuse a new violation;
+# split it instead.
+
+5561d3e701bb1a1bcf73ecdb3c58c07818ee8640  the Phase 2 brand flip (#821A52 → #67003D) re-recorded five app snapshots in the same commit as the token change, before this protocol existed

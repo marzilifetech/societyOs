@@ -13,7 +13,9 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "prepare": "husky",
-    "docs:check": "node scripts/check-docs.mjs"
+    "docs:check": "node scripts/check-docs.mjs",
+    "snapshots:check": "node scripts/check-snapshot-commits.mjs",
+    "test:scripts": "node --test scripts/check-snapshot-commits.test.mjs"
   },
   "devDependencies": {
     "@sentry/cli": "^2.39.0",
