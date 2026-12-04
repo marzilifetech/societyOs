@@ -122,9 +122,8 @@ exports[`ErrorCard snapshot with retry button 1`] = `
         style={
           {
             "color": "#FFFFFF",
-            "fontFamily": "Lato_700Bold",
+            "fontFamily": "BricolageGrotesque_700Bold",
             "fontSize": 14,
-            "fontWeight": "700",
             "letterSpacing": 0.2,
           }
         }
