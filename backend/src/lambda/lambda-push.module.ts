@@ -10,7 +10,10 @@ import { PushService, type PushNotification } from '../common/notification/push.
 // `notifications-delayed`); the `notifications-out` Lambda consumes those and
 // calls FCM/MSG91/WhatsApp.
 //
-// For now this is a no-op stub that logs the intent — proves the DI seam.
+// For now this is a no-op stub that logs the intent — proves the DI seam. It
+// reports FAILURE (`ok: false`, nothing queued): it used to say `ok: true` /
+// `queued: true`, so a Lambda deployment would have reported every push as
+// delivered while sending none. The Lambda path is not deployed today.
 // FOLLOW-UP: replace `send` / `sendToSociety` with an `@aws-sdk/client-sqs`
 // publish to the immediate queue.
 @Injectable()
@@ -22,10 +25,10 @@ class LambdaPushService {
     notification: PushNotification,
     data?: Record<string, string>,
   ): Promise<{ ok: boolean; reason?: string }> {
-    this.logger.debug(
-      `[push stub] enqueue send userId=${userId} title=${notification.title} data=${JSON.stringify(data ?? {})}`,
+    this.logger.warn(
+      `[push stub] NOT sent userId=${userId} title=${notification.title} data=${JSON.stringify(data ?? {})}`,
     );
-    return { ok: true, reason: 'stub' };
+    return { ok: false, reason: 'lambda_push_not_implemented' };
   }
 
   async sendToSociety(
@@ -34,10 +37,10 @@ class LambdaPushService {
     notification: PushNotification,
     data?: Record<string, string>,
   ): Promise<{ sent: number; failed: number; cleaned: number; queued?: boolean }> {
-    this.logger.debug(
-      `[push stub] enqueue sendToSociety society=${societyId} role=${role} title=${notification.title} data=${JSON.stringify(data ?? {})}`,
+    this.logger.warn(
+      `[push stub] NOT sent to society society=${societyId} role=${role} title=${notification.title} data=${JSON.stringify(data ?? {})}`,
     );
-    return { sent: 0, failed: 0, cleaned: 0, queued: true };
+    return { sent: 0, failed: 0, cleaned: 0, queued: false };
   }
 }
 

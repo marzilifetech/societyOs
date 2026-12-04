@@ -95,6 +95,21 @@ describe('DevicesService', () => {
 
       expect(result).toEqual({ deleted: false });
     });
+
+    it('also clears the legacy User.fcmToken, which push still reads', async () => {
+      // Removing only the Device row left the same token in user.fcmToken,
+      // and push resolves both — so the phone kept getting this user's pushes
+      // after they removed it.
+      mockPrisma.device.deleteMany.mockResolvedValue({ count: 1 });
+      mockPrisma.user.updateMany.mockResolvedValue({ count: 1 });
+
+      await service.removeDevice('user-1', 'tok-abc');
+
+      expect(mockPrisma.user.updateMany).toHaveBeenCalledWith({
+        where: { id: 'user-1', fcmToken: 'tok-abc' },
+        data: { fcmToken: null },
+      });
+    });
   });
 
   describe('listDevices', () => {

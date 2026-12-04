@@ -29,7 +29,8 @@ const mockPush = {
   sendToSociety: jest.fn().mockResolvedValue({ sent: 0, failed: 0, cleaned: 0 }),
 };
 const mockWhatsapp = {
-  broadcastToSociety: jest.fn().mockResolvedValue({ sent: true }),
+  isAvailable: jest.fn().mockReturnValue(false),
+  broadcastToSociety: jest.fn().mockResolvedValue({ sent: 0, failed: 0 }),
 };
 
 describe('NoticeService', () => {
@@ -84,8 +85,43 @@ describe('NoticeService', () => {
           publishedAt: expect.any(Date),
         }),
       });
+    });
+
+    it('does not look up every resident for WhatsApp while no WhatsApp provider is integrated', async () => {
+      // Each notice used to query every resident's phone number only to hand
+      // them to a stub that sent nothing.
+      mockWhatsapp.isAvailable.mockReturnValue(false);
+      mockPrisma.notice.create.mockResolvedValue({ id: 'n1', societyId: 'society-1', title: 't' });
+      mockPrisma.user.findMany.mockClear();
+
+      await service.createNotice('society-1', {
+        title: 't',
+        content: 'c',
+        category: 'GENERAL',
+      } as any);
       await new Promise((r) => setImmediate(r));
-      expect(mockWhatsapp.broadcastToSociety).toHaveBeenCalled();
+
+      expect(mockPrisma.user.findMany).not.toHaveBeenCalled();
+      expect(mockWhatsapp.broadcastToSociety).not.toHaveBeenCalled();
+    });
+
+    it('sends a WhatsApp copy once a provider is available', async () => {
+      mockWhatsapp.isAvailable.mockReturnValue(true);
+      mockPrisma.notice.create.mockResolvedValue({ id: 'n1', societyId: 'society-1', title: 't' });
+      mockPrisma.user.findMany.mockResolvedValue([{ phone: '+919999999999' }]);
+
+      await service.createNotice('society-1', {
+        title: 't',
+        content: 'c',
+        category: 'GENERAL',
+      } as any);
+      await new Promise((r) => setImmediate(r));
+
+      expect(mockWhatsapp.broadcastToSociety).toHaveBeenCalledWith(
+        ['+919999999999'],
+        expect.any(String),
+      );
+      mockWhatsapp.isAvailable.mockReturnValue(false);
     });
 
     it('fires a NOTICE_PUBLISHED push to society residents for a normal notice', async () => {

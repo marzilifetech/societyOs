@@ -61,6 +61,12 @@ export class DevicesService {
     const { count } = await this.prisma.device.deleteMany({
       where: { token, userId },
     });
-    return { deleted: count > 0 };
+    // Push also reads the legacy `user.fcmToken`; leaving the same token there
+    // kept the phone receiving this user's pushes after they removed it.
+    const legacy = await this.prisma.user.updateMany({
+      where: { id: userId, fcmToken: token },
+      data: { fcmToken: null },
+    });
+    return { deleted: count + legacy.count > 0 };
   }
 }

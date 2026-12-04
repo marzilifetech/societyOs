@@ -98,20 +98,27 @@ export class NoticeService {
         });
     }
 
-    // WhatsApp side-effect: notify all residents with phone numbers
-    // TODO: enable once WhatsApp/Twilio is configured (TWILIO_ACCOUNT_SID etc.)
-    void this.prisma.user
-      .findMany({ where: { societyId, role: 'RESIDENT' }, select: { phone: true } })
-      .then((users) => {
-        const phones = users.map((u) => u.phone).filter(Boolean) as string[];
-        if (phones.length > 0) {
-          const body = `[${category ?? 'Notice'}] ${notice.title}: ${notice.body ?? ''}`.slice(
-            0,
-            1000,
-          );
-          void this.whatsapp.broadcastToSociety(phones, body);
-        }
-      });
+    // WhatsApp copy, only once a WhatsApp provider is actually integrated.
+    // Until then this queried every resident's phone on each notice to hand
+    // them to a stub that sent nothing.
+    if (this.whatsapp.isAvailable()) {
+      void this.prisma.user
+        .findMany({ where: { societyId, role: 'RESIDENT' }, select: { phone: true } })
+        .then((users) => {
+          const phones = users.map((u) => u.phone).filter(Boolean) as string[];
+          if (phones.length > 0) {
+            const body = `[${category ?? 'Notice'}] ${notice.title}: ${notice.body ?? ''}`.slice(
+              0,
+              1000,
+            );
+            return this.whatsapp.broadcastToSociety(phones, body);
+          }
+          return undefined;
+        })
+        .catch((err: unknown) => {
+          console.warn(`[notice] WhatsApp copy failed: ${(err as Error).message}`);
+        });
+    }
 
     return notice;
   }

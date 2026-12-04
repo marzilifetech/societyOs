@@ -1,61 +1,44 @@
+/**
+ * WhatsApp is not integrated, and the service must say so.
+ *
+ * With the Twilio variables set, the stub used to return `{ sent: true }`
+ * without calling anything — so a notice could be reported as delivered on
+ * WhatsApp when nothing was sent. Until a real provider is wired in, every
+ * send reports `sent: false` and the service is unavailable.
+ */
+
 import { WhatsAppService } from './whatsapp.service';
 
 describe('WhatsAppService', () => {
   const originalEnv = process.env;
 
   beforeEach(() => {
-    jest.resetModules();
-    process.env = { ...originalEnv };
-    delete process.env.TWILIO_ACCOUNT_SID;
-    delete process.env.TWILIO_AUTH_TOKEN;
-    delete process.env.TWILIO_WA_FROM;
+    process.env = {
+      ...originalEnv,
+      TWILIO_ACCOUNT_SID: 'sid',
+      TWILIO_AUTH_TOKEN: 'token',
+      TWILIO_WA_FROM: '+14155238886',
+    };
   });
 
   afterAll(() => {
     process.env = originalEnv;
   });
 
-  it('sendMessage returns not configured when env vars missing', async () => {
-    const service = new WhatsAppService();
-    const result = await service.sendMessage('+919999999999', 'Hello society');
-    expect(result).toEqual({ sent: false, reason: 'whatsapp_not_configured' });
+  it('is unavailable even with Twilio credentials set', () => {
+    expect(new WhatsAppService().isAvailable()).toBe(false);
   });
 
-  it('sendMessage returns sent when configured', async () => {
-    process.env.TWILIO_ACCOUNT_SID = 'sid';
-    process.env.TWILIO_AUTH_TOKEN = 'token';
-    process.env.TWILIO_WA_FROM = '+14155238886';
-    const service = new WhatsAppService();
-    const result = await service.sendMessage('+919999999999', 'Notice body');
-    expect(result).toEqual({ sent: true });
-  });
-
-  it('broadcastToSociety aggregates sent and failed counts', async () => {
-    const service = new WhatsAppService();
-    const result = await service.broadcastToSociety(['+911', '+912'], 'Broadcast');
-    expect(result).toEqual({ sent: 0, failed: 2 });
-  });
-
-  it('broadcastToSociety counts successes when configured', async () => {
-    process.env.TWILIO_ACCOUNT_SID = 'sid';
-    process.env.TWILIO_AUTH_TOKEN = 'token';
-    process.env.TWILIO_WA_FROM = '+14155238886';
-    const service = new WhatsAppService();
-    const result = await service.broadcastToSociety(['+911', '+912'], 'Broadcast');
-    expect(result).toEqual({ sent: 2, failed: 0 });
-  });
-
-  it('sendMessage catches delivery errors when configured', async () => {
-    process.env.TWILIO_ACCOUNT_SID = 'sid';
-    process.env.TWILIO_AUTH_TOKEN = 'token';
-    process.env.TWILIO_WA_FROM = '+14155238886';
-    const service = new WhatsAppService();
-    jest.spyOn(service['logger'], 'log').mockImplementation(() => {
-      throw new Error('network fail');
+  it('never claims a message was sent', async () => {
+    await expect(new WhatsAppService().sendMessage('+919999999999', 'Notice')).resolves.toEqual({
+      sent: false,
+      reason: 'whatsapp_not_implemented',
     });
+  });
 
-    const result = await service.sendMessage('+919999999999', 'Notice body');
-
-    expect(result).toEqual({ sent: false, reason: 'network fail' });
+  it('reports a broadcast as sent to nobody', async () => {
+    await expect(
+      new WhatsAppService().broadcastToSociety(['+911', '+912'], 'Broadcast'),
+    ).resolves.toEqual({ sent: 0, failed: 2 });
   });
 });
