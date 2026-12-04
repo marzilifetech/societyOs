@@ -27,9 +27,7 @@ module.exports = function textImport(file, api) {
     source: { value: UI_NATIVE },
     importKind: (kind) => kind !== 'type',
   });
-  const alreadyThere = fromUiNative
-    .find(j.ImportSpecifier, { imported: { name: 'Text' } })
-    .size();
+  const alreadyThere = fromUiNative.find(j.ImportSpecifier, { imported: { name: 'Text' } }).size();
   if (alreadyThere > 0) return undefined;
 
   let local = null;

@@ -64,7 +64,8 @@ test('joins an existing @marzi/ui-native import', () => {
 test('leaves type-only imports, TextInput and files without Text alone', () => {
   const typesOnly = "import type { TextProps } from 'react-native';\nexport type P = TextProps;";
   assert.equal(run(typesOnly), typesOnly);
-  const input = "import { TextInput, View } from 'react-native';\nexport const A = () => <TextInput />;";
+  const input =
+    "import { TextInput, View } from 'react-native';\nexport const A = () => <TextInput />;";
   assert.equal(run(input), input);
 });
 
