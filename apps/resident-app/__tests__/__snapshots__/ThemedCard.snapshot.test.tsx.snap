@@ -93,7 +93,7 @@ exports[`ThemedCard strong prop uses stronger background 1`] = `
     [
       {
         "backgroundColor": "#FFFFFF",
-        "borderColor": "rgba(0,0,0,0.12)",
+        "borderColor": "#DFD8DC",
         "borderRadius": 16,
         "borderWidth": 1,
         "elevation": 2,
