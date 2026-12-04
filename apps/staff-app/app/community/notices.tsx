@@ -5,11 +5,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Text } from '@marzi/ui-native';
 
+import { noticeAuthor, type NoticeAuthorFields } from '@societyos/mobile-core';
+
 import { CategoryPill } from '../../src/components/community/CategoryPill';
 import { ErrorCard } from '../../src/components/ErrorCard';
 import { api } from '../../src/lib/api';
 
-type Notice = {
+type Notice = NoticeAuthorFields & {
   id: string;
   title: string;
   body: string;
@@ -105,6 +107,9 @@ export default function NoticesScreen() {
                   </Text>
                 </View>
                 <Text className="text-base font-semibold text-gray-900 mb-1">{item.title}</Text>
+                <Text className="text-xs text-gray-500 mb-1">
+                  {`Posted by ${noticeAuthor(item)}`}
+                </Text>
                 <Text
                   className="text-sm text-gray-600 leading-5"
                   numberOfLines={isExpanded ? undefined : 2}

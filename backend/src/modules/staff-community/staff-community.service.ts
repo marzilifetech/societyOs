@@ -50,6 +50,8 @@ export class StaffCommunityService {
           publishedAt: true,
           expiresAt: true,
           createdAt: true,
+          // Who posted it (name only), for "Posted by …" in the staff app.
+          createdBy: { select: { name: true } },
         },
         orderBy: { publishedAt: 'desc' },
         take: 20,
@@ -66,6 +68,7 @@ export class StaffCommunityService {
         ? (b.expiresAt ?? new Date(now.getTime() + BROADCAST_LOOKBACK_MS))
         : null,
       createdAt: b.createdAt,
+      createdBy: b.createdBy,
       source: 'society' as const,
     }));
     const pinned = (n: { pinnedUntil: Date | null }) =>

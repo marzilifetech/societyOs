@@ -39,3 +39,4 @@ export {
 export { describeSelfTest, type SelfTestCopyOptions } from './push-self-test-copy';
 export { BRAND_FONTS } from './fonts';
 export { navigationTheme } from './navigation-theme';
+export { noticeAuthor, type NoticeAuthorFields } from './notice-author';

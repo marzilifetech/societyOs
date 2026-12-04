@@ -7,6 +7,8 @@ import { View, ScrollView, TouchableOpacity, ActivityIndicator, Alert } from 're
 import { palette, tones } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
+import { noticeAuthor, type NoticeAuthorFields } from '@societyos/mobile-core';
+
 import { ErrorCard } from '../../src/components/ErrorCard';
 import {
   ScreenHeader,
@@ -19,7 +21,6 @@ import {
 } from '../../src/components/ui';
 import { useTheme } from '../../src/hooks/useTheme';
 import { api } from '../../src/lib/api';
-import { noticeAuthor, type NoticeAuthorFields } from '../../src/lib/notice-author';
 
 type Tab = 'notices' | 'polls';
 
