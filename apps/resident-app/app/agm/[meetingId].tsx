@@ -5,6 +5,7 @@ import { ScrollView, View, TouchableOpacity, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { palette, tones } from '@marzi/tokens/native';
+import { plural } from '@marzi/ui-core';
 import { Text } from '@marzi/ui-native';
 
 import { api } from '../../src/lib/api';
@@ -229,7 +230,7 @@ export default function AGMMeetingScreen() {
               {total > 0 && (
                 <View className="mt-3 border-t border-border pt-3">
                   <Text className="text-muted-foreground text-xs mb-2">
-                    RESULTS ({total} votes)
+                    RESULTS ({plural(total, 'vote')})
                   </Text>
                   <View className="flex-row" style={{ gap: 12 }}>
                     <Text className="text-tone-success-ink text-sm font-semibold">

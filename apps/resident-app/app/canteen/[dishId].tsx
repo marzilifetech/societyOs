@@ -5,6 +5,7 @@ import { ScrollView, View, TouchableOpacity, ActivityIndicator, Image } from 're
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { palette } from '@marzi/tokens/native';
+import { plural } from '@marzi/ui-core';
 import { Text } from '@marzi/ui-native';
 
 import {
@@ -264,7 +265,8 @@ export default function DishDetailScreen() {
             </RoundCard>
 
             {/* Rating */}
-            {dish.avgRating != null ? (
+            {/* No card for an unrated dish — it showed "0.0". */}
+            {dish.avgRating != null && (dish.ratingCount ?? 0) > 0 ? (
               <RoundCard tone="white" padding={t.cardPaddingLg} style={{ marginBottom: 16 }}>
                 <Text
                   style={{
@@ -293,7 +295,7 @@ export default function DishDetailScreen() {
                   <View>
                     <StarRow rating={dish.avgRating} size={18} />
                     <Text style={{ fontSize: t.fontXs, color: t.textMuted, marginTop: 4 }}>
-                      {dish.ratingCount ?? 0} ratings
+                      {plural(dish.ratingCount ?? 0, 'rating')}
                     </Text>
                   </View>
                 </View>

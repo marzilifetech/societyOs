@@ -5,6 +5,7 @@ import { useState, useEffect } from 'react';
 import { View, ScrollView, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
 
 import { palette, tones } from '@marzi/tokens/native';
+import { plural, timeAgo } from '@marzi/ui-core';
 import { Text } from '@marzi/ui-native';
 
 import { noticeAuthor, type NoticeAuthorFields } from '@societyos/mobile-core';
@@ -57,17 +58,6 @@ type Birthday = {
 // ----------------------------------------------------------------------------
 // Helpers
 // ----------------------------------------------------------------------------
-function timeAgo(iso?: string): string {
-  if (!iso) return '';
-  const diff = Date.now() - new Date(iso).getTime();
-  const mins = Math.floor(diff / 60_000);
-  if (mins < 1) return 'just now';
-  if (mins < 60) return `${mins}m ago`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}hrs ago`;
-  const days = Math.floor(hrs / 24);
-  return `${days}d ago`;
-}
 
 function closesInDays(iso?: string): string {
   if (!iso) return '';
@@ -443,7 +433,7 @@ function PollCard({ poll, t }: { poll: Poll; t: ReturnType<typeof useTheme> }) {
   };
 
   const closesLabel = closesInDays(poll.closesAt);
-  const meta = [closesLabel, `${poll.totalVotes} votes`].filter(Boolean).join('  •  ');
+  const meta = [closesLabel, plural(poll.totalVotes, 'vote')].filter(Boolean).join('  •  ');
 
   return (
     <RoundCard tone="white" padding={t.cardPaddingLg}>
