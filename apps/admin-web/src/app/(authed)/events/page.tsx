@@ -10,6 +10,7 @@ import type { Society_Event, EventCategory } from '@societyos/api-client';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { humanizeEnum } from '@/lib/display';
 
 interface EventForm {
   title: string;
@@ -367,7 +368,7 @@ export default function EventsPage() {
                         <span
                           className={cn('rounded-full px-2.5 py-1 text-xs font-medium', catColor)}
                         >
-                          {event.category}
+                          {humanizeEnum(event.category)}
                         </span>
                         <span
                           className={cn(

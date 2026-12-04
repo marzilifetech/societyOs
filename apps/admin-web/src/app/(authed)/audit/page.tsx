@@ -6,11 +6,14 @@ import { useState } from 'react';
 
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
+import { actorLabel } from '@/lib/display';
 
 /** As GET /admin/audit-logs returns it (the AuditLog row). */
 interface AuditEntry {
   id: string;
   actorId: string | null;
+  /** Looked up by the API; null for a system job or a deleted account. */
+  actorName?: string | null;
   actorRole?: string | null;
   action: string;
   entityType: string;
@@ -131,12 +134,7 @@ export default function AuditLogPage() {
                     <td className="whitespace-nowrap px-4 py-3 text-gray-700">
                       {new Date(e.createdAt).toLocaleString('en-IN')}
                     </td>
-                    <td className="px-4 py-3 font-medium text-gray-900">
-                      {e.actorId ?? 'system'}
-                      {e.actorRole ? (
-                        <span className="text-xs text-gray-400"> · {e.actorRole}</span>
-                      ) : null}
-                    </td>
+                    <td className="px-4 py-3 font-medium text-gray-900">{actorLabel(e)}</td>
                     <td className="px-4 py-3">
                       <code className="rounded bg-gray-100 px-2 py-0.5 text-xs">{e.action}</code>
                     </td>

@@ -13,6 +13,7 @@ import {
   EmptyState,
 } from '@/components/primitives';
 import { api } from '@/lib/api';
+import { plural } from '@/lib/display';
 import { useAuthStore } from '@/store/auth.store';
 
 type PlatformStats = {
@@ -155,7 +156,7 @@ export default function PlatformOverviewPage() {
                   </div>
                   <div className="flex shrink-0 items-center gap-3">
                     <span className="text-[12px] tabular-nums text-gray-500">
-                      {s.userCount} users
+                      {plural(s.userCount, 'user')}
                     </span>
                     <SocietyStatusPill status={s.status} />
                   </div>

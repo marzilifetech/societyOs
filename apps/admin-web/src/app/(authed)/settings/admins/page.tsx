@@ -6,6 +6,7 @@ import { useState } from 'react';
 
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { plural } from '@/lib/display';
 import { PERMISSIONS } from '@/lib/permissions';
 import { useAccess, Can } from '@/lib/useAccess';
 
@@ -208,7 +209,7 @@ export default function ManageAdminsPage() {
           {selectedRole && (
             <div className="mt-3 rounded-lg bg-gray-50 px-3 py-2">
               <p className="text-xs text-gray-500">
-                {selectedRole.description} — {selectedRole.permissions.length} permissions
+                {selectedRole.description} — {plural(selectedRole.permissions.length, 'permission')}
               </p>
             </div>
           )}

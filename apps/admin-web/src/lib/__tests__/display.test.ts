@@ -10,14 +10,20 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  actorLabel,
+  dateRange,
+  dayLabel,
   feedbackState,
   flatLabel,
   humanizeEnum,
   laundryNextStep,
   laundryStatus,
+  leaveDays,
   orderItemCount,
   personName,
+  plural,
   serviceRequestStatus,
+  visitorApproval,
 } from '@/lib/display';
 
 describe('flatLabel', () => {
@@ -69,7 +75,8 @@ describe('humanizeEnum', () => {
   it.each([
     ['IN_PROGRESS', 'In progress'],
     ['FALSE_ALARM', 'False alarm'],
-    ['WASH_AND_FOLD', 'Wash and fold'],
+    ['WASH_AND_FOLD', 'Wash & fold'],
+    ['WASH_AND_IRON', 'Wash & iron'],
     ['OTHER', 'Other'],
   ])('%s → "%s"', (code, words) => {
     expect(humanizeEnum(code)).toBe(words);
@@ -154,5 +161,105 @@ describe('orderItemCount', () => {
   it('is null when items are not a list', () => {
     expect(orderItemCount(null)).toBeNull();
     expect(orderItemCount({})).toBeNull();
+  });
+});
+
+describe('humanizeEnum — codes whose words are not the code', () => {
+  it('says what the resident asked for, not the code', () => {
+    expect(humanizeEnum('FORM_HELP')).toBe('Document help');
+    expect(humanizeEnum('NO_SHOW')).toBe('No-show');
+    expect(humanizeEnum('PAYMENT_CERT')).toBe('Payment certificate');
+    expect(humanizeEnum('WASH_AND_FOLD')).toBe('Wash & fold');
+  });
+
+  it('still reads any other code in words', () => {
+    expect(humanizeEnum('FALSE_ALARM')).toBe('False alarm');
+    expect(humanizeEnum('DEEP_CLEAN')).toBe('Deep clean');
+  });
+});
+
+describe('plural', () => {
+  it('one is singular — never "1 complaints"', () => {
+    expect(plural(1, 'complaint')).toBe('1 complaint');
+  });
+
+  it('none and many are plural', () => {
+    expect(plural(0, 'request')).toBe('0 requests');
+    expect(plural(3, 'request')).toBe('3 requests');
+  });
+
+  it('takes an irregular plural', () => {
+    expect(plural(1, 'amenity', 'amenities')).toBe('1 amenity');
+    expect(plural(4, 'amenity', 'amenities')).toBe('4 amenities');
+  });
+});
+
+describe('leaveDays', () => {
+  it('counts both ends: a one-day leave is one day, not "0 days"', () => {
+    expect(leaveDays('2026-12-05T00:00:00.000Z', '2026-12-05T00:00:00.000Z')).toBe(1);
+  });
+
+  it('the 5th to the 7th is three days', () => {
+    expect(leaveDays('2026-12-05', '2026-12-07')).toBe(3);
+    expect(leaveDays('2026-12-05T00:00:00.000Z', '2026-12-07T00:00:00.000Z')).toBe(3);
+  });
+
+  it('is null when a date is missing or unreadable', () => {
+    expect(leaveDays(null, '2026-12-07')).toBeNull();
+    expect(leaveDays('2026-12-05', 'soon')).toBeNull();
+  });
+});
+
+describe('dateRange', () => {
+  it('is "—" for a visit with no window (guest-parking requests), never "1 Jan – 1 Jan"', () => {
+    expect(dateRange(null, null)).toBe('—');
+    expect(dateRange(undefined, '2026-12-05T05:00:00.000Z')).toBe('—');
+  });
+
+  it('reads day and month, in India time, for both ends', () => {
+    expect(dateRange('2026-12-04T05:00:00.000Z', '2026-12-05T05:00:00.000Z')).toBe('4 Dec – 5 Dec');
+  });
+
+  it('shows a one-day window once', () => {
+    expect(dateRange('2026-12-04T05:00:00.000Z', '2026-12-04T15:00:00.000Z')).toBe('4 Dec');
+  });
+});
+
+describe('visitorApproval', () => {
+  it('names a delivery left at security, instead of an empty cell', () => {
+    expect(visitorApproval('LEFT_AT_SECURITY').label).toBe('Left at security');
+  });
+
+  it('labels the other states, and treats no status as approved', () => {
+    expect(visitorApproval('PENDING').label).toBe('Needs approval');
+    expect(visitorApproval('REJECTED').label).toBe('Rejected');
+    expect(visitorApproval(null).label).toBe('Approved');
+  });
+});
+
+describe('actorLabel', () => {
+  it("is the admin's name and role in words, never a raw user id", () => {
+    expect(actorLabel({ actorName: 'Priya Sharma', actorId: 'u-1', actorRole: 'ADMIN' })).toBe(
+      'Priya Sharma · Admin',
+    );
+  });
+
+  it('is "System" when nobody acted, and an unnamed account by its role', () => {
+    expect(actorLabel({ actorId: null })).toBe('System');
+    expect(actorLabel({ actorId: 'u-2', actorName: null, actorRole: 'SUPER_ADMIN' })).toBe(
+      'Unnamed account · Super admin',
+    );
+  });
+});
+
+describe('dayLabel', () => {
+  it('reads a date with its year, in India time', () => {
+    expect(dayLabel('2026-12-04T05:00:00.000Z')).toBe('4 Dec 2026');
+  });
+
+  it('is "—" for no date or an unreadable one, never "Invalid Date"', () => {
+    expect(dayLabel(null)).toBe('—');
+    expect(dayLabel(undefined)).toBe('—');
+    expect(dayLabel('not a date')).toBe('—');
   });
 });

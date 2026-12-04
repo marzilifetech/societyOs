@@ -196,6 +196,37 @@ describe('AdminService', () => {
       );
     });
 
+    it('getResidentDetail says whether the documents are verified, and why a registration was rejected', async () => {
+      // The page's Documents badge and Verify/Reject buttons read
+      // documentsStatus; the rejected-resident card reads adminNote. Neither
+      // was returned, so the badge said "Pending" even after Verify.
+      mockPrisma.resident.findFirst.mockResolvedValue({
+        id: 'res-1',
+        userId: 'user-1',
+        user: {
+          name: 'Ada',
+          phone: '1',
+          email: null,
+          status: 'REJECTED',
+          adminNote: 'Flat not in this society',
+        },
+        flat: null,
+        type: 'OWNER',
+        documentsStatus: 'VERIFIED',
+        moveInDate: null,
+        moveOutDate: null,
+        emergencyContact: null,
+        createdAt: new Date(),
+      });
+
+      const out = await service.getResidentDetail('soc-1', 'res-1');
+
+      expect(out).toMatchObject({
+        documentsStatus: 'VERIFIED',
+        adminNote: 'Flat not in this society',
+      });
+    });
+
     it('verifyResidentDocuments updates by the resolved resident.id, not the raw input id', async () => {
       mockPrisma.resident.findFirst.mockResolvedValue({ id: 'res-1' });
       mockPrisma.resident.update.mockResolvedValue({ id: 'res-1', documentsStatus: 'VERIFIED' });

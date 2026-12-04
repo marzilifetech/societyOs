@@ -10,7 +10,7 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { api, downloadAdminFile } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { fromDateTimeLocalValue, formatDateTime } from '@/lib/datetime';
-import { flatLabel, personName, serviceRequestStatus } from '@/lib/display';
+import { flatLabel, personName, plural, serviceRequestStatus } from '@/lib/display';
 
 const NEXT_STATUS: Record<string, string[]> = {
   PENDING: ['ASSIGNED', 'REJECTED'],
@@ -620,7 +620,7 @@ export default function ServiceRequestsPage() {
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Service Requests</h1>
-          <p className="mt-1 text-sm text-gray-500">{displayRequests.length} requests</p>
+          <p className="mt-1 text-sm text-gray-500">{plural(displayRequests.length, 'request')}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button

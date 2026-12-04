@@ -9,6 +9,7 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { formatCurrency } from '@/lib/datetime';
+import { plural } from '@/lib/display';
 
 type MealType = 'BREAKFAST' | 'LUNCH' | 'SNACKS' | 'DINNER';
 type Tab = 'menu' | 'preorders';
@@ -575,7 +576,7 @@ export default function CanteenPage() {
                       </span>
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium text-gray-800">{d.name}</p>
-                        <p className="text-xs text-gray-400">{d.count} orders</p>
+                        <p className="text-xs text-gray-400">{plural(d.count, 'order')}</p>
                       </div>
                     </div>
                   ))}

@@ -15,6 +15,7 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 
+import { withActorNames } from './audit-actors';
 import { ComplianceService } from './compliance.service';
 import { ConsentService } from '../../common/consent/consent.service';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
@@ -126,7 +127,8 @@ export class AdminAuditLogsController {
     const hasMore = items.length > take;
     const slice = hasMore ? items.slice(0, take) : items;
     return {
-      items: slice,
+      // The console's Actor column names who did it; it showed the user id.
+      items: await withActorNames(this.prisma, slice),
       nextCursor: hasMore ? slice[slice.length - 1].id : null,
     };
   }

@@ -8,11 +8,12 @@ import { toast } from 'sonner';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { dayLabel, humanizeEnum } from '@/lib/display';
 
 type HousekeepingBooking = {
   id: string;
   type: string;
-  scheduledDate: string;
+  scheduledAt: string | null;
   status: string;
   staffId?: string;
   staffName?: string;
@@ -80,7 +81,8 @@ function AssignModal({ booking, onClose }: { booking: HousekeepingBooking; onClo
       >
         <h2 className="mb-1 text-base font-semibold text-gray-900">Assign Staff</h2>
         <p className="mb-4 text-xs text-gray-500">
-          {booking.resident?.name} · {booking.resident?.unit?.flatNumber} · {booking.type}
+          {booking.resident?.name} · {booking.resident?.unit?.flatNumber} ·{' '}
+          {humanizeEnum(booking.type)}
         </p>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
@@ -285,14 +287,8 @@ export default function HousekeepingPage() {
                       <p className="font-medium text-gray-900">{b.resident?.name ?? '—'}</p>
                       <p className="text-xs text-gray-400">{b.resident?.unit?.flatNumber ?? ''}</p>
                     </td>
-                    <td className="px-5 py-3 text-gray-600">{b.type}</td>
-                    <td className="px-5 py-3 text-xs text-gray-600">
-                      {new Date(b.scheduledDate).toLocaleDateString('en-IN', {
-                        day: 'numeric',
-                        month: 'short',
-                        year: 'numeric',
-                      })}
-                    </td>
+                    <td className="px-5 py-3 text-gray-600">{humanizeEnum(b.type)}</td>
+                    <td className="px-5 py-3 text-xs text-gray-600">{dayLabel(b.scheduledAt)}</td>
                     <td className="px-5 py-3">
                       <span
                         className={cn('rounded-full px-2.5 py-1 text-xs font-medium', meta.color)}

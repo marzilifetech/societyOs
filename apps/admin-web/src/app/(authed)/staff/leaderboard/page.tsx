@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { plural } from '@/lib/display';
 
 type StaffMember = {
   id: string;
@@ -149,7 +150,7 @@ export default function StaffLeaderboardPage() {
                         {s.name}
                       </p>
                       <p className={cn('text-xs font-semibold', labelColor)}>
-                        {s.tasksCompleted} tasks
+                        {plural(s.tasksCompleted, 'task')}
                       </p>
                       {s.avgRating != null && (
                         <p className="inline-flex items-center gap-0.5 text-[10px] text-amber-500">

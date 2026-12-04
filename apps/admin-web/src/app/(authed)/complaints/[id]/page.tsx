@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { humanizeEnum } from '@/lib/display';
 
 type ComplaintDetail = {
   id: string;
@@ -134,7 +135,7 @@ export default function ComplaintDetailPage() {
             <h1 className="text-2xl font-bold text-gray-900">{complaint.title}</h1>
             <div className="mt-2 flex items-center gap-2">
               <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs text-gray-600">
-                {complaint.category}
+                {humanizeEnum(complaint.category)}
               </span>
               <span className={cn('rounded-full px-2.5 py-1 text-xs font-medium', meta.color)}>
                 {meta.label}

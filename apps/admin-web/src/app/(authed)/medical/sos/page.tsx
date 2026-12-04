@@ -6,6 +6,7 @@ import { Check, AlertCircle, AlertTriangle, Siren } from 'lucide-react';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { humanizeEnum } from '@/lib/display';
 
 const STATUS_BADGE: Record<string, string> = {
   ACTIVE: 'bg-red-100 text-red-700',
@@ -160,7 +161,7 @@ export default function MedicalSosPage() {
                           STATUS_BADGE[log.status] ?? 'bg-gray-100 text-gray-500',
                         )}
                       >
-                        {log.status}
+                        {humanizeEnum(log.status)}
                       </span>
                     </td>
                   </tr>

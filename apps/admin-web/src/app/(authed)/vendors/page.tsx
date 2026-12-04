@@ -8,7 +8,7 @@ import { toast } from 'sonner';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
-import { flatLabel, orderItemCount, personName } from '@/lib/display';
+import { flatLabel, orderItemCount, personName, plural } from '@/lib/display';
 
 type Vendor = {
   id: string;
@@ -267,7 +267,9 @@ export default function VendorsPage() {
       <div className="mb-6 flex items-start justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Vendors</h1>
-          <p className="mt-1 text-sm text-gray-500">{vendors?.length ?? 0} vendors registered</p>
+          <p className="mt-1 text-sm text-gray-500">
+            {plural(vendors?.length ?? 0, 'vendor')} registered
+          </p>
         </div>
         {tab === 'vendors' && (
           <button

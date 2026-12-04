@@ -2884,6 +2884,10 @@ export class AdminService {
       roleNote: (resident as any).roleNote ?? null,
       appActivatedAt: (resident as any).appActivatedAt ?? null,
       emergencyContact: resident.emergencyContact ?? null,
+      // The Documents badge and its Verify/Reject buttons read this.
+      documentsStatus: resident.documentsStatus,
+      // Why the registration was rejected; shown on a REJECTED resident.
+      adminNote: resident.user.adminNote ?? null,
       createdAt: resident.createdAt,
     };
   }

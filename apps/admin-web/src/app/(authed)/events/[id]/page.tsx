@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
+import { plural } from '@/lib/display';
 
 interface EventDetail {
   id: string;
@@ -342,7 +343,7 @@ export default function EventDetailPage() {
               {feedback.avgRating?.toFixed(1) ?? '—'}
               <span className="text-lg font-normal text-gray-500">/5</span>
             </p>
-            <p className="text-sm text-gray-500">{feedback.reviewCount} responses</p>
+            <p className="text-sm text-gray-500">{plural(feedback.reviewCount, 'response')}</p>
           </div>
           {feedback.reviews?.map((r, i) => (
             <div key={i} className="border-t border-gray-100 py-3">

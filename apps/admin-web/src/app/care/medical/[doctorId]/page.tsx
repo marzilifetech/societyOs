@@ -7,6 +7,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { CareHeader } from '@/components/care/chrome';
 import { Button, EmptyState } from '@/components/primitives';
 import { careApi } from '@/lib/care-api';
+import { plural } from '@/lib/display';
 
 import { type DoctorDetail, Stars, doctorSpeciality, doctorQualification } from '../_components';
 
@@ -69,7 +70,8 @@ export default function DoctorProfile() {
                   <Stars value={doctor.avgRating} />
                   <span className="text-[13px] text-gray-500">
                     {doctor.avgRating.toFixed(1)}
-                    {typeof doctor.ratingCount === 'number' && ` (${doctor.ratingCount} reviews)`}
+                    {typeof doctor.ratingCount === 'number' &&
+                      ` (${plural(doctor.ratingCount, 'review')})`}
                   </span>
                 </div>
               )}

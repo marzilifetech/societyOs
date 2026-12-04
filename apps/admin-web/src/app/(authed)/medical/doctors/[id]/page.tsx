@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Calendar, MessageSquare, ArrowLeft } from 'lucide-react';
+import { Calendar, MessageSquare, ArrowLeft, Star } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { dayLabel, humanizeEnum, plural } from '@/lib/display';
 
 interface Doctor {
   id: string;
@@ -27,6 +28,18 @@ interface DoctorAppointment {
   date: string;
   slot: string;
   status: string;
+}
+
+/** As GET /medical/admin/medical/staff/:id/ratings returns it. */
+interface DoctorRatings {
+  avg: number;
+  count: number;
+  recent: Array<{
+    rating: number;
+    comment: string | null;
+    residentName: string;
+    createdAt: string;
+  }>;
 }
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -62,8 +75,16 @@ export default function DoctorDetailPage() {
     enabled: activeTab === 'appointments',
   });
 
-  // TODO: backend has no /medical/admin/medical/staff/:id/ratings endpoint yet —
-  // wire this up once that endpoint exists. Until then we render an empty state.
+  const {
+    data: ratings,
+    isLoading: ratingsLoading,
+    isError: ratingsFailed,
+    refetch: refetchRatings,
+  } = useQuery<DoctorRatings>({
+    queryKey: ['doctor-ratings', id],
+    queryFn: () => api.get<DoctorRatings>(`/medical/admin/medical/staff/${id}/ratings`),
+    enabled: activeTab === 'ratings',
+  });
 
   const schedMutation = useMutation({
     mutationFn: () => api.patch(`/medical/admin/medical/staff/${id}`, { availableDays }),
@@ -261,7 +282,7 @@ export default function DoctorDetailPage() {
                     <td className="px-5 py-3 text-gray-600">{appt.slot}</td>
                     <td className="px-5 py-3">
                       <span className="rounded-full bg-blue-100 px-2.5 py-1 text-xs text-blue-700">
-                        {appt.status}
+                        {humanizeEnum(appt.status)}
                       </span>
                     </td>
                   </tr>
@@ -273,16 +294,75 @@ export default function DoctorDetailPage() {
       )}
 
       {activeTab === 'ratings' && (
-        <div>
-          <div className="rounded-2xl border border-gray-100 bg-white py-16 text-center">
-            <MessageSquare className="mx-auto mb-3 h-10 w-10 text-gray-300" />
-            <p className="font-medium text-gray-700">No reviews yet</p>
-            <p className="mt-1 text-sm text-gray-400">
-              Resident feedback will appear once collected.
-            </p>
-          </div>
-        </div>
+        <RatingsPanel
+          ratings={ratings}
+          loading={ratingsLoading}
+          failed={ratingsFailed}
+          onRetry={() => refetchRatings()}
+        />
       )}
+    </div>
+  );
+}
+
+/** The Ratings tab: residents' scores and comments for this doctor. */
+function RatingsPanel({
+  ratings,
+  loading,
+  failed,
+  onRetry,
+}: {
+  ratings: DoctorRatings | undefined;
+  loading: boolean;
+  failed: boolean;
+  onRetry: () => void;
+}) {
+  if (failed) {
+    return <ErrorState message="Reviews didn't load. Please try again." onRetry={onRetry} />;
+  }
+  if (loading) {
+    return (
+      <div className="rounded-2xl border border-gray-100 bg-white py-16 text-center text-sm text-gray-400">
+        Loading reviews…
+      </div>
+    );
+  }
+  if (!ratings?.count) {
+    return (
+      <div className="rounded-2xl border border-gray-100 bg-white py-16 text-center">
+        <MessageSquare className="mx-auto mb-3 h-10 w-10 text-gray-300" />
+        <p className="font-medium text-gray-700">No reviews yet</p>
+        <p className="mt-1 text-sm text-gray-400">Resident feedback will appear once collected.</p>
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center gap-4 rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+        <Star className="h-8 w-8 fill-amber-400 text-amber-400" aria-hidden />
+        <div>
+          <p className="text-2xl font-bold text-gray-900">
+            {ratings.avg.toFixed(1)}
+            <span className="text-sm font-medium text-gray-400"> / 5</span>
+          </p>
+          <p className="text-sm text-gray-500">{plural(ratings.count, 'review')}</p>
+        </div>
+      </div>
+      <ul className="divide-y divide-gray-50 rounded-2xl border border-gray-100 bg-white shadow-sm">
+        {ratings.recent.map((review) => (
+          <li
+            key={`${review.createdAt}-${review.residentName}-${review.rating}`}
+            className="px-5 py-4"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <p className="font-medium text-gray-900">{review.residentName}</p>
+              <p className="text-sm font-semibold text-amber-600">{review.rating.toFixed(0)} / 5</p>
+            </div>
+            {review.comment ? <p className="mt-1 text-sm text-gray-600">{review.comment}</p> : null}
+            <p className="mt-1 text-xs text-gray-400">{dayLabel(review.createdAt)}</p>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

@@ -10,6 +10,7 @@ import { Button, Modal, Textarea } from '@/components/primitives';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { flatLabel as flatName } from '@/lib/display';
 import { useAuthStore } from '@/store/auth.store';
 
 const STATUS_META: Record<string, { label: string; color: string }> = {
@@ -315,7 +316,7 @@ export default function ResidentDetailPage() {
   const statusMeta = STATUS_META[r.status] ?? STATUS_META.PENDING;
   const docMeta = DOC_STATUS_META[r.documentsStatus] ?? DOC_STATUS_META.PENDING;
   const flatLabel = r.flat
-    ? `${r.flat.block ?? ''}${r.flat.number ?? ''}${r.flat.floor != null ? `, Floor ${r.flat.floor}` : ''}`
+    ? `${flatName(r.flat)}${r.flat.floor != null ? `, Floor ${r.flat.floor}` : ''}`
     : (r.unit?.flatNumber ?? '—');
   const towerLabel = r.flat?.block ?? r.unit?.tower ?? '—';
   const initials = r.name

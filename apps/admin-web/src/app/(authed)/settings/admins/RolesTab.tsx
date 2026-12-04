@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { RolePermissionPicker } from '@/components/admin/RolePermissionPicker';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { plural } from '@/lib/display';
 import type { Permission } from '@/lib/permissions';
 
 type Role = {
@@ -196,7 +197,7 @@ export function RolesTab({ onError }: { onError: (m: string | null) => void }) {
                   </div>
                   <p className="mt-0.5 text-xs text-gray-500">{role.description}</p>
                   <p className="mt-2 text-xs text-gray-400">
-                    {role.permissions.length} permissions
+                    {plural(role.permissions.length, 'permission')}
                   </p>
                 </div>
                 <div className="flex shrink-0 gap-1">

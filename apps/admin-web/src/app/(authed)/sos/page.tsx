@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { humanizeEnum } from '@/lib/display';
 
 interface EmergencyContact {
   id: string;
@@ -276,7 +277,7 @@ export default function SosPage() {
                           : 'bg-amber-100 text-amber-700',
                       )}
                     >
-                      {alert.status}
+                      {humanizeEnum(alert.status)}
                     </span>
                   </div>
                   <p className="text-sm text-gray-500">

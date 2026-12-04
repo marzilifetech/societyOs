@@ -45,3 +45,27 @@ it('returns each appointment in the shape the admin screens read, and only that'
   expect(query.select.resident.select.user).toEqual({ select: { name: true } });
   expect(query.where).toEqual({ doctor: { societyId: 'society-1' } });
 });
+
+it('names each emergency contact — the care portal and the resident app read `name`', async () => {
+  // EmergencyContact stores its name as `label`. Both screens (and every
+  // installed resident build) read `name`, so the name line was blank.
+  const prisma = {
+    emergencyContact: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([
+          { id: 'e-1', societyId: 'society-1', label: 'Ambulance', phone: '108', priority: 0 },
+        ]),
+    },
+  };
+  const svc = new MedicalService(prisma as any, {} as any);
+
+  const rows = await svc.getEmergencyContacts('society-1');
+
+  expect(rows).toEqual([
+    expect.objectContaining({ id: 'e-1', name: 'Ambulance', label: 'Ambulance', phone: '108' }),
+  ]);
+  expect(prisma.emergencyContact.findMany).toHaveBeenCalledWith(
+    expect.objectContaining({ where: { societyId: 'society-1' } }),
+  );
+});

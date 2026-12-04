@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
+import { plural } from '@/lib/display';
 
 /**
  * As GET /admin/amenities returns it. The page was written against a
@@ -87,7 +88,7 @@ export default function AmenitiesPage() {
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Amenities</h1>
           <p className="mt-1 text-sm text-gray-500">
-            {amenities?.length ?? 0} amenities configured
+            {plural(amenities?.length ?? 0, 'amenity', 'amenities')} configured
           </p>
         </div>
         <button

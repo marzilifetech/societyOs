@@ -254,10 +254,13 @@ export class MedicalService {
   }
 
   async getEmergencyContacts(societyId: string) {
-    return this.prisma.emergencyContact.findMany({
+    const contacts = await this.prisma.emergencyContact.findMany({
       where: { societyId },
       orderBy: { priority: 'asc' },
     });
+    // The name is stored as `label`; the care portal and the resident app —
+    // installed builds included — read `name`, so send both.
+    return contacts.map((c) => ({ ...c, name: c.label }));
   }
 
   // ── Doctor methods ───────────────────────────────────────────────────────────

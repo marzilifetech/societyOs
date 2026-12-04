@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api, downloadAdminFile } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { plural } from '@/lib/display';
 
 type Incident = {
   id: string;
@@ -145,7 +146,7 @@ export default function InfrastructurePage() {
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Infrastructure</h1>
           <p className="mt-1 text-sm text-gray-500">
-            {items?.length ?? 0} items · {openIncidents.length} open incidents
+            {plural(items?.length ?? 0, 'item')} · {plural(openIncidents.length, 'open incident')}
           </p>
         </div>
         <div className="flex gap-2">

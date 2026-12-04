@@ -8,7 +8,7 @@ import { toast } from 'sonner';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
-import { feedbackState, flatLabel, personName } from '@/lib/display';
+import { feedbackState, flatLabel, humanizeEnum, personName } from '@/lib/display';
 
 type Feedback = {
   id: string;
@@ -123,7 +123,7 @@ export default function FeedbackPage() {
                 <div className="mb-2 flex flex-wrap items-center gap-2">
                   {fb.category && (
                     <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs text-gray-600">
-                      {fb.category}
+                      {humanizeEnum(fb.category)}
                     </span>
                   )}
                   {fb.rating && (

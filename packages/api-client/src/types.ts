@@ -115,8 +115,9 @@ export interface Visitor {
   vehicleNumber?: string;
   qrToken: string;
   status: VisitorStatus;
-  validFrom: string;
-  validTill: string;
+  // Null for a visit with no window — a resident's guest-parking request.
+  validFrom: string | null;
+  validTill: string | null;
   checkedInAt?: string;
   checkedOutAt?: string;
   residentId: string;

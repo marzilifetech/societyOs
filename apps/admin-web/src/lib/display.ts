@@ -39,11 +39,116 @@ export function feedbackState(status: string | null | undefined): {
   return { reviewed: false, label: 'Pending' };
 }
 
+/** Codes whose plain words are not the code itself. */
+const KNOWN_LABELS: Record<string, string> = {
+  FORM_HELP: 'Document help',
+  NO_SHOW: 'No-show',
+  PAYMENT_CERT: 'Payment certificate',
+  WASH_AND_FOLD: 'Wash & fold',
+  WASH_AND_IRON: 'Wash & iron',
+};
+
 /** An enum code in words: `IN_PROGRESS` → "In progress"; '' for nothing. */
 export function humanizeEnum(code: string | null | undefined): string {
   if (!code) return '';
+  const known = KNOWN_LABELS[code];
+  if (known) return known;
   const words = code.toLowerCase().replace(/_/g, ' ').trim();
   return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** "1 complaint", "3 complaints" — a count with its noun agreeing. */
+export function plural(count: number, singular: string, pluralForm = `${singular}s`): string {
+  return `${count} ${count === 1 ? singular : pluralForm}`;
+}
+
+const DAY_MS = 86_400_000;
+
+/**
+ * Days of leave from the first to the last day, counting both — as the
+ * backend and the staff app do. `Math.ceil(to − from)` left out the last day:
+ * a one-day leave read "0 days". Null when a date is missing or unreadable.
+ */
+export function leaveDays(
+  from: string | null | undefined,
+  to: string | null | undefined,
+): number | null {
+  if (!from || !to) return null;
+  const start = Date.parse(from.slice(0, 10));
+  const end = Date.parse(to.slice(0, 10));
+  if (Number.isNaN(start) || Number.isNaN(end)) return null;
+  return Math.max(1, Math.round((end - start) / DAY_MS) + 1);
+}
+
+function dayMonth(value: string | Date): string | null {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'Asia/Kolkata',
+  });
+}
+
+/** "4 Dec 2026", in India time; "—" for no date or an unreadable one. */
+export function dayLabel(value: string | Date | null | undefined): string {
+  if (!value) return '—';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Asia/Kolkata',
+  });
+}
+
+/**
+ * "4 Dec – 5 Dec", or "4 Dec" for one day; "—" without both ends. A visit
+ * with no window (a guest-parking request) rendered `new Date(null)` — 1 Jan.
+ */
+export function dateRange(
+  from: string | Date | null | undefined,
+  until: string | Date | null | undefined,
+): string {
+  if (!from || !until) return '—';
+  const start = dayMonth(from);
+  const end = dayMonth(until);
+  if (!start || !end) return '—';
+  return start === end ? start : `${start} – ${end}`;
+}
+
+const VISITOR_APPROVAL: Record<string, { label: string; color: string }> = {
+  PENDING: { label: 'Needs approval', color: 'bg-amber-100 text-amber-700' },
+  APPROVED: { label: 'Approved', color: 'bg-green-100 text-green-700' },
+  REJECTED: { label: 'Rejected', color: 'bg-red-100 text-red-700' },
+  // The resident accepted the delivery but asked for it to stay at the gate.
+  LEFT_AT_SECURITY: { label: 'Left at security', color: 'bg-blue-100 text-blue-700' },
+};
+
+/** A visitor's approval in words; no status means pre-approved by the resident. */
+export function visitorApproval(status: string | null | undefined): {
+  label: string;
+  color: string;
+} {
+  return (
+    VISITOR_APPROVAL[status ?? 'APPROVED'] ?? {
+      label: humanizeEnum(status) || '—',
+      color: 'bg-gray-100 text-gray-600',
+    }
+  );
+}
+
+/** Who did it, for the audit log: "Priya Sharma · Admin"; "System" for no one. */
+export function actorLabel(entry: {
+  actorId?: string | null;
+  actorName?: string | null;
+  actorRole?: string | null;
+}): string {
+  if (!entry.actorId) return 'System';
+  const name = entry.actorName?.trim() || 'Unnamed account';
+  const role = humanizeEnum(entry.actorRole);
+  return role ? `${name} · ${role}` : name;
 }
 
 const SERVICE_REQUEST_STATUS: Record<string, { label: string; color: string }> = {

@@ -10,6 +10,7 @@ import type { Visitor, VisitorStatus } from '@societyos/api-client';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { dateRange, flatLabel, visitorApproval } from '@/lib/display';
 
 const STATUS_META: Record<VisitorStatus, { label: string; color: string }> = {
   PENDING: { label: 'Expected', color: 'bg-blue-100 text-blue-700' },
@@ -17,12 +18,6 @@ const STATUS_META: Record<VisitorStatus, { label: string; color: string }> = {
   CHECKED_OUT: { label: 'Checked Out', color: 'bg-gray-100 text-gray-600' },
   DENIED: { label: 'Denied', color: 'bg-red-100 text-red-700' },
   EXPIRED: { label: 'Expired', color: 'bg-amber-100 text-amber-700' },
-};
-
-const APPROVAL_META: Record<string, { label: string; color: string }> = {
-  PENDING: { label: 'Needs Approval', color: 'bg-amber-100 text-amber-700' },
-  APPROVED: { label: 'Approved', color: 'bg-green-100 text-green-700' },
-  REJECTED: { label: 'Rejected', color: 'bg-red-100 text-red-700' },
 };
 
 const STATUS_FILTERS = ['ALL', 'PENDING', 'CHECKED_IN', 'CHECKED_OUT', 'DENIED'] as const;
@@ -38,8 +33,9 @@ const DATE_TABS: Array<{ key: DateFilter; label: string }> = [
 ];
 
 type VisitorWithResident = Visitor & {
-  resident?: { name: string; unit?: { flatNumber: string } };
-  approvalStatus?: string;
+  resident?: { name: string; unit?: { flatNumber?: string | null; tower?: string | null } };
+  // PENDING | APPROVED | REJECTED | LEFT_AT_SECURITY; null when pre-approved.
+  approvalStatus?: string | null;
   type?: 'GUEST' | 'DELIVERY';
   deliveryPartner?: string | null;
 };
@@ -295,7 +291,7 @@ export default function VisitorsPage() {
               <tbody className="divide-y divide-gray-50">
                 {filtered.map((v) => {
                   const meta = STATUS_META[v.status];
-                  const approvalMeta = APPROVAL_META[v.approvalStatus ?? 'APPROVED'];
+                  const approvalMeta = visitorApproval(v.approvalStatus);
                   const isPending = v.status === 'PENDING';
                   const isInside = v.status === 'CHECKED_IN';
                   const needsApproval = v.approvalStatus === 'PENDING';
@@ -325,7 +321,10 @@ export default function VisitorsPage() {
                       <td className="px-4 py-3 text-sm text-gray-600">{v.purpose}</td>
                       <td className="px-4 py-3 text-sm text-gray-700">{v.resident?.name ?? '—'}</td>
                       <td className="px-4 py-3 text-sm text-gray-500">
-                        {v.resident?.unit?.flatNumber ?? '—'}
+                        {flatLabel({
+                          block: v.resident?.unit?.tower,
+                          number: v.resident?.unit?.flatNumber,
+                        })}
                       </td>
                       <td className="px-4 py-3 text-xs text-gray-500">
                         {formatTime(v.checkedInAt)}
@@ -334,27 +333,17 @@ export default function VisitorsPage() {
                         {formatTime(v.checkedOutAt)}
                       </td>
                       <td className="px-4 py-3 text-xs text-gray-400">
-                        {new Date(v.validFrom).toLocaleDateString('en-IN', {
-                          day: 'numeric',
-                          month: 'short',
-                        })}
-                        {' – '}
-                        {new Date(v.validTill).toLocaleDateString('en-IN', {
-                          day: 'numeric',
-                          month: 'short',
-                        })}
+                        {dateRange(v.validFrom, v.validTill)}
                       </td>
                       <td className="px-4 py-3">
-                        {approvalMeta && (
-                          <span
-                            className={cn(
-                              'rounded-full px-2.5 py-1 text-xs font-medium',
-                              approvalMeta.color,
-                            )}
-                          >
-                            {approvalMeta.label}
-                          </span>
-                        )}
+                        <span
+                          className={cn(
+                            'rounded-full px-2.5 py-1 text-xs font-medium',
+                            approvalMeta.color,
+                          )}
+                        >
+                          {approvalMeta.label}
+                        </span>
                       </td>
                       <td className="px-4 py-3">
                         <span

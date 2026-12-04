@@ -11,6 +11,7 @@ import type { StaffUser, LeaveRequest, LeaveStatus } from '@societyos/api-client
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api, downloadAdminFile } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { humanizeEnum, leaveDays, plural } from '@/lib/display';
 import { PERMISSIONS } from '@/lib/permissions';
 import { Can } from '@/lib/useAccess';
 
@@ -465,10 +466,7 @@ export default function StaffPage() {
         {displayedLeaves.length > 0 ? (
           <div className="space-y-3">
             {displayedLeaves.map((leave) => {
-              const dayCount = Math.ceil(
-                (new Date(leave.toDate).getTime() - new Date(leave.fromDate).getTime()) /
-                  (1000 * 60 * 60 * 24),
-              );
+              const dayCount = leaveDays(leave.fromDate, leave.toDate);
               const isPending = leave.status === 'PENDING';
               return (
                 <div
@@ -481,14 +479,18 @@ export default function StaffPage() {
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="text-sm font-medium text-gray-900">
-                        {leave.staff?.name ?? 'Unknown'} — {leave.leaveType}
+                        {leave.staff?.name ?? 'Unknown'} — {humanizeEnum(leave.leaveType)}
                       </p>
                       {leave.staff?.role && (
-                        <span className="text-xs text-gray-500">{leave.staff.role}</span>
+                        <span className="text-xs text-gray-500">
+                          {humanizeEnum(leave.staff.role)}
+                        </span>
                       )}
-                      <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600">
-                        {dayCount} day{dayCount !== 1 ? 's' : ''}
-                      </span>
+                      {dayCount != null && (
+                        <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600">
+                          {plural(dayCount, 'day')}
+                        </span>
+                      )}
                       <span
                         className={cn(
                           'rounded-full px-2 py-0.5 text-xs font-medium',

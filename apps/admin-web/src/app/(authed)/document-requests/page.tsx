@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { humanizeEnum, plural } from '@/lib/display';
 
 type DocumentRequest = {
   id: string;
@@ -57,7 +58,7 @@ function RequestCard({
         <div className="mr-4 min-w-0 flex-1">
           <div className="mb-1 flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs text-gray-600">
-              {req.type}
+              {humanizeEnum(req.type)}
             </span>
             <span className={cn('rounded-full px-2.5 py-1 text-xs font-medium', meta.color)}>
               {meta.label}
@@ -236,7 +237,7 @@ export default function DocumentRequestsPage() {
     <div className="p-6 lg:p-8">
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-gray-900">Document Requests</h1>
-        <p className="mt-1 text-sm text-gray-500">{data?.length ?? 0} requests</p>
+        <p className="mt-1 text-sm text-gray-500">{plural(data?.length ?? 0, 'request')}</p>
       </div>
 
       <div className="mb-6 flex flex-wrap gap-2">

@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { fromDateTimeLocalValue, formatDateTime } from '@/lib/datetime';
+import { humanizeEnum } from '@/lib/display';
 
 type Resolution = {
   id: string;
@@ -248,7 +249,7 @@ export default function AGMPage() {
                         : 'bg-gray-100 text-gray-600'
                   }`}
                 >
-                  {meeting.status}
+                  {humanizeEnum(meeting.status)}
                 </span>
               </div>
 

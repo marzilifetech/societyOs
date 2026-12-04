@@ -11,7 +11,7 @@ import type { Complaint, ComplaintStatus } from '@societyos/api-client';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
-import { flatLabel, personName } from '@/lib/display';
+import { flatLabel, humanizeEnum, personName, plural } from '@/lib/display';
 
 const STATUS_META: Record<ComplaintStatus, { label: string; color: string }> = {
   OPEN: { label: 'Open', color: 'bg-blue-100 text-blue-700' },
@@ -130,7 +130,7 @@ function ComplaintCard({
         <div className="mr-4 min-w-0 flex-1">
           <div className="mb-1 flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs text-gray-600">
-              {c.category}
+              {humanizeEnum(c.category)}
             </span>
             {c.isAnonymous && (
               <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs text-gray-500">
@@ -322,7 +322,7 @@ export default function ComplaintsPage() {
     <div className="p-6 lg:p-8">
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-gray-900">Complaints</h1>
-        <p className="mt-1 text-sm text-gray-500">{complaints?.length ?? 0} complaints</p>
+        <p className="mt-1 text-sm text-gray-500">{plural(complaints?.length ?? 0, 'complaint')}</p>
       </div>
 
       {allComplaints && allComplaints.length > 0 && <TrendChart complaints={allComplaints} />}

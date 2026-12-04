@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { humanizeEnum } from '@/lib/display';
 
 type ActiveTab = 'doctors' | 'appointments' | 'sos';
 
@@ -446,7 +447,7 @@ export default function MedicalPage() {
                             APPT_STATUS_BADGE[appt.status] ?? 'bg-gray-100 text-gray-500',
                           )}
                         >
-                          {appt.status}
+                          {humanizeEnum(appt.status)}
                         </span>
                       </td>
                     </tr>
@@ -532,7 +533,7 @@ export default function MedicalPage() {
                           STATUS_BADGE[log.status] ?? 'bg-gray-100 text-gray-500',
                         )}
                       >
-                        {log.status}
+                        {humanizeEnum(log.status)}
                       </span>
                     </td>
                   </tr>
