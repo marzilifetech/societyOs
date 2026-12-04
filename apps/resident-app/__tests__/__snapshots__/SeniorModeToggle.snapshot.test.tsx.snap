@@ -72,33 +72,51 @@ exports[`SeniorModeToggle renders in OFF state snapshot 1`] = `
         }
       >
         <Text
+          maxFontSizeMultiplier={2}
           style={
-            {
-              "fontSize": 20,
-            }
+            [
+              {},
+              null,
+              {
+                "fontSize": 20,
+              },
+              {},
+            ]
           }
         >
           👁️
         </Text>
         <Text
+          maxFontSizeMultiplier={2}
           style={
-            {
-              "color": "#000000",
-              "fontSize": 16,
-              "fontWeight": "700",
-            }
+            [
+              {},
+              null,
+              {
+                "color": "#000000",
+                "fontSize": 16,
+                "fontWeight": "700",
+              },
+              {},
+            ]
           }
         >
           Larger Fonts
         </Text>
       </View>
       <Text
+        maxFontSizeMultiplier={2}
         style={
-          {
-            "color": "rgba(0,0,0,0.70)",
-            "fontSize": 14,
-            "lineHeight": 22.400000000000002,
-          }
+          [
+            {},
+            null,
+            {
+              "color": "rgba(0,0,0,0.70)",
+              "fontSize": 14,
+              "lineHeight": 22.400000000000002,
+            },
+            {},
+          ]
         }
       >
         Increase text size and button targets for easier use
@@ -201,21 +219,33 @@ exports[`SeniorModeToggle renders in ON state snapshot (shows ON badge) 1`] = `
         }
       >
         <Text
+          maxFontSizeMultiplier={2}
           style={
-            {
-              "fontSize": 20,
-            }
+            [
+              {},
+              null,
+              {
+                "fontSize": 20,
+              },
+              {},
+            ]
           }
         >
           👁️
         </Text>
         <Text
+          maxFontSizeMultiplier={2}
           style={
-            {
-              "color": "#000000",
-              "fontSize": 16,
-              "fontWeight": "700",
-            }
+            [
+              {},
+              null,
+              {
+                "color": "#000000",
+                "fontSize": 16,
+                "fontWeight": "700",
+              },
+              {},
+            ]
           }
         >
           Larger Fonts
@@ -231,13 +261,19 @@ exports[`SeniorModeToggle renders in ON state snapshot (shows ON badge) 1`] = `
           }
         >
           <Text
+            maxFontSizeMultiplier={2}
             style={
-              {
-                "color": "#FFFFFF",
-                "fontSize": 11,
-                "fontWeight": "700",
-                "letterSpacing": 0.5,
-              }
+              [
+                {},
+                null,
+                {
+                  "color": "#FFFFFF",
+                  "fontSize": 11,
+                  "fontWeight": "700",
+                  "letterSpacing": 0.5,
+                },
+                {},
+              ]
             }
           >
             ON
@@ -245,12 +281,18 @@ exports[`SeniorModeToggle renders in ON state snapshot (shows ON badge) 1`] = `
         </View>
       </View>
       <Text
+        maxFontSizeMultiplier={2}
         style={
-          {
-            "color": "rgba(0,0,0,0.70)",
-            "fontSize": 14,
-            "lineHeight": 22.400000000000002,
-          }
+          [
+            {},
+            null,
+            {
+              "color": "rgba(0,0,0,0.70)",
+              "fontSize": 14,
+              "lineHeight": 22.400000000000002,
+            },
+            {},
+          ]
         }
       >
         Large text, bigger buttons, higher contrast active
