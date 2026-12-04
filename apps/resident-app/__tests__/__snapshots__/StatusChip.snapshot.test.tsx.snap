@@ -8,8 +8,8 @@ exports[`StatusChip renders icon when provided 1`] = `
     {
       "alignItems": "center",
       "alignSelf": "flex-start",
-      "backgroundColor": "rgba(22,163,74,0.12)",
-      "borderColor": "rgba(22,163,74,0.25)",
+      "backgroundColor": "#E7F4EC",
+      "borderColor": "#C6E5D2",
       "borderRadius": 4,
       "borderWidth": 1,
       "flexDirection": "row",
@@ -20,7 +20,7 @@ exports[`StatusChip renders icon when provided 1`] = `
   }
 >
   <Icon
-    color="#15803d"
+    color="#146C34"
     name="checkmark-circle"
     size={12}
   />
@@ -32,7 +32,7 @@ exports[`StatusChip renders icon when provided 1`] = `
         {},
         null,
         {
-          "color": "#15803d",
+          "color": "#146C34",
           "fontSize": 12,
           "fontWeight": "600",
           "letterSpacing": 0.2,
@@ -54,8 +54,8 @@ exports[`StatusChip sm vs md size snapshots: md 1`] = `
     {
       "alignItems": "center",
       "alignSelf": "flex-start",
-      "backgroundColor": "rgba(0,0,0,0.06)",
-      "borderColor": "rgba(0,0,0,0.10)",
+      "backgroundColor": "#F2F2F3",
+      "borderColor": "#E0E0E2",
       "borderRadius": 4,
       "borderWidth": 1,
       "flexDirection": "row",
@@ -73,7 +73,7 @@ exports[`StatusChip sm vs md size snapshots: md 1`] = `
         {},
         null,
         {
-          "color": "rgba(0,0,0,0.80)",
+          "color": "#525252",
           "fontSize": 14,
           "fontWeight": "600",
           "letterSpacing": 0.2,
@@ -95,8 +95,8 @@ exports[`StatusChip sm vs md size snapshots: sm 1`] = `
     {
       "alignItems": "center",
       "alignSelf": "flex-start",
-      "backgroundColor": "rgba(0,0,0,0.06)",
-      "borderColor": "rgba(0,0,0,0.10)",
+      "backgroundColor": "#F2F2F3",
+      "borderColor": "#E0E0E2",
       "borderRadius": 4,
       "borderWidth": 1,
       "flexDirection": "row",
@@ -114,7 +114,7 @@ exports[`StatusChip sm vs md size snapshots: sm 1`] = `
         {},
         null,
         {
-          "color": "rgba(0,0,0,0.80)",
+          "color": "#525252",
           "fontSize": 12,
           "fontWeight": "600",
           "letterSpacing": 0.2,
@@ -136,8 +136,8 @@ exports[`StatusChip tone="cancelled" snapshot 1`] = `
     {
       "alignItems": "center",
       "alignSelf": "flex-start",
-      "backgroundColor": "rgba(0,0,0,0.04)",
-      "borderColor": "rgba(0,0,0,0.12)",
+      "backgroundColor": "#F2F2F3",
+      "borderColor": "#E0E0E2",
       "borderRadius": 4,
       "borderWidth": 1,
       "flexDirection": "row",
@@ -155,7 +155,7 @@ exports[`StatusChip tone="cancelled" snapshot 1`] = `
         {},
         null,
         {
-          "color": "rgba(0,0,0,0.55)",
+          "color": "#5D5158",
           "fontSize": 12,
           "fontWeight": "600",
           "letterSpacing": 0.2,
@@ -177,8 +177,8 @@ exports[`StatusChip tone="danger" snapshot 1`] = `
     {
       "alignItems": "center",
       "alignSelf": "flex-start",
-      "backgroundColor": "rgba(220,38,38,0.10)",
-      "borderColor": "rgba(220,38,38,0.25)",
+      "backgroundColor": "#FCE9EE",
+      "borderColor": "#F7CBD5",
       "borderRadius": 4,
       "borderWidth": 1,
       "flexDirection": "row",
@@ -218,8 +218,8 @@ exports[`StatusChip tone="info" snapshot 1`] = `
     {
       "alignItems": "center",
       "alignSelf": "flex-start",
-      "backgroundColor": "rgba(33,118,255,0.10)",
-      "borderColor": "rgba(33,118,255,0.20)",
+      "backgroundColor": "#E8F0FE",
+      "borderColor": "#C3D9FD",
       "borderRadius": 4,
       "borderWidth": 1,
       "flexDirection": "row",
@@ -237,7 +237,7 @@ exports[`StatusChip tone="info" snapshot 1`] = `
         {},
         null,
         {
-          "color": "#1565C0",
+          "color": "#1D4ED8",
           "fontSize": 12,
           "fontWeight": "600",
           "letterSpacing": 0.2,
@@ -259,8 +259,8 @@ exports[`StatusChip tone="neutral" snapshot 1`] = `
     {
       "alignItems": "center",
       "alignSelf": "flex-start",
-      "backgroundColor": "rgba(0,0,0,0.06)",
-      "borderColor": "rgba(0,0,0,0.10)",
+      "backgroundColor": "#F2F2F3",
+      "borderColor": "#E0E0E2",
       "borderRadius": 4,
       "borderWidth": 1,
       "flexDirection": "row",
@@ -278,7 +278,7 @@ exports[`StatusChip tone="neutral" snapshot 1`] = `
         {},
         null,
         {
-          "color": "rgba(0,0,0,0.80)",
+          "color": "#525252",
           "fontSize": 12,
           "fontWeight": "600",
           "letterSpacing": 0.2,
@@ -300,8 +300,8 @@ exports[`StatusChip tone="pending" snapshot 1`] = `
     {
       "alignItems": "center",
       "alignSelf": "flex-start",
-      "backgroundColor": "rgba(255,179,0,0.12)",
-      "borderColor": "rgba(255,179,0,0.25)",
+      "backgroundColor": "#FBF1D9",
+      "borderColor": "#F2DEAC",
       "borderRadius": 4,
       "borderWidth": 1,
       "flexDirection": "row",
@@ -341,8 +341,8 @@ exports[`StatusChip tone="progress" snapshot 1`] = `
     {
       "alignItems": "center",
       "alignSelf": "flex-start",
-      "backgroundColor": "rgba(130,26,82,0.10)",
-      "borderColor": "rgba(130,26,82,0.20)",
+      "backgroundColor": "#FBF1D9",
+      "borderColor": "#F2DEAC",
       "borderRadius": 4,
       "borderWidth": 1,
       "flexDirection": "row",
@@ -360,7 +360,7 @@ exports[`StatusChip tone="progress" snapshot 1`] = `
         {},
         null,
         {
-          "color": "#821A52",
+          "color": "#8A5A00",
           "fontSize": 12,
           "fontWeight": "600",
           "letterSpacing": 0.2,
@@ -382,8 +382,8 @@ exports[`StatusChip tone="success" snapshot 1`] = `
     {
       "alignItems": "center",
       "alignSelf": "flex-start",
-      "backgroundColor": "rgba(22,163,74,0.12)",
-      "borderColor": "rgba(22,163,74,0.25)",
+      "backgroundColor": "#E7F4EC",
+      "borderColor": "#C6E5D2",
       "borderRadius": 4,
       "borderWidth": 1,
       "flexDirection": "row",
@@ -401,7 +401,7 @@ exports[`StatusChip tone="success" snapshot 1`] = `
         {},
         null,
         {
-          "color": "#15803d",
+          "color": "#146C34",
           "fontSize": 12,
           "fontWeight": "600",
           "letterSpacing": 0.2,
@@ -423,8 +423,8 @@ exports[`StatusChip tone="warning" snapshot 1`] = `
     {
       "alignItems": "center",
       "alignSelf": "flex-start",
-      "backgroundColor": "rgba(234,88,12,0.12)",
-      "borderColor": "rgba(234,88,12,0.25)",
+      "backgroundColor": "#FEF3C7",
+      "borderColor": "#FCE1A2",
       "borderRadius": 4,
       "borderWidth": 1,
       "flexDirection": "row",
@@ -442,7 +442,7 @@ exports[`StatusChip tone="warning" snapshot 1`] = `
         {},
         null,
         {
-          "color": "#9A3412",
+          "color": "#92400E",
           "fontSize": 12,
           "fontWeight": "600",
           "letterSpacing": 0.2,
