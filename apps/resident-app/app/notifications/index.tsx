@@ -14,11 +14,12 @@ import {
   RefreshControl,
   SectionList,
   StyleSheet,
-  Text,
   TouchableOpacity,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Text } from '@marzi/ui-native';
 
 import { SkeletonPlaceholder } from '../../src/components/common/SkeletonPlaceholder';
 import { Display, IconCircle, SegmentedTabs } from '../../src/components/ui/redesign';

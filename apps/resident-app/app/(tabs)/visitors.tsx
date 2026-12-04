@@ -1,8 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { View, Text, FlatList, TouchableOpacity, RefreshControl } from 'react-native';
+import { View, FlatList, TouchableOpacity, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Text } from '@marzi/ui-native';
 
 import { ErrorCard } from '../../src/components/ErrorCard';
 import { Display, IconCircle, rd } from '../../src/components/ui';

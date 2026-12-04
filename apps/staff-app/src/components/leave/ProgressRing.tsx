@@ -1,4 +1,6 @@
-import { View, Text } from 'react-native';
+import { View } from 'react-native';
+
+import { Text } from '@marzi/ui-native';
 
 // Lightweight pure-RN progress "ring" — uses concentric Views to avoid
 // hard-dependency on react-native-svg. If svg is later available, this can

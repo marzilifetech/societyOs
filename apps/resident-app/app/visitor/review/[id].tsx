@@ -1,16 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  ScrollView,
-  ActivityIndicator,
-  Image,
-  Alert,
-} from 'react-native';
+import { View, TouchableOpacity, ScrollView, ActivityIndicator, Image, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Text } from '@marzi/ui-native';
 
 import { ErrorCard } from '../../../src/components/ErrorCard';
 import { useTheme } from '../../../src/hooks/useTheme';

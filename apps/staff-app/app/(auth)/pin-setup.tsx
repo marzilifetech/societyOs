@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from 'react';
 import {
   BackHandler,
   View,
-  Text,
   TextInput,
   TouchableOpacity,
   KeyboardAvoidingView,
@@ -14,6 +13,8 @@ import {
   Pressable,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Text } from '@marzi/ui-native';
 
 import { PinDots } from '../../src/components/ui/PinDots';
 import { PIN_LENGTH, WEAK_PINS, setPin } from '../../src/lib/pin';

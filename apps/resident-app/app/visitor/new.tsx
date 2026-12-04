@@ -6,7 +6,6 @@ import { useState } from 'react';
 import type { KeyboardTypeOptions } from 'react-native';
 import {
   View,
-  Text,
   TextInput,
   TouchableOpacity,
   ScrollView,
@@ -16,6 +15,8 @@ import {
   Switch,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Text } from '@marzi/ui-native';
 
 import { DateField } from '../../src/components/common/DateField';
 import { useTheme } from '../../src/hooks/useTheme';

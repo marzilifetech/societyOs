@@ -5,13 +5,14 @@ import { useState } from 'react';
 import {
   ScrollView,
   View,
-  Text,
   TouchableOpacity,
   Alert,
   TextInput,
   ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Text } from '@marzi/ui-native';
 
 import { api } from '../../src/lib/api';
 import {

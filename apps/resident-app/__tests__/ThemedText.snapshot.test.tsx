@@ -4,6 +4,7 @@
 
 import { render } from '@testing-library/react-native';
 import React from 'react';
+import { StyleSheet } from 'react-native';
 
 jest.mock('../src/store/accessibility.store', () => ({
   useAccessibilityStore: (sel: any) =>
@@ -41,15 +42,17 @@ describe('ThemedText', () => {
 
   it('weight override applies fontWeight', () => {
     const tree = render(<ThemedText weight="bold">Bold</ThemedText>).toJSON() as any;
-    const styles = Array.isArray(tree.props.style) ? tree.props.style : [tree.props.style];
-    const combined = Object.assign({}, ...styles.filter(Boolean));
+    // Flattened as React Native does: the design-system Text nests the
+    // caller's style inside its own array.
+    const combined = StyleSheet.flatten(tree.props.style);
     expect(combined.fontWeight).toBe('700');
   });
 
   it('color override applies color', () => {
     const tree = render(<ThemedText color="#FF0000">Red</ThemedText>).toJSON() as any;
-    const styles = Array.isArray(tree.props.style) ? tree.props.style : [tree.props.style];
-    const combined = Object.assign({}, ...styles.filter(Boolean));
+    // Flattened as React Native does: the design-system Text nests the
+    // caller's style inside its own array.
+    const combined = StyleSheet.flatten(tree.props.style);
     expect(combined.color).toBe('#FF0000');
   });
 

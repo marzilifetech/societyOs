@@ -3,7 +3,6 @@ import { VideoView, useVideoPlayer } from 'expo-video';
 import { useState } from 'react';
 import {
   View,
-  Text,
   FlatList,
   TouchableOpacity,
   ActivityIndicator,
@@ -13,6 +12,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
+
+import { Text } from '@marzi/ui-native';
 
 import { CategoryPill } from '../../src/components/community/CategoryPill';
 import { api } from '../../src/lib/api';

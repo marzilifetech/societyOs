@@ -1,11 +1,7 @@
 import React from 'react';
-import {
-  TouchableOpacity,
-  Text,
-  ActivityIndicator,
-  type ViewStyle,
-  type TextStyle,
-} from 'react-native';
+import { TouchableOpacity, ActivityIndicator, type ViewStyle, type TextStyle } from 'react-native';
+
+import { Text } from '@marzi/ui-native';
 
 import { useTheme } from '../../hooks/useTheme';
 

@@ -7,7 +7,6 @@ import { useState, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   View,
-  Text,
   TouchableOpacity,
   ScrollView,
   Alert,
@@ -19,6 +18,8 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Text } from '@marzi/ui-native';
 
 import { colors } from '@societyos/theme';
 

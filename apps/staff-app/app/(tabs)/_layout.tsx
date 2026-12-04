@@ -3,8 +3,10 @@ import { Tabs } from 'expo-router';
 import { useColorScheme } from 'nativewind';
 import { useEffect, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View, Text } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Text } from '@marzi/ui-native';
 
 import { colors } from '@societyos/theme';
 

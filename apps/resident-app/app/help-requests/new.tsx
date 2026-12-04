@@ -6,7 +6,6 @@ import { useState } from 'react';
 import {
   ScrollView,
   View,
-  Text,
   TextInput,
   TouchableOpacity,
   KeyboardAvoidingView,
@@ -15,6 +14,8 @@ import {
   Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Text } from '@marzi/ui-native';
 
 import { unwrapApiEnvelope } from '@societyos/api-client';
 

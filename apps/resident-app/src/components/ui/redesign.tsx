@@ -2,7 +2,6 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import {
   View,
-  Text,
   TouchableOpacity,
   ActivityIndicator,
   type ViewStyle,
@@ -11,6 +10,7 @@ import {
 } from 'react-native';
 
 import { BRICOLAGE } from '@marzi/tokens/native';
+import { Text } from '@marzi/ui-native';
 
 import { useTheme } from '../../hooks/useTheme';
 

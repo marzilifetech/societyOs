@@ -1,11 +1,13 @@
 import { useRef } from 'react';
-import { Modal, View, Text, TouchableOpacity, Dimensions, Animated } from 'react-native';
+import { Modal, View, TouchableOpacity, Dimensions, Animated } from 'react-native';
 import {
   GestureHandlerRootView,
   PinchGestureHandler,
   State,
   type PinchGestureHandlerStateChangeEvent,
 } from 'react-native-gesture-handler';
+
+import { Text } from '@marzi/ui-native';
 
 /**
  * Full-screen photo viewer with pinch-to-zoom.

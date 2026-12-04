@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
-import { Text, View, type ViewProps } from 'react-native';
+import { View, type ViewProps } from 'react-native';
+
+import { Text } from '@marzi/ui-native';
 
 type CardPadding = 'none' | 'sm' | 'md' | 'lg';
 

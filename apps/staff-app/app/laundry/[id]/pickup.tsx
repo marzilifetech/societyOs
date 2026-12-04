@@ -5,7 +5,6 @@ import { router, useLocalSearchParams, Stack } from 'expo-router';
 import { useState } from 'react';
 import {
   View,
-  Text,
   TouchableOpacity,
   ScrollView,
   ActivityIndicator,
@@ -14,6 +13,8 @@ import {
   TextInput,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Text } from '@marzi/ui-native';
 
 import { api } from '../../../src/lib/api';
 import { uploadMediaAndGetKey } from '../../../src/lib/photo-upload';

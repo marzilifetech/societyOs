@@ -1,5 +1,7 @@
 import { router } from 'expo-router';
-import { View, Text, TouchableOpacity } from 'react-native';
+import { View, TouchableOpacity } from 'react-native';
+
+import { Text } from '@marzi/ui-native';
 
 import { ProgressRing } from './ProgressRing';
 

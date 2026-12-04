@@ -1,6 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { View, Text } from 'react-native';
+import { View } from 'react-native';
+
+import { Text } from '@marzi/ui-native';
 
 import { useTheme } from '../../hooks/useTheme';
 

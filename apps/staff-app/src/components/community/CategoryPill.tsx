@@ -1,4 +1,6 @@
-import { View, Text } from 'react-native';
+import { View } from 'react-native';
+
+import { Text } from '@marzi/ui-native';
 
 const COLORS: Record<string, { bg: string; text: string }> = {
   POLICY: { bg: 'bg-blue-100', text: 'text-blue-700' },

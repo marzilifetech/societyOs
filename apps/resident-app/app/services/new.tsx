@@ -5,7 +5,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState, useMemo, useEffect } from 'react';
 import {
   View,
-  Text,
   ScrollView,
   TouchableOpacity,
   Modal,
@@ -15,6 +14,8 @@ import {
   TextInput,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Text } from '@marzi/ui-native';
 
 import {
   ScreenHeader,

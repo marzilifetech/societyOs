@@ -5,7 +5,6 @@ import { useState } from 'react';
 import {
   FlatList,
   View,
-  Text,
   TouchableOpacity,
   ActivityIndicator,
   RefreshControl,
@@ -13,6 +12,8 @@ import {
   Share,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Text } from '@marzi/ui-native';
 
 import { api, getText } from '../../../src/lib/api';
 

@@ -1,5 +1,7 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
+import { View, TouchableOpacity, ScrollView } from 'react-native';
+
+import { Text } from '@marzi/ui-native';
 
 import { Sentry } from '../lib/sentry';
 

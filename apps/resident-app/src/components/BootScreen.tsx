@@ -1,6 +1,8 @@
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Platform, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Platform, StyleSheet, View } from 'react-native';
+
+import { Text } from '@marzi/ui-native';
 
 import { SplashMark } from './SplashMark';
 

@@ -2,17 +2,11 @@ import NetInfo from '@react-native-community/netinfo';
 import { CameraView } from 'expo-camera';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useState, useEffect, useRef } from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  ActivityIndicator,
-  Alert,
-  Image,
-  ScrollView,
-} from 'react-native';
+import { View, TouchableOpacity, ActivityIndicator, Alert, Image, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import ViewShot from 'react-native-view-shot';
+
+import { Text } from '@marzi/ui-native';
 
 import { PermissionFallback } from '../../src/components/common/PermissionFallback';
 import { PhaseChips } from '../../src/components/common/PhaseChips';

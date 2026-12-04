@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { View, Text } from 'react-native';
+import { View } from 'react-native';
+
+import { Text } from '@marzi/ui-native';
 
 import i18nInstance from '../../lib/i18n';
 

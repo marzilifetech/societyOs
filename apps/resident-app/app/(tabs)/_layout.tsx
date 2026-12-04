@@ -2,8 +2,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { Tabs, router } from 'expo-router';
 import { useEffect } from 'react';
-import { View, Text } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Text } from '@marzi/ui-native';
 
 import { PendingVisitorsPill } from '../../src/components/PendingVisitorsPill';
 import { useTheme } from '../../src/hooks/useTheme';

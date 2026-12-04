@@ -5,12 +5,13 @@ import {
   ActivityIndicator,
   Alert,
   ScrollView,
-  Text,
   TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Text } from '@marzi/ui-native';
 
 import { swallow } from '@societyos/mobile-core';
 

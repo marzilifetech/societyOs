@@ -14,11 +14,12 @@ import {
   Image,
   RefreshControl,
   SectionList,
-  Text,
   TouchableOpacity,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Text } from '@marzi/ui-native';
 
 import { SkeletonCard } from '../../src/components/ui/Skeleton';
 import { api } from '../../src/lib/api';

@@ -8,12 +8,13 @@ import {
   Alert,
   Image,
   ScrollView,
-  Text,
   TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Text } from '@marzi/ui-native';
 
 import { api } from '../../src/lib/api';
 import { uploadViaMedia } from '../../src/lib/photo-upload';

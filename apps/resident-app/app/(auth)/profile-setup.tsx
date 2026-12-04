@@ -11,12 +11,13 @@ import {
   Pressable,
   ScrollView,
   Switch,
-  Text,
   TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Text } from '@marzi/ui-native';
 
 import { api } from '../../src/lib/api';
 import { ONBOARDING_LOCATION_PROMPT } from '../../src/lib/features';

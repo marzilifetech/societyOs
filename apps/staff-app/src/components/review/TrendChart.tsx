@@ -1,5 +1,7 @@
-import { View, Text } from 'react-native';
+import { View } from 'react-native';
 import Svg, { Polyline, Line, Circle } from 'react-native-svg';
+
+import { Text } from '@marzi/ui-native';
 
 type Props = {
   data: number[]; // 30-day daily averages, 0..5

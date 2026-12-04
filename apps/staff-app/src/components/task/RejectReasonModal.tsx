@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Modal, View, Text, TouchableOpacity, TextInput, ActivityIndicator } from 'react-native';
+import { Modal, View, TouchableOpacity, TextInput, ActivityIndicator } from 'react-native';
+
+import { Text } from '@marzi/ui-native';
 
 type Props = {
   visible: boolean;

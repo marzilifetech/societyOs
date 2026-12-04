@@ -3,7 +3,6 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View,
-  Text,
   FlatList,
   TextInput,
   TouchableOpacity,
@@ -12,6 +11,8 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Text } from '@marzi/ui-native';
 
 import { api } from '../../../src/lib/api';
 import { subscribe } from '../../../src/lib/socket';
@@ -36,7 +37,13 @@ export default function GroupChatScreen() {
 
   const { data: me } = useQuery({
     queryKey: ['me'],
-    queryFn: () => api.get<Me>('/staff/profile').catch(() => ({ id: 'self' }) as Me),
+    queryFn: () =>
+      api.get<Me>('/staff/profile').catch(
+        () =>
+          ({
+            id: 'self',
+          }) as Me,
+      ),
   });
 
   const { data, isLoading } = useQuery({

@@ -1,7 +1,9 @@
 import { router, useLocalSearchParams, Stack } from 'expo-router';
 import { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Image, FlatList } from 'react-native';
+import { View, ScrollView, TouchableOpacity, Image, FlatList } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Text } from '@marzi/ui-native';
 
 import { QueryScreen } from '../../../src/components/QueryScreen';
 import { TaskSummaryCard } from '../../../src/components/task/TaskSummaryCard';

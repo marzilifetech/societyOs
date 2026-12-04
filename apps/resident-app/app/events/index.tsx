@@ -1,7 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { View, Text, FlatList, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
+import { View, FlatList, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
+
+import { Text } from '@marzi/ui-native';
 
 import {
   ScreenHeader,

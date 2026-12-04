@@ -4,11 +4,12 @@ import {
   ActivityIndicator,
   RefreshControl,
   ScrollView,
-  Text,
   TouchableOpacity,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Text } from '@marzi/ui-native';
 
 import { flatLabel } from '@societyos/api-client';
 import { colors } from '@societyos/theme';

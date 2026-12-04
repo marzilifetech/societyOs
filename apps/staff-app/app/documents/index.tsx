@@ -4,7 +4,6 @@ import { router, Stack } from 'expo-router';
 import { useState, type ComponentProps } from 'react';
 import {
   View,
-  Text,
   TouchableOpacity,
   ScrollView,
   ActivityIndicator,
@@ -14,6 +13,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import WebView from 'react-native-webview';
+
+import { Text } from '@marzi/ui-native';
 
 import { colors } from '@societyos/theme';
 

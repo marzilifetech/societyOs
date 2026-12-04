@@ -1,4 +1,6 @@
-import { Text, TouchableOpacity, View } from 'react-native';
+import { TouchableOpacity, View } from 'react-native';
+
+import { Text } from '@marzi/ui-native';
 
 export type FilterChipOption<T extends string = string> = {
   id: T;

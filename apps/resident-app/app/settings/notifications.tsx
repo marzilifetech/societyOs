@@ -5,7 +5,6 @@ import { router } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   View,
-  Text,
   Switch,
   Pressable,
   ScrollView,
@@ -15,6 +14,8 @@ import {
   Linking,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Text } from '@marzi/ui-native';
 
 import { SkeletonPlaceholder } from '../../src/components/common/SkeletonPlaceholder';
 import { Display, rd } from '../../src/components/ui/redesign';

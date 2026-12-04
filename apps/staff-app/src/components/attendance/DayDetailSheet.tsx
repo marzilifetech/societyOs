@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { Modal, View, Text, TouchableOpacity, Image } from 'react-native';
+import { Modal, View, TouchableOpacity, Image } from 'react-native';
+
+import { Text } from '@marzi/ui-native';
 
 import i18nInstance from '../../lib/i18n';
 

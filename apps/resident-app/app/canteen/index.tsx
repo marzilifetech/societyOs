@@ -5,12 +5,13 @@ import { useRef, useState } from 'react';
 import {
   ScrollView,
   View,
-  Text,
   TouchableOpacity,
   RefreshControl,
   ActivityIndicator,
   Image,
 } from 'react-native';
+
+import { Text } from '@marzi/ui-native';
 
 import {
   ScreenHeader,
