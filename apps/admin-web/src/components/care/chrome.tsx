@@ -1,8 +1,9 @@
 'use client';
 
+import { ChevronLeft, Home, Stethoscope, HeartPulse } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
-import { ChevronLeft, Home, Stethoscope, HeartPulse } from 'lucide-react';
+
 import { cn } from '@/components/primitives';
 
 /**
@@ -23,22 +24,14 @@ export function CareHeader({
 }) {
   const router = useRouter();
   return (
-    <header className="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-gray-100">
-      <div className="h-14 px-4 flex items-center gap-3">
-        {back && (
-          <button
-            onClick={() => router.back()}
-            aria-label="Back"
-            // Circular bordered chevron — mirrors the native app's back button
-            // (40px white circle, hairline border) so the portal feels identical.
-            className="-ml-1 w-10 h-10 shrink-0 rounded-full bg-white border border-black/[0.07] shadow-sm flex items-center justify-center text-gray-900 active:bg-gray-50 transition-colors"
-          >
-            <ChevronLeft className="w-5 h-5" />
-          </button>
-        )}
+    <header className="sticky top-0 z-20 border-b border-gray-100 bg-white/95 backdrop-blur">
+      <div className="flex h-14 items-center gap-3 px-4">
+        {back && <BackButton onClick={() => router.back()} label="Back" />}
         <div className="min-w-0 flex-1">
-          <h1 className="text-[16px] font-semibold text-gray-950 truncate leading-tight">{title}</h1>
-          {subtitle && <p className="text-[12px] text-gray-500 truncate">{subtitle}</p>}
+          <h1 className="truncate text-[16px] font-semibold leading-tight text-gray-950">
+            {title}
+          </h1>
+          {subtitle && <p className="truncate text-[12px] text-gray-500">{subtitle}</p>}
         </div>
         {right}
       </div>
@@ -46,17 +39,47 @@ export function CareHeader({
   );
 }
 
+/**
+ * Circular bordered chevron — mirrors the native app's back button (40px white
+ * circle, hairline border) so the portal feels identical. The circle sits in a
+ * 48px hit area: the touch-target floor for this audience.
+ */
+export function BackButton({ onClick, label }: { onClick: () => void; label: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      className="group -ml-2 flex h-12 w-12 shrink-0 items-center justify-center rounded-full"
+    >
+      <span className="flex h-10 w-10 items-center justify-center rounded-full border border-black/[0.07] bg-white text-gray-900 shadow-sm transition-colors group-active:bg-gray-50">
+        <ChevronLeft className="h-5 w-5" aria-hidden />
+      </span>
+    </button>
+  );
+}
+
 const TABS = [
   { href: '/care', label: 'Home', icon: Home, match: (p: string) => p === '/care' },
-  { href: '/care/medical', label: 'Medical', icon: Stethoscope, match: (p: string) => p.startsWith('/care/medical') },
-  { href: '/care/health', label: 'Health', icon: HeartPulse, match: (p: string) => p.startsWith('/care/health') },
+  {
+    href: '/care/medical',
+    label: 'Medical',
+    icon: Stethoscope,
+    match: (p: string) => p.startsWith('/care/medical'),
+  },
+  {
+    href: '/care/health',
+    label: 'Health',
+    icon: HeartPulse,
+    match: (p: string) => p.startsWith('/care/health'),
+  },
 ];
 
 /** Fixed bottom tab bar. Mounted by the care layout on the main sections. */
 export function BottomNav() {
   const pathname = usePathname();
   return (
-    <nav className="fixed bottom-0 inset-x-0 z-20 mx-auto max-w-md bg-white border-t border-gray-100 pb-[env(safe-area-inset-bottom)]">
+    <nav className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-md border-t border-gray-100 bg-white pb-[env(safe-area-inset-bottom)]">
       <ul className="grid grid-cols-3">
         {TABS.map((t) => {
           const active = t.match(pathname);
@@ -69,7 +92,7 @@ export function BottomNav() {
                   active ? 'text-primary-700' : 'text-gray-400 hover:text-gray-600',
                 )}
               >
-                <t.icon className="w-5 h-5" />
+                <t.icon className="h-5 w-5" />
                 {t.label}
               </Link>
             </li>
@@ -81,6 +104,12 @@ export function BottomNav() {
 }
 
 /** Consistent page scroll region that clears the bottom nav. */
-export function CareBody({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <main className={cn('px-4 pt-4 pb-28', className)}>{children}</main>;
+export function CareBody({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return <main className={cn('px-4 pb-28 pt-4', className)}>{children}</main>;
 }
