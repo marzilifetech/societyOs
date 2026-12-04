@@ -74,7 +74,10 @@ export class MarziEventsService {
       }),
     );
     return {
-      events: rows.filter(isListed).map((row) => toEventView(row, this.websiteUrl)),
+      events: rows
+        // Unlisted events are reachable by link only, never in the list.
+        .filter((row) => isListed(row) && row.is_unlisted !== true)
+        .map((row) => toEventView(row, this.websiteUrl)),
       page,
       hasNext,
     };

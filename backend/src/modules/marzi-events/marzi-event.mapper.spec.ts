@@ -90,6 +90,32 @@ describe('toEventView', () => {
     expect(from.priceRupees).toBe(499);
   });
 
+  it('prices a tiered event from its tiers, never its legacy flat price (live Marzi rows)', () => {
+    // Seen on prod 2026-12-04: "Karaoke Party - Cellarz Lounge" — flat 499, tiers from 699.
+    const cellarz = toEventView(
+      row({
+        ticket_price_rupees: 499,
+        amount: 499,
+        is_multitier: true,
+        multi_tier_price_final: 699,
+      }),
+      WEBSITE,
+    );
+    expect(cellarz).toMatchObject({ tiered: true, free: false, priceRupees: 699 });
+
+    // Some rows carry the tier price only as multi_tier_price.
+    const older = toEventView(
+      row({ ticket_price_rupees: 0, amount: 0, multi_tier_price: 899 }),
+      WEBSITE,
+    );
+    expect(older).toMatchObject({ tiered: true, free: false, priceRupees: 899 });
+  });
+
+  it('a tiered event with no tier price shows no price — not ₹0, not Free', () => {
+    const v = toEventView(row({ ticket_price_rupees: 0, amount: 0, is_multitier: true }), WEBSITE);
+    expect(v).toMatchObject({ tiered: true, free: false, priceRupees: null });
+  });
+
   it('reads prices and seats sent as strings', () => {
     const v = toEventView(
       row({ ticket_price_rupees: '1299', amount: undefined, capacity: { available_slots: '4' } }),

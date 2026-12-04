@@ -35,9 +35,11 @@ export interface MarziEventRow {
   is_multitier?: boolean | null;
   ticketing_mode?: string | null;
   multi_tier_price_final?: number | string | null;
+  multi_tier_price?: number | string | null;
   badges?: Array<string | Record<string, unknown> | null> | null;
   status?: string | null;
   is_booked?: boolean | null;
+  is_unlisted?: boolean | null;
 }
 
 /** One event on the Marzi tab. */
@@ -137,11 +139,19 @@ function badgeKeys(badges: MarziEventRow['badges']): string[] {
     .filter(Boolean);
 }
 
+/** The "from" price of a tiered event, GST included; null if Marzi sent none. */
+function tierPrice(row: MarziEventRow): number | null {
+  const from = num(row.multi_tier_price_final) ?? num(row.multi_tier_price);
+  return from !== null && from > 0 ? from : null;
+}
+
+/**
+ * Several ticket types, as Marzi's website decides it: the flag, the ticketing
+ * mode, or a tier price — which alone proves it (some rows carry no flag).
+ */
 function isTiered(row: MarziEventRow): boolean {
   return (
-    row.is_multitier === true ||
-    row.ticketing_mode === 'PRETIX_TIERED' ||
-    num(row.multi_tier_price_final) !== null
+    row.is_multitier === true || row.ticketing_mode === 'PRETIX_TIERED' || tierPrice(row) !== null
   );
 }
 
@@ -153,7 +163,8 @@ function bookingUrlFor(websiteUrl: string, id: string): string {
 export function toEventView(row: MarziEventRow, websiteUrl: string): MarziEventView {
   const tiered = isTiered(row);
   const flatPrice = num(row.ticket_price_rupees) ?? num(row.amount);
-  const priceRupees = tiered ? num(row.multi_tier_price_final) : (flatPrice ?? 0);
+  // A tiered event's flat price is a legacy figure nobody pays.
+  const priceRupees = tiered ? tierPrice(row) : (flatPrice ?? 0);
   const slots = num(row.capacity?.available_slots);
   const seatsLeft = slots === null ? null : Math.max(0, Math.floor(slots));
   const keys = badgeKeys(row.badges);

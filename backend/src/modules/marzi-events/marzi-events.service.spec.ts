@@ -85,6 +85,16 @@ describe('list', () => {
     expect(out.events.map((e) => e.id)).toEqual([EVENT_ID]);
   });
 
+  it('leaves out unlisted events, as the Marzi website does', async () => {
+    const { svc, client } = setup();
+    client.listEvents.mockResolvedValue({
+      rows: [event(), event({ id: 'hidden-1', is_unlisted: true })],
+      hasNext: false,
+    });
+    const out = await svc.list('user-1', {});
+    expect(out.events.map((e) => e.id)).toEqual([EVENT_ID]);
+  });
+
   it('says Marzi is unavailable — not a crash — when Marzi is down', async () => {
     const { svc, client } = setup();
     client.listEvents.mockRejectedValue(new MarziApiError(503, 'MARZI_UNREACHABLE', 'down'));
