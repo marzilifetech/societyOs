@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { flatLabel, orderItemCount, personName } from '@/lib/display';
 
 type Vendor = {
   id: string;
@@ -18,15 +19,23 @@ type Vendor = {
   isActive: boolean;
 };
 
+// As GET /vendors/orders returns it. (It was typed with resident.name,
+// unit.flatNumber, itemsCount and total — none of which the API sends.)
 type VendorOrder = {
   id: string;
-  vendor?: { name: string };
-  resident?: { name: string; unit?: { flatNumber: string } };
-  itemsCount?: number;
-  total: number;
+  vendor?: { name: string } | null;
+  resident?: {
+    user?: { name: string | null } | null;
+    flat?: { block: string; number: string } | null;
+  } | null;
+  items: unknown;
+  totalAmount: string | number;
   status: string;
   createdAt: string;
 };
+
+/** The orders endpoint's page size. */
+const ORDERS_PAGE_SIZE = 20;
 
 /**
  * Value sent to the API, label shown to the operator.
@@ -221,7 +230,8 @@ export default function VendorsPage() {
   } = useQuery({
     queryKey: ['vendor-orders', ordersPage],
     queryFn: () =>
-      api.get<{ orders: VendorOrder[]; total: number }>(`/vendors/orders?page=${ordersPage}`),
+      // A paginated list: the API client unwraps the envelope to the array.
+      api.get<VendorOrder[]>(`/vendors/orders?page=${ordersPage}`),
     enabled: tab === 'orders',
   });
 
@@ -246,7 +256,7 @@ export default function VendorsPage() {
       maximumFractionDigits: 0,
     }).format(n);
 
-  const orders: VendorOrder[] = ordersData?.orders ?? [];
+  const orders: VendorOrder[] = ordersData ?? [];
 
   return (
     <div className="p-6 lg:p-8">
@@ -468,17 +478,15 @@ export default function VendorsPage() {
                           className="border-b border-gray-50 last:border-0 hover:bg-gray-50/50"
                         >
                           <td className="px-5 py-3">
-                            <p className="font-medium text-gray-900">{o.resident?.name ?? '—'}</p>
-                            <p className="text-xs text-gray-400">
-                              {o.resident?.unit?.flatNumber ?? ''}
-                            </p>
+                            <p className="font-medium text-gray-900">{personName(o.resident)}</p>
+                            <p className="text-xs text-gray-400">{flatLabel(o.resident?.flat)}</p>
                           </td>
                           <td className="px-5 py-3 text-gray-600">{o.vendor?.name ?? '—'}</td>
                           <td className="px-5 py-3 text-center text-gray-600">
-                            {o.itemsCount ?? '—'}
+                            {orderItemCount(o.items) ?? '—'}
                           </td>
                           <td className="px-5 py-3 text-right font-medium text-gray-900">
-                            {fmt(o.total)}
+                            {fmt(Number(o.totalAmount))}
                           </td>
                           <td className="px-5 py-3 text-center">
                             <span
@@ -530,8 +538,9 @@ export default function VendorsPage() {
                 </button>
                 <span className="text-xs text-gray-500">Page {ordersPage}</span>
                 <button
+                  disabled={orders.length < ORDERS_PAGE_SIZE}
                   onClick={() => setOrdersPage((p) => p + 1)}
-                  className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs text-gray-600 hover:text-gray-900"
+                  className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs text-gray-600 hover:text-gray-900 disabled:opacity-40"
                 >
                   Next
                 </button>

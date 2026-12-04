@@ -90,6 +90,22 @@ export interface BillPlanSkip {
   reason: 'already_billed' | 'no_resident' | 'missing_area';
 }
 
+/**
+ * "SOS: Asha Rao, A-101" — who raised it and where. It read "SOS Alert from
+ * flat", with neither. Staff have no flat; a missing name says "SOS alert".
+ */
+function sosLabel(
+  raisedBy: {
+    name: string | null;
+    resident: { flat: { block: string; number: string } | null } | null;
+  } | null,
+): string {
+  const name = raisedBy?.name?.trim();
+  if (!name) return 'SOS alert';
+  const flat = raisedBy?.resident?.flat;
+  return flat ? `SOS: ${name}, ${flat.block}-${flat.number}` : `SOS: ${name}`;
+}
+
 @Injectable()
 export class AdminService {
   private readonly logger = new Logger(AdminService.name);
@@ -2107,7 +2123,7 @@ export class AdminService {
         where: { resident: { flat: { societyId } } },
         orderBy: { createdAt: 'desc' },
         take: 5,
-        include: { resident: { include: { user: true } } },
+        include: { resident: { select: { user: { select: { name: true } } } } },
       }),
       this.prisma.serviceRequest.findMany({
         where: { societyId },
@@ -2123,6 +2139,15 @@ export class AdminService {
         where: { societyId },
         orderBy: { createdAt: 'desc' },
         take: 5,
+        // `resident` is the USER who raised it; their flat is on their Resident.
+        include: {
+          resident: {
+            select: {
+              name: true,
+              resident: { select: { flat: { select: { block: true, number: true } } } },
+            },
+          },
+        },
       }),
     ]);
 
@@ -2130,7 +2155,7 @@ export class AdminService {
       ...visitors.map((v) => ({
         id: v.id,
         type: 'VISITOR',
-        label: `Visitor: ${v.name} for ${v.resident.user.name}`,
+        label: `Visitor: ${v.name} for ${v.resident.user?.name ?? 'a resident'}`,
         createdAt: v.createdAt,
       })),
       ...serviceRequests.map((sr) => ({
@@ -2148,7 +2173,7 @@ export class AdminService {
       ...sosAlerts.map((s) => ({
         id: s.id,
         type: 'SOS',
-        label: `SOS Alert from flat`,
+        label: sosLabel(s.resident),
         createdAt: s.createdAt,
       })),
     ];

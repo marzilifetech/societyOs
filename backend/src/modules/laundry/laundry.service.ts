@@ -232,12 +232,25 @@ export class LaundryService {
     });
   }
 
+  /**
+   * The admin list: each booking with the IST `date` / `timeSlot` the resident
+   * list already carries (the console showed "Invalid Date" and a blank slot
+   * without them), and only the resident's name and flat.
+   */
   async getAll(societyId: string, status?: LaundryBookingStatus) {
-    return this.prisma.laundryBooking.findMany({
+    const rows = await this.prisma.laundryBooking.findMany({
       where: { societyId, ...(status ? { status } : {}) },
-      include: { resident: { include: { user: true, flat: true } } },
+      include: {
+        resident: {
+          select: {
+            user: { select: { name: true } },
+            flat: { select: { block: true, number: true } },
+          },
+        },
+      },
       orderBy: { scheduledAt: 'desc' },
     });
+    return rows.map(withAppFields);
   }
 
   async updateStatus(id: string, societyId: string, status: LaundryBookingStatus) {

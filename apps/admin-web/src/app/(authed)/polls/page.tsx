@@ -11,7 +11,6 @@ import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 
 interface PollOption {
-  id: string;
   text: string;
   count: number;
   percentage: number;
@@ -28,11 +27,11 @@ interface Poll {
   isClosed?: boolean;
 }
 
+// GET /notices/admin/polls/:id/results — the tallies only (shared with the
+// resident app). The question, id and state come from the selected poll in
+// the list: reading them from the results left the heading blank and sent
+// "Close Poll" to /polls/undefined/close ("Poll not found").
 interface PollResults {
-  id: string;
-  question: string;
-  deadline: string;
-  status?: 'ACTIVE' | 'CLOSED';
   options: PollOption[];
 }
 
@@ -320,10 +319,12 @@ export default function PollsPage() {
           ) : results ? (
             <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
               <div className="mb-5 flex items-start justify-between">
-                <h2 className="flex-1 pr-4 font-semibold text-gray-900">{results.question}</h2>
-                {isPollActive && (
+                <h2 className="flex-1 pr-4 font-semibold text-gray-900">
+                  {selectedPoll?.question}
+                </h2>
+                {isPollActive && selectedPoll && (
                   <button
-                    onClick={() => confirmClose(results.id)}
+                    onClick={() => confirmClose(selectedPoll.id)}
                     disabled={closeMutation.isPending}
                     className="shrink-0 rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-600 hover:bg-red-100 disabled:opacity-40"
                   >
@@ -361,7 +362,7 @@ export default function PollsPage() {
                 </thead>
                 <tbody className="divide-y divide-gray-50">
                   {results.options.map((opt) => (
-                    <tr key={opt.id}>
+                    <tr key={opt.text}>
                       <td className="py-2.5 text-gray-800">{opt.text}</td>
                       <td className="py-2.5 text-right font-medium text-gray-900">{opt.count}</td>
                       <td className="py-2.5 text-right text-gray-500">{opt.percentage}%</td>

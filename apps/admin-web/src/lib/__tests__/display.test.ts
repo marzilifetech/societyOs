@@ -13,6 +13,9 @@ import {
   feedbackState,
   flatLabel,
   humanizeEnum,
+  laundryNextStep,
+  laundryStatus,
+  orderItemCount,
   personName,
   serviceRequestStatus,
 } from '@/lib/display';
@@ -102,5 +105,54 @@ describe('serviceRequestStatus', () => {
 
   it('humanizes a status it does not know rather than calling it Pending', () => {
     expect(serviceRequestStatus('ON_HOLD').label).toBe('On hold');
+  });
+});
+
+// The backend's LaundryBookingStatus. The page used PENDING / CONFIRMED /
+// COMPLETED — none of which exist — so every booking showed "Pending", the
+// status tabs sent values the API rejects, and no action ever appeared.
+const LAUNDRY_STATUSES = [
+  'SCHEDULED',
+  'PICKED_UP',
+  'IN_PROGRESS',
+  'READY',
+  'DELIVERED',
+  'CANCELLED',
+];
+
+describe('laundryStatus / laundryNextStep', () => {
+  it('names every status the backend has', () => {
+    expect(LAUNDRY_STATUSES.map((s) => laundryStatus(s).label)).toEqual([
+      'Scheduled',
+      'Picked up',
+      'Washing',
+      'Ready',
+      'Delivered',
+      'Cancelled',
+    ]);
+  });
+
+  it('offers the next step of the lifecycle, and none at the end', () => {
+    expect(laundryNextStep('SCHEDULED')).toEqual({ status: 'PICKED_UP', label: 'Mark picked up' });
+    expect(laundryNextStep('PICKED_UP')).toEqual({ status: 'IN_PROGRESS', label: 'Start washing' });
+    expect(laundryNextStep('IN_PROGRESS')).toEqual({ status: 'READY', label: 'Mark ready' });
+    expect(laundryNextStep('READY')).toEqual({ status: 'DELIVERED', label: 'Mark delivered' });
+    expect(laundryNextStep('DELIVERED')).toBeNull();
+    expect(laundryNextStep('CANCELLED')).toBeNull();
+  });
+});
+
+// Vendor orders store their items as JSON ([{ name, quantity, unitPrice }]);
+// the page read an `itemsCount` the API never sends.
+describe('orderItemCount', () => {
+  it('adds up the quantities', () => {
+    expect(orderItemCount([{ quantity: 2 }, { quantity: 1 }])).toBe(3);
+  });
+  it('counts a line without a quantity as one', () => {
+    expect(orderItemCount([{ name: 'Milk' }, { quantity: 3 }])).toBe(4);
+  });
+  it('is null when items are not a list', () => {
+    expect(orderItemCount(null)).toBeNull();
+    expect(orderItemCount({})).toBeNull();
   });
 });

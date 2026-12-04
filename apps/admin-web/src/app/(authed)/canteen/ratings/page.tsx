@@ -14,7 +14,19 @@ interface DishRating {
   mealType: string;
   avgRating: number;
   reviewCount: number;
-  reviews?: { residentName: string; rating: number; comment: string; date: string }[];
+}
+
+/** GET /canteen/admin/canteen/dishes/:id/reviews — a page of one dish's reviews. */
+interface DishReviews {
+  items: {
+    id: string;
+    residentName: string;
+    rating: number;
+    comment: string | null;
+    createdAt: string;
+  }[];
+  total: number;
+  avg: number;
 }
 
 const MEAL_TYPES = ['ALL', 'BREAKFAST', 'LUNCH', 'SNACKS', 'DINNER'];
@@ -42,7 +54,8 @@ export default function RatingsPage() {
   const [toDate, setToDate] = useState('');
   const [selectedDish, setSelectedDish] = useState<DishRating | null>(null);
 
-  // TODO: backend has no aggregated ratings endpoint yet (`/canteen/admin/canteen/ratings`).
+  // One row per rated dish (GET /canteen/admin/canteen/ratings). Every meal
+  // comes back; the meal filter applies here.
   // The page renders an empty state until that endpoint ships.
   const {
     data: ratings,
@@ -61,11 +74,14 @@ export default function RatingsPage() {
     retry: false,
   });
 
-  // TODO: backend has no per-dish reviews endpoint yet.
+  const visibleRatings = (ratings ?? []).filter(
+    (r) => mealFilter === 'ALL' || r.mealType === mealFilter,
+  );
+
   const { data: dishReviews } = useQuery({
     queryKey: ['canteen-dish-reviews', selectedDish?.dishId],
     queryFn: () =>
-      api.get<DishRating>(`/canteen/admin/canteen/dishes/${selectedDish!.dishId}/reviews`),
+      api.get<DishReviews>(`/canteen/admin/canteen/dishes/${selectedDish!.dishId}/reviews`),
     enabled: !!selectedDish,
     retry: false,
   });
@@ -116,7 +132,7 @@ export default function RatingsPage() {
             onRetry={refetch}
             message="Ratings information couldn't be loaded. Your data is safe — please try again."
           />
-        ) : !ratings?.length ? (
+        ) : !visibleRatings.length ? (
           <div className="py-16 text-center">
             <MessageSquare className="mx-auto mb-3 h-10 w-10 text-gray-300" />
             <p className="font-medium text-gray-700">No ratings yet</p>
@@ -137,7 +153,7 @@ export default function RatingsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-50">
-              {ratings.map((r, i) => (
+              {visibleRatings.map((r, i) => (
                 <tr key={r.dishId} className="hover:bg-gray-50">
                   <td className="px-5 py-3">
                     <span
@@ -202,19 +218,19 @@ export default function RatingsPage() {
                 <X className="h-5 w-5" />
               </button>
             </div>
-            {!dishReviews?.reviews?.length ? (
+            {!dishReviews?.items?.length ? (
               <p className="py-8 text-center text-sm text-gray-400">No individual reviews</p>
             ) : (
               <div className="space-y-3">
-                {dishReviews.reviews.map((rev, i) => (
-                  <div key={i} className="rounded-xl border border-gray-100 p-4">
+                {dishReviews.items.map((rev) => (
+                  <div key={rev.id} className="rounded-xl border border-gray-100 p-4">
                     <div className="mb-2 flex items-center justify-between">
                       <span className="text-sm font-medium text-gray-900">{rev.residentName}</span>
                       <StarDisplay rating={rev.rating} />
                     </div>
-                    <p className="text-sm text-gray-600">{rev.comment}</p>
+                    {rev.comment && <p className="text-sm text-gray-600">{rev.comment}</p>}
                     <p className="mt-2 text-xs text-gray-400">
-                      {new Date(rev.date).toLocaleDateString('en-IN', {
+                      {new Date(rev.createdAt).toLocaleDateString('en-IN', {
                         day: 'numeric',
                         month: 'short',
                         year: 'numeric',

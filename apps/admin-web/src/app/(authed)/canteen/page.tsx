@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { formatCurrency } from '@/lib/datetime';
 
 type MealType = 'BREAKFAST' | 'LUNCH' | 'SNACKS' | 'DINNER';
 type Tab = 'menu' | 'preorders';
@@ -41,7 +42,9 @@ interface PreOrderItem {
 interface PreOrder {
   id: string;
   status: string;
-  total: number;
+  // The model's field (a Decimal, so it arrives as a string). It was read as
+  // `total`, which the API never sends — the column showed "₹NaN".
+  totalAmount: string | number;
   pickupAt: string;
   items: PreOrderItem[];
   resident: {
@@ -662,7 +665,7 @@ export default function CanteenPage() {
                           {itemSummary}
                         </td>
                         <td className="px-5 py-3 text-gray-700">
-                          ₹{Number(order.total).toFixed(0)}
+                          {formatCurrency(Number(order.totalAmount))}
                         </td>
                         <td className="px-5 py-3 text-gray-600">{pickupTime}</td>
                         <td className="px-5 py-3">

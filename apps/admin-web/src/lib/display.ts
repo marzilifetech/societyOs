@@ -72,3 +72,45 @@ export function serviceRequestStatus(status: string | null | undefined): {
     }
   );
 }
+
+const LAUNDRY_STATUS: Record<string, { label: string; color: string }> = {
+  SCHEDULED: { label: 'Scheduled', color: 'bg-amber-100 text-amber-700' },
+  PICKED_UP: { label: 'Picked up', color: 'bg-blue-100 text-blue-700' },
+  IN_PROGRESS: { label: 'Washing', color: 'bg-blue-100 text-blue-700' },
+  READY: { label: 'Ready', color: 'bg-purple-100 text-purple-700' },
+  DELIVERED: { label: 'Delivered', color: 'bg-green-100 text-green-700' },
+  CANCELLED: { label: 'Cancelled', color: 'bg-gray-100 text-gray-600' },
+};
+
+/** A laundry booking's status in words, from the backend's LaundryBookingStatus. */
+export function laundryStatus(status: string | null | undefined): { label: string; color: string } {
+  return (
+    LAUNDRY_STATUS[status ?? ''] ?? {
+      label: humanizeEnum(status) || '—',
+      color: 'bg-gray-100 text-gray-600',
+    }
+  );
+}
+
+const LAUNDRY_NEXT: Record<string, { status: string; label: string }> = {
+  SCHEDULED: { status: 'PICKED_UP', label: 'Mark picked up' },
+  PICKED_UP: { status: 'IN_PROGRESS', label: 'Start washing' },
+  IN_PROGRESS: { status: 'READY', label: 'Mark ready' },
+  READY: { status: 'DELIVERED', label: 'Mark delivered' },
+};
+
+/** The one action the console offers on a booking — the next step, or none at the end. */
+export function laundryNextStep(
+  status: string | null | undefined,
+): { status: string; label: string } | null {
+  return LAUNDRY_NEXT[status ?? ''] ?? null;
+}
+
+/** How many items a vendor order holds, from its JSON `items` list; null if not a list. */
+export function orderItemCount(items: unknown): number | null {
+  if (!Array.isArray(items)) return null;
+  return items.reduce((sum: number, line: unknown) => {
+    const quantity = Number((line as { quantity?: unknown } | null)?.quantity);
+    return sum + (Number.isFinite(quantity) && quantity > 0 ? quantity : 1);
+  }, 0);
+}

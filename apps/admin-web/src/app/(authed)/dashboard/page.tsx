@@ -754,7 +754,10 @@ export default function DashboardPage() {
                       {formatEventDate(event.startAt)}
                     </p>
                     <p className="mt-0.5 text-xs text-gray-400">
-                      {event.registeredCount} / {event.maxAttendees} registered
+                      {/* No capacity set: "12 registered", not "12 /  registered". */}
+                      {event.maxAttendees
+                        ? `${event.registeredCount} / ${event.maxAttendees} registered`
+                        : `${event.registeredCount} registered`}
                     </p>
                   </div>
                 </li>

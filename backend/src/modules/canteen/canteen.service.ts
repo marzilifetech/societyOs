@@ -383,14 +383,17 @@ export class CanteenService {
     return updated;
   }
 
+  /**
+   * Admin → Canteen → Dish Ratings: one row per rated dish — name, meal, the
+   * average and how many reviews — most-reviewed first. It returned a page of
+   * individual ratings, which the page (built for this shape) could not read:
+   * it always said "No ratings yet". Every dish of this society's menus; the
+   * page filters by meal itself. `page`/`limit` are accepted and unused.
+   */
   async listAdminDishRatings(
     societyId: string,
     filters: { dishId?: string; from?: string; to?: string; page?: number; limit?: number },
   ) {
-    const page = Math.max(1, filters.page ?? 1);
-    const limit = Math.min(100, Math.max(1, filters.limit ?? 20));
-    const skip = (page - 1) * limit;
-
     const where = {
       dish: { menu: { societyId } },
       ...(filters.dishId ? { dishId: filters.dishId } : {}),
@@ -403,45 +406,32 @@ export class CanteenService {
           }
         : {}),
     };
+    const grouped = await this.prisma.dishRating.groupBy({
+      by: ['dishId'],
+      where,
+      _avg: { rating: true },
+      _count: { _all: true },
+    });
+    if (grouped.length === 0) return [];
 
-    const [items, total, all] = await Promise.all([
-      this.prisma.dishRating.findMany({
-        where,
-        include: {
-          dish: { select: { id: true, name: true } },
-          resident: { include: { user: { select: { name: true } } } },
-        },
-        orderBy: { createdAt: 'desc' },
-        skip,
-        take: limit,
-      }),
-      this.prisma.dishRating.count({ where }),
-      this.prisma.dishRating.findMany({ where, select: { rating: true } }),
-    ]);
-
-    const distribution: Record<1 | 2 | 3 | 4 | 5, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
-    let sum = 0;
-    for (const r of all) {
-      const v = Math.round(Number(r.rating)) as 1 | 2 | 3 | 4 | 5;
-      if (v >= 1 && v <= 5) distribution[v]++;
-      sum += Number(r.rating);
-    }
-    const avg = all.length === 0 ? 0 : sum / all.length;
-
-    return {
-      items: items.map((r) => ({
-        id: r.id,
-        dishId: r.dishId,
-        dishName: r.dish?.name ?? null,
-        rating: Number(r.rating),
-        comment: r.comment ?? null,
-        residentName: r.resident?.user?.name ?? 'Resident',
-        createdAt: r.createdAt,
-      })),
-      total,
-      avg,
-      distribution,
-    };
+    const dishes = await this.prisma.canteenDish.findMany({
+      where: { id: { in: grouped.map((g) => g.dishId) }, menu: { societyId } },
+      select: { id: true, name: true, menu: { select: { mealType: true } } },
+    });
+    const byId = new Map(dishes.map((d) => [d.id, d]));
+    return grouped
+      .filter((g) => byId.has(g.dishId))
+      .map((g) => {
+        const dish = byId.get(g.dishId)!;
+        return {
+          dishId: g.dishId,
+          dishName: dish.name,
+          mealType: dish.menu.mealType,
+          avgRating: Math.round(Number(g._avg.rating ?? 0) * 10) / 10,
+          reviewCount: g._count._all,
+        };
+      })
+      .sort((a, b) => b.reviewCount - a.reviewCount || b.avgRating - a.avgRating);
   }
 
   async listAdminDishReviews(dishId: string, societyId: string, page = 1, limit = 20) {

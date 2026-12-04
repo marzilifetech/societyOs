@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { flatLabel, humanizeEnum, laundryNextStep, laundryStatus, personName } from '@/lib/display';
 
 type LaundryBooking = {
   id: string;
@@ -16,17 +17,24 @@ type LaundryBooking = {
   type: string;
   status: string;
   createdAt: string;
-  resident?: { user?: { name?: string }; flat?: { flatNumber?: string } };
+  resident?: {
+    user?: { name?: string | null } | null;
+    flat?: { block: string; number: string } | null;
+  } | null;
 };
 
-const STATUSES = ['ALL', 'PENDING', 'CONFIRMED', 'COMPLETED', 'CANCELLED'] as const;
-
-const STATUS_META: Record<string, { label: string; color: string }> = {
-  PENDING: { label: 'Pending', color: 'bg-amber-100 text-amber-700' },
-  CONFIRMED: { label: 'Confirmed', color: 'bg-blue-100 text-blue-700' },
-  COMPLETED: { label: 'Completed', color: 'bg-green-100 text-green-700' },
-  CANCELLED: { label: 'Cancelled', color: 'bg-gray-100 text-gray-600' },
-};
+// The backend's LaundryBookingStatus. (PENDING / CONFIRMED / COMPLETED do not
+// exist: every booking read as "Pending" and these tabs sent values the API
+// rejects.)
+const STATUSES = [
+  'ALL',
+  'SCHEDULED',
+  'PICKED_UP',
+  'IN_PROGRESS',
+  'READY',
+  'DELIVERED',
+  'CANCELLED',
+] as const;
 
 export default function LaundryBookingsPage() {
   const qc = useQueryClient();
@@ -112,7 +120,7 @@ export default function LaundryBookingsPage() {
                   : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300',
               )}
             >
-              {s === 'ALL' ? 'All' : (STATUS_META[s]?.label ?? s)}
+              {s === 'ALL' ? 'All' : laundryStatus(s).label}
               {count !== null && (
                 <span
                   className={cn(
@@ -160,14 +168,15 @@ export default function LaundryBookingsPage() {
             </thead>
             <tbody className="divide-y divide-gray-50">
               {bookings.map((booking) => {
-                const meta = STATUS_META[booking.status] ?? STATUS_META.PENDING;
+                const meta = laundryStatus(booking.status);
+                const next = laundryNextStep(booking.status);
                 return (
                   <tr key={booking.id} className="hover:bg-gray-50">
                     <td className="px-4 py-3 text-sm text-gray-700">
-                      {booking.resident?.user?.name ?? '—'}
+                      {personName(booking.resident)}
                     </td>
                     <td className="px-4 py-3 text-sm text-gray-500">
-                      {booking.resident?.flat?.flatNumber ?? '—'}
+                      {flatLabel(booking.resident?.flat)}
                     </td>
                     <td className="px-4 py-3 text-sm text-gray-700">
                       {new Date(booking.date).toLocaleDateString('en-IN', {
@@ -177,7 +186,9 @@ export default function LaundryBookingsPage() {
                       })}
                     </td>
                     <td className="px-4 py-3 text-sm text-gray-700">{booking.timeSlot}</td>
-                    <td className="px-4 py-3 text-sm font-medium text-gray-900">{booking.type}</td>
+                    <td className="px-4 py-3 text-sm font-medium text-gray-900">
+                      {humanizeEnum(booking.type)}
+                    </td>
                     <td className="px-4 py-3">
                       <span
                         className={cn('rounded-full px-2.5 py-1 text-xs font-medium', meta.color)}
@@ -187,26 +198,15 @@ export default function LaundryBookingsPage() {
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex gap-1.5">
-                        {booking.status === 'PENDING' && (
+                        {next && (
                           <button
                             className="rounded-lg bg-primary-50 px-2.5 py-1 text-xs text-primary-600 transition-colors hover:bg-primary-100"
                             onClick={() =>
-                              updateMutation.mutate({ id: booking.id, newStatus: 'CONFIRMED' })
+                              updateMutation.mutate({ id: booking.id, newStatus: next.status })
                             }
                             disabled={updateMutation.isPending}
                           >
-                            Confirm
-                          </button>
-                        )}
-                        {booking.status === 'CONFIRMED' && (
-                          <button
-                            className="rounded-lg bg-green-50 px-2.5 py-1 text-xs text-green-700 transition-colors hover:bg-green-100"
-                            onClick={() =>
-                              updateMutation.mutate({ id: booking.id, newStatus: 'COMPLETED' })
-                            }
-                            disabled={updateMutation.isPending}
-                          >
-                            Complete
+                            {next.label}
                           </button>
                         )}
                       </div>
