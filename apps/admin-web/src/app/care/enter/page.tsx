@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 
 import { CARE_API_BASE } from '@/lib/care-api';
+import { returnToResidentApp, useInResidentApp } from '@/lib/care-shell';
 import { useCareAuth, type CareUser } from '@/store/care-auth.store';
 
 /**
@@ -17,6 +18,7 @@ import { useCareAuth, type CareUser } from '@/store/care-auth.store';
  */
 function EnterInner() {
   const router = useRouter();
+  const inApp = useInResidentApp();
   const params = useSearchParams();
   const setAuth = useCareAuth((s) => s.setAuth);
   const [error, setError] = useState<string | null>(null);
@@ -97,6 +99,15 @@ function EnterInner() {
           >
             Sign in with OTP instead
           </button>
+          {inApp && (
+            <button
+              type="button"
+              onClick={returnToResidentApp}
+              className="mt-3 h-12 px-5 text-[14px] font-semibold text-white underline-offset-4 hover:underline"
+            >
+              Back to the app
+            </button>
+          )}
         </>
       )}
     </div>

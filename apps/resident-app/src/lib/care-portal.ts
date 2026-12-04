@@ -10,6 +10,37 @@ import { api } from './api';
 const CARE_WEB_URL = process.env.EXPO_PUBLIC_CARE_URL ?? 'https://society-admin-dev.marzitech.in';
 
 /**
+ * What the portal's "Home" button posts to ask the app to close it (admin-web
+ * `src/lib/care-shell.ts`). Keep the two in step.
+ */
+export const CARE_CLOSE_MESSAGE = 'marzi-care:close';
+
+/** `https://host:port` of a URL, or '' — RN's URL polyfill has no `origin`. */
+function originOf(url: string): string {
+  return /^https?:\/\/[^/?#]+/i.exec(url)?.[0].toLowerCase() ?? '';
+}
+
+/**
+ * True when a WebView message is the portal asking to go back to the app.
+ * Only the Care portal's own origin may close it.
+ */
+export function isCareCloseMessage(data: string, fromUrl: string): boolean {
+  if (!fromUrl || originOf(fromUrl) !== originOf(CARE_WEB_URL)) return false;
+  try {
+    const parsed: unknown = JSON.parse(data);
+    return (
+      typeof parsed === 'object' &&
+      parsed !== null &&
+      (parsed as { type?: unknown }).type === CARE_CLOSE_MESSAGE
+    );
+  } catch (err) {
+    // Anything that is not our JSON message is simply not a close request.
+    console.warn('[care-portal] ignoring a non-JSON WebView message', err);
+    return false;
+  }
+}
+
+/**
  * Open the Care portal in the full-screen in-app WebView (app/plus.tsx).
  * Mints a one-time handoff token from the current session so the portal lands
  * signed-in (no second OTP). Uses an in-app WebView (not a browser tab) so the

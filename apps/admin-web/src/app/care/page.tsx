@@ -1,10 +1,11 @@
 'use client';
 
-import { Stethoscope, HeartPulse, CalendarDays, Pill, FileText, LogOut } from 'lucide-react';
+import { Stethoscope, HeartPulse, CalendarDays, Pill, FileText, Home, LogOut } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import { BottomNav, CareBody } from '@/components/care/chrome';
+import { returnToResidentApp, useInResidentApp } from '@/lib/care-shell';
 import { useCareAuth } from '@/store/care-auth.store';
 
 const QUICK = [
@@ -50,6 +51,11 @@ export default function CareHome() {
   const user = useCareAuth((s) => s.user);
   const clearAuth = useCareAuth((s) => s.clearAuth);
   const pending = user && user.status && user.status !== 'ACTIVE';
+  // Inside the resident app this is the portal's first screen, and the session
+  // came from the app's own sign-in, so the header action is "go back to the
+  // app's Home", not "sign out" — signing out of Care alone left residents on a
+  // login page with no way back. A plain browser keeps "Sign out".
+  const inApp = useInResidentApp();
 
   return (
     <>
@@ -58,16 +64,29 @@ export default function CareHome() {
         <span className="text-[16px] font-semibold tracking-tight text-primary-800">
           Marzi Care
         </span>
-        <button
-          onClick={() => {
-            clearAuth();
-            router.replace('/care/login');
-          }}
-          aria-label="Sign out"
-          className="-mr-1.5 flex h-9 w-9 items-center justify-center rounded-full text-gray-500 transition-colors hover:bg-gray-100"
-        >
-          <LogOut className="h-4 w-4" />
-        </button>
+        {inApp ? (
+          <button
+            type="button"
+            onClick={returnToResidentApp}
+            aria-label="Back to Home"
+            className="-mr-2 flex h-12 items-center gap-1.5 rounded-full px-3 text-[14px] font-semibold text-primary-800 transition-colors active:bg-primary-50"
+          >
+            <Home className="h-5 w-5" aria-hidden />
+            Home
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              clearAuth();
+              router.replace('/care/login');
+            }}
+            aria-label="Sign out"
+            className="-mr-1.5 flex h-9 w-9 items-center justify-center rounded-full text-gray-500 transition-colors hover:bg-gray-100"
+          >
+            <LogOut className="h-4 w-4" />
+          </button>
+        )}
       </header>
 
       <CareBody>

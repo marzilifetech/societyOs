@@ -1,4 +1,4 @@
-import { Redirect, Stack, useLocalSearchParams } from 'expo-router';
+import { Redirect, Stack, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -9,9 +9,10 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { WebView, type WebViewNavigation } from 'react-native-webview';
+import { WebView, type WebViewMessageEvent, type WebViewNavigation } from 'react-native-webview';
 
-import { CARE_PORTAL_ENABLED } from '../src/lib/features';
+import { isCareCloseMessage } from '@/lib/care-portal';
+import { CARE_PORTAL_ENABLED } from '@/lib/features';
 
 /**
  * Full-screen in-app WebView host for the "PLUS" / Care portal. Chosen over an
@@ -62,6 +63,16 @@ function PlusWebView() {
     canGoBack.current = navState.canGoBack;
   }, []);
 
+  // The portal's "Home" button (and "Back to the app" on its sign-in screens)
+  // posts a close message. The portal is only opened from the Home tab, so
+  // popping this screen lands there; replace covers a cold deep link.
+  const onMessage = useCallback((event: WebViewMessageEvent) => {
+    const { data, url: fromUrl } = event.nativeEvent;
+    if (!isCareCloseMessage(data, fromUrl)) return;
+    if (router.canGoBack()) router.back();
+    else router.replace('/(tabs)');
+  }, []);
+
   return (
     // Pad by the safe-area insets so the WebView's own sticky header sits BELOW
     // the status bar (the app is edge-to-edge, so without this the web header
@@ -88,6 +99,9 @@ function PlusWebView() {
         allowsFullscreenVideo
         setSupportMultipleWindows={false}
         onNavigationStateChange={onNav}
+        // Also what injects window.ReactNativeWebView, which the portal checks
+        // before it offers a way back to the app.
+        onMessage={onMessage}
         onLoadEnd={() => setLoading(false)}
         onLoadProgress={({ nativeEvent }) => {
           if (nativeEvent.progress >= 0.7) setLoading(false);
@@ -102,10 +116,10 @@ function PlusWebView() {
           <ActivityIndicator size="large" color="#6E0043" />
         </View>
       )}
-      {/* No floating close overlay: the portal renders its own app-style header
-          with a back chevron, and Android hardware-back / iOS swipe-back exits
-          to the app (see the BackHandler above). An overlay button here would
-          collide with the web header and is what made the top bar unreadable. */}
+      {/* No floating close overlay: an overlay button collided with the web
+          header and made the top bar unreadable. The way out is in the portal
+          itself — its home screen's "Home" button posts the close message that
+          onMessage handles — plus Android hardware-back (BackHandler above). */}
     </View>
   );
 }

@@ -26,17 +26,7 @@ export function CareHeader({
   return (
     <header className="sticky top-0 z-20 border-b border-gray-100 bg-white/95 backdrop-blur">
       <div className="flex h-14 items-center gap-3 px-4">
-        {back && (
-          <button
-            onClick={() => router.back()}
-            aria-label="Back"
-            // Circular bordered chevron — mirrors the native app's back button
-            // (40px white circle, hairline border) so the portal feels identical.
-            className="-ml-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-black/[0.07] bg-white text-gray-900 shadow-sm transition-colors active:bg-gray-50"
-          >
-            <ChevronLeft className="h-5 w-5" />
-          </button>
-        )}
+        {back && <BackButton onClick={() => router.back()} label="Back" />}
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-[16px] font-semibold leading-tight text-gray-950">
             {title}
@@ -46,6 +36,26 @@ export function CareHeader({
         {right}
       </div>
     </header>
+  );
+}
+
+/**
+ * Circular bordered chevron — mirrors the native app's back button (40px white
+ * circle, hairline border) so the portal feels identical. The circle sits in a
+ * 48px hit area: the touch-target floor for this audience.
+ */
+export function BackButton({ onClick, label }: { onClick: () => void; label: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      className="group -ml-2 flex h-12 w-12 shrink-0 items-center justify-center rounded-full"
+    >
+      <span className="flex h-10 w-10 items-center justify-center rounded-full border border-black/[0.07] bg-white text-gray-900 shadow-sm transition-colors group-active:bg-gray-50">
+        <ChevronLeft className="h-5 w-5" aria-hidden />
+      </span>
+    </button>
   );
 }
 

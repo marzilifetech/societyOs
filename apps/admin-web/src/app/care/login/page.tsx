@@ -6,8 +6,10 @@ import { Suspense, useEffect, useState } from 'react';
 
 import { isVerifyOtpTotpChallenge, type VerifyOtpPayload } from '@societyos/api-client';
 
+import { BackButton } from '@/components/care/chrome';
 import { Button, Field } from '@/components/primitives';
 import { careApi } from '@/lib/care-api';
+import { returnToResidentApp, useInResidentApp } from '@/lib/care-shell';
 import { useCareAuth } from '@/store/care-auth.store';
 
 type Step = 'society' | 'phone' | 'otp';
@@ -17,6 +19,7 @@ const FALLBACK_SOCIETY_ID = process.env.NEXT_PUBLIC_SOCIETY_ID ?? '';
 
 function CareLoginInner() {
   const router = useRouter();
+  const inApp = useInResidentApp();
   const params = useSearchParams();
   const sessionExpired = params.get('reason') === 'session-expired';
   const setAuth = useCareAuth((s) => s.setAuth);
@@ -124,7 +127,12 @@ function CareLoginInner() {
 
   return (
     <div className="flex min-h-screen flex-col bg-gradient-to-b from-primary-700 to-primary-800 text-white">
-      <div className="px-6 pb-8 pt-14">
+      <div className={inApp ? 'px-6 pb-8 pt-4' : 'px-6 pb-8 pt-14'}>
+        {inApp && (
+          <div className="mb-4">
+            <BackButton onClick={returnToResidentApp} label="Back to the app" />
+          </div>
+        )}
         <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 backdrop-blur">
           <HeartPulse className="h-6 w-6" />
         </div>
