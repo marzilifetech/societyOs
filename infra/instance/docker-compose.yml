@@ -17,13 +17,35 @@ services:
       - '3000' # internal only — reachable by Caddy, never from the internet
 
   # ── Redis ─────────────────────────────────────────────────────────────────
-  # Co-located cache/queue store. Ephemeral by design — OTP state, sessions,
-  # the JWT denylist and BullMQ jobs are all transient; fine to lose on restart
-  # for a dev/staging environment (and it keeps cost at zero).
+  # Co-located cache/queue store, persisted to an append-only file (fsync
+  # every second) on a named volume. It used to keep nothing: this box IS
+  # production, and every restart dropped all delayed pushes (quiet-hours,
+  # retries, scheduled admin pushes) and the JWT denylist — so revoked logins
+  # worked again. `noeviction`: BullMQ must never have its keys evicted.
+  #
+  # ⚠ A change here recreates the container on the next deploy (`docker
+  # compose up -d backend` reconciles dependencies too): in-flight OTPs and
+  # queued jobs are lost once. The push orphan sweep re-sends stranded
+  # notifications; deploy at a quiet hour.
   redis:
     image: redis:7-alpine
     restart: unless-stopped
-    command: ['redis-server', '--save', '', '--appendonly', 'no']
+    command:
+      [
+        'redis-server',
+        '--appendonly',
+        'yes',
+        '--appendfsync',
+        'everysec',
+        '--save',
+        '',
+        '--maxmemory',
+        '256mb',
+        '--maxmemory-policy',
+        'noeviction',
+      ]
+    volumes:
+      - redis_data:/data
 
   # ── Caddy reverse proxy ───────────────────────────────────────────────────
   # Terminates HTTPS on 443 and proxies to the backend. Fetches & auto-renews
@@ -44,3 +66,4 @@ services:
 volumes:
   caddy_data:
   caddy_config:
+  redis_data: # Redis AOF — keeps queued pushes and the JWT denylist across restarts

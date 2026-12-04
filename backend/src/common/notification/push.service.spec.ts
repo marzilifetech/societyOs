@@ -40,6 +40,7 @@ function makePrisma() {
       delete: jest.fn().mockResolvedValue({}),
       count: jest.fn().mockResolvedValue(0),
       groupBy: jest.fn().mockResolvedValue([]),
+      findMany: jest.fn().mockResolvedValue([]),
     },
   };
 }
@@ -1017,5 +1018,88 @@ describe('PushService — retrying temporary failures', () => {
       attempt: 2,
     });
     expect(sendNow).toHaveBeenCalledWith('u1', baseNotification, { type: 'X' }, 'log-3', 2);
+  });
+});
+
+/**
+ * The orphan sweep: a row stuck QUEUED or DEFERRED whose job was lost.
+ *
+ * Redis runs without persistence on the production box, so a restart drops
+ * every delayed job — quiet-hours pushes and retries — while their inbox rows
+ * wait forever. The sweep finds rows with no pending job and gives each one
+ * more attempt. Rows whose job is still queued are left alone, so a retry in
+ * flight is never doubled.
+ */
+describe('PushService — orphan sweep', () => {
+  // 10:00 IST: after the 07:00 quiet-hours boundary.
+  const NOW = new Date('2026-12-04T10:00:00+05:30');
+
+  function setup(rows: any[], pendingLogIds: string[] = [], lock: string | null = 'OK') {
+    const prisma = makePrisma();
+    prisma.notificationLog.findMany.mockResolvedValue(rows);
+    const svc = new PushService(makeConfig(), prisma as any, null);
+    (svc as any).deferQueue = {
+      getJobs: jest.fn().mockResolvedValue(pendingLogIds.map((logId) => ({ data: { logId } }))),
+    };
+    (svc as any).producerConn = { set: jest.fn().mockResolvedValue(lock) };
+    const sendNow = jest.spyOn(svc as any, 'sendNow').mockResolvedValue({ ok: true });
+    return { prisma, svc, sendNow };
+  }
+
+  const queuedRow = {
+    id: 'log-q',
+    userId: 'u1',
+    status: 'QUEUED',
+    title: 'Task',
+    body: 'New task',
+    category: 'staff_tasks',
+    data: { type: 'TASK_ASSIGNED' },
+  };
+
+  it('gives a QUEUED row whose retry job was lost one final attempt, on the same row', async () => {
+    const { svc, sendNow } = setup([queuedRow]);
+    await expect(svc.sweepOrphans(NOW)).resolves.toBe(1);
+    expect(sendNow).toHaveBeenCalledWith(
+      'u1',
+      { title: 'Task', body: 'New task', category: 'staff_tasks' },
+      { type: 'TASK_ASSIGNED' },
+      'log-q',
+      5,
+    );
+  });
+
+  it('leaves a row alone while its job is still in the queue', async () => {
+    const { svc, sendNow } = setup([queuedRow], ['log-q']);
+    await expect(svc.sweepOrphans(NOW)).resolves.toBe(0);
+    expect(sendNow).not.toHaveBeenCalled();
+  });
+
+  it('delivers a quiet-hours row whose deferred job was lost, once 07:00 IST has passed', async () => {
+    const deferred = { ...queuedRow, id: 'log-d', status: 'DEFERRED', category: 'community' };
+    const { svc, sendNow } = setup([deferred]);
+    await svc.sweepOrphans(NOW);
+    expect(sendNow).toHaveBeenCalledWith(
+      'u1',
+      expect.objectContaining({ category: 'community' }),
+      expect.anything(),
+      'log-d',
+      0,
+    );
+  });
+
+  it('does nothing when another process holds the sweep lock', async () => {
+    const { prisma, svc, sendNow } = setup([queuedRow], [], null);
+    await expect(svc.sweepOrphans(NOW)).resolves.toBe(0);
+    expect(prisma.notificationLog.findMany).not.toHaveBeenCalled();
+    expect(sendNow).not.toHaveBeenCalled();
+  });
+
+  it('looks only at recent rows, in bounded batches', async () => {
+    const { prisma, svc } = setup([]);
+    await svc.sweepOrphans(NOW);
+    const args = (prisma.notificationLog.findMany as jest.Mock).mock.calls[0][0];
+    expect(args.take).toBeLessThanOrEqual(100);
+    expect(args.where.createdAt.gte.getTime()).toBe(NOW.getTime() - 24 * 3_600_000);
+    expect(args.where.userId).toEqual({ not: null });
   });
 });

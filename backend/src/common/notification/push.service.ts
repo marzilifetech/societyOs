@@ -81,6 +81,13 @@ function retryDelayMs(notification: PushNotification, attempt: number): number {
   return notification.critical ? 1000 * 2 ** attempt : 5000 * 3 ** attempt;
 }
 
+/** One process at a time runs the orphan sweep (Redis lock, renewed each minute). */
+const SWEEP_LOCK_KEY = 'push:sweep:lock';
+const SWEEP_INTERVAL_MS = 60_000;
+const SWEEP_BATCH = 100;
+/** A QUEUED row is written just before its job is added; give that a moment. */
+const SWEEP_QUEUED_MIN_AGE_MS = 2 * 60_000;
+
 /** FCM error codes that are about the service or the network, not the token or message. */
 const FCM_TRANSIENT = /unavailable|internal-error|server-unavailable|quota-exceeded|timeout/i;
 
@@ -195,6 +202,13 @@ function isInQuietHoursIST(now: Date = new Date()): boolean {
 }
 
 /** Milliseconds until next 07:00 Asia/Kolkata (only valid when `isInQuietHoursIST`). */
+/** The most recent 07:00 IST at or before `now`. */
+function lastQuietEndIST(now: Date): Date {
+  const { y, mo, d } = istWallClock(now);
+  const today = new Date(`${y}-${mo}-${d}T07:00:00+05:30`);
+  return today.getTime() <= now.getTime() ? today : new Date(today.getTime() - 24 * 3_600_000);
+}
+
 function msUntilNextQuietEndIST(now: Date): number {
   if (!isInQuietHoursIST(now)) return 0;
   const wc = istWallClock(now);
@@ -225,6 +239,7 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
   private producerConn: IORedis | null = null;
   private deferQueue: Queue | null = null;
   private deferWorker: Worker | null = null;
+  private sweepTimer: NodeJS.Timeout | null = null;
   /** Direct APNs sender for iOS tokens; null until a .p8 key is configured. */
   private readonly apns: Pick<ApnsSender, 'send'> | null;
   private apnsClient: ApnsClient | null = null;
@@ -319,6 +334,12 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
       if (this.apns instanceof ApnsSender) {
         this.apns.useEnvStore(new RedisTokenEnvStore(this.producerConn));
       }
+      this.sweepTimer = setInterval(() => {
+        this.sweepOrphans().catch((e) =>
+          this.logger.warn(`[push] orphan sweep failed: ${(e as Error).message}`),
+        );
+      }, SWEEP_INTERVAL_MS);
+      this.sweepTimer.unref();
     } catch (e) {
       this.logger.warn(`Deferred push queue disabled: ${(e as Error).message}`);
       this.deferQueue = null;
@@ -332,6 +353,83 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
       this.redisConn = null;
       this.producerConn = null;
     }
+  }
+
+  /**
+   * Give stranded notifications another attempt.
+   *
+   * Redis on the production box keeps no data across restarts, so a restart
+   * drops every delayed job — quiet-hours deferrals and retries — while their
+   * inbox rows wait forever as QUEUED or DEFERRED. Every minute one process
+   * (Redis lock) looks for user rows from the last day with no pending job:
+   * QUEUED rows older than a couple of minutes get one final attempt, and
+   * DEFERRED rows from before the last 07:00 IST are delivered. Rows whose
+   * job is still queued are skipped, so nothing in flight is sent twice.
+   * Society summary rows (userId null) are not inbox rows and are skipped.
+   */
+  async sweepOrphans(now: Date = new Date()): Promise<number> {
+    if (!this.deferQueue) return 0;
+    if (this.producerConn) {
+      const lock = await this.producerConn
+        .set(SWEEP_LOCK_KEY, String(process.pid), 'PX', SWEEP_INTERVAL_MS - 5_000, 'NX')
+        .catch(() => null);
+      if (lock !== 'OK') return 0;
+    }
+
+    const pending = new Set<string>();
+    const jobs = await this.deferQueue
+      .getJobs(['delayed', 'waiting', 'active', 'prioritized'])
+      .catch(() => []);
+    for (const job of jobs) {
+      const logId = (job?.data as { logId?: string | null } | undefined)?.logId;
+      if (logId) pending.add(logId);
+    }
+
+    const rows = await this.prisma.notificationLog.findMany({
+      where: {
+        userId: { not: null },
+        createdAt: { gte: new Date(now.getTime() - 24 * 3_600_000) },
+        OR: [
+          {
+            status: 'QUEUED' as any,
+            createdAt: { lte: new Date(now.getTime() - SWEEP_QUEUED_MIN_AGE_MS) },
+          },
+          { status: 'DEFERRED' as any, createdAt: { lt: lastQuietEndIST(now) } },
+        ],
+      },
+      select: {
+        id: true,
+        userId: true,
+        status: true,
+        title: true,
+        body: true,
+        category: true,
+        data: true,
+      },
+      orderBy: { createdAt: 'asc' },
+      take: SWEEP_BATCH,
+    });
+
+    let swept = 0;
+    for (const row of rows) {
+      if (!row.userId || pending.has(row.id)) continue;
+      const notification: PushNotification = {
+        title: row.title,
+        body: row.body,
+        ...(row.category && row.category !== 'uncategorized' ? { category: row.category } : {}),
+      };
+      await this.sendNow(
+        row.userId,
+        notification,
+        (row.data ?? undefined) as Record<string, string> | undefined,
+        row.id,
+        // A lost retry chain gets one last try; a lost deferral starts fresh.
+        String(row.status) === 'QUEUED' ? MAX_RETRIES : 0,
+      );
+      swept += 1;
+    }
+    if (swept) this.logger.warn(`[push] orphan sweep re-sent ${swept} notification(s)`);
+    return swept;
   }
 
   /** One queued job: a quiet-hours deferral, a scheduled push, or a retry. */
@@ -365,6 +463,7 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
   }
 
   async onModuleDestroy() {
+    if (this.sweepTimer) clearInterval(this.sweepTimer);
     this.apnsClient?.close();
     try {
       await this.deferWorker?.close();
