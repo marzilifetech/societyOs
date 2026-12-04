@@ -58,6 +58,7 @@ import { DomesticHelpModule } from './modules/domestic-help/domestic-help.module
 import { FamilyMemberModule } from './modules/family-member/family-member.module';
 import { ParkingModule } from './modules/parking/parking.module';
 import { UploadModule } from './modules/upload/upload.module';
+import { MarziEventsModule } from './modules/marzi-events/marzi-events.module';
 import { MediaModule } from './modules/media/media.module';
 import { VehicleModule } from './modules/vehicle/vehicle.module';
 import { AppPolicyModule } from './modules/app-policy/app-policy.module';
@@ -160,6 +161,7 @@ tryAdd('./modules/compliance/compliance.module', 'ComplianceModule');
     ParkingModule,
     UploadModule,
     MediaModule,
+    MarziEventsModule,
     VehicleModule,
     AppPolicyModule,
     ...optionalModules,

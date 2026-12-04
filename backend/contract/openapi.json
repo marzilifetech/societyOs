@@ -11357,6 +11357,81 @@
         ]
       }
     },
+    "/v1/marzi-events": {
+      "get": {
+        "operationId": "MarziEventsController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "marzi-events"
+        ]
+      }
+    },
+    "/v1/marzi-events/{id}": {
+      "get": {
+        "operationId": "MarziEventsController_detail_v1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "marzi-events"
+        ]
+      }
+    },
+    "/v1/marzi-events/{id}/bookings": {
+      "post": {
+        "operationId": "MarziEventsController_book_v1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "marzi-events"
+        ]
+      }
+    },
     "/v1/media": {
       "post": {
         "operationId": "MediaController_create_v1",

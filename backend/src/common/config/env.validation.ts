@@ -32,6 +32,8 @@ export const envValidationSchema = Joi.object({
   OTP_PROVIDER: Joi.string().valid('local', 'marzi').default('local'),
   MARZI_AUTH_BASE_URL: Joi.string().uri().allow('').optional(),
   MARZI_TENANT_NAME: Joi.string().allow('').default('Marzi'),
+  // The Marzi website, where residents book and pay for paid Marzi events.
+  MARZI_WEBSITE_URL: Joi.string().uri().default('https://marzi.life'),
   AWS_S3_BUCKET: Joi.string().optional(),
   AWS_ACCESS_KEY_ID: Joi.string().allow('').optional(),
   AWS_SECRET_ACCESS_KEY: Joi.string().allow('').optional(),
