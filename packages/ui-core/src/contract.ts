@@ -384,3 +384,42 @@ export type ToastOptions = {
   durationMs?: number;
   action?: { label: string; onPress: () => void };
 };
+
+// ─── App shell ───────────────────────────────────────────────────────────────
+
+/** Mirrors the backend's `AppUpdateLevel` — keep them in step. */
+export type AppUpdateLevel = 'none' | 'flexible' | 'immediate';
+
+export type AppUpdatePolicy = {
+  level: AppUpdateLevel;
+  updateUrl: string;
+  updateMessage: string | null;
+};
+
+export type AppUpdateGateProps = {
+  /** null while unknown: the app shows, never a blocker. */
+  policy: AppUpdatePolicy | null;
+  /** In the default copy and the update button's name ("Update Marzi now"). */
+  appName: string;
+  children: ReactNode;
+};
+
+export type ErrorBoundaryProps = {
+  children: ReactNode;
+  /** Each caught error, once (send it to Sentry). A throw here is contained. */
+  onError?: (error: Error, componentStack: string | undefined) => void;
+  /** Offers "Report this problem" when given. */
+  onReport?: (error: Error) => void;
+};
+
+export type BootScreenProps = BaseProps & {
+  /**
+   * Must equal the native splash colour (app config `splash.backgroundColor`),
+   * or launch visibly jumps. Defaults to the brand primary.
+   */
+  background?: string;
+  /** The splash logo, drawn exactly where the native splash draws it. */
+  logo?: ReactNode;
+  /** After the first frame: hand over from the native splash here. */
+  onShown?: () => void;
+};

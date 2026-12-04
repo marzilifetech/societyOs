@@ -3,6 +3,8 @@ import * as Notifications from 'expo-notifications';
 import { useEffect } from 'react';
 import { Alert, AppState, Platform } from 'react-native';
 
+import { useNotificationOnboarding, type OnboardingDeps } from '@societyos/mobile-core';
+
 import {
   isIgnoringBatteryOptimizations,
   openBatteryOptimizationSettings,
@@ -13,8 +15,8 @@ import {
   setupAndroidChannels,
   subscribeToTokenRotation,
 } from '../lib/notifications';
+import { requestPermission } from '../lib/permissions';
 
-const ASKED_KEY = 'notif_permission_asked_v1';
 const BATTERY_ASKED_KEY = 'battery_exemption_asked_v1';
 
 /**
@@ -37,107 +39,57 @@ async function offerBatteryExemptionOnce(): Promise<void> {
   );
 }
 
+/** The staff app's platform calls for the shared onboarding rules. */
+const deps: OnboardingDeps = {
+  prepare: async () => {
+    // Channels are also created natively in Application.onCreate
+    // (plugins/withNativeNotifications.js); this matters for iOS categories.
+    await setupAndroidChannels();
+    await setupNotificationCategories();
+  },
+  getPermission: async () => {
+    const { status, canAskAgain } = await Notifications.getPermissionsAsync();
+    return { status, canAskAgain };
+  },
+  requestPermission: async () => (await requestPermission('notifications')).granted,
+  // De-duplicated inside: repeating it on every foreground costs no network
+  // once it has succeeded, and retries it if it has not.
+  register: () => registerForPushNotifications(),
+  afterGranted: offerBatteryExemptionOnce,
+  // A failed registration (offline at sign-in, a server blip) used to stay
+  // failed until the app was killed — for days on an always-on guard phone.
+  subscribeForeground: (onActive) => {
+    const sub = AppState.addEventListener('change', (next) => {
+      if (next === 'active') onActive();
+    });
+    return () => sub.remove();
+  },
+  log: (message, err) => {
+    if (__DEV__) console.warn(`[push] ${message}`, err);
+  },
+};
+
 /**
  * Silent, native-first notification onboarding. Renders NOTHING.
  *
- * WHY THERE IS NO UI HERE
- * -----------------------
- * This replaces two surfaces that were removed:
+ * The rules — channels first, ask only while the OS can, register whenever
+ * granted, never prompt from a foreground check — live in
+ * `@societyos/mobile-core` (notification-onboarding.ts), shared with the
+ * resident app. Everything after the first ask lives in
+ * `app/settings/notifications.tsx`, which the guard opens deliberately.
  *
- *   • `NotificationPermissionBanner` — a persistent strip pinned over the top
- *     of every screen while permission was off. It covered content, could not
- *     be dismissed, and re-appeared on every launch. Users read it as breakage,
- *     not guidance.
- *   • `NotificationPrimerModal` — a full-screen "why we need notifications"
- *     interstitial shown BEFORE the OS dialog. It was already dead code (never
- *     mounted), and the pattern doubles the number of taps to reach the same
- *     system prompt.
- *
- * The replacement is the OS's own dialog, asked once, at the moment it makes
- * sense (right after sign-in, when the app has just become useful and the ask
- * is self-evidently relevant). Everything after that lives in
- * `app/settings/notifications.tsx`, which the user opens deliberately
- * instead of having it pushed at them.
- *
- * ORDERING MATTERS
- * ----------------
- * Categories and channels are set up BEFORE the permission request, so the
- * very first notification that arrives after the user taps "Allow" already has
- * its channel and its iOS action buttons in place. (On Android the channels
- * are additionally created natively in Application.onCreate — see
- * plugins/withNativeNotifications.js — so `setupAndroidChannels()` is a cheap
- * no-op there and this ordering only matters for iOS.)
- *
- * ASKING ONCE
- * -----------
- * `ASKED_KEY` guards the *first* prompt. On Android 13+ a second
- * `requestPermissionsAsync()` after a denial is a silent no-op (the OS shows
- * nothing), so without the guard the app would look like it was doing
- * something and then do nothing at all. Once the user has been asked, the only
- * route back is the settings screen, which deep-links into the OS.
+ * Keyed on the signed-in user, not the process: a shared guard phone signs
+ * guards in and out without restarting, and each must get this device
+ * registered to THEM.
  */
 export function NotificationOnboarding({ userId }: { userId: string | null }) {
+  useNotificationOnboarding(userId, deps);
+
+  // FCM can rotate the token mid-session; follow it.
   useEffect(() => {
-    // One run per signed-in session (keyed on the user), not per process: a
-    // shared guard phone signs guards in and out without the app restarting,
-    // and each of them must get this device registered to THEM.
     if (!userId) return undefined;
-    let cancelled = false;
-
-    const register = async (mayPrompt: boolean) => {
-      try {
-        const { status } = await Notifications.getPermissionsAsync();
-        if (cancelled) return;
-
-        // Already granted: (re)register the device token. Deduplicated inside,
-        // so repeating this on every foreground costs no network once it has
-        // succeeded — and retries it if it has not.
-        if (status === 'granted') {
-          await registerForPushNotifications();
-          if (mayPrompt) await offerBatteryExemptionOnce();
-          return;
-        }
-
-        // Explicitly denied earlier — re-asking does nothing on Android 13+.
-        // The settings screen is the only way forward.
-        if (!mayPrompt || status !== 'undetermined') return;
-
-        const alreadyAsked = await AsyncStorage.getItem(ASKED_KEY);
-        if (cancelled || alreadyAsked) return;
-        await AsyncStorage.setItem(ASKED_KEY, '1');
-
-        // registerForPushNotifications() performs the OS request itself and
-        // only proceeds to token registration when it is granted.
-        if (await registerForPushNotifications()) await offerBatteryExemptionOnce();
-      } catch {
-        // Never let notification setup break the app. A failure here costs
-        // notifications until the next foreground retry, not the session.
-      }
-    };
-
-    void (async () => {
-      try {
-        await setupAndroidChannels();
-        await setupNotificationCategories();
-      } catch {
-        /* channels also exist natively; categories are iOS-only niceties */
-      }
-      await register(true);
-    })();
-
-    // A failed registration (offline at sign-in, server blip) used to stay
-    // failed until the app was killed — for days on an always-on guard phone.
-    const appStateSub = AppState.addEventListener('change', (next) => {
-      if (next === 'active') void register(false);
-    });
-    // FCM can rotate the token mid-session; follow it.
-    const rotationSub = subscribeToTokenRotation();
-
-    return () => {
-      cancelled = true;
-      appStateSub.remove();
-      rotationSub.remove();
-    };
+    const rotation = subscribeToTokenRotation();
+    return () => rotation.remove();
   }, [userId]);
 
   return null;

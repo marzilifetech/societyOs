@@ -17,3 +17,12 @@ export {
   type OtpErrorInfo,
   type OtpErrorKind,
 } from './otp-auth';
+export {
+  onboardNotifications,
+  useNotificationOnboarding,
+  type OnboardingDeps,
+  type OnboardingOptions,
+  type OnboardingOutcome,
+  type PermissionState,
+  type PermissionStatus,
+} from './notification-onboarding';

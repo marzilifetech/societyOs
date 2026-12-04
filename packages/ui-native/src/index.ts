@@ -20,7 +20,8 @@
  *                        documented and NOT adopted. See the README.
  *   ⏸  NetworkBanner     a real BEHAVIOURAL divergence, not styling: the two
  *                        apps disagree on `isConnected === null`. See the README.
- *   ⏳ app-shell rest     ErrorBoundary, AppUpdateGate
+ *   ✅ app shell         ErrorBoundary, AppUpdateGate, BootScreen (apps adopt
+ *                        them at app wiring, with the snapshot protocol)
  *   ⏳ EmptyState + StatusChip
  *   ✅ Text, Button, Card (DS v2: Bricolage, website pill/card, both scales)
  *   ⏳ DateField          a real behavioural divergence, not styling
@@ -66,6 +67,10 @@ export { OtpField, focusWithKeyboard } from './OtpField';
 export { BottomSheet } from './BottomSheet';
 export { ToastHost, useToast } from './Toast';
 export { Stack, Inline, Divider } from './Stack';
+export { ErrorBoundary } from './ErrorBoundary';
+export { AppUpdateGate } from './AppUpdateGate';
+export { BootScreen, SPINNER_DELAY_MS, REASSURE_DELAY_MS } from './BootScreen';
+export { FullScreenMessage, type FullScreenMessageProps } from './FullScreenMessage';
 export {
   DateField,
   DEFAULT_SURFACE_CLASSNAME,
