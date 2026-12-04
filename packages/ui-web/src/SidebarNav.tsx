@@ -47,7 +47,8 @@ function Section({
       ) : null}
       <ul aria-labelledby={section.title ? titleId : undefined} className="flex flex-col gap-0.5">
         {section.items.map((item) => (
-          <li key={item.href}>
+          // Two entries may point at one page (a list and its filtered view).
+          <li key={`${item.href}|${item.label}`}>
             <Link
               href={item.href}
               aria-current={item.active ? 'page' : undefined}
@@ -55,7 +56,7 @@ function Section({
                 'flex min-h-12 items-center gap-3 rounded-control px-3 text-body transition duration-fast ease-out-marzi',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                 item.active
-                  ? 'bg-band font-semibold text-primary'
+                  ? 'bg-band font-semibold text-primary-ink'
                   : 'text-foreground hover:bg-muted',
               )}
             >

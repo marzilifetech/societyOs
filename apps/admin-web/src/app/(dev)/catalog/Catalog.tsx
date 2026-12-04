@@ -525,9 +525,9 @@ export function Catalog() {
                 sections={[
                   {
                     items: [
-                      { href: '#', label: 'Dashboard', icon: <Home />, active: true },
+                      { href: '#dashboard', label: 'Dashboard', icon: <Home />, active: true },
                       {
-                        href: '#',
+                        href: '#residents',
                         label: 'Residents',
                         icon: <Users />,
                         badge: { count: 3, label: 'waiting for approval' },
@@ -537,8 +537,8 @@ export function Catalog() {
                   {
                     title: 'Money',
                     items: [
-                      { href: '#', label: 'Maintenance', icon: <Receipt /> },
-                      { href: '#', label: 'Events', icon: <CalendarDays /> },
+                      { href: '#maintenance', label: 'Maintenance', icon: <Receipt /> },
+                      { href: '#events', label: 'Events', icon: <CalendarDays /> },
                     ],
                   },
                 ]}

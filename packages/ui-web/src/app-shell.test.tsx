@@ -12,7 +12,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { AppShell } from './AppShell';
 import { SidebarNav, type NavSection } from './SidebarNav';
@@ -68,6 +68,25 @@ describe('SidebarNav', () => {
     }
     render(<SidebarNav sections={sections} linkComponent={AppLink} />);
     expect(screen.getByRole('link', { name: 'Maintenance' })).toHaveAttribute('data-app-link');
+  });
+
+  it('renders two links to the same place without confusing React', () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    render(
+      <SidebarNav
+        sections={[
+          {
+            items: [
+              { href: '/residents', label: 'Residents' },
+              { href: '/residents', label: 'Pending approvals' },
+            ],
+          },
+        ]}
+      />,
+    );
+    expect(screen.getAllByRole('link')).toHaveLength(2);
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
   });
 
   it('keeps every link at the 48px target', () => {
