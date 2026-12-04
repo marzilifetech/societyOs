@@ -144,11 +144,15 @@ jobs:
           - target: mobile-core
             dir: packages/mobile-core
           # ui-core is plain Node — no renderer, so it needs no jest-expo.
-          # ui-native has no suite of its own on purpose: its components are
-          # exercised through the two apps' committed snapshots, which is the
-          # contract that makes the migration safe.
           - target: ui-core
             dir: packages/ui-core
+          # ui-native (DS v2) now ships components the apps do not have yet, so
+          # it carries its own suite: behaviour, a11y and both token scales.
+          - target: ui-native
+            dir: packages/ui-native
+          # The local lint rules' RuleTester cases (tokens run in their own job).
+          - target: eslint-config
+            dir: packages/eslint-config
     steps:
       - uses: actions/checkout@v4
 

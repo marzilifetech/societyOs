@@ -5,7 +5,7 @@
     "jsx": "react-jsx",
     "lib": ["ES2022"],
     "allowSyntheticDefaultImports": true,
-    "types": []
+    "types": ["jest"]
   },
-  "include": ["src", "nativewind-env.d.ts"]
+  "include": ["src", "test", "nativewind-env.d.ts"]
 }

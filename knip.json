@@ -72,7 +72,8 @@
       "entry": ["src/index.ts", "src/**/*.test.ts"]
     },
     "packages/ui-native": {
-      "entry": ["src/index.ts"]
+      "entry": ["babel.config.js"],
+      "ignoreDependencies": ["babel-preset-expo"]
     },
     "packages/tokens": {
       "entry": ["src/index.ts", "build/emit.ts", "src/**/*.test.ts"],

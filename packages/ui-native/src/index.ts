@@ -22,12 +22,24 @@
  *                        apps disagree on `isConnected === null`. See the README.
  *   ⏳ app-shell rest     ErrorBoundary, AppUpdateGate
  *   ⏳ EmptyState + StatusChip
- *   ⏳ Button, Card
+ *   ✅ Text, Button, Card (DS v2: Bricolage, website pill/card, both scales)
  *   ⏳ DateField          a real behavioural divergence, not styling
  */
 
 export { Tappable, type TappableProps } from './Tappable';
-export { TokensProvider, useTokens, type TokenScale, type TokenScaleName } from './useTokens';
+export {
+  TokensProvider,
+  useDesignSystem,
+  useTokens,
+  type DesignSystem,
+  type SchemeName,
+  type ScriptName,
+  type TokenScale,
+  type TokenScaleName,
+} from './useTokens';
+export { Text, type TextProps } from './Text';
+export { Button, type ButtonProps } from './Button';
+export { Card } from './Card';
 export {
   DateField,
   DEFAULT_SURFACE_CLASSNAME,
