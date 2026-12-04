@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 
+import { INBOX_VISIBLE_STATUSES } from '../../common/notification/push-message';
 import { PrismaService } from '../../prisma/prisma.service';
 
 const DEFAULT_LIMIT = 20;
@@ -23,7 +24,7 @@ export class InboxService {
   async list(userId: string, opts: { cursor?: string; limit?: number } = {}) {
     const take = Math.min(opts.limit ?? DEFAULT_LIMIT, MAX_LIMIT);
     const items = await this.prisma.notificationLog.findMany({
-      where: { userId, status: { in: ['SENT', 'DEFERRED'] } },
+      where: { userId, status: { in: [...INBOX_VISIBLE_STATUSES] } },
       orderBy: { createdAt: 'desc' },
       take: take + 1,
       ...(opts.cursor ? { skip: 1, cursor: { id: opts.cursor } } : {}),
@@ -73,7 +74,7 @@ export class InboxService {
 
   async unreadCount(userId: string) {
     const count = await this.prisma.notificationLog.count({
-      where: { userId, readAt: null, status: { in: ['SENT', 'DEFERRED'] } },
+      where: { userId, readAt: null, status: { in: [...INBOX_VISIBLE_STATUSES] } },
     });
     return { count };
   }

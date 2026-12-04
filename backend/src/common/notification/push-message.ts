@@ -38,6 +38,15 @@ export interface PushNotification {
   dataOnly?: boolean;
 }
 
+/**
+ * NotificationLog statuses the inbox lists and the unread badge counts:
+ * everything sent to the user, whatever happened to the push. FAILED used to
+ * be left out, so a failed push vanished from the app as well. SKIPPED rows
+ * are categories the user muted. The OS badge uses the same set, so the
+ * number on the icon matches the inbox.
+ */
+export const INBOX_VISIBLE_STATUSES = ['SENT', 'DEFERRED', 'QUEUED', 'FAILED'] as const;
+
 /** A gate approval prompt is pointless after ~30 min — let FCM/APNs drop it. */
 export const GATE_PROMPT_TTL_MS = 30 * 60 * 1000;
 

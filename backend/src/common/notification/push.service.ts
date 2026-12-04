@@ -16,6 +16,7 @@ import { ApnsSender, classifyToken, RedisTokenEnvStore } from './apns.sender';
 import { getCategory, isForceOn } from './notification-categories';
 import {
   GATE_PROMPT_TTL_MS,
+  INBOX_VISIBLE_STATUSES,
   renderPush,
   requiresResponse,
   toApns,
@@ -720,6 +721,45 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
+   * One inbox row per recipient of a society broadcast — the userId=null
+   * summary row never matches the inbox query (it filters on userId).
+   * `inAppReason` says why a recipient got it in-app only (`no_device`,
+   * `provider_not_configured`), or null when their phone was pushed.
+   */
+  private async writeRecipientRows(
+    societyId: string,
+    recipientIds: string[],
+    notification: PushNotification,
+    data: Record<string, string> | undefined,
+    inAppReason: (userId: string) => string | null,
+  ): Promise<void> {
+    const logType = this.resolveLogType(notification, data);
+    const sentAt = new Date();
+    for (const idsChunk of chunk(recipientIds, 500)) {
+      try {
+        await this.prisma.notificationLog.createMany({
+          data: idsChunk.map((uid) => ({
+            userId: uid,
+            societyId,
+            category: notification.category ?? 'uncategorized',
+            type: logType,
+            title: notification.title,
+            body: notification.body,
+            data: (data ?? undefined) as any,
+            status: 'SENT' as any,
+            dedupKey: notification.collapseKey ?? null,
+            sentAt,
+            error: inAppReason(uid),
+          })),
+        });
+      } catch (e) {
+        // The inbox row IS the notification for anyone without push.
+        this.logger.error(`[push] fan-out inbox rows not written: ${(e as Error).message}`);
+      }
+    }
+  }
+
+  /**
    * Send immediately (quiet-hours and opt-out already honored by caller where needed).
    */
   private async sendNow(
@@ -780,7 +820,7 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
         where: {
           userId,
           readAt: null,
-          status: { in: ['SENT', 'DEFERRED'] },
+          status: { in: [...INBOX_VISIBLE_STATUSES] },
           ...(deferredLogId ? { id: { not: deferredLogId } } : {}),
         },
       })
@@ -956,11 +996,6 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
       }
     }
 
-    if (!this.initialized && !this.apns) {
-      await this.reconcileDeferredSkipped(deferredLogId);
-      return { sent: 0, failed: 0, cleaned: 0 };
-    }
-
     const where: Record<string, unknown> = {
       societyId,
       status: { notIn: [...NON_RECIPIENT_STATUSES] },
@@ -1033,8 +1068,22 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
     const tokenSet = new Set<string>();
     for (const set of tokensByUser.values()) for (const t of set) tokenSet.add(t);
     const tokens = [...tokenSet];
-    if (!tokens.length) {
-      await this.reconcileDeferredSkipped(deferredLogId);
+
+    // Why a recipient gets this in-app only. Before, a broadcast where nobody
+    // held a token — or with no push provider configured — returned early and
+    // wrote NO inbox rows, so the message did not exist for anyone.
+    const inAppReason = (uid: string): string | null => {
+      const userTokens = [...(tokensByUser.get(uid) ?? [])];
+      if (!userTokens.length) return 'no_device';
+      const { reachable } = this.deliverable(userTokens.map((token) => ({ token })));
+      return reachable.length ? null : 'provider_not_configured';
+    };
+    const reachableTokens = this.deliverable(
+      tokens.map((token) => ({ token, appType: appTypeByToken.get(token) ?? null })),
+    ).reachable;
+    if (!reachableTokens.length) {
+      await this.writeRecipientRows(societyId, recipientIds, notification, data, inAppReason);
+      await this.writeLog({ id: deferredLogId, societyId, notification, data, status: 'SENT' });
       return { sent: 0, failed: 0, cleaned: 0 };
     }
 
@@ -1068,7 +1117,7 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
           where: {
             userId: { in: recipientIds },
             readAt: null,
-            status: { in: ['SENT', 'DEFERRED'] },
+            status: { in: [...INBOX_VISIBLE_STATUSES] },
           },
           _count: { _all: true },
         });
@@ -1093,31 +1142,7 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
       }
     }
 
-    // Per-recipient inbox rows — the userId=null summary row below never
-    // matches the inbox query (it filters on userId), which used to make
-    // society broadcasts invisible in the in-app inbox.
-    const logType = this.resolveLogType(notification, data);
-    const sentAt = new Date();
-    for (const idsChunk of chunk(recipientIds, 500)) {
-      try {
-        await this.prisma.notificationLog.createMany({
-          data: idsChunk.map((uid) => ({
-            userId: uid,
-            societyId,
-            category: notification.category ?? 'uncategorized',
-            type: logType,
-            title: notification.title,
-            body: notification.body,
-            data: (data ?? undefined) as any,
-            status: 'SENT' as any,
-            dedupKey: notification.collapseKey ?? null,
-            sentAt,
-          })),
-        });
-      } catch (e) {
-        this.logger.debug(`[push] fan-out log chunk skipped: ${(e as Error).message}`);
-      }
-    }
+    await this.writeRecipientRows(societyId, recipientIds, notification, data, inAppReason);
 
     // Society-level audit summary (userId=null → never surfaces in an inbox);
     // reconciles the DEFERRED row when this ran off the quiet-hours queue.
@@ -1135,8 +1160,6 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
     notification: PushNotification,
     data?: Record<string, string>,
   ): Promise<{ sent: number; failed: number; cleaned: number; queued?: boolean }> {
-    if (!this.initialized && !this.apns) return { sent: 0, failed: 0, cleaned: 0 };
-
     if (!this.isTimeSensitive(notification) && isInQuietHoursIST()) {
       const ok = await this.enqueueDeferred({
         kind: 'society',

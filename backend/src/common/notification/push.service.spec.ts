@@ -514,7 +514,10 @@ describe('PushService', () => {
       expect(devArg.where.userId.in).toEqual(['u1']);
     });
 
-    it('returns zeros when no eligible tokens', async () => {
+    // This test used to pin the bug: with nobody holding a device token the
+    // broadcast returned early and wrote NO inbox rows, so a notice or an SOS
+    // to staff without push simply did not exist for them.
+    it('still writes an inbox row for every recipient when nobody has a device', async () => {
       const prisma = makePrisma();
       prisma.user.findMany.mockResolvedValue([{ id: 'u1', fcmToken: null, notificationPrefs: {} }]);
       prisma.notificationPreference.findMany.mockResolvedValue([]);
@@ -525,6 +528,59 @@ describe('PushService', () => {
 
       expect(res).toEqual({ sent: 0, failed: 0, cleaned: 0 });
       expect(mockSendEachForMulticast).not.toHaveBeenCalled();
+      expect(prisma.notificationLog.createMany).toHaveBeenCalledWith({
+        data: [expect.objectContaining({ userId: 'u1', status: 'SENT', error: 'no_device' })],
+      });
+    });
+
+    it('still writes inbox rows when no push provider is configured', async () => {
+      const prisma = makePrisma();
+      prisma.user.findMany.mockResolvedValue([
+        { id: 'u1', fcmToken: 'cXyz:APA91bAndroid', notificationPrefs: {} },
+      ]);
+      prisma.device.findMany.mockResolvedValue([]);
+      const svc = new PushService(makeConfig(), prisma as any, null);
+      (svc as any).initialized = false;
+
+      await svc.sendToSociety('soc1', null, { title: 'SOS', body: 'Help', critical: true });
+
+      expect(mockSendEachForMulticast).not.toHaveBeenCalled();
+      expect(prisma.notificationLog.createMany).toHaveBeenCalledWith({
+        data: [
+          expect.objectContaining({
+            userId: 'u1',
+            status: 'SENT',
+            error: 'provider_not_configured',
+          }),
+        ],
+      });
+    });
+
+    it('marks only the recipients without a phone as in-app only', async () => {
+      const prisma = makePrisma();
+      prisma.user.findMany.mockResolvedValue([
+        { id: 'u1', fcmToken: null, notificationPrefs: {} },
+        { id: 'u2', fcmToken: null, notificationPrefs: {} },
+      ]);
+      prisma.device.findMany.mockResolvedValue([
+        { userId: 'u1', token: 't1', appType: 'resident' },
+      ]);
+      mockSendEachForMulticast.mockResolvedValue(okResponse(1));
+
+      await (makeService(prisma) as any).sendToSocietyNow(
+        'soc1',
+        null,
+        baseNotification,
+        undefined,
+      );
+
+      const rows = prisma.notificationLog.createMany.mock.calls.flatMap((c: any[]) => c[0].data);
+      expect(rows).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ userId: 'u1', status: 'SENT', error: null }),
+          expect.objectContaining({ userId: 'u2', status: 'SENT', error: 'no_device' }),
+        ]),
+      );
     });
   });
 
