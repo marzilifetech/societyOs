@@ -70,6 +70,36 @@ describe('readiness push reporting', () => {
     expect(res.redis).toEqual({ status: 'up' });
   });
 
+  it('reports Android (FCM) and iPhone (APNs) push separately, degraded until both work', async () => {
+    // iPhones never received a push because only FCM existed, and readiness
+    // said "up". A missing APNs key must be visible on its own.
+    const res: any = await makeController({
+      isConfigured: () => true,
+      hasDeferQueue: () => true,
+      providerStatus: () => ({ fcm: 'up', apns: 'not_configured' }),
+    }).readiness();
+    expect(res.push).toMatchObject({ status: 'degraded', fcm: 'up', apns: 'not_configured' });
+    expect(res.push.message).toMatch(/APNS_KEY_P8_BASE64/);
+
+    const both: any = await makeController({
+      isConfigured: () => true,
+      hasDeferQueue: () => true,
+      providerStatus: () => ({ fcm: 'up', apns: 'up' }),
+    }).readiness();
+    expect(both.push).toMatchObject({ status: 'up', fcm: 'up', apns: 'up' });
+    expect(both.push.message).toBeUndefined();
+  });
+
+  it('says so when the APNs key is present but does not parse', async () => {
+    const res: any = await makeController({
+      isConfigured: () => true,
+      hasDeferQueue: () => true,
+      providerStatus: () => ({ fcm: 'up', apns: 'invalid_key' }),
+    }).readiness();
+    expect(res.push.status).toBe('degraded');
+    expect(res.push.message).toMatch(/does not parse/);
+  });
+
   it('liveness stays minimal and never touches push', async () => {
     // Liveness must not depend on anything external, or a push outage
     // restarts healthy containers.

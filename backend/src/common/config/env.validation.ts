@@ -45,6 +45,22 @@ export const envValidationSchema = Joi.object({
   FIREBASE_SERVICE_ACCOUNT: Joi.string().allow('').optional(),
   FIREBASE_SA_BASE64: Joi.string().allow('').optional(),
 
+  // Direct APNs for iPhones (token auth). Optional at boot: without a key,
+  // iOS pushes go in-app only and /readyz reports push as degraded.
+  APNS_KEY_P8_BASE64: Joi.string().allow('').optional(),
+  APNS_KEY_ID: Joi.string().allow('').optional(),
+  APNS_TEAM_ID: Joi.string().allow('').optional(),
+  APNS_TOPIC_RESIDENT: Joi.string().allow('').optional(),
+  APNS_TOPIC_STAFF: Joi.string().allow('').optional(),
+  /** Order to try for a token not seen before, e.g. "production,sandbox". */
+  APNS_ENV_ORDER: Joi.string()
+    .pattern(/^(production|sandbox)(,(production|sandbox))*$/)
+    .optional(),
+  /** Only once Apple has granted the critical-alerts entitlement. */
+  APNS_CRITICAL_ALERTS: Joi.string().valid('true', 'false').optional(),
+  /** Rollback switch: false sends iPhones in-app only. */
+  PUSH_APNS_ENABLED: Joi.string().valid('true', 'false').optional(),
+
   SENTRY_DSN: Joi.string().uri().allow('').optional(),
   SENTRY_TRACES_SAMPLE_RATE: Joi.number().min(0).max(1).default(0.1),
 

@@ -70,19 +70,31 @@ export class HealthController {
      */
     const pushCheck: HealthIndicatorFunction = async () => {
       const configured = this.push?.isConfigured() ?? false;
+      // Android goes through FCM, iPhones through APNs: either can be missing
+      // on its own, and "configured" alone hid that no iPhone ever got a push.
+      const providers = this.push?.providerStatus?.();
+      const bothUp = providers ? providers.fcm === 'up' && providers.apns === 'up' : configured;
+      const message = !this.push
+        ? 'Push module not loaded — no push will be delivered'
+        : !configured
+          ? 'FIREBASE_SA_BASE64 / FIREBASE_SERVICE_ACCOUNT not set — no push will be delivered'
+          : providers && providers.fcm !== 'up'
+            ? 'FIREBASE_SA_BASE64 / FIREBASE_SERVICE_ACCOUNT not set — Android phones get in-app only'
+            : providers?.apns === 'invalid_key'
+              ? 'APNS_KEY_P8_BASE64 does not parse — iPhones get in-app only'
+              : providers?.apns === 'disabled'
+                ? 'PUSH_APNS_ENABLED=false — iPhones get in-app only'
+                : providers && providers.apns !== 'up'
+                  ? 'APNS_KEY_P8_BASE64 / APNS_KEY_ID not set — iPhones get in-app only'
+                  : undefined;
       return {
         push: {
-          status: (configured ? 'up' : 'degraded') as 'up' | 'down',
+          status: (bothUp ? 'up' : 'degraded') as 'up' | 'down',
           configured,
+          ...(providers ? { fcm: providers.fcm, apns: providers.apns } : {}),
           // Without the queue, quiet-hours pushes are dropped rather than held.
           quietHoursQueue: this.push?.hasDeferQueue() ? 'up' : 'unavailable',
-          ...(configured
-            ? {}
-            : {
-                message: this.push
-                  ? 'FIREBASE_SA_BASE64 / FIREBASE_SERVICE_ACCOUNT not set — no push will be delivered'
-                  : 'Push module not loaded — no push will be delivered',
-              }),
+          ...(message ? { message } : {}),
         },
       };
     };

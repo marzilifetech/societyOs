@@ -1,16 +1,48 @@
-import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  Logger,
+  OnModuleDestroy,
+  OnModuleInit,
+  Optional,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Queue, Worker, ConnectionOptions } from 'bullmq';
 import * as admin from 'firebase-admin';
 import IORedis from 'ioredis';
 
+import { ApnsClient, type ApnsEnvironment } from './apns.client';
+import { ApnsSender, classifyToken, RedisTokenEnvStore } from './apns.sender';
+import { getCategory, isForceOn } from './notification-categories';
 import {
-  getCategory,
-  getNotificationType,
-  isForceOn,
-  type NotificationType,
-} from './notification-categories';
+  GATE_PROMPT_TTL_MS,
+  renderPush,
+  requiresResponse,
+  toApns,
+  type PushNotification,
+} from './push-message';
 import { PrismaService } from '../../prisma/prisma.service';
+
+export { clampForPush, type PushNotification, type PushNotificationAction } from './push-message';
+
+/** Nest token for injecting a ready ApnsSender (tests, load tests). */
+export const APNS_SENDER = Symbol('APNS_SENDER');
+
+/** A device token and the app it came from (staff vs resident decides the APNs topic). */
+interface PushTarget {
+  token: string;
+  appType?: string | null;
+}
+
+/** What one delivery attempt across FCM and APNs produced. */
+interface DeliveryResult {
+  successCount: number;
+  failureCount: number;
+  /** Tokens a provider says will never work again. */
+  deadTokens: string[];
+  /** `provider:code` per failure, for NotificationLog.error and the logs. */
+  errors: string[];
+}
 
 /**
  * Outcome of a single-recipient send.
@@ -27,43 +59,10 @@ export interface PushSendResult {
   deliveredInApp?: boolean;
 }
 
-export interface PushNotificationAction {
-  id: string;
-  title: string;
-  destructive?: boolean;
-}
-
-export interface PushNotification {
-  title: string;
-  body: string;
-  /** Category key matched against the NotificationPreference table (default true). */
-  category?: string;
-  /** Critical messages (e.g. SOS) bypass quiet hours and category opt-out. */
-  critical?: boolean;
-  /** Optional rich image (Android BigPicture / iOS NSE attachment). */
-  imageUrl?: string;
-  /** Optional action buttons; rendered client-side from a data-only payload. */
-  actions?: PushNotificationAction[];
-  /** FCM collapse key (Android) / apns-collapse-id (iOS) for deduping. */
-  collapseKey?: string;
-  /**
-   * When true (or when `actions` are present) the message is sent data-only and
-   * high-priority — no top-level `notification` block — so the client builds the
-   * notification + action buttons itself.
-   */
-  dataOnly?: boolean;
-}
-
 const QUIET_START_HOUR = 22; // 22:00 IST
 const QUIET_END_HOUR = 7; //  07:00 IST
 
 const DEFER_QUEUE = 'push-deferred';
-
-/** A gate approval prompt is pointless after ~30 min — let FCM/APNs drop it. */
-const GATE_PROMPT_TTL_MS = 30 * 60 * 1000;
-
-/** Categories whose action buttons answer someone waiting at the gate. */
-const GATE_PROMPT_CATEGORIES = new Set(['visitors_gate', 'deliveries']);
 
 /** Upper bound on queueing a deferred push, so a Redis outage can't stall callers. */
 const DEFER_ENQUEUE_TIMEOUT_MS = 2000;
@@ -94,35 +93,11 @@ export function isDeadTokenError(code: string | undefined, message: string | und
 }
 
 /**
- * A push that asks the recipient to DECIDE something (it carries action
- * buttons: approve a visitor, accept a task). Someone is waiting on the
- * answer, so it is never held for quiet hours and never suppressed by a
- * category mute — a muted "visitor arrivals" category used to leave the guard
- * at the gate waiting on a prompt the resident never saw.
- */
-function requiresResponse(notification: PushNotification): boolean {
-  return !!notification.actions && notification.actions.length > 0;
-}
-
-/**
  * Society fan-outs up to this many recipients get one message per recipient so
  * each device carries its own unread badge; bigger broadcasts fall back to flat
  * 500-token multicast chunks with no badge (perf).
  */
 const SOCIETY_BADGE_MAX_RECIPIENTS = 200;
-
-/**
- * What a push carries of the title/body. FCM rejects messages over 4 KB, and
- * the body travels twice in data-only mode (data + notification). The full
- * text stays in the inbox row; the tray only ever shows a couple of lines.
- */
-const PUSH_TITLE_MAX = 120;
-const PUSH_BODY_MAX = 900;
-
-export function clampForPush(text: string, max: number): string {
-  if (text.length <= max) return text;
-  return `${text.slice(0, max - 1).trimEnd()}…`;
-}
 
 /** One role, several roles, or everyone (null). */
 export type SocietyRoleFilter = string | string[] | null;
@@ -223,12 +198,68 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
   private producerConn: IORedis | null = null;
   private deferQueue: Queue | null = null;
   private deferWorker: Worker | null = null;
+  /** Direct APNs sender for iOS tokens; null until a .p8 key is configured. */
+  private readonly apns: Pick<ApnsSender, 'send'> | null;
+  private apnsClient: ApnsClient | null = null;
+  /** Why APNs is off, for readiness ("not configured" vs "key does not parse"). */
+  private apnsStatus: 'up' | 'not_configured' | 'disabled' | 'invalid_key' = 'not_configured';
 
   constructor(
     private config: ConfigService,
     private prisma: PrismaService,
+    @Optional() @Inject(APNS_SENDER) apnsSender?: Pick<ApnsSender, 'send'> | null,
   ) {
     this.initFirebase();
+    if (apnsSender !== undefined) {
+      this.apns = apnsSender;
+      this.apnsStatus = apnsSender ? 'up' : 'not_configured';
+    } else {
+      this.apns = this.createApnsSender();
+    }
+  }
+
+  /**
+   * Token-based APNs from APNS_KEY_P8_BASE64 + APNS_KEY_ID (team defaults to
+   * Marzi's). PUSH_APNS_ENABLED=false is the rollback switch.
+   */
+  private createApnsSender(): ApnsSender | null {
+    if (this.config.get<string>('PUSH_APNS_ENABLED') === 'false') {
+      this.apnsStatus = 'disabled';
+      this.logger.warn('APNs disabled by PUSH_APNS_ENABLED=false; iOS push goes in-app only');
+      return null;
+    }
+    const b64 = this.config.get<string>('APNS_KEY_P8_BASE64');
+    const keyId = this.config.get<string>('APNS_KEY_ID');
+    if (!b64 || !keyId) {
+      this.apnsStatus = 'not_configured';
+      this.logger.warn(
+        'APNs not configured (APNS_KEY_P8_BASE64 / APNS_KEY_ID); iOS push goes in-app only',
+      );
+      return null;
+    }
+    try {
+      this.apnsClient = new ApnsClient({
+        keyP8: Buffer.from(b64, 'base64').toString('utf-8'),
+        keyId,
+        teamId: this.config.get<string>('APNS_TEAM_ID') || 'U5LQVFM7WJ',
+      });
+      const envOrder = (this.config.get<string>('APNS_ENV_ORDER') || 'production,sandbox')
+        .split(',')
+        .map((e) => e.trim())
+        .filter((e): e is ApnsEnvironment => e === 'production' || e === 'sandbox');
+      this.apnsStatus = 'up';
+      return new ApnsSender(this.apnsClient, {
+        envOrder: envOrder.length ? envOrder : ['production', 'sandbox'],
+        topics: {
+          resident: this.config.get<string>('APNS_TOPIC_RESIDENT') || 'com.societyos.resident',
+          staff: this.config.get<string>('APNS_TOPIC_STAFF') || 'com.marzi.staff',
+        },
+      });
+    } catch (e) {
+      this.apnsStatus = 'invalid_key';
+      this.logger.error(`APNs key rejected; iOS push goes in-app only: ${(e as Error).message}`);
+      return null;
+    }
   }
 
   async onModuleInit() {
@@ -277,6 +308,10 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
         this.logger.warn(`deferred push failed job=${job?.id}: ${(err as Error).message}`);
       });
       this.logger.log('Deferred push queue (BullMQ) ready');
+      // Share learned APNs environments across processes and restarts.
+      if (this.apns instanceof ApnsSender) {
+        this.apns.useEnvStore(new RedisTokenEnvStore(this.producerConn));
+      }
     } catch (e) {
       this.logger.warn(`Deferred push queue disabled: ${(e as Error).message}`);
       this.deferQueue = null;
@@ -293,6 +328,7 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
   }
 
   async onModuleDestroy() {
+    this.apnsClient?.close();
     try {
       await this.deferWorker?.close();
       await this.deferQueue?.close();
@@ -372,18 +408,96 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
-   * All push tokens for a user: every Device.token UNION the legacy
-   * `user.fcmToken` (kept as a migration fallback), de-duplicated.
+   * All push targets for a user: every Device row UNION the legacy
+   * `user.fcmToken` (kept as a migration fallback), de-duplicated. The app
+   * type rides along: it picks the APNs topic for an iOS token.
    */
-  private async resolveTokens(userId: string): Promise<string[]> {
+  private async resolveTargets(userId: string): Promise<PushTarget[]> {
     const [devices, user] = await Promise.all([
-      this.prisma.device.findMany({ where: { userId }, select: { token: true } }),
+      this.prisma.device.findMany({ where: { userId }, select: { token: true, appType: true } }),
       this.prisma.user.findUnique({ where: { id: userId }, select: { fcmToken: true } }),
     ]);
-    const tokens = new Set<string>();
-    for (const d of devices) if (d.token) tokens.add(d.token);
-    if (user?.fcmToken) tokens.add(user.fcmToken);
-    return [...tokens];
+    const byToken = new Map<string, PushTarget>();
+    for (const d of devices)
+      if (d.token) byToken.set(d.token, { token: d.token, appType: d.appType });
+    if (user?.fcmToken && !byToken.has(user.fcmToken)) {
+      byToken.set(user.fcmToken, { token: user.fcmToken, appType: null });
+    }
+    return [...byToken.values()];
+  }
+
+  /** Targets a configured provider can reach; the rest are in-app only for now. */
+  private deliverable(targets: PushTarget[]): { reachable: PushTarget[]; unreachable: string[] } {
+    const reachable: PushTarget[] = [];
+    const reasons = new Set<string>();
+    for (const t of targets) {
+      const provider = classifyToken(t.token);
+      if (provider === 'apns' && !this.apns) reasons.add('apns:not_configured');
+      else if (provider === 'fcm' && !this.initialized) reasons.add('fcm:not_configured');
+      else reachable.push(t);
+    }
+    return { reachable, unreachable: [...reasons] };
+  }
+
+  /**
+   * Send one notification to a set of targets: Android tokens through one
+   * FCM multicast, iOS tokens to Apple directly. Never throws.
+   */
+  private async deliver(
+    targets: PushTarget[],
+    notification: PushNotification,
+    data: Record<string, string> | undefined,
+    opts: { badge?: number } = {},
+  ): Promise<DeliveryResult> {
+    const result: DeliveryResult = { successCount: 0, failureCount: 0, deadTokens: [], errors: [] };
+    const fcmTokens = targets.filter((t) => classifyToken(t.token) === 'fcm').map((t) => t.token);
+    const apnsTargets = targets.filter((t) => classifyToken(t.token) === 'apns');
+
+    if (fcmTokens.length) {
+      try {
+        const message = this.buildMessage(fcmTokens, notification, data, opts);
+        const res = await admin.messaging().sendEachForMulticast(message);
+        result.successCount += res.successCount;
+        result.failureCount += res.failureCount;
+        res.responses.forEach((r, i) => {
+          if (!r.error) return;
+          const code = String((r.error as any)?.errorInfo?.code ?? r.error.code ?? 'unknown');
+          result.errors.push(`fcm:${code.replace(/^messaging\//, '')}`);
+          if (isDeadTokenError(code, r.error.message)) result.deadTokens.push(fcmTokens[i]);
+        });
+      } catch (err) {
+        const code = (err as any)?.errorInfo?.code || (err as Error).message;
+        this.logger.warn(`FCM send failed: ${code}`);
+        result.failureCount += fcmTokens.length;
+        result.errors.push(`fcm:${String(code).replace(/^messaging\//, '')}`);
+      }
+    }
+
+    if (apnsTargets.length && this.apns) {
+      const { payload, headers } = toApns(renderPush(notification, data), {
+        badge: opts.badge,
+        criticalAlerts: this.config.get<string>('APNS_CRITICAL_ALERTS') === 'true',
+      });
+      const outcomes = await Promise.all(
+        apnsTargets.map((t) => this.apns!.send(t.token, t.appType, payload, headers)),
+      );
+      outcomes.forEach((o, i) => {
+        if (o.ok) {
+          result.successCount += 1;
+          return;
+        }
+        result.failureCount += 1;
+        result.errors.push(o.reason);
+        if (o.dead) result.deadTokens.push(apnsTargets[i].token);
+      });
+    }
+
+    if (result.errors.length) {
+      this.logger.warn(
+        `[push] ${result.failureCount}/${targets.length} failed: ${summarizeErrors(result.errors)}`,
+      );
+    }
+    return result;
   }
 
   /**
@@ -415,9 +529,13 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
-   * Build the FCM multicast message body for the given tokens. Centralises the
-   * simple (top-level notification) vs. data-only (action buttons / rich) modes,
-   * SOS channel routing, collapse keys and APNs payload shaping.
+   * The FCM multicast message for Android tokens. Shares `renderPush` with the
+   * direct-APNs path, so text clamping, channel, priority, collapse tag and
+   * gate-prompt expiry are decided once.
+   *
+   * The `apns` block is kept for parity: an iOS token is now sent to Apple
+   * directly (see `deliver`), but FCM would still use it for any iOS token
+   * registered through Firebase.
    */
   private buildMessage(
     tokens: string[],
@@ -425,122 +543,60 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
     data?: Record<string, string>,
     opts?: { badge?: number },
   ): admin.messaging.MulticastMessage {
-    const notification: PushNotification = {
-      ...fullNotification,
-      title: clampForPush(fullNotification.title, PUSH_TITLE_MAX),
-      body: clampForPush(fullNotification.body, PUSH_BODY_MAX),
-    };
-    // Resolve coarse-grained type (MARKETING/DELIVERY/EMERGENCY) from the
-    // category key (preferred) or the free-form data.type. `notification.critical`
-    // is a hard override — if the caller flagged the push as critical we route
-    // through the EMERGENCY pipeline regardless of category.
-    const ntype: NotificationType = notification.critical
-      ? 'EMERGENCY'
-      : getNotificationType(notification.category ?? data?.type);
-
-    // Channel id mirrors the apps' channel registrations (see
-    // resident-app/src/lib/push.ts + staff-app/src/lib/notifications.ts).
-    // The CHANNEL owns the Android sound + vibration + importance; we do NOT
-    // set `notification.sound` on the FCM payload because doing so would
-    // override the per-channel sound chosen by the app.
-    // Registry categories carry an explicit channelId; anything else falls
-    // back to the coarse-type mapping ('community' replaced the legacy
-    // 'marketing' channel — the apps no longer register the latter).
-    const category = notification.category ? getCategory(notification.category) : undefined;
-    const channelId: string = notification.critical
-      ? 'emergency_sos'
-      : (category?.channelId ??
-        (ntype === 'EMERGENCY'
-          ? 'emergency_sos'
-          : ntype === 'DELIVERY'
-            ? 'deliveries'
-            : 'community'));
-
-    // iOS interruption level: EMERGENCY uses 'critical' (needs the critical-alerts
-    // entitlement to actually break through silent mode; harmless otherwise),
-    // DELIVERY uses 'time-sensitive' (bypasses Focus modes when the user has
-    // granted Time Sensitive Notifications), MARKETING stays 'active' (default).
+    const push = renderPush(fullNotification, data);
+    // EMERGENCY uses 'critical' here (needs the critical-alerts entitlement to
+    // break through silent mode; harmless otherwise). DELIVERY uses
+    // 'time-sensitive', MARKETING stays 'active'.
     const apnsInterruptionLevel: 'critical' | 'time-sensitive' | 'active' =
-      ntype === 'EMERGENCY' ? 'critical' : ntype === 'DELIVERY' ? 'time-sensitive' : 'active';
-
-    // iOS sound: until the apps bundle custom .caf files, every type gets the
-    // OS default — differentiation comes from interruption level + apns headers.
-    // To wire a custom sound later, replace 'default' below with the bundled
-    // filename ('emergency.caf', 'delivery.caf') and add it to the app target's
-    // resources via the expo-notifications plugin `sounds` array. See the per-
-    // app `assets/sounds/README.md` for the swap-in checklist.
-    const apnsSound = ntype === 'MARKETING' ? undefined : 'default';
-
-    const hasActions = requiresResponse(notification);
-
-    const dataOnly = !!notification.dataOnly || hasActions;
-    // High FCM priority for anything except MARKETING — DELIVERY + EMERGENCY
-    // need to wake the device + show heads-up instead of being batched in doze.
-    const highPriority = ntype !== 'MARKETING' || dataOnly;
+      push.type === 'EMERGENCY'
+        ? 'critical'
+        : push.type === 'DELIVERY'
+          ? 'time-sensitive'
+          : 'active';
 
     const android: admin.messaging.AndroidConfig = {
-      priority: highPriority ? 'high' : 'normal',
+      priority: push.highPriority ? 'high' : 'normal',
     };
     // De-duplication is done with the notification TAG (a newer push for the
     // same visitor/task replaces the tray entry), NOT `android.collapseKey`:
     // FCM keeps at most 4 distinct collapse keys per device while it is
-    // offline or dozing and drops the rest, and every key here is unique per
-    // record — a guard phone that missed five task pushes lost one of them.
+    // offline or dozing and drops the rest.
     const apnsHeaders: Record<string, string> = {};
-    const tag = notification.collapseKey;
+    const { tag } = push;
     if (tag) apnsHeaders['apns-collapse-id'] = tag;
-
-    // Time-boxed relevance: a gate approval prompt is useless after ~30
-    // minutes, so let FCM/APNs expire it instead of waking the user later.
-    // This used to apply to the whole channel, so a parcel-held notice, a
-    // visitor outcome or a task assignment also vanished from any phone that
-    // was offline for half an hour.
-    if (hasActions && notification.category && GATE_PROMPT_CATEGORIES.has(notification.category)) {
+    // Time-boxed relevance for gate approval prompts only.
+    if (push.expiresAt !== undefined) {
       android.ttl = GATE_PROMPT_TTL_MS;
-      apnsHeaders['apns-expiration'] = String(Math.floor((Date.now() + GATE_PROMPT_TTL_MS) / 1000));
+      apnsHeaders['apns-expiration'] = String(Math.floor(push.expiresAt / 1000));
     }
 
-    const message: admin.messaging.MulticastMessage = {
-      tokens,
-      data,
-      android,
+    const message: admin.messaging.MulticastMessage = { tokens, data: push.data, android };
+    const notificationExtras = {
+      ...(tag ? { tag } : {}),
+      ...(push.imageUrl ? { imageUrl: push.imageUrl } : {}),
+      ...(opts?.badge !== undefined ? { notificationCount: opts.badge } : {}),
+    };
+    const apsCommon = {
+      ...(push.apnsCategory ? { category: push.apnsCategory } : {}),
+      ...(push.sound ? { sound: push.sound } : {}),
+      ...(opts?.badge !== undefined ? { badge: opts.badge } : {}),
+      // Group the notification-center stack per Android channel bucket.
+      'thread-id': push.channelId,
+      'interruption-level': apnsInterruptionLevel,
     };
 
-    // iOS action group id — distinct from the opt-out `category`. Apps register
-    // actions via `setNotificationCategoryAsync(<actionGroup>, [...])`, so we use
-    // `data.actionGroup` if present (e.g. 'visitor_approval'), otherwise fall
-    // back to the opt-out category (legacy behaviour).
-    const apnsCategory = (data?.actionGroup as string | undefined) ?? notification.category;
-
-    if (dataOnly) {
-      // Data-only: client renders the notification + action buttons. Carry the
-      // display fields and serialized actions in the data dictionary.
-      const richData: Record<string, string> = { ...(data || {}) };
-      richData.title = notification.title;
-      richData.body = notification.body;
-      richData.channelId = channelId;
-      // Android tray-stack group (analog of the iOS thread-id below). FCM v1
-      // has NO android.notification.group field — the v1 API rejects unknown
-      // names — so the group rides in `data` for the client-side renderer.
-      richData.group = channelId;
-      if (notification.imageUrl) richData.imageUrl = notification.imageUrl;
-      if (hasActions) richData.actions = JSON.stringify(notification.actions);
-      message.data = richData;
+    if (push.dataOnly) {
       // A backgrounded/killed Android app never gets to run the JS handler for
-      // a pure data message in time, which made actionable pushes (visitor /
-      // delivery / help / task approvals) invisible until the next app-open.
-      // Ship a real tray notification alongside the FULL data payload — the
-      // foreground client still renders the rich notification + action buttons
-      // itself and dedupes via the collapse key.
+      // a pure data message in time, so a real tray notification ships
+      // alongside the FULL data payload; the foreground client still renders
+      // the rich notification + action buttons and dedupes via the tag.
       message.android = {
         ...android,
         notification: {
-          channelId,
-          title: notification.title,
-          body: notification.body,
-          ...(tag ? { tag } : {}),
-          ...(notification.imageUrl ? { imageUrl: notification.imageUrl } : {}),
-          ...(opts?.badge !== undefined ? { notificationCount: opts.badge } : {}),
+          channelId: push.channelId,
+          title: push.title,
+          body: push.body,
+          ...notificationExtras,
         },
       };
       message.apns = {
@@ -549,50 +605,22 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
           aps: {
             'content-available': 1,
             'mutable-content': 1,
-            alert: { title: notification.title, body: notification.body },
-            ...(apnsCategory ? { category: apnsCategory } : {}),
-            ...(apnsSound ? { sound: apnsSound } : {}),
-            ...(opts?.badge !== undefined ? { badge: opts.badge } : {}),
-            // Group the notification-center stack per Android channel bucket.
-            'thread-id': channelId,
-            'interruption-level': apnsInterruptionLevel,
+            alert: { title: push.title, body: push.body },
+            ...apsCommon,
           },
         },
       };
       return message;
     }
 
-    // Simple message: top-level notification block.
-    message.notification = { title: notification.title, body: notification.body };
-    // Android tray-stack group (analog of the iOS thread-id below). FCM v1 has
-    // NO android.notification.group field — the v1 API rejects unknown names —
-    // so the group rides in `data` for the client-side renderer.
-    message.data = { ...(data ?? {}), group: channelId };
+    message.notification = { title: push.title, body: push.body };
     message.android = {
       ...android,
-      notification: {
-        channelId,
-        ...(tag ? { tag } : {}),
-        ...(notification.imageUrl ? { imageUrl: notification.imageUrl } : {}),
-        ...(opts?.badge !== undefined ? { notificationCount: opts.badge } : {}),
-      },
+      notification: { channelId: push.channelId, ...notificationExtras },
     };
     message.apns = {
       ...(Object.keys(apnsHeaders).length ? { headers: apnsHeaders } : {}),
-      payload: {
-        aps: {
-          ...(apnsCategory ? { category: apnsCategory } : {}),
-          ...(apnsSound ? { sound: apnsSound } : {}),
-          ...(opts?.badge !== undefined ? { badge: opts.badge } : {}),
-          // Group the notification-center stack per Android channel bucket.
-          'thread-id': channelId,
-          // iOS interruption level — EMERGENCY uses 'critical' (requires the
-          // Apple critical-alerts entitlement to actually break through silent
-          // mode; harmless otherwise). DELIVERY uses 'time-sensitive' so it
-          // bypasses Focus when the user has granted that to us.
-          'interruption-level': apnsInterruptionLevel,
-        },
-      },
+      payload: { aps: apsCommon },
     };
     return message;
   }
@@ -636,7 +664,10 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
     notification: PushNotification;
     data?: Record<string, string>;
     status: 'SENT' | 'FAILED' | 'SKIPPED' | 'DEFERRED';
+    /** Why push delivery did not happen, e.g. `apns:BadDeviceToken(production,sandbox)`. */
+    error?: string | null;
   }): Promise<string | null> {
+    const error = entry.error ? entry.error.slice(0, 500) : null;
     if (entry.id) {
       try {
         await this.prisma.notificationLog.update({
@@ -644,6 +675,7 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
           data: {
             status: entry.status as any,
             sentAt: entry.status === 'SENT' ? new Date() : null,
+            error,
           },
         });
         return entry.id;
@@ -664,6 +696,7 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
           status: entry.status as any,
           dedupKey: entry.notification.collapseKey ?? null,
           sentAt: entry.status === 'SENT' ? new Date() : null,
+          error,
         },
       });
       return row?.id ?? null;
@@ -709,22 +742,34 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
       return { ok: false, reason: 'opted_out' };
     }
 
-    const tokens = await this.resolveTokens(userId);
-    if (!tokens.length) {
-      // No device token does NOT mean "throw the message away". Previously the
-      // whole notification vanished — no push AND no inbox row — so a
-      // maintenance reminder to a resident who had not enabled push simply
-      // never existed. Persist it so it lands in the in-app inbox and the
-      // recipient sees it next time they open the app.
+    const targets = await this.resolveTargets(userId);
+    if (!targets.length) {
+      // No device token does NOT mean "throw the message away": it lands in the
+      // in-app inbox and the recipient sees it next time they open the app.
       await this.writeLog({ id: deferredLogId, userId, notification, data, status: 'SENT' });
       return { ok: false, reason: 'no_token', deliveredInApp: true };
     }
 
-    if (!this.initialized) {
-      // Same reasoning as `no_token`: an unconfigured/unavailable FCM must not
-      // silently discard the message.
-      await this.writeLog({ id: deferredLogId, userId, notification, data, status: 'SENT' });
-      return { ok: false, reason: 'firebase_not_initialized', deliveredInApp: true };
+    const { reachable, unreachable } = this.deliverable(targets);
+    if (!reachable.length) {
+      // No configured provider for any of this user's devices (Firebase down,
+      // or an iPhone before the APNs key is set). Same as no token: keep it in
+      // the inbox, and say why. The tokens are kept — nothing proved them dead.
+      await this.writeLog({
+        id: deferredLogId,
+        userId,
+        notification,
+        data,
+        status: 'SENT',
+        error: unreachable.join('; '),
+      });
+      return {
+        ok: false,
+        reason: unreachable.includes('fcm:not_configured')
+          ? 'firebase_not_initialized'
+          : 'provider_not_configured',
+        deliveredInApp: true,
+      };
     }
 
     // OS badge = the recipient's unread inbox count. +1 for this push (its log
@@ -742,33 +787,18 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
       .catch(() => null);
     const badge = unread === null ? undefined : unread + 1;
 
-    try {
-      const message = this.buildMessage(tokens, notification, data, { badge });
-      const res = await admin.messaging().sendEachForMulticast(message);
+    const res = await this.deliver(reachable, notification, data, { badge });
+    await this.cleanupInvalidTokens(res.deadTokens);
+    const error = [...res.errors, ...unreachable].length
+      ? summarizeErrors([...res.errors, ...unreachable])
+      : null;
 
-      const invalidTokens: string[] = [];
-      res.responses.forEach((r, i) => {
-        if (
-          r.error &&
-          isDeadTokenError((r.error as any)?.errorInfo?.code ?? r.error.code, r.error.message)
-        ) {
-          invalidTokens.push(tokens[i]);
-        }
-      });
-      await this.cleanupInvalidTokens(invalidTokens);
-
-      if (res.successCount > 0) {
-        await this.writeLog({ id: deferredLogId, userId, notification, data, status: 'SENT' });
-        return { ok: true };
-      }
-      await this.writeLog({ id: deferredLogId, userId, notification, data, status: 'FAILED' });
-      return { ok: false, reason: 'all_failed' };
-    } catch (err) {
-      const code = (err as any)?.errorInfo?.code || (err as Error).message;
-      this.logger.warn(`FCM send failed user=${userId}: ${code}`);
-      await this.writeLog({ id: deferredLogId, userId, notification, data, status: 'FAILED' });
-      return { ok: false, reason: String(code) };
+    if (res.successCount > 0) {
+      await this.writeLog({ id: deferredLogId, userId, notification, data, status: 'SENT', error });
+      return { ok: true };
     }
+    await this.writeLog({ id: deferredLogId, userId, notification, data, status: 'FAILED', error });
+    return { ok: false, reason: 'all_failed' };
   }
 
   /**
@@ -802,7 +832,18 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
    * say so.
    */
   isConfigured(): boolean {
-    return this.initialized;
+    return this.initialized || this.apns !== null;
+  }
+
+  /** Per-provider status for readiness: FCM reaches Android, APNs reaches iPhones. */
+  providerStatus(): {
+    fcm: 'up' | 'not_configured';
+    apns: 'up' | 'not_configured' | 'disabled' | 'invalid_key';
+  } {
+    return {
+      fcm: this.initialized ? 'up' : 'not_configured',
+      apns: this.apns ? 'up' : this.apnsStatus === 'up' ? 'not_configured' : this.apnsStatus,
+    };
   }
 
   /**
@@ -915,7 +956,7 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
       }
     }
 
-    if (!this.initialized) {
+    if (!this.initialized && !this.apns) {
       await this.reconcileDeferredSkipped(deferredLogId);
       return { sent: 0, failed: 0, cleaned: 0 };
     }
@@ -975,8 +1016,10 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
     // grouped per user so small fan-outs can carry per-recipient badges.
     const devices = await this.prisma.device.findMany({
       where: { userId: { in: recipientIds } },
-      select: { userId: true, token: true },
+      select: { userId: true, token: true, appType: true },
     });
+    const appTypeByToken = new Map<string, string | null>();
+    for (const d of devices) if (d.token) appTypeByToken.set(d.token, d.appType ?? null);
     const tokensByUser = new Map<string, Set<string>>();
     const addToken = (uid: string, token: string | null | undefined) => {
       if (!token) return;
@@ -1000,26 +1043,15 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
     let cleaned = 0;
 
     const dispatch = async (batchTokens: string[], badge?: number) => {
-      try {
-        const message = this.buildMessage(batchTokens, notification, data, { badge });
-        const res = await admin.messaging().sendEachForMulticast(message);
-        sent += res.successCount;
-        failed += res.failureCount;
-
-        const invalidTokens: string[] = [];
-        res.responses.forEach((r, i) => {
-          if (
-            r.error &&
-            isDeadTokenError((r.error as any)?.errorInfo?.code ?? r.error.code, r.error.message)
-          ) {
-            invalidTokens.push(batchTokens[i]);
-          }
-        });
-        cleaned += await this.cleanupInvalidTokens(invalidTokens);
-      } catch (e) {
-        this.logger.warn(`multicast chunk failed: ${(e as Error).message}`);
-        failed += batchTokens.length;
-      }
+      const { reachable } = this.deliverable(
+        batchTokens.map((token) => ({ token, appType: appTypeByToken.get(token) ?? null })),
+      );
+      failed += batchTokens.length - reachable.length;
+      if (!reachable.length) return;
+      const res = await this.deliver(reachable, notification, data, { badge });
+      sent += res.successCount;
+      failed += res.failureCount;
+      cleaned += await this.cleanupInvalidTokens(res.deadTokens);
     };
 
     // Emergencies take the fastest path: no per-recipient badge bookkeeping,
@@ -1103,7 +1135,7 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
     notification: PushNotification,
     data?: Record<string, string>,
   ): Promise<{ sent: number; failed: number; cleaned: number; queued?: boolean }> {
-    if (!this.initialized) return { sent: 0, failed: 0, cleaned: 0 };
+    if (!this.initialized && !this.apns) return { sent: 0, failed: 0, cleaned: 0 };
 
     if (!this.isTimeSensitive(notification) && isInQuietHoursIST()) {
       const ok = await this.enqueueDeferred({
@@ -1145,4 +1177,14 @@ function chunk<T>(arr: T[], size: number): T[][] {
   const out: T[][] = [];
   for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
   return out;
+}
+
+/** `fcm:unavailable ×3; apns:BadDeviceToken(production,sandbox)` — compact, bounded. */
+function summarizeErrors(errors: string[]): string {
+  const counts = new Map<string, number>();
+  for (const e of errors) counts.set(e, (counts.get(e) ?? 0) + 1);
+  return [...counts]
+    .map(([e, n]) => (n > 1 ? `${e} ×${n}` : e))
+    .join('; ')
+    .slice(0, 500);
 }

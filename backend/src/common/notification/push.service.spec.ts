@@ -696,3 +696,152 @@ describe('clampForPush', () => {
     expect(out.endsWith('…')).toBe(true);
   });
 });
+
+/**
+ * iOS tokens go to Apple directly.
+ *
+ * Both apps register the native token, which on iOS is a raw APNs token. FCM
+ * rejects those, the rejection was read as a dead token, the device row was
+ * deleted, and the app re-registered it on the next launch — so no iPhone ever
+ * received a push.
+ */
+describe('PushService — routing between FCM and APNs', () => {
+  const IOS = 'ab'.repeat(32);
+  const ANDROID = 'cXyz:APA91bFakeAndroidToken';
+
+  function fakeApns(outcome: object = { ok: true, env: 'production' }) {
+    return { send: jest.fn().mockResolvedValue(outcome) };
+  }
+
+  function serviceWith(prisma: any, apns: any) {
+    return new PushService(makeConfig(), prisma, apns);
+  }
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockSendEachForMulticast.mockResolvedValue(okResponse(1));
+  });
+
+  it('never hands an iOS token to Firebase; Apple gets it, with the data under `body`', async () => {
+    const prisma = makePrisma();
+    prisma.user.findUnique.mockResolvedValue({ id: 'u1', phone: '+91', fcmToken: null });
+    prisma.device.findMany.mockResolvedValue([{ token: IOS, appType: 'staff' }]);
+    const apns = fakeApns();
+
+    const res = await (serviceWith(prisma, apns) as any).sendNow('u1', baseNotification, {
+      type: 'TASK_ASSIGNED',
+      entityId: 't1',
+    });
+
+    expect(res).toEqual({ ok: true });
+    expect(mockSendEachForMulticast).not.toHaveBeenCalled();
+    expect(apns.send).toHaveBeenCalledTimes(1);
+    const [token, appType, payload, headers] = apns.send.mock.calls[0];
+    expect(token).toBe(IOS);
+    expect(appType).toBe('staff');
+    expect(payload.body).toEqual(
+      expect.objectContaining({ type: 'TASK_ASSIGNED', entityId: 't1' }),
+    );
+    expect(headers['apns-push-type']).toBe('alert');
+  });
+
+  it('routes a legacy User.fcmToken that is really an APNs token to Apple too', async () => {
+    const prisma = makePrisma();
+    prisma.user.findUnique.mockResolvedValue({ id: 'u1', phone: '+91', fcmToken: IOS });
+    prisma.device.findMany.mockResolvedValue([{ token: ANDROID, appType: 'resident' }]);
+    const apns = fakeApns();
+
+    await (serviceWith(prisma, apns) as any).sendNow('u1', baseNotification, undefined);
+
+    expect(mockSendEachForMulticast.mock.calls[0][0].tokens).toEqual([ANDROID]);
+    expect(apns.send.mock.calls.map((c: unknown[]) => c[0])).toEqual([IOS]);
+  });
+
+  it('keeps an iOS token (in-app only) while Apple push is not configured, instead of deleting it', async () => {
+    const prisma = makePrisma();
+    prisma.user.findUnique.mockResolvedValue({ id: 'u1', phone: '+91', fcmToken: null });
+    prisma.device.findMany.mockResolvedValue([{ token: IOS, appType: 'resident' }]);
+
+    const res = await (serviceWith(prisma, null) as any).sendNow('u1', baseNotification, undefined);
+
+    expect(res).toEqual(expect.objectContaining({ ok: false, deliveredInApp: true }));
+    expect(prisma.device.deleteMany).not.toHaveBeenCalled();
+    expect(mockSendEachForMulticast).not.toHaveBeenCalled();
+    expect(prisma.notificationLog.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: 'SENT', error: 'apns:not_configured' }),
+      }),
+    );
+  });
+
+  it("deletes a token Apple calls dead, and records Apple's reason when delivery fails", async () => {
+    const prisma = makePrisma();
+    prisma.user.findUnique.mockResolvedValue({ id: 'u1', phone: '+91', fcmToken: null });
+    prisma.device.findMany.mockResolvedValue([{ token: IOS, appType: 'resident' }]);
+    const dead = fakeApns({ ok: false, dead: true, transient: false, reason: 'apns:Unregistered' });
+
+    const res = await (serviceWith(prisma, dead) as any).sendNow('u1', baseNotification, undefined);
+
+    expect(res).toEqual({ ok: false, reason: 'all_failed' });
+    expect(prisma.device.deleteMany).toHaveBeenCalledWith({ where: { token: { in: [IOS] } } });
+    expect(prisma.notificationLog.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: 'FAILED', error: 'apns:Unregistered' }),
+      }),
+    );
+  });
+
+  it('does not delete a token over a transient Apple failure', async () => {
+    const prisma = makePrisma();
+    prisma.user.findUnique.mockResolvedValue({ id: 'u1', phone: '+91', fcmToken: null });
+    prisma.device.findMany.mockResolvedValue([{ token: IOS, appType: 'resident' }]);
+    const flaky = fakeApns({
+      ok: false,
+      dead: false,
+      transient: true,
+      reason: 'apns:ServiceUnavailable',
+    });
+
+    await (serviceWith(prisma, flaky) as any).sendNow('u1', baseNotification, undefined);
+
+    expect(prisma.device.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('splits a society broadcast: Android tokens to FCM, iOS tokens to Apple', async () => {
+    const prisma = makePrisma();
+    prisma.user.findMany.mockResolvedValue([
+      { id: 'u1', fcmToken: null, notificationPrefs: {} },
+      { id: 'u2', fcmToken: null, notificationPrefs: {} },
+    ]);
+    prisma.device.findMany.mockResolvedValue([
+      { userId: 'u1', token: ANDROID, appType: 'resident' },
+      { userId: 'u2', token: IOS, appType: 'staff' },
+    ]);
+    const apns = fakeApns();
+
+    const res = await (serviceWith(prisma, apns) as any).sendToSocietyNow(
+      'soc1',
+      null,
+      { title: 'SOS', body: 'Help', critical: true },
+      undefined,
+    );
+
+    const fcmTokens = mockSendEachForMulticast.mock.calls.flatMap((c) => c[0].tokens);
+    expect(fcmTokens).toEqual([ANDROID]);
+    expect(apns.send).toHaveBeenCalledWith(IOS, 'staff', expect.any(Object), expect.any(Object));
+    expect(res.sent).toBe(2);
+  });
+
+  it('still sends a society broadcast to iPhones when Firebase is not configured', async () => {
+    const prisma = makePrisma();
+    prisma.user.findMany.mockResolvedValue([{ id: 'u2', fcmToken: null, notificationPrefs: {} }]);
+    prisma.device.findMany.mockResolvedValue([{ userId: 'u2', token: IOS, appType: 'resident' }]);
+    const apns = fakeApns();
+    const svc = serviceWith(prisma, apns);
+    (svc as any).initialized = false; // Firebase down
+
+    await svc.sendToSociety('soc1', null, { title: 'SOS', body: 'Help', critical: true });
+
+    expect(apns.send).toHaveBeenCalledTimes(1);
+  });
+});

@@ -91,12 +91,36 @@ jobs:
               docker image prune -f >/dev/null 2>&1 || true
             '
 
-      - name: Health check
-        # Non-fatal: report status but do not fail the deploy on an unknown route.
+      - name: Readiness check
+        # /v1/readyz checks the database, Redis and push providers. Liveness
+        # (/v1/health) said "ok" through a whole season in which no iPhone and
+        # no guard received a push, so the deploy now reads readiness:
+        #   - db or redis down        → the deploy job fails (red, not a warning)
+        #   - push degraded           → a warning naming what is missing
+        #     (e.g. no APNs key yet: iPhones get in-app only)
         run: |
-          sleep 12
-          code=$(curl -s -o /dev/null -w '%{http_code}' https://society-dev.marzitech.in/v1/health || echo 000)
-          echo "health /v1/health → HTTP $code"
-          if [ "$code" = "000" ]; then
-            echo "::warning::Backend health check did not respond — verify the box manually."
+          body=""
+          for i in $(seq 1 10); do
+            body=$(curl -s --max-time 10 https://society-dev.marzitech.in/v1/readyz || true)
+            # The API wraps every response in { data, meta, error }.
+            if echo "$body" | jq -e '((.data // .) | (.details // .)).db.status' >/dev/null 2>&1; then break; fi
+            sleep 6
+          done
+          echo "readyz → $body"
+          if [ -z "$body" ] || ! echo "$body" | jq -e . >/dev/null 2>&1; then
+            echo "::error::/v1/readyz did not answer with JSON after 60s — check the box."
+            exit 1
           fi
+          details=$(echo "$body" | jq -c '(.data // .) | (.details // .)')
+          for dep in db redis; do
+            st=$(echo "$details" | jq -r --arg d "$dep" '.[$d].status // "missing"')
+            if [ "$st" != "up" ]; then
+              echo "::error::$dep is $st after deploy."
+              exit 1
+            fi
+          done
+          push=$(echo "$details" | jq -r '.push.status // "missing"')
+          if [ "$push" != "up" ]; then
+            echo "::warning::push is $push: $(echo "$details" | jq -r '.push.message // "no message"')"
+          fi
+          echo "fcm=$(echo "$details" | jq -r '.push.fcm // "?"') apns=$(echo "$details" | jq -r '.push.apns // "?"')"
