@@ -37,3 +37,8 @@ export { ConfirmDialog } from './ConfirmDialog';
 export { BottomSheet } from './BottomSheet';
 export { Popover, type PopoverProps } from './Popover';
 export { Tooltip, type TooltipProps } from './Tooltip';
+export { Stat, type StatProps } from './Stat';
+export { PageHeader, type PageHeaderProps } from './PageHeader';
+export { DataTable, type DataColumn, type DataTableProps, type SortState } from './DataTable';
+export { Pagination, type PaginationProps } from './Pagination';
+export { Tabs, type TabItem, type TabsProps } from './Tabs';

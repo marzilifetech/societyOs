@@ -34,17 +34,22 @@ import { Card } from './Card';
 import { Checkbox } from './Checkbox';
 import { ChipGroup } from './ChipGroup';
 import { ConfirmDialog } from './ConfirmDialog';
+import { DataTable } from './DataTable';
 import { Dialog } from './Dialog';
 import { EmptyState } from './EmptyState';
 import { ErrorState } from './ErrorState';
 import { Heading } from './Heading';
 import { IconButton } from './IconButton';
+import { PageHeader } from './PageHeader';
+import { Pagination } from './Pagination';
 import { Popover } from './Popover';
 import { SegmentedControl } from './SegmentedControl';
 import { Select } from './Select';
 import { Skeleton } from './Skeleton';
 import { Spinner } from './Spinner';
+import { Stat } from './Stat';
 import { SwitchRow } from './SwitchRow';
+import { Tabs } from './Tabs';
 import { a11yViolations } from './test-support/a11y';
 import {
   arbitraryValues,
@@ -286,6 +291,76 @@ function Forms() {
   );
 }
 
+type Row = { id: string; name: string; dues: number };
+const ROWS: Row[] = [
+  { id: '1', name: 'Asha Rao', dues: 0 },
+  { id: '2', name: 'Vikram Shah', dues: 12500 },
+];
+const COLUMNS = [
+  { key: 'name', header: 'Name', cell: (r: Row) => r.name, sortable: true },
+  { key: 'dues', header: 'Dues', cell: (r: Row) => `₹${r.dues}`, numeric: true, sortable: true },
+  {
+    key: 'actions',
+    header: 'Actions',
+    hideHeader: true,
+    cell: (r: Row) => (
+      <Button size="sm" tone="ghost" onPress={noop}>
+        {`Open ${r.name}`}
+      </Button>
+    ),
+  },
+];
+
+/** The admin console's blocks: header, stats, tables, pagination, tabs. */
+function Admin() {
+  return (
+    <main>
+      <PageHeader
+        title="Residents"
+        description="Everyone living in the society."
+        back={
+          <TextLink href="/dashboard" chevron>
+            Dashboard
+          </TextLink>
+        }
+        actions={<Button onPress={noop}>Add resident</Button>}
+      />
+      <Stat label="Collected" value="92%" trend={{ value: '4% vs last month', direction: 'up' }} />
+      <Stat
+        label="Overdue flats"
+        value="18"
+        hint="Since 1 November"
+        trend={{ value: '6 vs last month', direction: 'up', goodDirection: 'down' }}
+      />
+      <Stat label="Open requests" value="7" trend={{ value: 'same as last week' }} />
+      <DataTable
+        caption="Residents"
+        columns={COLUMNS}
+        rows={ROWS}
+        rowKey={(r) => r.id}
+        sort={{ key: 'name', direction: 'ascending' }}
+        onSortChange={noop}
+      />
+      <DataTable
+        caption="Archived residents"
+        columns={COLUMNS}
+        rows={[]}
+        rowKey={(r) => r.id}
+        density="compact"
+        empty={<p>No archived residents.</p>}
+      />
+      <Pagination page={2} pageCount={9} onPageChange={noop} />
+      <Tabs
+        accessibilityLabel="Flat"
+        items={[
+          { value: 'details', label: 'Details', content: <p>Details</p> },
+          { value: 'members', label: 'Members', content: <p>Members</p> },
+        ]}
+      />
+    </main>
+  );
+}
+
 /** One AsyncState per state, each in its own section: each has a status region. */
 function States() {
   return (
@@ -390,6 +465,7 @@ async function renderPopoverAndTooltip() {
 describe.each([
   ['components', async () => render(<Gallery />)],
   ['form controls', async () => render(<Forms />)],
+  ['admin blocks', async () => render(<Admin />)],
   ['screen states', async () => render(<States />)],
   ['toasts', renderToasts],
   ['dialog', renderDialog],
