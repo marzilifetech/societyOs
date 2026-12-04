@@ -10,6 +10,7 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { toDateTimeLocalValue, fromDateTimeLocalValue, formatDateTime } from '@/lib/datetime';
+import { serviceRequestStatus } from '@/lib/display';
 
 function StarRating({ value }: { value: number }) {
   const full = Math.round(value);
@@ -130,7 +131,7 @@ export default function ServiceRequestDetailPage() {
           <div>
             <p className="mb-1 font-mono text-xs text-gray-400">#{sr.id.slice(0, 8)}</p>
             <h1 className="text-xl font-bold text-gray-900">{sr.category}</h1>
-            <p className="mt-1 text-sm text-gray-500">{sr.status}</p>
+            <p className="mt-1 text-sm text-gray-500">{serviceRequestStatus(sr.status).label}</p>
           </div>
           {sr.isPaid ? (
             <span className="rounded-full bg-violet-100 px-2.5 py-1 text-xs font-semibold text-violet-700">

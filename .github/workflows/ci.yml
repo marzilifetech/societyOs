@@ -156,6 +156,11 @@ jobs:
           # A/AA, and every rendered class checked against the token theme.
           - target: ui-web
             dir: packages/ui-web
+          # admin-web's helpers (vitest, node): the mapping from API shapes to
+          # what a table shows — names, flats, statuses — pinned against the
+          # real response shapes.
+          - target: admin-web
+            dir: apps/admin-web
           # The local lint rules' RuleTester cases (tokens run in their own job).
           - target: eslint-config
             dir: packages/eslint-config

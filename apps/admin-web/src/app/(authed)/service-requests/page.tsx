@@ -10,15 +10,7 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { api, downloadAdminFile } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { fromDateTimeLocalValue, formatDateTime } from '@/lib/datetime';
-
-const STATUS_META: Record<string, { label: string; color: string }> = {
-  PENDING: { label: 'Pending', color: 'bg-blue-100 text-blue-700' },
-  ASSIGNED: { label: 'Assigned', color: 'bg-purple-100 text-purple-700' },
-  IN_PROGRESS: { label: 'In Progress', color: 'bg-amber-100 text-amber-700' },
-  COMPLETED: { label: 'Completed', color: 'bg-green-100 text-green-700' },
-  REJECTED: { label: 'Rejected', color: 'bg-red-100 text-red-700' },
-  CLOSED: { label: 'Closed', color: 'bg-gray-100 text-gray-600' },
-};
+import { flatLabel, personName, serviceRequestStatus } from '@/lib/display';
 
 const NEXT_STATUS: Record<string, string[]> = {
   PENDING: ['ASSIGNED', 'REJECTED'],
@@ -248,7 +240,7 @@ function NewRequestModal({ onClose, onCreated }: { onClose: () => void; onCreate
       return (
         !q ||
         r.name?.toLowerCase().includes(q) ||
-        r.flat?.flatNumber?.toLowerCase().includes(q) ||
+        flatLabel(r.flat).toLowerCase().includes(q) ||
         r.user?.name?.toLowerCase().includes(q)
       );
     }) ?? [];
@@ -338,21 +330,18 @@ function NewRequestModal({ onClose, onCreated }: { onClose: () => void; onCreate
                     className="w-full px-3 py-2 text-left text-sm hover:bg-gray-50"
                     onClick={() => {
                       setForm((f) => ({ ...f, residentId: r.id }));
-                      setResidentSearch(
-                        `${r.user?.name ?? r.name ?? ''} — ${r.flat?.flatNumber ?? ''}`,
-                      );
+                      setResidentSearch(`${personName(r, '')} — ${flatLabel(r.flat)}`);
                     }}
                   >
-                    <span className="font-medium">{r.user?.name ?? r.name}</span>
-                    <span className="ml-2 text-gray-400">{r.flat?.flatNumber}</span>
+                    <span className="font-medium">{personName(r)}</span>
+                    <span className="ml-2 text-gray-400">{flatLabel(r.flat)}</span>
                   </button>
                 ))}
               </div>
             )}
             {selectedResident && (
               <p className="mt-1 text-xs text-primary-600">
-                Selected: {selectedResident.user?.name ?? selectedResident.name} —{' '}
-                {selectedResident.flat?.flatNumber}
+                Selected: {personName(selectedResident)} — {flatLabel(selectedResident.flat)}
               </p>
             )}
           </div>
@@ -728,13 +717,13 @@ export default function ServiceRequestsPage() {
               </thead>
               <tbody className="divide-y divide-gray-50">
                 {displayRequests.map((sr) => {
-                  const meta = STATUS_META[sr.status] ?? STATUS_META.PENDING;
+                  const meta = serviceRequestStatus(sr.status);
                   const nextActions = NEXT_STATUS[sr.status] ?? [];
                   const disputed =
                     isDisputed(sr) || (sr.status === 'IN_PROGRESS' && sr.disputeReason);
                   const awaitingConfirm = sr.status === 'COMPLETED' && !sr.confirmedAt;
-                  const residentName = sr.resident?.user?.name ?? sr.resident?.name ?? '—';
-                  const flatNumber = sr.unit?.flatNumber ?? sr.resident?.flat?.flatNumber ?? '—';
+                  const residentName = personName(sr.resident);
+                  const flatNumber = flatLabel(sr.resident?.flat);
                   const tags: string[] = sr.tags ?? [];
                   return (
                     <tr key={sr.id} className="hover:bg-gray-50">
@@ -867,7 +856,7 @@ export default function ServiceRequestsPage() {
                                 updateMutation.mutate({ id: sr.id, newStatus: action });
                               }}
                             >
-                              → {STATUS_META[action]?.label ?? action}
+                              → {serviceRequestStatus(action).label}
                             </button>
                           ))}
                           {/* Delete button */}

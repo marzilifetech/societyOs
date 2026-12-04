@@ -57,7 +57,7 @@ export class FeedbackService {
   }
 
   async getAll(societyId: string, status?: string) {
-    return this.prisma.feedback.findMany({
+    const rows = await this.prisma.feedback.findMany({
       where: { societyId, ...(status ? { status: status as any } : {}) },
       include: {
         resident: {
@@ -68,6 +68,13 @@ export class FeedbackService {
         },
       },
       orderBy: { createdAt: 'desc' },
+    });
+    // Anonymous feedback leaves the server without its author: no resident, no
+    // residentId — the flat alone says who it was.
+    return rows.map((row) => {
+      if (!row.isAnonymous) return row;
+      const { residentId: _residentId, resident: _resident, ...rest } = row;
+      return { ...rest, resident: null };
     });
   }
 

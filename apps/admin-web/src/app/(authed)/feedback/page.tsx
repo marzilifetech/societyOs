@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { feedbackState, flatLabel, personName } from '@/lib/display';
 
 type Feedback = {
   id: string;
@@ -15,9 +16,14 @@ type Feedback = {
   message: string;
   rating?: number;
   category?: string;
-  isReviewed: boolean;
+  status: 'SUBMITTED' | 'ACKNOWLEDGED' | 'RESOLVED';
+  isAnonymous?: boolean;
   createdAt: string;
-  resident?: { name: string; unit?: { flatNumber: string } };
+  // As GET /feedback/admin/feedback returns it (null for anonymous feedback).
+  resident?: {
+    user?: { name: string | null } | null;
+    flat?: { block: string; number: string } | null;
+  } | null;
 };
 
 export default function FeedbackPage() {
@@ -45,13 +51,13 @@ export default function FeedbackPage() {
 
   const filtered =
     feedbacks?.filter((f) => {
-      if (filter === 'PENDING') return !f.isReviewed;
-      if (filter === 'REVIEWED') return f.isReviewed;
+      if (filter === 'PENDING') return !feedbackState(f.status).reviewed;
+      if (filter === 'REVIEWED') return feedbackState(f.status).reviewed;
       return true;
     }) ?? [];
 
-  const pending = feedbacks?.filter((f) => !f.isReviewed).length ?? 0;
-  const reviewed = feedbacks?.filter((f) => f.isReviewed).length ?? 0;
+  const pending = feedbacks?.filter((f) => !feedbackState(f.status).reviewed).length ?? 0;
+  const reviewed = feedbacks?.filter((f) => feedbackState(f.status).reviewed).length ?? 0;
 
   return (
     <div className="p-6 lg:p-8">
@@ -136,20 +142,26 @@ export default function FeedbackPage() {
                   <span
                     className={cn(
                       'rounded-full px-2.5 py-1 text-xs font-medium',
-                      fb.isReviewed ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700',
+                      feedbackState(fb.status).reviewed
+                        ? 'bg-green-100 text-green-700'
+                        : 'bg-amber-100 text-amber-700',
                     )}
                   >
-                    {fb.isReviewed ? 'Reviewed' : 'Pending'}
+                    {feedbackState(fb.status).label}
                   </span>
                 </div>
                 {fb.subject && <h3 className="mb-1 font-semibold text-gray-900">{fb.subject}</h3>}
                 <p className="text-sm text-gray-600">{fb.message}</p>
                 <div className="mt-2 flex items-center gap-3">
-                  {fb.resident && (
-                    <span className="text-xs font-medium text-gray-500">{fb.resident.name}</span>
-                  )}
-                  {fb.resident?.unit && (
-                    <span className="text-xs text-gray-400">{fb.resident.unit.flatNumber}</span>
+                  {fb.resident ? (
+                    <>
+                      <span className="text-xs font-medium text-gray-500">
+                        {personName(fb.resident, 'Resident')}
+                      </span>
+                      <span className="text-xs text-gray-400">{flatLabel(fb.resident.flat)}</span>
+                    </>
+                  ) : (
+                    fb.isAnonymous && <span className="text-xs text-gray-400">Anonymous</span>
                   )}
                   <span className="text-xs text-gray-400">
                     {new Date(fb.createdAt).toLocaleDateString('en-IN', {
@@ -161,7 +173,7 @@ export default function FeedbackPage() {
                 </div>
               </div>
 
-              {!fb.isReviewed && (
+              {!feedbackState(fb.status).reviewed && (
                 <button
                   onClick={() => reviewMutation.mutate(fb.id)}
                   disabled={reviewMutation.isPending}

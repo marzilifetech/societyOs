@@ -37,6 +37,7 @@ import { Stat, Card } from '@/components/primitives';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { serviceRequestStatus } from '@/lib/display';
 import { useAuthStore } from '@/store/auth.store';
 
 interface DashboardStats {
@@ -766,16 +767,8 @@ export default function DashboardPage() {
   );
 }
 
-const STATUS_META: Record<string, { label: string; color: string }> = {
-  PENDING: { label: 'Pending', color: 'bg-blue-100 text-blue-700' },
-  ASSIGNED: { label: 'Assigned', color: 'bg-purple-100 text-purple-700' },
-  IN_PROGRESS: { label: 'In Progress', color: 'bg-amber-100 text-amber-700' },
-  COMPLETED: { label: 'Completed', color: 'bg-green-100 text-green-700' },
-  REJECTED: { label: 'Rejected', color: 'bg-red-100 text-red-700' },
-};
-
 function ServiceRequestRow({ sr }: { sr: any }) {
-  const meta = STATUS_META[sr.status] ?? STATUS_META.PENDING;
+  const meta = serviceRequestStatus(sr.status);
   return (
     <div className="flex items-center gap-4 px-6 py-3.5">
       <div className="min-w-0 flex-1">

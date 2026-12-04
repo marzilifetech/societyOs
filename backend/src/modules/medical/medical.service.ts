@@ -429,19 +429,45 @@ export class MedicalService {
     return this.prisma.medicalStaff.update({ where: { id }, data: { isAvailable: true } });
   }
 
+  /**
+   * The admin appointment tables (Medical, Medical → Appointments, a doctor's
+   * page) read residentName, flat, doctorName and slot. Raw rows had none of
+   * them — every column was blank — and carried each resident's whole user
+   * record (phone, device tokens) to the browser. Only what is shown, now.
+   */
   async getAdminAppointments(societyId: string, date?: string, doctorId?: string) {
-    return this.prisma.appointment.findMany({
+    const rows = await this.prisma.appointment.findMany({
       where: {
         doctor: { societyId },
         ...(date ? { date: new Date(date) } : {}),
         ...(doctorId ? { doctorId } : {}),
       },
-      include: {
-        doctor: true,
-        resident: { include: { user: true } },
+      select: {
+        id: true,
+        date: true,
+        timeSlot: true,
+        status: true,
+        doctorId: true,
+        doctor: { select: { name: true } },
+        resident: {
+          select: {
+            user: { select: { name: true } },
+            flat: { select: { block: true, number: true } },
+          },
+        },
       },
       orderBy: { date: 'desc' },
     });
+    return rows.map((a) => ({
+      id: a.id,
+      residentName: a.resident.user?.name ?? 'Resident',
+      flat: a.resident.flat ? `${a.resident.flat.block}-${a.resident.flat.number}` : '—',
+      doctorId: a.doctorId,
+      doctorName: a.doctor.name,
+      date: a.date,
+      slot: a.timeSlot,
+      status: a.status,
+    }));
   }
 
   async getAdminMedicalStaffById(id: string, societyId: string) {

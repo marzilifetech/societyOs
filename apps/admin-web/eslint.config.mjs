@@ -20,7 +20,7 @@ export default [
     // three apps. Flips to 'error' once tailwind.config.ts reads @marzi/tokens
     // and src/app/globals.css stops hardcoding #821A52 focus rings.
     colourLiterals: 'warn',
-    ignores: ['e2e/**', 'playwright-report/**', 'test-results/**'],
+    ignores: ['e2e/**', 'playwright-report/**', 'test-results/**', 'vitest.config.mts'],
   }),
 
   {

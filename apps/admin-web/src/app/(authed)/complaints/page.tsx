@@ -11,6 +11,7 @@ import type { Complaint, ComplaintStatus } from '@societyos/api-client';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { flatLabel, personName } from '@/lib/display';
 
 const STATUS_META: Record<ComplaintStatus, { label: string; color: string }> = {
   OPEN: { label: 'Open', color: 'bg-blue-100 text-blue-700' },
@@ -27,7 +28,13 @@ type FilterOption = (typeof FILTER_OPTIONS)[number];
 
 type StaffMember = { id: string; name: string; role: string };
 type ComplaintWithResident = Complaint & {
-  resident?: { name: string; unit?: { flatNumber: string } };
+  // As GET /admin/complaints returns it: the name is on the user, the flat is
+  // { block, number }. (It used to be typed as resident.name / unit.flatNumber,
+  // which the API never sent — so both were always blank.)
+  resident?: {
+    user?: { name: string | null } | null;
+    flat?: { block: string; number: string } | null;
+  } | null;
   adminNote?: string;
   // H1: assignment is now a first-class field, not a parsed adminNote prefix.
   assignedTo?: { id: string; name: string } | null;
@@ -148,11 +155,15 @@ function ComplaintCard({
           )}
         </div>
         <div className="shrink-0 text-right">
+          {/* An anonymous complaint shows neither name nor flat: the flat alone
+              says who it is. */}
           {!c.isAnonymous && c.resident && (
-            <p className="text-xs font-medium text-gray-600">{c.resident.name}</p>
-          )}
-          {c.resident?.unit && (
-            <p className="text-xs text-gray-400">{c.resident.unit.flatNumber}</p>
+            <>
+              <p className="text-xs font-medium text-gray-600">
+                {personName(c.resident, 'Resident')}
+              </p>
+              <p className="text-xs text-gray-400">{flatLabel(c.resident.flat)}</p>
+            </>
           )}
           <p className="mt-1 text-xs text-gray-400">
             {new Date(c.createdAt).toLocaleDateString('en-IN', {
