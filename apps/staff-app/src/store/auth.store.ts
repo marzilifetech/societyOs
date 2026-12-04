@@ -170,6 +170,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       // Not awaited: sign-out is done once this device holds nothing. The
       // calls carry the captured session (the client's tokens are gone).
       void settleWithin(revokeSession(token, refreshToken), REVOKE_BUDGET_MS, undefined);
+    } else {
+      // The server already ended the session, so only the push token is left
+      // to release — and the release route needs no session. Skipping it kept
+      // a shared guard phone receiving the previous guard's alerts.
+      void settleWithin(unregisterDeviceToken(), REVOKE_BUDGET_MS, undefined);
     }
   },
 

@@ -19,6 +19,7 @@ jest.mock('expo-notifications', () => ({
   getLastNotificationResponseAsync: jest.fn().mockResolvedValue(null),
   setNotificationHandler: jest.fn(),
   scheduleNotificationAsync: jest.fn(),
+  setNotificationCategoryAsync: jest.fn().mockResolvedValue(null),
   DEFAULT_ACTION_IDENTIFIER: 'expo.modules.notifications.actions.DEFAULT',
   AndroidImportance: { MAX: 5, HIGH: 4, DEFAULT: 3 },
   AndroidNotificationVisibility: { PUBLIC: 1, PRIVATE: 0 },
@@ -37,9 +38,14 @@ jest.mock('../src/lib/query-client', () => ({ clearQueryCache: jest.fn() }));
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
+import { Platform } from 'react-native';
 
 import { api } from '../src/lib/api';
-import { registerForPushNotifications, unregisterDeviceToken } from '../src/lib/notifications';
+import {
+  registerForPushNotifications,
+  setupNotificationCategories,
+  unregisterDeviceToken,
+} from '../src/lib/notifications';
 import { useAuthStore } from '../src/store/auth.store';
 
 const post = api.post as jest.Mock;
@@ -107,18 +113,40 @@ it('does not register without permission', async () => {
   expect(devicePosts()).toHaveLength(0);
 });
 
-it('unregisters the token at sign-out and clears the legacy cache', async () => {
+it('releases the token at sign-out through the no-session route, and clears the legacy cache', async () => {
   signIn('guardA');
   await registerForPushNotifications();
   await AsyncStorage.setItem('fcm_device_token', 'fcm-1');
+  post.mockClear();
   await unregisterDeviceToken();
-  expect(del).toHaveBeenCalledWith('/notifications/devices/fcm-1');
+  // The release route needs no session, so it also works after a forced
+  // sign-out, when an authenticated DELETE could only 401.
+  expect(post).toHaveBeenCalledWith('/notifications/devices/release', { token: 'fcm-1' });
+  expect(del).not.toHaveBeenCalled();
   expect(await AsyncStorage.getItem('fcm_device_token')).toBeNull();
 });
 
 it('unregister never throws, even when the server call fails', async () => {
   signIn('guardA');
   await registerForPushNotifications();
-  del.mockRejectedValueOnce(new Error('offline'));
+  post.mockRejectedValueOnce(new Error('offline'));
   await expect(unregisterDeviceToken()).resolves.toBeUndefined();
+});
+
+it('registers the Approve/Reject action categories on Android as well as iOS', async () => {
+  // Android used to skip this, so the backend could never switch gate prompts
+  // to data-only messages with buttons without shipping a new app first.
+  const original = Platform.OS;
+  Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true });
+  try {
+    await setupNotificationCategories();
+  } finally {
+    Object.defineProperty(Platform, 'OS', { value: original, configurable: true });
+  }
+  const ids = (Notifications.setNotificationCategoryAsync as jest.Mock).mock.calls.map(
+    ([id]) => id,
+  );
+  expect(ids).toEqual(
+    expect.arrayContaining(['visitor_approval', 'help_request', 'task_assignment']),
+  );
 });

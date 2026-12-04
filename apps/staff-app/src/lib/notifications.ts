@@ -42,12 +42,15 @@ function authStore(): (typeof import('../store/auth.store'))['useAuthStore'] {
 }
 
 /**
- * iOS action categories. The identifier MUST match the backend's
- * `data.actionGroup` (mirrored to `aps.category`) so iOS renders the right
- * lockscreen buttons. Android attaches actions on the notification builder
- * (data-only path in backend push.service.ts), so this is iOS-only.
+ * Action categories. The identifier MUST match the backend's
+ * `data.actionGroup` (mirrored to `aps.category`) so the right buttons show.
+ *
+ * Registered on both platforms. iOS uses them for lockscreen buttons today.
+ * On Android a notification FCM draws itself ignores them, so nothing changes
+ * yet — but a data-only gate prompt rendered by expo-notifications picks them
+ * up, which lets the backend turn Android buttons on without a new app build.
  */
-const IOS_CATEGORIES: { identifier: string; actions: Notifications.NotificationAction[] }[] = [
+const ACTION_CATEGORIES: { identifier: string; actions: Notifications.NotificationAction[] }[] = [
   {
     identifier: 'visitor_approval',
     actions: [
@@ -84,9 +87,10 @@ const IOS_CATEGORIES: { identifier: string; actions: Notifications.NotificationA
 ];
 
 export async function setupNotificationCategories() {
-  if (Platform.OS !== 'ios') return;
   await Promise.all(
-    IOS_CATEGORIES.map((c) => Notifications.setNotificationCategoryAsync(c.identifier, c.actions)),
+    ACTION_CATEGORIES.map((c) =>
+      Notifications.setNotificationCategoryAsync(c.identifier, c.actions),
+    ),
   );
 }
 
@@ -113,15 +117,16 @@ async function postDeviceToken(token: string): Promise<void> {
 }
 
 /**
- * Forget this device's push token on the server. Best-effort and bounded:
- * sign-out must never hang on it.
+ * Detach this phone's push token from whoever was signed in, at every
+ * sign-out — voluntary, forced (session already ended server-side) and
+ * account deletion. Guard phones are shared: if the token stayed with the
+ * previous guard, the next one got their SOS and visitor pushes instead.
  *
- * @param client Sign-out passes a client holding the session it has already
- *   wiped locally (see clientForSession); the default is the live session.
+ * Uses `/notifications/devices/release`, which needs no session (holding the
+ * token is the proof), so it works after a forced sign-out where an
+ * authenticated DELETE could only 401. Never rejects.
  */
-export async function unregisterDeviceToken(
-  client: Pick<ApiClient, 'delete'> = api,
-): Promise<void> {
+export async function unregisterDeviceToken(client: Pick<ApiClient, 'post'> = api): Promise<void> {
   // Forgotten locally FIRST: if the next guard signs in while this call is
   // still out, their registration must not be undone by its cleanup.
   const known = lastKnownToken;
@@ -136,14 +141,12 @@ export async function unregisterDeviceToken(
         null,
       ));
     if (token) {
-      await settleWithin(
-        client.delete(`/notifications/devices/${encodeURIComponent(token)}`),
-        5000,
-        undefined,
-      );
+      await settleWithin(client.post('/notifications/devices/release', { token }), 5000, undefined);
     }
-  } catch {
-    /* best-effort */
+  } catch (err) {
+    // Best effort: sign-out must finish even offline. The server also drops
+    // the row the next time anyone registers this token.
+    if (__DEV__) console.warn('[notifications] device release failed', err);
   } finally {
     await AsyncStorage.removeItem(LEGACY_DEVICE_TOKEN_KEY).catch(() => undefined);
   }

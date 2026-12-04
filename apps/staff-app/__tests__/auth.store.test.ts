@@ -247,10 +247,13 @@ describe('clearAuth', () => {
     );
   });
 
-  it('skips server calls when the server already ended the session', async () => {
+  it('still releases the push token when the server already ended the session', async () => {
     await useAuthStore.getState().clearAuth({ revokeOnServer: false });
     await flush();
-    expect(unregisterDeviceToken).not.toHaveBeenCalled();
+    // A forced sign-out used to skip this, so on a shared guard phone the next
+    // guard kept getting the previous guard's SOS and visitor pushes. The
+    // release route needs no session; only the session calls are skipped.
+    expect(unregisterDeviceToken).toHaveBeenCalledTimes(1);
     expect(clientForSession).not.toHaveBeenCalled();
     expect(useAuthStore.getState().token).toBeNull();
   });
