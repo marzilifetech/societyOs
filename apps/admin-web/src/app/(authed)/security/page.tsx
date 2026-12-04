@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { flatLabel, personName } from '@/lib/display';
 
 type Incident = {
   id: string;
@@ -19,7 +20,8 @@ type Incident = {
   resolvedAt?: string;
   resolvedNote?: string;
   createdAt: string;
-  reportedBy?: { user?: { name?: string }; flat?: { flatNumber?: string } };
+  // Looked up by the backend: reportedBy is a bare user id with no relation.
+  reporter?: { name: string | null; flat: { block: string; number: string } | null } | null;
 };
 
 type PatrolRound = {
@@ -29,7 +31,8 @@ type PatrolRound = {
   completedAt?: string;
   durationMin?: number;
   notes?: string;
-  staff?: { name: string; designation?: string };
+  // The name is on the user; StaffMember has no name of its own.
+  staff?: { designation?: string; user?: { name: string | null } | null } | null;
 };
 
 type Tab = 'incidents' | 'rounds';
@@ -79,12 +82,8 @@ function IncidentRow({
   return (
     <>
       <tr className="hover:bg-gray-50">
-        <td className="px-4 py-3 text-sm text-gray-900">
-          {incident.reportedBy?.user?.name ?? '—'}
-        </td>
-        <td className="px-4 py-3 text-sm text-gray-600">
-          {incident.reportedBy?.flat?.flatNumber ?? '—'}
-        </td>
+        <td className="px-4 py-3 text-sm text-gray-900">{personName(incident.reporter)}</td>
+        <td className="px-4 py-3 text-sm text-gray-600">{flatLabel(incident.reporter?.flat)}</td>
         <td className="px-4 py-3 text-sm text-gray-700">{incident.type}</td>
         <td className="max-w-xs truncate px-4 py-3 text-sm text-gray-600">
           {incident.description}
@@ -387,7 +386,7 @@ export default function SecurityPage() {
                       <tr key={round.id} className="hover:bg-gray-50">
                         <td className="px-4 py-3">
                           <p className="text-sm font-medium text-gray-900">
-                            {round.staff?.name ?? '—'}
+                            {personName(round.staff)}
                           </p>
                           {round.staff?.designation && (
                             <p className="text-xs text-gray-400">{round.staff.designation}</p>

@@ -138,7 +138,7 @@ export class PackageService {
             select: {
               id: true,
               user: { select: { id: true, name: true, phone: true } },
-              flat: { select: { id: true, number: true, floor: true } },
+              flat: { select: { id: true, block: true, number: true, floor: true } },
             },
           },
         },

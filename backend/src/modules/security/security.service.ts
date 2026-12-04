@@ -9,10 +9,35 @@ export class SecurityService {
 
   // --- Incidents ---
 
+  /**
+   * Incidents, each with its `reporter` — the name, and the flat when a
+   * resident reported it. `reportedBy` is a bare user id with no relation, so
+   * the admin's "Reported by" and "Flat" were always "—". One lookup for the
+   * whole page.
+   */
   async getIncidents(societyId: string, status?: string) {
-    return this.prisma.securityIncident.findMany({
+    const incidents = await this.prisma.securityIncident.findMany({
       where: { societyId, ...(status ? { status: status as any } : {}) },
       orderBy: { createdAt: 'desc' },
+    });
+    const ids = [...new Set(incidents.map((i) => i.reportedBy))];
+    const reporters = ids.length
+      ? await this.prisma.user.findMany({
+          where: { id: { in: ids } },
+          select: {
+            id: true,
+            name: true,
+            resident: { select: { flat: { select: { block: true, number: true } } } },
+          },
+        })
+      : [];
+    const byId = new Map(reporters.map((u) => [u.id, u]));
+    return incidents.map((incident) => {
+      const user = byId.get(incident.reportedBy);
+      return {
+        ...incident,
+        reporter: user ? { name: user.name, flat: user.resident?.flat ?? null } : null,
+      };
     });
   }
 
@@ -88,7 +113,8 @@ export class SecurityService {
     }
     return this.prisma.securityRound.findMany({
       where,
-      include: { staff: { include: { user: true } } },
+      // The guard's name and role only — not their whole user record.
+      include: { staff: { select: { designation: true, user: { select: { name: true } } } } },
       orderBy: { startedAt: 'desc' },
       take: 50,
     });

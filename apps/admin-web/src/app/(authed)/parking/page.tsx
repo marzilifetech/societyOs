@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { flatLabel, personName } from '@/lib/display';
 
 type SlotType = 'CAR' | 'BIKE' | 'EV' | 'VISITOR' | 'HANDICAPPED';
 type SlotStatus = 'AVAILABLE' | 'OCCUPIED';
@@ -17,12 +18,15 @@ interface ParkingSlot {
   slotNumber: string;
   type: SlotType;
   isOccupied: boolean;
-  vehicleNo?: string;
-  resident?: {
+  // As GET /parking/slots returns it: the allotted resident, and their active
+  // vehicles' plates (joined). It used to be read as `resident`, which the
+  // API never sent.
+  vehicleNo?: string | null;
+  assignedResident?: {
     id: string;
-    name: string;
-    unit?: { flatNumber: string };
-  };
+    name: string | null;
+    flat: { block: string; number: string } | null;
+  } | null;
 }
 
 interface ParkingAvailability {
@@ -448,9 +452,11 @@ export default function ParkingPage() {
                     </span>
                   </td>
                   <td className="px-4 py-3 text-sm text-gray-600">{slot.vehicleNo ?? '—'}</td>
-                  <td className="px-4 py-3 text-sm text-gray-700">{slot.resident?.name ?? '—'}</td>
+                  <td className="px-4 py-3 text-sm text-gray-700">
+                    {slot.assignedResident ? personName(slot.assignedResident) : '—'}
+                  </td>
                   <td className="px-4 py-3 text-sm text-gray-500">
-                    {slot.resident?.unit?.flatNumber ?? '—'}
+                    {flatLabel(slot.assignedResident?.flat)}
                   </td>
                   <td className="px-4 py-3">
                     {!slot.isOccupied && (

@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { flatLabel } from '@/lib/display';
 
 type StatusFilter = 'ALL' | 'PENDING' | 'ACTIVE' | 'WITHDRAWN' | 'DRAFT';
 type ActiveTab = 'listings' | 'travel';
@@ -23,7 +24,7 @@ interface PropertyListing {
   createdAt: string;
   resident: {
     user: { name: string; phone: string };
-    flat: { flatNumber: string; tower?: string };
+    flat: { block: string; number: string } | null;
   };
 }
 
@@ -35,7 +36,7 @@ interface TravelPause {
   servicesPaused: string[];
   resident: {
     user: { name: string; phone: string };
-    flat: { flatNumber: string; tower?: string };
+    flat: { block: string; number: string } | null;
   };
 }
 
@@ -255,9 +256,7 @@ export default function PropertyPage() {
                           {listing.resident.user.name}
                         </td>
                         <td className="px-5 py-3 text-gray-600">
-                          {listing.resident.flat.tower
-                            ? `${listing.resident.flat.tower}-${listing.resident.flat.flatNumber}`
-                            : listing.resident.flat.flatNumber}
+                          {flatLabel(listing.resident.flat)}
                         </td>
                         <td className="px-5 py-3 text-gray-600">
                           {listing.areaSqft.toLocaleString('en-IN')} sqft
@@ -388,11 +387,7 @@ export default function PropertyPage() {
                         <td className="px-5 py-3 font-medium text-gray-900">
                           {t.resident.user.name}
                         </td>
-                        <td className="px-5 py-3 text-gray-600">
-                          {t.resident.flat.tower
-                            ? `${t.resident.flat.tower}-${t.resident.flat.flatNumber}`
-                            : t.resident.flat.flatNumber}
-                        </td>
+                        <td className="px-5 py-3 text-gray-600">{flatLabel(t.resident.flat)}</td>
                         <td className="px-5 py-3 text-gray-600">
                           {new Date(t.startDate).toLocaleDateString('en-IN', {
                             day: 'numeric',

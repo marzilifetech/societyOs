@@ -74,25 +74,40 @@ export class ParkingService {
     return visitors.map((v) => ({ ...v, vehiclePlate: v.vehicleNo, visitorName: v.name }));
   }
 
+  /**
+   * Every slot with its allotted resident (name, flat { block, number }) and
+   * their active vehicles' plates. The flat used to be the number alone and
+   * the vehicle was never sent, so the admin's Flat and Vehicle were "—".
+   */
   async getAllSlots(societyId: string) {
     const slots = await this.prisma.parkingSlot.findMany({
       where: { societyId },
-      include: { residents: { include: { user: true, flat: true } } },
+      include: {
+        residents: {
+          select: {
+            id: true,
+            user: { select: { name: true } },
+            flat: { select: { block: true, number: true } },
+            vehicles: { where: { isActive: true }, select: { plateNumber: true } },
+          },
+        },
+      },
       orderBy: { slotNumber: 'asc' },
     });
-    return slots.map((slot) => ({
-      id: slot.id,
-      slotNumber: slot.slotNumber,
-      type: slot.type,
-      isOccupied: slot.isOccupied,
-      assignedResident: slot.residents[0]
-        ? {
-            id: slot.residents[0].id,
-            name: slot.residents[0].user?.name,
-            flat: slot.residents[0].flat?.number,
-          }
-        : null,
-    }));
+    return slots.map((slot) => {
+      const resident = slot.residents[0];
+      const plates = resident?.vehicles.map((v) => v.plateNumber) ?? [];
+      return {
+        id: slot.id,
+        slotNumber: slot.slotNumber,
+        type: slot.type,
+        isOccupied: slot.isOccupied,
+        assignedResident: resident
+          ? { id: resident.id, name: resident.user?.name ?? null, flat: resident.flat ?? null }
+          : null,
+        vehicleNo: plates.length ? plates.join(', ') : null,
+      };
+    });
   }
 
   async getAvailability(societyId: string) {

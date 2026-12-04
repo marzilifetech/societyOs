@@ -61,3 +61,16 @@ describe('PackageService notifications', () => {
     );
   });
 });
+
+// Admin → Packages read the flat as `${block}-${number}`, but the list selected
+// the flat's number and floor without its block: "Flat undefined-101".
+describe('PackageService.findBySociety', () => {
+  it('sends the flat with its block', async () => {
+    const findMany = jest.fn().mockResolvedValue([]);
+    const prisma = { package: { findMany, count: jest.fn().mockResolvedValue(0) } };
+    const service = new PackageService(prisma as any, mockPush as any, mockGateway as any);
+    await service.findBySociety('s1');
+    const flatSelect = findMany.mock.calls[0][0].select.resident.select.flat.select;
+    expect(flatSelect).toEqual(expect.objectContaining({ block: true, number: true }));
+  });
+});

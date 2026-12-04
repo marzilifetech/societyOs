@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { flatLabel } from '@/lib/display';
 
 type PackageStatus = 'PENDING' | 'NOTIFIED' | 'COLLECTED' | 'RETURNED';
 
@@ -156,9 +157,7 @@ export default function PackagesPage() {
               {filtered.map((pkg) => {
                 const meta = STATUS_META[pkg.status] ?? STATUS_META.PENDING;
                 const name = pkg.resident?.user?.name ?? '—';
-                const flat = pkg.resident?.flat
-                  ? `${pkg.resident.flat.block}-${pkg.resident.flat.number}`
-                  : '—';
+                const flat = flatLabel(pkg.resident?.flat);
                 return (
                   <tr key={pkg.id} className="hover:bg-gray-50">
                     <td className="px-5 py-3">

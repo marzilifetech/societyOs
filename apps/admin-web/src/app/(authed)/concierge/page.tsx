@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { flatLabel, humanizeEnum } from '@/lib/display';
 
 type ConciergeRequest = {
   id: string;
@@ -16,13 +17,19 @@ type ConciergeRequest = {
   status: string;
   note?: string;
   createdAt: string;
-  resident?: { user?: { name?: string }; flat?: { flatNumber?: string } };
+  resident?: {
+    user?: { name?: string | null } | null;
+    flat?: { block: string; number: string } | null;
+  } | null;
 };
 
 const STATUSES = ['ALL', 'PENDING', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'] as const;
 
 const STATUS_META: Record<string, { label: string; color: string }> = {
   PENDING: { label: 'Pending', color: 'bg-amber-100 text-amber-700' },
+  // Both were missing, so an assigned or accepted request showed as "Pending".
+  ASSIGNED: { label: 'Assigned', color: 'bg-purple-100 text-purple-700' },
+  ACCEPTED: { label: 'Accepted', color: 'bg-purple-100 text-purple-700' },
   IN_PROGRESS: { label: 'In Progress', color: 'bg-blue-100 text-blue-700' },
   COMPLETED: { label: 'Completed', color: 'bg-green-100 text-green-700' },
   CANCELLED: { label: 'Cancelled', color: 'bg-gray-100 text-gray-600' },
@@ -146,16 +153,21 @@ export default function ConciergeRequestsPage() {
             </thead>
             <tbody className="divide-y divide-gray-50">
               {requests.map((req) => {
-                const meta = STATUS_META[req.status] ?? STATUS_META.PENDING;
+                const meta = STATUS_META[req.status] ?? {
+                  label: humanizeEnum(req.status),
+                  color: 'bg-gray-100 text-gray-600',
+                };
                 return (
                   <tr key={req.id} className="hover:bg-gray-50">
                     <td className="px-4 py-3 text-sm text-gray-700">
                       {req.resident?.user?.name ?? '—'}
                     </td>
                     <td className="px-4 py-3 text-sm text-gray-500">
-                      {req.resident?.flat?.flatNumber ?? '—'}
+                      {flatLabel(req.resident?.flat)}
                     </td>
-                    <td className="px-4 py-3 text-sm font-medium text-gray-900">{req.type}</td>
+                    <td className="px-4 py-3 text-sm font-medium text-gray-900">
+                      {humanizeEnum(req.type)}
+                    </td>
                     <td className="max-w-[200px] truncate px-4 py-3 text-sm text-gray-400">
                       {req.description ?? '—'}
                     </td>
