@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Logger,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SosStatus, UserRole } from '@prisma/client';
@@ -19,6 +20,8 @@ function isResponder(actor: Pick<JwtPayload, 'role'>): boolean {
 
 @Injectable()
 export class SosService {
+  private readonly logger = new Logger(SosService.name);
+
   constructor(
     private prisma: PrismaService,
     private realtime: RealtimeGateway,
@@ -83,7 +86,17 @@ export class SosService {
         { title, body, critical: true, category: 'emergency_sos', collapseKey: `sos:${alert.id}` },
         data,
       ),
-    ]);
+    ]).then((results) => {
+      // An SOS that reached no phone is an incident: the alarm then exists
+      // only in apps that happen to be open. Every recipient still has it in
+      // their inbox; this makes the miss visible to whoever runs the system.
+      const pushed = results.reduce((n, r) => n + (r.status === 'fulfilled' ? r.value.sent : 0), 0);
+      if (pushed === 0) {
+        this.logger.error(
+          `SOS ${alert.id} in society ${societyId} reached no responder phone (in-app and realtime only)`,
+        );
+      }
+    });
 
     return alert;
   }
@@ -167,7 +180,7 @@ export class SosService {
     }
 
     const responseTimeSecs = Math.floor((Date.now() - alert.createdAt.getTime()) / 1000);
-    await this.prisma.sosAlert.updateMany({
+    const claimed = await this.prisma.sosAlert.updateMany({
       where: { id: alertId, societyId, status: SosStatus.ACTIVE },
       data: {
         status: SosStatus.ACKNOWLEDGED,
@@ -183,6 +196,10 @@ export class SosService {
       acknowledged: true,
       acknowledgedAt: updated.acknowledgedAt,
     });
+    // ...and their phone says so too: the realtime event only reaches an open
+    // app, and someone waiting for help often has the screen locked. Only the
+    // acknowledgement that actually landed sends it.
+    if (claimed?.count) void this.tellSenderAcknowledged(updated.residentId, alertId, responderId);
     return updated;
   }
 
@@ -206,7 +223,40 @@ export class SosService {
       data: { status: SosStatus.RESOLVED, resolvedAt: new Date() },
     });
     this.announceClosed(updated);
+    // The sender already knows if they closed it themselves.
+    if (actor?.sub !== updated.residentId) {
+      void this.push.send(
+        updated.residentId,
+        {
+          title: 'Your SOS is closed',
+          body: 'A responder has marked your SOS as resolved. Raise a new one if you still need help.',
+          category: 'emergency_sos',
+          collapseKey: `sos-owner:${alertId}`,
+        },
+        { type: 'SOS_RESOLVED', entityId: alertId, alertId },
+      );
+    }
     return updated;
+  }
+
+  /** Push the sender that a named responder is on the way. Never throws. */
+  private async tellSenderAcknowledged(senderId: string, alertId: string, responderId: string) {
+    const responder = await this.prisma.user
+      .findUnique({ where: { id: responderId }, select: { name: true } })
+      .catch(() => null);
+    const who = responder?.name?.trim() || 'A responder';
+    await this.push.send(
+      senderId,
+      {
+        title: 'Help is on the way',
+        body: `${who} is responding to your SOS.`,
+        critical: true,
+        category: 'emergency_sos',
+        // Its own tag: must not replace the responders' alarm on a shared phone.
+        collapseKey: `sos-owner:${alertId}`,
+      },
+      { type: 'SOS_ACKNOWLEDGED', entityId: alertId, alertId },
+    );
   }
 
   /** Tell responders and the sender that an alert is no longer open. */

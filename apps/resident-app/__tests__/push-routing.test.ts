@@ -121,6 +121,10 @@ describe('hrefForNotification', () => {
     ['admin push', { type: 'ADMIN_PUSH' }, '/notifications'],
     ['legacy SOS', { type: 'SOS_TRIGGERED' }, '/medical/sos'],
     ['SOS (alertId only)', { type: 'SOS', alertId: 'a1' }, '/medical/sos'],
+    // The sender is now told when help is coming and when it is over.
+    ['SOS acknowledged', { type: 'SOS_ACKNOWLEDGED', alertId: 'a1' }, '/medical/sos'],
+    ['SOS resolved', { type: 'SOS_RESOLVED', alertId: 'a1' }, '/medical/sos-history'],
+    ['service reminder', { type: 'SERVICE_REQUEST_REMINDER', entityId: 'sr9' }, '/services/sr9'],
     ['unknown type', { type: 'something_new' }, '/notifications'],
     ['no type', {}, '/notifications'],
   ])('%s', (_label, data, expected) => {

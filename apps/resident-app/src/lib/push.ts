@@ -630,7 +630,10 @@ function hrefForType(
       return '/notifications';
     case 'SOS_TRIGGERED':
     case 'SOS':
+    case 'SOS_ACKNOWLEDGED': // "Help is on the way": the live SOS screen
       return '/medical/sos';
+    case 'SOS_RESOLVED':
+      return '/medical/sos-history';
     default:
       return undefined;
   }

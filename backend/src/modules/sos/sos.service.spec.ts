@@ -24,6 +24,7 @@ const mockPrisma = {
 };
 
 const mockPush = {
+  send: jest.fn().mockResolvedValue({ ok: true }),
   sendToSociety: jest.fn().mockResolvedValue({ sent: 0, failed: 0, cleaned: 0 }),
 };
 
@@ -55,6 +56,7 @@ describe('SosService', () => {
     service = module.get<SosService>(SosService);
     jest.clearAllMocks();
     mockPush.sendToSociety.mockResolvedValue({ sent: 0, failed: 0, cleaned: 0 });
+    mockPush.send.mockResolvedValue({ ok: true });
     config.get.mockImplementation((key: string) => {
       if (key === 'SOS_CANCEL_WINDOW_MS') return '5000';
       return undefined;
@@ -336,6 +338,91 @@ describe('SosService', () => {
       await service.flagFalseAlarm('sos-ak', adminActor, 'soc-1');
       expect(mockPrisma.sosAlert.update).toHaveBeenCalled();
       jest.useRealTimers();
+    });
+  });
+
+  /**
+   * The person who raised an SOS hears back on their phone.
+   *
+   * Acknowledge and resolve only reached the sender over the realtime socket,
+   * so with the app closed — or the screen locked, which is exactly when
+   * someone is waiting for help — they never learned that help was coming.
+   */
+  describe('telling the sender', () => {
+    it('pushes "help is on the way" to the sender when a responder acknowledges', async () => {
+      mockPrisma.sosAlert.findFirst
+        .mockResolvedValueOnce({ id: 'sos-1', createdAt: new Date(), status: SosStatus.ACTIVE })
+        .mockResolvedValueOnce({
+          id: 'sos-1',
+          residentId: 'raiser-1',
+          status: SosStatus.ACKNOWLEDGED,
+          acknowledgedAt: new Date(),
+        });
+      mockPrisma.sosAlert.updateMany.mockResolvedValue({ count: 1 });
+      mockPrisma.user.findUnique.mockResolvedValue({ name: 'Ravi (guard)' });
+
+      await service.acknowledge('sos-1', 'staff-1', 'soc-1');
+      await flush();
+
+      expect(mockPush.send).toHaveBeenCalledWith(
+        'raiser-1',
+        expect.objectContaining({
+          category: 'emergency_sos',
+          critical: true,
+          body: expect.stringContaining('Ravi (guard)'),
+        }),
+        expect.objectContaining({ type: 'SOS_ACKNOWLEDGED', alertId: 'sos-1', entityId: 'sos-1' }),
+      );
+    });
+
+    it('does not push again when a second responder taps acknowledge', async () => {
+      mockPrisma.sosAlert.findFirst.mockResolvedValue({
+        id: 'sos-1',
+        status: SosStatus.ACKNOWLEDGED,
+      });
+      await service.acknowledge('sos-1', 'staff-2', 'soc-1');
+      await flush();
+      expect(mockPush.send).not.toHaveBeenCalled();
+    });
+
+    it('tells the sender when someone else closes their alert, but not when they close it themselves', async () => {
+      mockPrisma.sosAlert.findFirst.mockResolvedValue({
+        id: 'sos-1',
+        residentId: 'raiser-1',
+        status: SosStatus.ACKNOWLEDGED,
+      });
+      mockPrisma.sosAlert.update.mockResolvedValue({
+        id: 'sos-1',
+        societyId: 'soc-1',
+        residentId: 'raiser-1',
+        status: SosStatus.RESOLVED,
+      });
+
+      await service.resolve('sos-1', 'soc-1', { sub: 'staff-1', role: UserRole.STAFF });
+      await flush();
+      expect(mockPush.send).toHaveBeenCalledWith(
+        'raiser-1',
+        expect.objectContaining({ category: 'emergency_sos' }),
+        expect.objectContaining({ type: 'SOS_RESOLVED', alertId: 'sos-1' }),
+      );
+
+      mockPush.send.mockClear();
+      await service.resolve('sos-1', 'soc-1', { sub: 'raiser-1', role: UserRole.RESIDENT });
+      await flush();
+      expect(mockPush.send).not.toHaveBeenCalled();
+    });
+
+    it('logs an error when an SOS reached no responder phone at all', async () => {
+      mockPrisma.sosAlert.create.mockResolvedValue({ id: 'sos-9', status: SosStatus.ACTIVE });
+      mockPush.sendToSociety.mockResolvedValue({ sent: 0, failed: 0, cleaned: 0 });
+      const logged = jest
+        .spyOn((service as any).logger, 'error')
+        .mockImplementation(() => undefined);
+
+      await service.trigger('res-1', 'soc-1');
+      await flush();
+
+      expect(logged).toHaveBeenCalledWith(expect.stringContaining('sos-9'));
     });
   });
 });
