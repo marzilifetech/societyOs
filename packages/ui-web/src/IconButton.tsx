@@ -1,3 +1,5 @@
+'use client';
+
 import type { ButtonHTMLAttributes, MouseEvent, ReactNode, Ref } from 'react';
 
 import type { IconButtonProps as ContractIconButtonProps, Tone } from '@marzi/ui-core';

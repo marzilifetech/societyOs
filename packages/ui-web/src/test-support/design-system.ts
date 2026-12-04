@@ -52,8 +52,11 @@ const DESIGN_SYSTEM_THEME: Config['theme'] = {
   extend,
 };
 
-/** Classes that mark an element for a variant and generate nothing themselves. */
-const MARKERS = /^(?:group|peer)(?:\/[\w-]+)?$/;
+/**
+ * Classes that mark an element and generate nothing themselves: Tailwind's
+ * `group`/`peer`, and the names lucide puts on every icon (`lucide-x`).
+ */
+const MARKERS = /^(?:(?:group|peer)(?:\/[\w-]+)?|lucide(?:-[a-z0-9-]+)?)$/;
 
 /** Every class selector in a stylesheet, unescaped back to the class name. */
 function classesIn(css: string): Set<string> {

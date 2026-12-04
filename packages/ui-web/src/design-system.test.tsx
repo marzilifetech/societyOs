@@ -12,16 +12,28 @@
  * A component added to the library is added to the gallery.
  */
 
-import { render } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import type { Size, StatusTone, TextTone, TextVariant, Tone } from '@marzi/ui-core';
+import type {
+  AsyncState as AsyncStateName,
+  Size,
+  StatusTone,
+  TextTone,
+  TextVariant,
+  Tone,
+} from '@marzi/ui-core';
 
+import { AsyncState } from './AsyncState';
 import { Badge, StatusChip } from './Badge';
+import { Banner } from './Banner';
 import { Button } from './Button';
 import { Card } from './Card';
+import { EmptyState } from './EmptyState';
+import { ErrorState } from './ErrorState';
 import { Heading } from './Heading';
 import { IconButton } from './IconButton';
+import { Skeleton } from './Skeleton';
 import { Spinner } from './Spinner';
 import { a11yViolations } from './test-support/a11y';
 import {
@@ -31,6 +43,7 @@ import {
 } from './test-support/design-system';
 import { Text } from './Text';
 import { TextLink } from './TextLink';
+import { showToast, ToastHost } from './Toast';
 
 const TONES: Tone[] = [
   'primary',
@@ -65,6 +78,16 @@ const TEXT_TONES: TextTone[] = [
   'link',
   'destructive',
   'success',
+];
+
+const ASYNC: AsyncStateName[] = [
+  'loading',
+  'refreshing',
+  'error',
+  'offline',
+  'empty',
+  'stale',
+  'ready',
 ];
 
 const noop = () => undefined;
@@ -169,23 +192,79 @@ function Gallery() {
 
       <Spinner />
       <Spinner label="Loading residents" />
+
+      <Skeleton />
+      <Skeleton width={120} height={24} radius={12} />
+      <EmptyState
+        title="No notices"
+        body="New notices appear here."
+        action={{ label: 'Write a notice', onPress: noop }}
+      />
+      <EmptyState title="No events" icon={<Glyph />} />
+      <ErrorState onRetry={noop} />
+      <ErrorState offline />
+      {STATUS.map((tone) => (
+        <Banner
+          key={tone}
+          tone={tone}
+          title={`Banner ${tone}`}
+          body="Details"
+          action={{ label: `Act on ${tone}`, onPress: noop }}
+          onDismiss={noop}
+        />
+      ))}
     </div>
   );
 }
 
-describe('the design system, component by component', () => {
+/** One AsyncState per state, each in its own section: each has a status region. */
+function States() {
+  return (
+    <div>
+      {ASYNC.map((state) => (
+        <section key={state} aria-label={`State ${state}`}>
+          <AsyncState state={state} empty={{ title: `Empty ${state}` }} onRetry={noop}>
+            <p>Content {state}</p>
+          </AsyncState>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+/** A toast in every tone, with an action, in the host. */
+async function renderToasts() {
+  const view = render(<ToastHost />);
+  act(() => {
+    for (const tone of [undefined, ...STATUS]) {
+      showToast({
+        message: `Toast ${tone ?? 'default'}`,
+        tone,
+        action: { label: 'Undo', onPress: noop },
+      });
+    }
+  });
+  await screen.findByText('Toast neutral');
+  return view;
+}
+
+describe.each([
+  ['components', async () => render(<Gallery />)],
+  ['screen states', async () => render(<States />)],
+  ['toasts', renderToasts],
+])('the design system — %s', (_name, mount) => {
   it('uses only classes the tokens define', async () => {
-    const { container } = render(<Gallery />);
+    const { container } = await mount();
     await expect(classesOutsideDesignSystem(renderedClasses(container))).resolves.toEqual([]);
   });
 
-  it('never types in a size or a colour', () => {
-    const { container } = render(<Gallery />);
+  it('never types in a size or a colour', async () => {
+    const { container } = await mount();
     expect(arbitraryValues(renderedClasses(container))).toEqual([]);
   });
 
   it('passes WCAG 2.2 A/AA', async () => {
-    const { container } = render(<Gallery />);
+    const { container } = await mount();
     await expect(a11yViolations(container)).resolves.toEqual([]);
   });
 });

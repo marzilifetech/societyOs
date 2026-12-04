@@ -31,6 +31,8 @@ describe('classesOutsideDesignSystem', () => {
         'min-h-12',
         'px-4',
         'group',
+        'lucide',
+        'lucide-circle-alert',
       ]),
     ).resolves.toEqual([]);
   });
