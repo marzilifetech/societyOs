@@ -44,7 +44,8 @@
       },
       "env": {
         "_comment": "society-dev.marzitech.in is the PRODUCTION API despite the hostname. Do not 'fix' the name by repointing this.",
-        "EXPO_PUBLIC_API_URL": "https://society-dev.marzitech.in/v1"
+        "EXPO_PUBLIC_API_URL": "https://society-dev.marzitech.in/v1",
+        "APP_VARIANT": "production"
       }
     }
   },

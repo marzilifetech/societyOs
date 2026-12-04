@@ -44,7 +44,8 @@
         "credentialsSource": "local"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://society-dev.marzitech.in/v1"
+        "EXPO_PUBLIC_API_URL": "https://society-dev.marzitech.in/v1",
+        "APP_VARIANT": "production"
       }
     }
   },
