@@ -4538,6 +4538,25 @@
         ]
       }
     },
+    "/v1/admin/notifications/health": {
+      "get": {
+        "operationId": "NotificationsAdminController_health_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
     "/v1/admin/notifications/push": {
       "post": {
         "operationId": "AdminController_sendPushNotification_v1",
@@ -13003,6 +13022,25 @@
         ]
       }
     },
+    "/v1/notifications/diagnostics": {
+      "get": {
+        "operationId": "NotificationsController_myDiagnostics_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
     "/v1/notifications/preferences": {
       "get": {
         "operationId": "NotificationsController_getPreferences_v1",
@@ -13052,6 +13090,25 @@
     "/v1/notifications/read-all": {
       "patch": {
         "operationId": "NotificationsController_markAllRead_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/v1/notifications/test": {
+      "post": {
+        "operationId": "NotificationsController_testMyNotifications_v1",
         "parameters": [],
         "responses": {
           "200": {

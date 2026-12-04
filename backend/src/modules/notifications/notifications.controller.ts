@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
   Param,
   Patch,
   Post,
@@ -10,8 +11,10 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 
 import { DevicesService } from './devices.service';
+import { NotificationsDiagnosticsService } from './diagnostics.service';
 import {
   InboxListQueryDto,
   RegisterDeviceDto,
@@ -58,7 +61,25 @@ export class NotificationsController {
     private devices: DevicesService,
     private preferences: PreferencesService,
     private inbox: InboxService,
+    private diagnostics: NotificationsDiagnosticsService,
   ) {}
+
+  /** My registered phones, my last 20 notifications with their delivery outcome, provider status. */
+  @Get('diagnostics')
+  myDiagnostics(@CurrentUser() user: JwtPayload) {
+    return this.diagnostics.forUser(user.sub);
+  }
+
+  /**
+   * "Test my notifications": a real push to each of my phones, with what each
+   * provider answered. Throttled: it sends to every device the user has.
+   */
+  @Post('test')
+  @HttpCode(200)
+  @Throttle({ default: { limit: 3, ttl: 60_000 } })
+  testMyNotifications(@CurrentUser() user: JwtPayload) {
+    return this.diagnostics.testForUser(user.sub);
+  }
 
   @Post('devices')
   registerDevice(@CurrentUser() user: JwtPayload, @Body() dto: RegisterDeviceDto) {

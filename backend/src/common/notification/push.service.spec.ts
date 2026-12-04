@@ -1136,3 +1136,64 @@ describe('PushService — never rejects', () => {
     expect(logged).toHaveBeenCalledWith(expect.stringContaining('society=soc1'));
   });
 });
+
+/**
+ * "Test my notifications": one push per phone, each result reported.
+ *
+ * The settings test screens only fired LOCAL notifications, which prove
+ * nothing about the server, FCM or APNs. This sends a real push to each of
+ * the user's devices separately and says what each provider answered.
+ */
+describe('PushService.testUserDevices', () => {
+  const IOS = 'ab'.repeat(32);
+  const ANDROID = 'cXyz:APA91bFakeAndroidTokenEndingQWERTY';
+
+  it('pushes each phone separately, reports each result, and writes one inbox row', async () => {
+    const prisma = makePrisma();
+    prisma.user.findUnique.mockResolvedValue({ fcmToken: null });
+    prisma.device.findMany.mockResolvedValue([
+      { token: IOS, appType: 'resident' },
+      { token: ANDROID, appType: 'resident' },
+    ]);
+    mockSendEachForMulticast.mockResolvedValue({
+      successCount: 0,
+      failureCount: 1,
+      responses: [{ success: false, error: { code: 'messaging/unavailable', message: 'x' } }],
+    });
+    const apns = { send: jest.fn().mockResolvedValue({ ok: true, env: 'production' }) };
+    const svc = new PushService(makeConfig(), prisma as any, apns);
+
+    const res = await svc.testUserDevices('u1');
+
+    expect(res.devices).toEqual([
+      expect.objectContaining({ provider: 'apns', ok: true, tokenSuffix: IOS.slice(-6) }),
+      expect.objectContaining({
+        provider: 'fcm',
+        ok: false,
+        reason: 'fcm:unavailable',
+        tokenSuffix: 'QWERTY',
+      }),
+    ]);
+    // A token is a credential: never echo it whole.
+    expect(JSON.stringify(res)).not.toContain(IOS);
+    // A muted category or quiet hours must not hide a deliberate test.
+    expect(prisma.notificationPreference.findUnique).not.toHaveBeenCalled();
+    expect(prisma.notificationLog.create).toHaveBeenCalledTimes(1);
+    expect(prisma.notificationLog.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: 'SENT', error: 'fcm:unavailable' }),
+      }),
+    );
+  });
+
+  it('says plainly when the user has no registered phone', async () => {
+    const prisma = makePrisma();
+    prisma.user.findUnique.mockResolvedValue({ fcmToken: null });
+    prisma.device.findMany.mockResolvedValue([]);
+    const res = await new PushService(makeConfig(), prisma as any, null).testUserDevices('u1');
+    expect(res.devices).toEqual([]);
+    expect(prisma.notificationLog.create).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ error: 'no_device' }) }),
+    );
+  });
+});

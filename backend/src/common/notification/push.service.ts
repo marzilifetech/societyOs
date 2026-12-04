@@ -433,6 +433,70 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
     return swept;
   }
 
+  /**
+   * "Test my notifications": a real push to each of the user's phones, one at
+   * a time, with what each provider answered. The apps' test screens only
+   * fired local notifications, which prove nothing about FCM, APNs or the
+   * server. Bypasses quiet hours and mutes (a deliberate test must not be
+   * hidden by them) and writes one inbox row. Never echoes a whole token.
+   */
+  async testUserDevices(userId: string): Promise<{
+    devices: Array<{
+      tokenSuffix: string;
+      provider: 'apns' | 'fcm';
+      appType: string | null;
+      ok: boolean;
+      reason?: string;
+    }>;
+  }> {
+    const notification: PushNotification = {
+      title: 'Test notification',
+      body: 'If you can see this on your phone, notifications are working.',
+      category: 'account_auth',
+    };
+    const data = { type: 'NOTIFICATION_TEST' };
+    const targets = await this.resolveTargets(userId);
+    const devices: Array<{
+      tokenSuffix: string;
+      provider: 'apns' | 'fcm';
+      appType: string | null;
+      ok: boolean;
+      reason?: string;
+    }> = [];
+    const dead: string[] = [];
+    for (const target of targets) {
+      const provider = classifyToken(target.token);
+      const base = {
+        tokenSuffix: target.token.slice(-6),
+        provider,
+        appType: target.appType ?? null,
+      };
+      if (!this.deliverable([target]).reachable.length) {
+        devices.push({ ...base, ok: false, reason: `${provider}:not_configured` });
+        continue;
+      }
+      const res = await this.deliver([target], notification, data);
+      dead.push(...res.deadTokens);
+      devices.push(
+        res.successCount > 0
+          ? { ...base, ok: true }
+          : { ...base, ok: false, reason: res.errors[0] },
+      );
+    }
+    await this.cleanupInvalidTokens(dead);
+
+    const failures = devices.filter((d) => !d.ok).map((d) => d.reason ?? 'unknown');
+    await this.writeLog({
+      userId,
+      notification,
+      data,
+      status: devices.some((d) => d.ok) || devices.length === 0 ? 'SENT' : 'FAILED',
+      error:
+        devices.length === 0 ? 'no_device' : failures.length ? summarizeErrors(failures) : null,
+    });
+    return { devices };
+  }
+
   /** One queued job: a quiet-hours deferral, a scheduled push, or a retry. */
   private async runJob(payload: DeferredJob): Promise<void> {
     if (payload.kind === 'scheduled') {
