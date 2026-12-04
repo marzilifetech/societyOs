@@ -141,3 +141,56 @@ describe('ResidentService.getEmergencyContacts', () => {
     expect(result.config.emergencyContacts).toEqual([]);
   });
 });
+
+/**
+ * Who hears about a resident waiting for approval.
+ *
+ * Only ADMIN and SUPER_ADMIN were notified. A building admin — the person who
+ * actually knows whether someone lives in their block — never heard about a
+ * new sign-up there.
+ */
+describe('ResidentService.onboard — approval notification', () => {
+  const prisma = {
+    flat: { findFirst: jest.fn() },
+    user: { findUnique: jest.fn(), update: jest.fn(), findMany: jest.fn() },
+    resident: { upsert: jest.fn() },
+    consentLog: { create: jest.fn() },
+  };
+  const notifications = { notifyUser: jest.fn() };
+
+  it('includes building admins who manage the flat’s block, or every block', async () => {
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        ResidentService,
+        { provide: PrismaService, useValue: prisma },
+        { provide: NotificationService, useValue: notifications },
+        { provide: MarziMediaSigner, useValue: mockMediaSigner },
+      ],
+    }).compile();
+    const service = moduleRef.get(ResidentService);
+    jest.spyOn(service, 'getProfile').mockResolvedValue({} as any);
+    prisma.flat.findFirst.mockResolvedValue({ id: 'f1', block: 'B', number: '101' });
+    prisma.user.findUnique.mockResolvedValue({ id: 'u1', status: 'PENDING' });
+    prisma.user.findMany.mockResolvedValue([{ id: 'admin-1' }, { id: 'badmin-b' }]);
+
+    await service.onboard('u1', 'soc-1', {
+      flatId: 'f1',
+      name: 'Asha',
+      type: 'OWNER' as any,
+      consentAccepted: false,
+    });
+
+    const { where } = prisma.user.findMany.mock.calls[0][0];
+    expect(where.societyId).toBe('soc-1');
+    expect(where.OR).toEqual(
+      expect.arrayContaining([
+        { role: { in: ['ADMIN', 'SUPER_ADMIN'] } },
+        {
+          role: 'BUILDING_ADMIN',
+          OR: [{ managedBlocks: { has: 'B' } }, { managedBlocks: { isEmpty: true } }],
+        },
+      ]),
+    );
+    expect(notifications.notifyUser).toHaveBeenCalledTimes(2);
+  });
+});

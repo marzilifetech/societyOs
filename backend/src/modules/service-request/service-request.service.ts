@@ -44,6 +44,9 @@ const ASSIGNED_STAFF_SELECT = {
   user: { select: PERSON_BRIEF_SELECT },
 } as const;
 
+/** Most reminders one sweep sends; the rest wait for the next minute. */
+const REMINDER_BATCH = 200;
+
 @Injectable()
 export class ServiceRequestService {
   private readonly logger = new Logger(ServiceRequestService.name);
@@ -1071,24 +1074,53 @@ export class ServiceRequestService {
     return updated;
   }
 
-  /** Sends push reminders for scheduled requests whose reminder window has arrived. */
+  /**
+   * Sends push reminders for scheduled requests whose reminder window has
+   * arrived. Runs every minute (ServiceRequestReminderScheduler).
+   *
+   * - Bounded: only visits scheduled from a day ago to a week ahead, at most
+   *   REMINDER_BATCH per run, selecting just the fields used. It used to load
+   *   every pending scheduled request in every society, with whole user rows.
+   * - Claim first: `reminderSentAt` is set atomically BEFORE any push. It was
+   *   set after, so a crash part-way re-sent the reminder to everyone already
+   *   notified, and two processes would both send it.
+   */
   async sendDueReminders() {
     const now = new Date();
     const candidates = await this.prisma.serviceRequest.findMany({
       where: {
         deletedAt: null,
         reminderSentAt: null,
-        scheduledTime: { not: null },
+        scheduledTime: {
+          gte: new Date(now.getTime() - 24 * 3_600_000),
+          lte: new Date(now.getTime() + 7 * 24 * 3_600_000),
+        },
         reminderMinutes: { not: null },
         status: { in: [ServiceRequestStatus.ASSIGNED, ServiceRequestStatus.IN_PROGRESS] },
       },
-      include: { resident: { include: { user: true } } },
+      select: {
+        id: true,
+        societyId: true,
+        category: true,
+        scheduledTime: true,
+        reminderMinutes: true,
+        assignedToIds: true,
+        resident: { select: { userId: true } },
+      },
+      orderBy: { scheduledTime: 'asc' },
+      take: REMINDER_BATCH,
     });
 
     for (const req of candidates) {
       if (!req.scheduledTime || req.reminderMinutes == null) continue;
       const remindAt = new Date(req.scheduledTime.getTime() - req.reminderMinutes * 60_000);
       if (now < remindAt) continue;
+
+      const claim = await this.prisma.serviceRequest.updateMany({
+        where: { id: req.id, reminderSentAt: null },
+        data: { reminderSentAt: now },
+      });
+      if (claim.count === 0) continue; // another run already sent it
 
       const residentUserId = req.resident.userId;
       await this.notificationService.notifyUser(
@@ -1129,11 +1161,6 @@ export class ServiceRequestService {
           }
         }
       }
-
-      await this.prisma.serviceRequest.update({
-        where: { id: req.id },
-        data: { reminderSentAt: now },
-      });
     }
   }
 

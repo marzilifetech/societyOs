@@ -28,6 +28,7 @@ const mockPrisma = {
     findMany: jest.fn(),
     findUnique: jest.fn(),
     update: jest.fn(),
+    updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     count: jest.fn(),
   },
   servicePhoto: { create: jest.fn() },
@@ -613,10 +614,66 @@ describe('ServiceRequestService', () => {
       await service.sendDueReminders();
 
       expect(mockNotification.notifyUser).toHaveBeenCalledTimes(2);
-      expect(mockPrisma.serviceRequest.update).toHaveBeenCalledWith({
-        where: { id: 'sr-1' },
+      expect(mockPrisma.serviceRequest.updateMany).toHaveBeenCalledWith({
+        where: { id: 'sr-1', reminderSentAt: null },
         data: { reminderSentAt: expect.any(Date) },
       });
+    });
+
+    // The reminder used to be marked sent AFTER the pushes, so a crash
+    // half-way through re-sent it to everyone already notified on the next
+    // minute — and two processes would both send it.
+    it('claims the reminder before sending anything', async () => {
+      mockPrisma.serviceRequest.findMany.mockResolvedValue([
+        {
+          id: 'sr-1',
+          societyId: 'soc-1',
+          category: 'PLUMBING',
+          scheduledTime: new Date(Date.now() + 5 * 60_000),
+          reminderMinutes: 10,
+          assignedToIds: [],
+          resident: { userId: 'u-res' },
+        },
+      ]);
+      mockPrisma.serviceRequest.updateMany.mockResolvedValue({ count: 1 });
+
+      await service.sendDueReminders();
+
+      expect(mockPrisma.serviceRequest.updateMany.mock.invocationCallOrder[0]).toBeLessThan(
+        mockNotification.notifyUser.mock.invocationCallOrder[0],
+      );
+    });
+
+    it('sends nothing for a reminder another run already claimed', async () => {
+      mockPrisma.serviceRequest.findMany.mockResolvedValue([
+        {
+          id: 'sr-1',
+          societyId: 'soc-1',
+          category: 'PLUMBING',
+          scheduledTime: new Date(Date.now() + 5 * 60_000),
+          reminderMinutes: 10,
+          assignedToIds: ['s1'],
+          resident: { userId: 'u-res' },
+        },
+      ]);
+      mockPrisma.serviceRequest.updateMany.mockResolvedValueOnce({ count: 0 });
+
+      await service.sendDueReminders();
+
+      expect(mockNotification.notifyUser).not.toHaveBeenCalled();
+    });
+
+    // It used to load every pending scheduled request in every society, with
+    // the full user row, every minute.
+    it('looks only at a bounded time window, in batches, without whole user rows', async () => {
+      mockPrisma.serviceRequest.findMany.mockResolvedValue([]);
+      await service.sendDueReminders();
+      const args = mockPrisma.serviceRequest.findMany.mock.calls[0][0];
+      expect(args.take).toBeLessThanOrEqual(200);
+      expect(args.where.scheduledTime.gte).toBeInstanceOf(Date);
+      expect(args.where.scheduledTime.lte).toBeInstanceOf(Date);
+      expect(args.include).toBeUndefined();
+      expect(args.select.resident).toEqual({ select: { userId: true } });
     });
 
     it('batch-loads staff via findMany (no N+1 findUnique) — 3 assignees + 1 missing', async () => {

@@ -169,8 +169,20 @@ export class ResidentService {
     // Notify admins of new pending resident via the full push pipeline
     // (category-aware, preference-checked, logged to the inbox). Token
     // resolution happens inside the pipeline, so no fcmToken filter here.
+    // Building admins too — the ones managing this block, or every block (an
+    // empty list). Only ADMIN/SUPER_ADMIN used to hear, so the person who
+    // knows who lives in the block never saw the sign-up.
     const admins = await this.prisma.user.findMany({
-      where: { societyId, role: { in: ['ADMIN', 'SUPER_ADMIN'] as any } },
+      where: {
+        societyId,
+        OR: [
+          { role: { in: ['ADMIN', 'SUPER_ADMIN'] as any } },
+          {
+            role: 'BUILDING_ADMIN' as any,
+            OR: [{ managedBlocks: { has: flat.block } }, { managedBlocks: { isEmpty: true } }],
+          },
+        ],
+      },
       select: { id: true },
     });
     for (const adminUser of admins) {
