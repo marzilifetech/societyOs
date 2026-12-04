@@ -67,7 +67,7 @@
       "entry": ["src/index.ts"]
     },
     "packages/tokens": {
-      "entry": ["src/index.ts", "src/legacy.ts", "build/emit.ts", "src/**/*.test.ts"],
+      "entry": ["src/index.ts", "build/emit.ts", "src/**/*.test.ts"],
       "project": ["src/**/*.ts", "build/**/*.ts"]
     }
   },
