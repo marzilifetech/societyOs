@@ -1,6 +1,9 @@
 import type { Metadata } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 
+// The design-system variables (light, dark, senior) and the reduced-motion
+// rule. Nothing on the existing pages reads them yet; @marzi/ui-web does.
+import '@marzi/tokens/css';
 import './globals.css';
 import { OfflineBanner } from '@/components/ui/OfflineBanner';
 import { ToastProvider } from '@/components/ui/ToastProvider';

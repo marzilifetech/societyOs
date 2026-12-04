@@ -8,12 +8,16 @@
   "exports": {
     ".": "./src/index.ts",
     "./native": "./generated/native.ts",
-    "./tailwind": "./generated/tailwind.cjs",
+    "./tailwind": {
+      "types": "./tailwind.d.ts",
+      "default": "./generated/tailwind.cjs"
+    },
     "./css": "./generated/tokens.css"
   },
   "files": [
     "src/",
-    "generated/"
+    "generated/",
+    "tailwind.d.ts"
   ],
   "scripts": {
     "generate": "tsx build/emit.ts",
