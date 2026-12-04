@@ -4,14 +4,16 @@ The rules for how software is written in this repository. Scoped to
 `marzi-redesign` (SocietyOS) — the public website `marzi-web-next` is a separate
 repo in a different GitHub org and has its own rulebook.
 
-| Document                             | Answers                                                                                       |
-| ------------------------------------ | --------------------------------------------------------------------------------------------- |
-| [RULEBOOK.md](RULEBOOK.md)           | How do I write this? Naming, imports, types, errors, logging, env, per-target rules, commits. |
-| [STRUCTURE.md](STRUCTURE.md)         | Where does this file go?                                                                      |
-| [ARCHITECTURE.md](ARCHITECTURE.md)   | What may import what — and the five hard constraints you cannot design around.                |
-| [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md) | What colour, size, radius, easing? The source of truth for every visual value.                |
-| [COMPONENTS.md](COMPONENTS.md)       | Which component do I use, and what rules does it carry? Screen patterns.                      |
-| [TESTING.md](TESTING.md)             | What must be tested, with which runner, and how to tell a real test from theatre.             |
+| Document                               | Answers                                                                                       |
+| -------------------------------------- | --------------------------------------------------------------------------------------------- |
+| [RULEBOOK.md](RULEBOOK.md)             | How do I write this? Naming, imports, types, errors, logging, env, per-target rules, commits. |
+| [STRUCTURE.md](STRUCTURE.md)           | Where does this file go?                                                                      |
+| [ARCHITECTURE.md](ARCHITECTURE.md)     | What may import what — and the five hard constraints you cannot design around.                |
+| [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md)   | What colour, size, radius, easing? The source of truth for every visual value.                |
+| [COMPONENTS.md](COMPONENTS.md)         | Which component do I use, and what rules does it carry? Screen patterns.                      |
+| [UX-50PLUS.md](UX-50PLUS.md)           | How does a screen behave for a 50+ reader? One job, words not colour, confirm vs undo, SOS.   |
+| [UNBREAKABLE-UI.md](UNBREAKABLE-UI.md) | Every state, the largest text, 320pt, pressing twice, offline — and the definition of done.   |
+| [TESTING.md](TESTING.md)               | What must be tested, with which runner, and how to tell a real test from theatre.             |
 
 Start with [RULEBOOK.md](RULEBOOK.md). If you are an agent, read
 [`/AGENTS.md`](../../AGENTS.md) first — it is the short version plus the
