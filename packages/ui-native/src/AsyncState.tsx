@@ -1,6 +1,6 @@
 import { ActivityIndicator, View } from 'react-native';
 
-import type { AsyncStateProps } from '@marzi/ui-core';
+import { STATE_COPY, type AsyncStateProps } from '@marzi/ui-core';
 
 import { Banner } from './Banner';
 import { EmptyState } from './EmptyState';
@@ -18,12 +18,16 @@ export function AsyncState({ state, children, loading, empty, onRetry, testID }:
   switch (state) {
     case 'loading':
       return (
-        <View testID={testID} accessibilityLabel="Loading" accessibilityLiveRegion="polite">
+        <View
+          testID={testID}
+          accessibilityLabel={STATE_COPY.loading}
+          accessibilityLiveRegion="polite"
+        >
           {loading ?? (
             <View style={{ alignItems: 'center', gap: 8, paddingVertical: ds.sizes.bandPaddingY }}>
               <ActivityIndicator color={ds.colors.primary} />
               <Text variant="caption" tone="muted">
-                Loading
+                {STATE_COPY.loading}
               </Text>
             </View>
           )}
@@ -40,8 +44,8 @@ export function AsyncState({ state, children, loading, empty, onRetry, testID }:
         <View testID={testID} style={{ gap: ds.sizes.sectionGap }}>
           <Banner
             tone="warning"
-            title="Couldn’t refresh — showing what we had"
-            action={onRetry ? { label: 'Try again', onPress: onRetry } : undefined}
+            title={STATE_COPY.stale}
+            action={onRetry ? { label: STATE_COPY.retry, onPress: onRetry } : undefined}
           />
           {children}
         </View>

@@ -14,5 +14,6 @@ export * from './async-state';
 export * from './contract';
 export * from './date';
 export * from './digits';
+export * from './feedback';
 export * from './format';
 export * from './status';

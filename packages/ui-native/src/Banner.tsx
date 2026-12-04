@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { View } from 'react-native';
 
 import { radiusRoles } from '@marzi/tokens/native';
-import type { BannerProps, StatusTone } from '@marzi/ui-core';
+import { STATE_COPY, type BannerProps, type StatusTone } from '@marzi/ui-core';
 
 import { IconButton } from './IconButton';
 import { Text } from './Text';
@@ -57,7 +57,12 @@ export function Banner({ tone, title, body, action, onDismiss, testID }: BannerP
         {action ? <TextLink onPress={action.onPress}>{action.label}</TextLink> : null}
       </View>
       {onDismiss ? (
-        <IconButton icon="close" size="sm" accessibilityLabel="Dismiss" onPress={onDismiss} />
+        <IconButton
+          icon="close"
+          size="sm"
+          accessibilityLabel={STATE_COPY.dismiss}
+          onPress={onDismiss}
+        />
       ) : null}
     </View>
   );

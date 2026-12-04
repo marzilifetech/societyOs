@@ -11,15 +11,11 @@ import { AccessibilityInfo, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { radiusRoles, shadows } from '@marzi/tokens/native';
-import type { ToastOptions } from '@marzi/ui-core';
+import { toastDurationMs, type ToastOptions } from '@marzi/ui-core';
 
 import { Text } from './Text';
 import { TextLink } from './TextLink';
 import { useDesignSystem } from './useTokens';
-
-/** Long enough for a slow reader; a longer message stays longer. */
-const MIN_TOAST_MS = 4000;
-const MS_PER_CHAR = 60;
 
 type ToastApi = { show: (options: ToastOptions) => void };
 
@@ -45,12 +41,8 @@ export function ToastHost({ children }: { children: ReactNode }) {
     if (timer.current) clearTimeout(timer.current);
     setCurrent(options);
     AccessibilityInfo.announceForAccessibility(options.message);
-    const duration = Math.max(
-      MIN_TOAST_MS,
-      options.durationMs ?? 0,
-      options.message.length * MS_PER_CHAR,
-    );
-    timer.current = setTimeout(() => setCurrent(null), duration);
+    // At least 4 s, longer for longer text — the rule lives in ui-core.
+    timer.current = setTimeout(() => setCurrent(null), toastDurationMs(options));
   }, []);
 
   const api = useMemo(() => ({ show }), [show]);
