@@ -115,6 +115,20 @@ describe('SegmentedControl', () => {
     fireEvent.press(screen.getByRole('tab', { name: 'This week' }));
     expect(onChange).toHaveBeenCalledWith('week');
   });
+
+  it('keeps every option at the 48px target, not only the track', () => {
+    render(
+      <SegmentedControl
+        options={[...options]}
+        value="today"
+        onChange={jest.fn()}
+        accessibilityLabel="Period"
+      />,
+    );
+    for (const tab of screen.getAllByRole('tab')) {
+      expect(StyleSheet.flatten(tab.props.style).minHeight).toBeGreaterThanOrEqual(48);
+    }
+  });
 });
 
 describe('MediaCard', () => {

@@ -8,7 +8,7 @@
  * button; a toast stays long enough to read (≥ 4 s) and is announced.
  */
 
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import {
   AccessibilityInfo,
   Keyboard,
@@ -63,6 +63,24 @@ describe('ChipGroup', () => {
     expect(onChange).toHaveBeenCalledWith(['closed']);
   });
 
+  it('marks a selected chip with a tick, not colour alone, at the 48px target', () => {
+    render(
+      <ChipGroup
+        options={[...options]}
+        value={['open']}
+        onChange={jest.fn()}
+        accessibilityLabel="Status"
+      />,
+    );
+    const open = screen.getByRole('radio', { name: 'Open' });
+    const closed = screen.getByRole('radio', { name: 'Closed' });
+    expect(within(open).queryByText('checkmark', { includeHiddenElements: true })).not.toBeNull();
+    expect(within(closed).queryByText('checkmark', { includeHiddenElements: true })).toBeNull();
+    for (const chip of [open, closed]) {
+      expect(StyleSheet.flatten(chip.props.style).minHeight).toBeGreaterThanOrEqual(48);
+    }
+  });
+
   it('multi-select: toggles', () => {
     const onChange = jest.fn();
     render(
@@ -80,19 +98,44 @@ describe('ChipGroup', () => {
 });
 
 describe('SwitchRow', () => {
-  it('is a switch named by its visible label', () => {
-    const onValueChange = jest.fn();
+  it('is ONE switch, named by its visible label and described', () => {
     render(
       <SwitchRow
         label="Quiet hours"
         description="No sounds 10 pm–7 am"
         value={false}
-        onValueChange={onValueChange}
+        onValueChange={jest.fn()}
       />,
     );
     const sw = screen.getByRole('switch', { name: 'Quiet hours' });
-    fireEvent(sw, 'valueChange', true);
+    expect(sw.props.accessibilityHint).toBe('No sounds 10 pm–7 am');
+    expect(sw.props.accessibilityState).toEqual(expect.objectContaining({ checked: false }));
+    expect(screen.getAllByRole('switch')).toHaveLength(1);
+  });
+
+  it('toggles from anywhere on the row — the system switch alone is under 48px', () => {
+    const onValueChange = jest.fn();
+    render(<SwitchRow label="Quiet hours" value={false} onValueChange={onValueChange} />);
+    fireEvent.press(screen.getByText('Quiet hours'));
     expect(onValueChange).toHaveBeenCalledWith(true);
+  });
+
+  it('still flips from the switch itself', () => {
+    const onValueChange = jest.fn();
+    render(<SwitchRow label="Quiet hours" value onValueChange={onValueChange} testID="row" />);
+    fireEvent(
+      screen.getByTestId('row-switch', { includeHiddenElements: true }),
+      'valueChange',
+      false,
+    );
+    expect(onValueChange).toHaveBeenCalledWith(false);
+  });
+
+  it('does nothing while disabled', () => {
+    const onValueChange = jest.fn();
+    render(<SwitchRow label="Quiet hours" value={false} onValueChange={onValueChange} disabled />);
+    fireEvent.press(screen.getByText('Quiet hours'));
+    expect(onValueChange).not.toHaveBeenCalled();
   });
 });
 

@@ -17,7 +17,7 @@ export function TextLink({ children, onPress, chevron = false, testID }: TextLin
       accessibilityRole="link"
       accessibilityLabel={typeof children === 'string' ? children : undefined}
       hitSlop={8}
-      style={[styles.row, { minHeight: ds.sizes.touchTargetSm }]}
+      style={[styles.row, { minHeight: ds.sizes.touchTarget }]}
       pressedStyle={styles.pressed}
     >
       <Text variant="label" style={{ color: ds.colors.link }}>

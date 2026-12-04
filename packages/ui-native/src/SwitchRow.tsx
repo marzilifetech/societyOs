@@ -2,10 +2,18 @@ import { Switch, View } from 'react-native';
 
 import type { SwitchRowProps } from '@marzi/ui-core';
 
+import { Tappable } from './Tappable';
 import { Text } from './Text';
 import { useDesignSystem } from './useTokens';
 
-/** A setting: visible label and description, with a switch named by the label. */
+/**
+ * A setting that applies at once: visible label and description.
+ *
+ * The whole row is the switch — to a finger and to a screen reader (one
+ * switch, named by the label, described by the description). The system
+ * switch alone is about 51×31: under the 48px target, and the hardest thing on
+ * the row to hit. It stays as the picture, and still flips when pressed.
+ */
 export function SwitchRow({
   label,
   description,
@@ -16,8 +24,14 @@ export function SwitchRow({
 }: SwitchRowProps) {
   const ds = useDesignSystem();
   return (
-    <View
+    <Tappable
       testID={testID}
+      onPress={() => onValueChange(!value)}
+      disabled={disabled}
+      accessibilityRole="switch"
+      accessibilityLabel={label}
+      accessibilityHint={description}
+      accessibilityState={{ checked: value, disabled }}
       style={{
         minHeight: ds.sizes.listRowMinHeight,
         flexDirection: 'row',
@@ -27,6 +41,7 @@ export function SwitchRow({
         paddingVertical: 8,
         opacity: disabled ? 0.5 : 1,
       }}
+      pressedStyle={{ backgroundColor: ds.colors.muted }}
     >
       <View style={{ flex: 1, gap: 2 }}>
         <Text variant="bodyStrong">{label}</Text>
@@ -37,15 +52,16 @@ export function SwitchRow({
         ) : null}
       </View>
       <Switch
-        accessibilityRole="switch"
-        accessibilityLabel={label}
-        accessibilityHint={description}
+        testID={testID ? `${testID}-switch` : undefined}
         value={value}
         onValueChange={onValueChange}
         disabled={disabled}
+        // The row is the switch to a screen reader; this is its picture.
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
         trackColor={{ false: ds.colors['border-strong'], true: ds.colors.primary }}
         thumbColor={ds.colors.card}
       />
-    </View>
+    </Tappable>
   );
 }

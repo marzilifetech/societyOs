@@ -46,7 +46,7 @@ export function SegmentedControl<T extends string>({
             accessibilityState={{ selected }}
             style={{
               flex: 1,
-              minHeight: ds.sizes.touchTarget - 8,
+              minHeight: ds.sizes.touchTarget,
               alignItems: 'center',
               justifyContent: 'center',
               paddingHorizontal: 12,

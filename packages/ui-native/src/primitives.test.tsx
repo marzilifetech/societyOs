@@ -92,6 +92,12 @@ describe('TextLink', () => {
       palettes.light.link,
     );
   });
+
+  it('keeps the 48px target — on native a text link stands alone, it is not inline', () => {
+    render(<TextLink onPress={jest.fn()}>Show more</TextLink>);
+    const link = screen.getByRole('link', { name: 'Show more' });
+    expect(StyleSheet.flatten(link.props.style).minHeight).toBeGreaterThanOrEqual(48);
+  });
 });
 
 describe('Section', () => {
