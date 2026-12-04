@@ -67,7 +67,16 @@ exports[`AppHeader renders a title 1`] = `
   >
     <Text
       className="font-heading text-white text-lg"
+      maxFontSizeMultiplier={2}
       numberOfLines={1}
+      style={
+        [
+          {},
+          null,
+          undefined,
+          {},
+        ]
+      }
     >
       Visitors
     </Text>
@@ -202,6 +211,15 @@ exports[`Button renders disabled at half opacity 1`] = `
 >
   <Text
     className="font-semibold text-sm text-white"
+    maxFontSizeMultiplier={2}
+    style={
+      [
+        {},
+        null,
+        undefined,
+        {},
+      ]
+    }
   >
     Confirm
   </Text>
@@ -247,6 +265,15 @@ exports[`Button renders the destructive variant 1`] = `
 >
   <Text
     className="font-semibold text-sm text-white"
+    maxFontSizeMultiplier={2}
+    style={
+      [
+        {},
+        null,
+        undefined,
+        {},
+      ]
+    }
   >
     Confirm
   </Text>
@@ -292,6 +319,15 @@ exports[`Button renders the primary variant 1`] = `
 >
   <Text
     className="font-semibold text-sm text-white"
+    maxFontSizeMultiplier={2}
+    style={
+      [
+        {},
+        null,
+        undefined,
+        {},
+      ]
+    }
   >
     Confirm
   </Text>
@@ -337,6 +373,15 @@ exports[`Button renders the secondary variant 1`] = `
 >
   <Text
     className="font-semibold text-sm text-gray-900 dark:text-gray-100"
+    maxFontSizeMultiplier={2}
+    style={
+      [
+        {},
+        null,
+        undefined,
+        {},
+      ]
+    }
   >
     Confirm
   </Text>
@@ -346,6 +391,15 @@ exports[`Button renders the secondary variant 1`] = `
 exports[`Card renders a CardTitle in the heading face 1`] = `
 <Text
   className="font-heading text-sm text-gray-900 dark:text-gray-100 "
+  maxFontSizeMultiplier={2}
+  style={
+    [
+      {},
+      null,
+      undefined,
+      {},
+    ]
+  }
 >
   Today
 </Text>
@@ -422,11 +476,29 @@ exports[`EmptyState renders title and body with a chosen glyph 1`] = `
   </View>
   <Text
     className="font-heading text-base text-gray-900 dark:text-gray-100 text-center"
+    maxFontSizeMultiplier={2}
+    style={
+      [
+        {},
+        null,
+        undefined,
+        {},
+      ]
+    }
   >
     No notices
   </Text>
   <Text
     className="font-body text-sm text-gray-500 dark:text-gray-400 text-center mt-1.5"
+    maxFontSizeMultiplier={2}
+    style={
+      [
+        {},
+        null,
+        undefined,
+        {},
+      ]
+    }
   >
     Nothing posted yet.
   </Text>
@@ -444,6 +516,15 @@ exports[`EmptyState renders title only 1`] = `
   </View>
   <Text
     className="font-heading text-base text-gray-900 dark:text-gray-100 text-center"
+    maxFontSizeMultiplier={2}
+    style={
+      [
+        {},
+        null,
+        undefined,
+        {},
+      ]
+    }
   >
     No tasks
   </Text>
@@ -491,6 +572,15 @@ exports[`FilterChips renders with the middle option active 1`] = `
   >
     <Text
       className="text-xs font-semibold text-gray-600 dark:text-gray-300"
+      maxFontSizeMultiplier={2}
+      style={
+        [
+          {},
+          null,
+          undefined,
+          {},
+        ]
+      }
     >
       All
     </Text>
@@ -532,6 +622,15 @@ exports[`FilterChips renders with the middle option active 1`] = `
   >
     <Text
       className="text-xs font-semibold text-white"
+      maxFontSizeMultiplier={2}
+      style={
+        [
+          {},
+          null,
+          undefined,
+          {},
+        ]
+      }
     >
       Open
     </Text>
@@ -573,6 +672,15 @@ exports[`FilterChips renders with the middle option active 1`] = `
   >
     <Text
       className="text-xs font-semibold text-gray-600 dark:text-gray-300"
+      maxFontSizeMultiplier={2}
+      style={
+        [
+          {},
+          null,
+          undefined,
+          {},
+        ]
+      }
     >
       Done
     </Text>
@@ -674,7 +782,16 @@ exports[`StatusChip renders the ASSIGNED tone 1`] = `
 >
   <Text
     className="text-xs font-semibold text-purple-700 dark:text-purple-300"
+    maxFontSizeMultiplier={2}
     numberOfLines={1}
+    style={
+      [
+        {},
+        null,
+        undefined,
+        {},
+      ]
+    }
   >
     Assigned
   </Text>
@@ -687,7 +804,16 @@ exports[`StatusChip renders the COMPLETED tone 1`] = `
 >
   <Text
     className="text-xs font-semibold text-green-700 dark:text-green-300"
+    maxFontSizeMultiplier={2}
     numberOfLines={1}
+    style={
+      [
+        {},
+        null,
+        undefined,
+        {},
+      ]
+    }
   >
     Completed
   </Text>
@@ -700,7 +826,16 @@ exports[`StatusChip renders the DISPUTED tone 1`] = `
 >
   <Text
     className="text-xs font-semibold text-red-700 dark:text-red-300"
+    maxFontSizeMultiplier={2}
     numberOfLines={1}
+    style={
+      [
+        {},
+        null,
+        undefined,
+        {},
+      ]
+    }
   >
     Disputed
   </Text>
@@ -713,7 +848,16 @@ exports[`StatusChip renders the IN_PROGRESS tone 1`] = `
 >
   <Text
     className="text-xs font-semibold text-amber-700 dark:text-amber-300"
+    maxFontSizeMultiplier={2}
     numberOfLines={1}
+    style={
+      [
+        {},
+        null,
+        undefined,
+        {},
+      ]
+    }
   >
     In Progress
   </Text>
@@ -726,7 +870,16 @@ exports[`StatusChip renders the PENDING tone 1`] = `
 >
   <Text
     className="text-xs font-semibold text-blue-700 dark:text-blue-300"
+    maxFontSizeMultiplier={2}
     numberOfLines={1}
+    style={
+      [
+        {},
+        null,
+        undefined,
+        {},
+      ]
+    }
   >
     Pending
   </Text>
@@ -739,7 +892,16 @@ exports[`StatusChip renders the REJECTED tone 1`] = `
 >
   <Text
     className="text-xs font-semibold text-red-700 dark:text-red-300"
+    maxFontSizeMultiplier={2}
     numberOfLines={1}
+    style={
+      [
+        {},
+        null,
+        undefined,
+        {},
+      ]
+    }
   >
     Rejected
   </Text>
