@@ -55,12 +55,18 @@ exports[`RadioCard disabled snapshot 1`] = `
     }
   >
     <Text
+      maxFontSizeMultiplier={2}
       style={
-        {
-          "color": "#000000",
-          "fontSize": 16,
-          "fontWeight": "600",
-        }
+        [
+          {},
+          null,
+          {
+            "color": "#000000",
+            "fontSize": 16,
+            "fontWeight": "600",
+          },
+          {},
+        ]
       }
     >
       Plumbing
@@ -155,23 +161,35 @@ exports[`RadioCard selected snapshot 1`] = `
     }
   >
     <Text
+      maxFontSizeMultiplier={2}
       style={
-        {
-          "color": "#000000",
-          "fontSize": 16,
-          "fontWeight": "600",
-        }
+        [
+          {},
+          null,
+          {
+            "color": "#000000",
+            "fontSize": 16,
+            "fontWeight": "600",
+          },
+          {},
+        ]
       }
     >
       Plumbing
     </Text>
     <Text
+      maxFontSizeMultiplier={2}
       style={
-        {
-          "color": "rgba(0,0,0,0.70)",
-          "fontSize": 14,
-          "marginTop": 2,
-        }
+        [
+          {},
+          null,
+          {
+            "color": "rgba(0,0,0,0.70)",
+            "fontSize": 14,
+            "marginTop": 2,
+          },
+          {},
+        ]
       }
     >
       Tap, leak, fitting
@@ -277,23 +295,35 @@ exports[`RadioCard unselected snapshot 1`] = `
     }
   >
     <Text
+      maxFontSizeMultiplier={2}
       style={
-        {
-          "color": "#000000",
-          "fontSize": 16,
-          "fontWeight": "600",
-        }
+        [
+          {},
+          null,
+          {
+            "color": "#000000",
+            "fontSize": 16,
+            "fontWeight": "600",
+          },
+          {},
+        ]
       }
     >
       Plumbing
     </Text>
     <Text
+      maxFontSizeMultiplier={2}
       style={
-        {
-          "color": "rgba(0,0,0,0.70)",
-          "fontSize": 14,
-          "marginTop": 2,
-        }
+        [
+          {},
+          null,
+          {
+            "color": "rgba(0,0,0,0.70)",
+            "fontSize": 14,
+            "marginTop": 2,
+          },
+          {},
+        ]
       }
     >
       Tap, leak, fitting
