@@ -58,14 +58,20 @@ exports[`ErrorCard snapshot with retry button 1`] = `
       />
     </View>
     <Text
+      maxFontSizeMultiplier={2}
       style={
-        {
-          "color": "#000000",
-          "fontSize": 16,
-          "lineHeight": 25.6,
-          "marginTop": 16,
-          "textAlign": "center",
-        }
+        [
+          {},
+          null,
+          {
+            "color": "#000000",
+            "fontSize": 16,
+            "lineHeight": 25.6,
+            "marginTop": 16,
+            "textAlign": "center",
+          },
+          {},
+        ]
       }
     >
       Oops
@@ -119,26 +125,38 @@ exports[`ErrorCard snapshot with retry button 1`] = `
       }
     >
       <Text
+        maxFontSizeMultiplier={2}
         style={
-          {
-            "color": "#FFFFFF",
-            "fontFamily": "BricolageGrotesque_700Bold",
-            "fontSize": 14,
-            "letterSpacing": 0.2,
-          }
+          [
+            {},
+            null,
+            {
+              "color": "#FFFFFF",
+              "fontFamily": "BricolageGrotesque_700Bold",
+              "fontSize": 14,
+              "letterSpacing": 0.2,
+            },
+            {},
+          ]
         }
       >
         Retry
       </Text>
     </View>
     <Text
+      maxFontSizeMultiplier={2}
       style={
-        {
-          "color": "rgba(0,0,0,0.45)",
-          "fontSize": 14,
-          "marginTop": 16,
-          "textAlign": "center",
-        }
+        [
+          {},
+          null,
+          {
+            "color": "rgba(0,0,0,0.45)",
+            "fontSize": 14,
+            "marginTop": 16,
+            "textAlign": "center",
+          },
+          {},
+        ]
       }
     >
       If this keeps happening, please contact the society office.
@@ -205,26 +223,38 @@ exports[`ErrorCard snapshot without retry button 1`] = `
       />
     </View>
     <Text
+      maxFontSizeMultiplier={2}
       style={
-        {
-          "color": "#000000",
-          "fontSize": 16,
-          "lineHeight": 25.6,
-          "marginTop": 16,
-          "textAlign": "center",
-        }
+        [
+          {},
+          null,
+          {
+            "color": "#000000",
+            "fontSize": 16,
+            "lineHeight": 25.6,
+            "marginTop": 16,
+            "textAlign": "center",
+          },
+          {},
+        ]
       }
     >
       Oops
     </Text>
     <Text
+      maxFontSizeMultiplier={2}
       style={
-        {
-          "color": "rgba(0,0,0,0.45)",
-          "fontSize": 14,
-          "marginTop": 16,
-          "textAlign": "center",
-        }
+        [
+          {},
+          null,
+          {
+            "color": "rgba(0,0,0,0.45)",
+            "fontSize": 14,
+            "marginTop": 16,
+            "textAlign": "center",
+          },
+          {},
+        ]
       }
     >
       If this keeps happening, please contact the society office.
