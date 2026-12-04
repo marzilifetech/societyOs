@@ -163,25 +163,34 @@ exports[`keeps the values the apps read today 1`] = `
   },
   "tailwindFontFamily": {
     "body": [
-      "Lato_400Regular",
+      "BricolageGrotesque_400Regular",
     ],
     "bold": [
-      "Montserrat_700Bold",
+      "BricolageGrotesque_700Bold",
     ],
     "display": [
-      "PlayfairDisplay_700Bold",
+      "BricolageGrotesque_800ExtraBold",
+    ],
+    "extrabold": [
+      "BricolageGrotesque_800ExtraBold",
     ],
     "heading": [
-      "Montserrat_700Bold",
+      "BricolageGrotesque_700Bold",
+    ],
+    "light": [
+      "BricolageGrotesque_400Regular",
     ],
     "medium": [
-      "Lato_400Regular",
+      "BricolageGrotesque_500Medium",
+    ],
+    "normal": [
+      "BricolageGrotesque_400Regular",
     ],
     "sans": [
-      "Lato_400Regular",
+      "BricolageGrotesque_400Regular",
     ],
     "semibold": [
-      "Montserrat_600SemiBold",
+      "BricolageGrotesque_600SemiBold",
     ],
   },
 }
