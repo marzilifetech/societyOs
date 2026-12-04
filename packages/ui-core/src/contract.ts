@@ -76,10 +76,13 @@ export type BaseProps = {
  *   export const Button = … satisfies ComponentContract<ButtonProps>
  *
  * and the build fails if its props drift from the contract. The `Ref` is
- * deliberately `unknown`: a DOM node and a native host component have nothing
- * in common, and pinning it would make one platform's type wrong.
+ * deliberately `Ref<never>`: a DOM node and a native host component have
+ * nothing in common, so the contract makes no claim about the instance and
+ * each renderer types its own (`Ref<HTMLButtonElement>`). `Ref<unknown>`
+ * looked equivalent and was not: a `RefObject<unknown>` is not assignable to
+ * a `RefObject<HTMLButtonElement>`, so no renderer taking a ref could conform.
  */
-export type ComponentContract<P> = (props: P & { ref?: Ref<unknown> }) => unknown;
+export type ComponentContract<P> = (props: P & { ref?: Ref<never> }) => unknown;
 
 // ─── Button ──────────────────────────────────────────────────────────────────
 
