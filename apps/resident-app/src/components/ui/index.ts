@@ -19,7 +19,7 @@ export {
   SegmentedTabs,
   InfoRows,
   StatusPill,
-  serifFont,
+  displayFont,
   rd,
 } from './redesign';
 export type { RdStatusTone } from './redesign';

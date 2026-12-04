@@ -150,15 +150,40 @@ const fontFamily = {
   ui: fontStack,
 };
 
+// NativeWind: each font class names a Bricolage FILE (React Native has no
+// weight synthesis), so `font-bold` is the 700 face, not a faux-bold 400.
 const nativeFontFamily = {
-  sans: ['Lato_400Regular'],
-  medium: ['Lato_400Regular'],
-  semibold: ['Montserrat_600SemiBold'],
-  bold: ['Montserrat_700Bold'],
-  heading: ['Montserrat_700Bold'],
-  body: ['Lato_400Regular'],
-  display: ['PlayfairDisplay_700Bold'],
-};
+    "sans": [
+      "BricolageGrotesque_400Regular"
+    ],
+    "body": [
+      "BricolageGrotesque_400Regular"
+    ],
+    "light": [
+      "BricolageGrotesque_400Regular"
+    ],
+    "normal": [
+      "BricolageGrotesque_400Regular"
+    ],
+    "medium": [
+      "BricolageGrotesque_500Medium"
+    ],
+    "semibold": [
+      "BricolageGrotesque_600SemiBold"
+    ],
+    "bold": [
+      "BricolageGrotesque_700Bold"
+    ],
+    "extrabold": [
+      "BricolageGrotesque_800ExtraBold"
+    ],
+    "heading": [
+      "BricolageGrotesque_700Bold"
+    ],
+    "display": [
+      "BricolageGrotesque_800ExtraBold"
+    ]
+  };
 
 const spacing = {
     "xs": "0.25rem",

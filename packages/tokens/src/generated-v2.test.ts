@@ -13,7 +13,7 @@ import { join } from 'node:path';
 
 import { fontForWeight as generatedFontForWeight } from '../generated/native';
 import { motionPresets } from './motion';
-import { fontForWeight } from './typography';
+import { BRICOLAGE, fontForWeight } from './typography';
 
 const tw = require('../generated/tailwind.cjs') as {
   tailwindThemeExtend: Record<string, Record<string, unknown>>;
@@ -84,6 +84,27 @@ describe('native output', () => {
 
   it('has no CSS variables — React Native would drop them silently', () => {
     expect(nativeSrc).not.toContain('var(--');
+  });
+
+  // In both apps `font-bold` & co. set the FAMILY as well as the weight —
+  // React Native cannot synthesise a weight from one file. A class still
+  // naming Montserrat, Lato or Playfair renders the old face (or, once those
+  // files stop loading, the system font) beside Bricolage text.
+  it('every NativeWind font class is a Bricolage file, at the weight it names', () => {
+    const families = tw.nativewindThemeExtend.fontFamily as Record<string, string[]>;
+    const bricolage = new Set<string>(Object.values(BRICOLAGE));
+    for (const [cls, [family]] of Object.entries(families)) {
+      expect([cls, bricolage.has(family)]).toEqual([cls, true]);
+    }
+    expect(families).toMatchObject({
+      sans: [BRICOLAGE.regular],
+      normal: [BRICOLAGE.regular],
+      medium: [BRICOLAGE.medium],
+      semibold: [BRICOLAGE.semibold],
+      bold: [BRICOLAGE.bold],
+      extrabold: [BRICOLAGE.extrabold],
+    });
+    expect(nativeSrc).not.toMatch(/Montserrat|Lato_|Playfair/);
   });
 });
 

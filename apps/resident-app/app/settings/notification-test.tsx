@@ -14,14 +14,7 @@ import * as Notifications from 'expo-notifications';
 import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 
-import {
-  NotificationSelfTest,
-  Screen,
-  ScreenHeader,
-  Stack,
-  Text,
-  TokensProvider,
-} from '@marzi/ui-native';
+import { NotificationSelfTest, Screen, ScreenHeader, Stack, Text } from '@marzi/ui-native';
 
 import {
   describeSelfTest,
@@ -39,7 +32,6 @@ import {
   openNotificationSettings,
   registerDeviceToken,
 } from '../../src/lib/push';
-import { useAccessibilityStore } from '../../src/store/accessibility.store';
 
 const deps: SelfTestDeps = {
   getPermission: async () => {
@@ -61,20 +53,10 @@ const deps: SelfTestDeps = {
 };
 
 // Off on iOS until iPhones receive pushes (the APNs key) — src/lib/features.ts.
+// Senior mode and the brand face come from the app root (DesignSystemRoot).
 export default function NotificationTestRoute() {
   if (!UNFINISHED_SCREENS_ENABLED) return <Redirect href={'/(tabs)' as never} />;
-  return <NotificationTestScreen />;
-}
-
-function NotificationTestScreen() {
-  const senior = useAccessibilityStore((s) => s.seniorMode);
-  // The app root does not provide the design system yet (DESIGN-SYSTEM.md
-  // §14), so this screen provides its own, and follows senior mode.
-  return (
-    <TokensProvider scale={senior ? 'senior' : 'default'}>
-      <SelfTest />
-    </TokensProvider>
-  );
+  return <SelfTest />;
 }
 
 function SelfTest() {

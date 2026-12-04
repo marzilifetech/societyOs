@@ -3,7 +3,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
 
 import { Sentry } from '../lib/sentry';
-import { serifFont } from './ui/redesign';
+import { displayFont } from './ui/redesign';
 
 type Props = { children: React.ReactNode };
 type State = { error: Error | null };
@@ -64,7 +64,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
         </View>
         <Text
           style={{
-            fontFamily: serifFont.bold,
+            fontFamily: displayFont.bold,
             fontSize: 24,
             color: '#141414',
             marginBottom: 8,

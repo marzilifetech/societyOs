@@ -25,7 +25,7 @@
 import { PRIMARY, SECONDARY, primary, secondary, status } from './brand';
 import { hexToHsl } from './color';
 import { defaultSpaceScale, radius, seniorSpaceScale } from './space';
-import { defaultFontScale, nativeFontFamilies, seniorFontScale, weights } from './typography';
+import { defaultFontScale, nativeFontClasses, seniorFontScale, weights } from './typography';
 
 /**
  * The pre-v2 canvas and ink, pinned. compat.ts is the bridge the apps' 56
@@ -181,15 +181,9 @@ export const colors = {
 };
 
 /** The React Native font stack, in the shape a Tailwind config wants. */
-export const tailwindFontFamily = {
-  sans: [nativeFontFamilies.latoRegular],
-  medium: [nativeFontFamilies.latoRegular],
-  semibold: [nativeFontFamilies.montserratSemiBold],
-  bold: [nativeFontFamilies.montserratBold],
-  heading: [nativeFontFamilies.montserratBold],
-  body: [nativeFontFamilies.latoRegular],
-  display: [nativeFontFamilies.playfairBold],
-};
+export const tailwindFontFamily = Object.fromEntries(
+  Object.entries(nativeFontClasses).map(([cls, family]) => [cls, [family]]),
+) as { [K in keyof typeof nativeFontClasses]: [(typeof nativeFontClasses)[K]] };
 
 /** Numeric font sizes, as the apps' `fontSize` consumers expect. */
 export const fontSize = {

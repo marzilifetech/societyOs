@@ -21,6 +21,13 @@ export type TextProps = RNTextProps & {
 /** Without a role, OS font scaling is still capped so a layout cannot explode. */
 const DEFAULT_MAX_FONT_SCALE = 2;
 
+/**
+ * A NativeWind font class (`font-bold`, `font-heading`, `font-mono`). In both
+ * apps it sets the FAMILY — a Bricolage file — as well as the weight, so it
+ * owns the face: a default laid over it would turn bold labels regular.
+ */
+const FONT_CLASS = /(^|\s)font-/;
+
 function toneColor(ds: DesignSystem, tone: TextTone): string {
   const c = ds.colors;
   switch (tone) {
@@ -79,11 +86,13 @@ export function Text({ variant, tone, weight, style, maxFontSizeMultiplier, ...r
   }
 
   const resolvedWeight = weight ?? weightOf(flat.fontWeight) ?? role?.weight ?? 400;
-  const useBrandFace = ds.fontsReady && !indic && !flat.fontFamily;
+  const { className } = rest as { className?: unknown };
+  const classOwnsFace = typeof className === 'string' && FONT_CLASS.test(className);
+  const useBrandFace = ds.fontsReady && !indic && !flat.fontFamily && !classOwnsFace;
   let faceStyle: TextStyle = {};
   if (useBrandFace) {
     faceStyle = { fontFamily: fontForWeight(resolvedWeight), fontWeight: 'normal' };
-  } else if (role || weight) {
+  } else if ((role || weight) && !classOwnsFace) {
     faceStyle = { fontWeight: String(resolvedWeight) as TextStyle['fontWeight'] };
   }
 

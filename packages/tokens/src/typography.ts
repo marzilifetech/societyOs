@@ -52,20 +52,24 @@ export function fontForWeight(weight: number | string | undefined | null): strin
 }
 
 /**
- * The PRE-v2 React Native font files (Montserrat / Lato / Playfair). Still what
- * the apps' NativeWind font classes resolve to, until the apps load Bricolage
- * at boot (DS v2 app wiring); then this goes.
+ * The React Native face behind each NativeWind font class. In both apps
+ * `font-bold`, `font-semibold` & co. set the FAMILY as well as the weight,
+ * because React Native cannot synthesise a weight from one file — each weight
+ * is its own family. All Bricolage since the DS v2 app wiring (the apps load
+ * these five files at boot: @societyos/mobile-core BRAND_FONTS); 300 and below
+ * map to Regular, because thin strokes fail this audience.
  */
-export const nativeFontFamilies = {
-  montserratRegular: 'Montserrat_400Regular',
-  montserratMedium: 'Montserrat_500Medium',
-  montserratSemiBold: 'Montserrat_600SemiBold',
-  montserratBold: 'Montserrat_700Bold',
-  latoRegular: 'Lato_400Regular',
-  latoBold: 'Lato_700Bold',
-  playfairMedium: 'PlayfairDisplay_500Medium',
-  playfairSemiBold: 'PlayfairDisplay_600SemiBold',
-  playfairBold: 'PlayfairDisplay_700Bold',
+export const nativeFontClasses = {
+  sans: BRICOLAGE.regular,
+  body: BRICOLAGE.regular,
+  light: BRICOLAGE.regular,
+  normal: BRICOLAGE.regular,
+  medium: BRICOLAGE.medium,
+  semibold: BRICOLAGE.semibold,
+  bold: BRICOLAGE.bold,
+  extrabold: BRICOLAGE.extrabold,
+  heading: BRICOLAGE.bold,
+  display: BRICOLAGE.extrabold,
 } as const;
 
 export const weights = {

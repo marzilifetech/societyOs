@@ -48,6 +48,7 @@ jest.mock('../src/hooks/useSmsOtpAutoRead', () => ({
 }));
 
 import NotificationTestScreen from '../app/settings/notification-test';
+import { DesignSystemRoot } from '../src/components/DesignSystemRoot';
 import { api } from '../src/lib/api';
 import { openNotificationSettings, registerDeviceToken } from '../src/lib/push';
 import { useAccessibilityStore } from '../src/store/accessibility.store';
@@ -118,14 +119,19 @@ it('never shows the whole push token; keeps the build’s SMS code for support',
   expect(screen.getByText(/Hk3Xq9LmP2w/)).toBeTruthy();
 });
 
-it('follows senior mode', async () => {
+it('follows senior mode from the app root', async () => {
   const introSize = () =>
     StyleSheet.flatten(screen.getByText(/real notification/).props.style).fontSize as number;
-  const { unmount } = render(<NotificationTestScreen />);
+  const atRoot = () => (
+    <DesignSystemRoot fontsReady>
+      <NotificationTestScreen />
+    </DesignSystemRoot>
+  );
+  const { unmount } = render(atRoot());
   const regular = introSize();
   unmount();
   useAccessibilityStore.setState({ seniorMode: true });
-  render(<NotificationTestScreen />);
+  render(atRoot());
   expect(introSize()).toBeGreaterThan(regular);
   await waitFor(() => expect(screen.getByText(/Hk3Xq9LmP2w/)).toBeTruthy());
 });

@@ -1,10 +1,3 @@
-import { Lato_400Regular, Lato_700Bold } from '@expo-google-fonts/lato';
-import {
-  Montserrat_400Regular,
-  Montserrat_500Medium,
-  Montserrat_600SemiBold,
-  Montserrat_700Bold,
-} from '@expo-google-fonts/montserrat';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
@@ -17,13 +10,14 @@ import { AppState, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { toBannerPayload, useBootGate } from '@societyos/mobile-core';
+import { BRAND_FONTS, toBannerPayload, useBootGate } from '@societyos/mobile-core';
 
 import '../src/lib/nativewind';
 import './global.css';
 import { AppLock } from '../src/components/AppLock';
 import { AppUpdateGate } from '../src/components/AppUpdateGate';
 import { BootScreen } from '../src/components/BootScreen';
+import { DesignSystemRoot } from '../src/components/DesignSystemRoot';
 import { ErrorBoundary } from '../src/components/ErrorBoundary';
 import { InAppBanner } from '../src/components/InAppBanner';
 import { NetworkBanner } from '../src/components/NetworkBanner';
@@ -66,14 +60,9 @@ export default function RootLayout() {
   const settingsHydrated = useSettingsStore((s) => s.hydrated);
   const i18nReady = useI18nReady();
 
-  const [fontsLoaded, fontError] = useFonts({
-    Montserrat_400Regular,
-    Montserrat_500Medium,
-    Montserrat_600SemiBold,
-    Montserrat_700Bold,
-    Lato_400Regular,
-    Lato_700Bold,
-  });
+  // Bricolage Grotesque, five files (was six: Montserrat, Lato). Indic
+  // languages keep the system face — DesignSystemRoot switches by language.
+  const [fontsLoaded, fontError] = useFonts(BRAND_FONTS);
 
   // Everything the first route depends on is bounded, and fonts are only waited
   // on for FONT_WAIT_MS, so this can't hold the app indefinitely. The old gate
@@ -118,11 +107,13 @@ export default function RootLayout() {
             cold starts, leaving a blank window. */}
         <SafeAreaProvider initialMetrics={bootstrapWindowMetrics}>
           <I18nextProvider i18n={i18n} defaultNS="translation">
-            <QueryClientProvider client={queryClient}>
-              <NotificationProvider>
-                <RootShell />
-              </NotificationProvider>
-            </QueryClientProvider>
+            <DesignSystemRoot fontsReady={fontsLoaded}>
+              <QueryClientProvider client={queryClient}>
+                <NotificationProvider>
+                  <RootShell />
+                </NotificationProvider>
+              </QueryClientProvider>
+            </DesignSystemRoot>
           </I18nextProvider>
         </SafeAreaProvider>
       </GestureHandlerRootView>

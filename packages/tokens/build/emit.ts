@@ -58,7 +58,7 @@ import {
   BRICOLAGE,
   defaultFontScale,
   families,
-  nativeFontFamilies,
+  nativeFontClasses,
   scriptTypography,
   seniorFontScale,
   textRoles,
@@ -253,15 +253,9 @@ const fontFamily = {
   ui: fontStack,
 };
 
-const nativeFontFamily = {
-  sans: ['${nativeFontFamilies.latoRegular}'],
-  medium: ['${nativeFontFamilies.latoRegular}'],
-  semibold: ['${nativeFontFamilies.montserratSemiBold}'],
-  bold: ['${nativeFontFamilies.montserratBold}'],
-  heading: ['${nativeFontFamilies.montserratBold}'],
-  body: ['${nativeFontFamilies.latoRegular}'],
-  display: ['${nativeFontFamilies.playfairBold}'],
-};
+// NativeWind: each font class names a Bricolage FILE (React Native has no
+// weight synthesis), so \`font-bold\` is the 700 face, not a faux-bold 400.
+const nativeFontFamily = ${j(Object.fromEntries(Object.entries(nativeFontClasses).map(([cls, family]) => [cls, [family]])))};
 
 const spacing = ${j(webSpacing)};
 
@@ -464,7 +458,8 @@ export function fontForWeight(weight: number | string | undefined | null): strin
 /** Press, hover and sheet timings (v2). Nothing exceeds motion.durationMs.max. */
 export const motionPresets = ${j(motionPresets)} as const;
 
-export const fonts = ${j(nativeFontFamilies)} as const;
+/** The face behind each NativeWind font class (all Bricolage). */
+export const fonts = ${j(nativeFontClasses)} as const;
 
 export const spacing = ${j(spacing)} as const;
 

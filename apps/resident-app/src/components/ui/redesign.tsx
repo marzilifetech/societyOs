@@ -10,10 +10,12 @@ import {
   type StyleProp,
 } from 'react-native';
 
+import { BRICOLAGE } from '@marzi/tokens/native';
+
 import { useTheme } from '../../hooks/useTheme';
 
 /**
- * Redesign kit — the rounded, white-surface, serif-heading visual language from
+ * Redesign kit — the rounded, white-surface, bold-heading visual language from
  * the 2026 Figma redesign (file l3RHpqCG1CWEc3Wgkvsj5s). Shared by the
  * redesigned resident screens (Medical SOS, Utility Services, Medical Help Desk,
  * Complaints, Staff Help, Canteen, Notices) + Home.
@@ -24,11 +26,13 @@ import { useTheme } from '../../hooks/useTheme';
  * keeps working.
  */
 
-// Serif display font — loaded in app/_layout.tsx.
-export const serifFont = {
-  medium: 'PlayfairDisplay_500Medium',
-  semibold: 'PlayfairDisplay_600SemiBold',
-  bold: 'PlayfairDisplay_700Bold',
+// The display face: Bricolage, one file per weight (loaded at the root as
+// BRAND_FONTS). It was Playfair Display, a serif; design system v2 uses the
+// website's single face for every role.
+export const displayFont = {
+  medium: BRICOLAGE.medium,
+  semibold: BRICOLAGE.semibold,
+  bold: BRICOLAGE.bold,
 } as const;
 
 // Redesign palette + radii (rounder than the flat paper tokens).
@@ -93,7 +97,7 @@ export function Display({
       numberOfLines={numberOfLines}
       style={[
         {
-          fontFamily: serifFont[weight],
+          fontFamily: displayFont[weight],
           fontSize: sizes[size],
           color: color ?? t.textPrimary,
           textAlign: align,
@@ -236,9 +240,8 @@ export function PillButton({
           <Text
             style={{
               color: resolvedText,
-              fontFamily: 'Lato_700Bold',
+              fontFamily: BRICOLAGE.bold,
               fontSize: size === 'lg' ? t.fontBase : t.fontSm,
-              fontWeight: '700',
               letterSpacing: 0.2,
             }}
           >

@@ -52,6 +52,7 @@ jest.mock('../src/lib/native-notifications', () => ({
 }));
 
 import NotificationTestScreen from '../app/settings/notification-test';
+import { DesignSystemRoot } from '../src/components/DesignSystemRoot';
 import { api } from '../src/lib/api';
 import { openAppNotificationSettings } from '../src/lib/native-notifications';
 import { registerForPushNotifications } from '../src/lib/notifications';
@@ -98,18 +99,24 @@ it('notifications off for good: no test is sent, and the action opens settings',
   expect(post).not.toHaveBeenCalled();
 });
 
-it('follows dark mode — night duty', () => {
+const atRoot = () => (
+  <DesignSystemRoot fontsReady>
+    <NotificationTestScreen />
+  </DesignSystemRoot>
+);
+
+it('follows dark mode from the app root — night duty', () => {
   mockScheme.colorScheme = 'dark';
-  render(<NotificationTestScreen />);
+  render(atRoot());
   expect(intro().color).toBe(palettes.dark.foreground);
 });
 
-it('gives Hindi its taller lines', () => {
-  const { unmount } = render(<NotificationTestScreen />);
+it('gives Hindi its taller lines, from the app root', () => {
+  const { unmount } = render(atRoot());
   const latin = intro().lineHeight as number;
   unmount();
   mockI18n.language = 'hi';
-  render(<NotificationTestScreen />);
+  render(atRoot());
   expect(intro().lineHeight).toBeGreaterThan(latin);
 });
 

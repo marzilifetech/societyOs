@@ -113,6 +113,32 @@ describe('Text', () => {
     );
   });
 
+  // In both apps `font-bold` & co. set the FAMILY (a Bricolage file) as well
+  // as the weight. A default Regular face laid over the class would turn every
+  // bold label in an unmigrated screen back to regular.
+  it('leaves the face to a NativeWind font class', () => {
+    render(
+      <TokensProvider fontsReady>
+        <Text testID="t" className="font-bold text-gray-900">
+          Hello
+        </Text>
+      </TokensProvider>,
+    );
+    expect(styleOf('t')?.fontFamily).toBeUndefined();
+    expect(styleOf('t')?.fontWeight).toBeUndefined();
+  });
+
+  it('gives Bricolage Regular to text whose classes set no font', () => {
+    render(
+      <TokensProvider fontsReady>
+        <Text testID="t" className="text-gray-500">
+          Hello
+        </Text>
+      </TokensProvider>,
+    );
+    expect(styleOf('t').fontFamily).toBe('BricolageGrotesque_400Regular');
+  });
+
   it('respects an explicit fontFamily (icon fonts, monospace)', () => {
     render(
       <TokensProvider fontsReady>

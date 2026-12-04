@@ -15,6 +15,8 @@
     "lint:fix": "eslint . --fix"
   },
   "dependencies": {
+    "@expo-google-fonts/bricolage-grotesque": "^0.4.1",
+    "@marzi/tokens": "workspace:*",
     "@marzi/ui-core": "workspace:*"
   },
   "peerDependencies": {

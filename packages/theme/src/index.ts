@@ -34,7 +34,7 @@ export {
   fontSize,
   spacing,
   radius,
-  nativeFontFamilies as fontFamilies,
+  nativeFontClasses as fontFamilies,
   type AppTokens,
 } from '@marzi/tokens';
 

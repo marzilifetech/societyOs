@@ -1,15 +1,3 @@
-import { Lato_400Regular, Lato_700Bold } from '@expo-google-fonts/lato';
-import {
-  Montserrat_400Regular,
-  Montserrat_500Medium,
-  Montserrat_600SemiBold,
-  Montserrat_700Bold,
-} from '@expo-google-fonts/montserrat';
-import {
-  PlayfairDisplay_500Medium,
-  PlayfairDisplay_600SemiBold,
-  PlayfairDisplay_700Bold,
-} from '@expo-google-fonts/playfair-display';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
@@ -20,6 +8,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import {
+  BRAND_FONTS,
   notificationEntityId,
   readNotificationData,
   toBannerPayload,
@@ -32,6 +21,7 @@ import {
   DeliveryApprovalModal,
   type DeliveryPayload,
 } from '../src/components/DeliveryApprovalModal';
+import { DesignSystemRoot } from '../src/components/DesignSystemRoot';
 import { ErrorBoundary } from '../src/components/ErrorBoundary';
 import { InAppBanner } from '../src/components/InAppBanner';
 import { NetworkBanner } from '../src/components/NetworkBanner';
@@ -149,17 +139,10 @@ export default function RootLayout() {
   const token = useAuthStore((s) => s.token);
   const userId = useAuthStore((s) => s.user?.id ?? null);
 
-  const [fontsLoaded, fontError] = useFonts({
-    Montserrat_400Regular,
-    Montserrat_500Medium,
-    Montserrat_600SemiBold,
-    Montserrat_700Bold,
-    Lato_400Regular,
-    Lato_700Bold,
-    PlayfairDisplay_500Medium,
-    PlayfairDisplay_600SemiBold,
-    PlayfairDisplay_700Bold,
-  });
+  // Bricolage Grotesque, five files (was nine: Montserrat, Lato, Playfair).
+  // Every expo-module call shares one native queue, so fewer files also means
+  // a shorter wait behind them at launch.
+  const [fontsLoaded, fontError] = useFonts(BRAND_FONTS);
 
   // Hydration bounds itself (HYDRATE_BUDGET_MS) and fonts are only waited on
   // for FONT_WAIT_MS, so this can't hold the app indefinitely. While it is
@@ -241,9 +224,10 @@ export default function RootLayout() {
   if (!bootReady) return <BootScreen />;
 
   return (
-    <ErrorBoundary>
-      <GestureHandlerRootView style={{ flex: 1 }}>
-        {/* initialMetrics is NOT optional here. SafeAreaProvider renders its
+    <DesignSystemRoot fontsReady={fontsLoaded}>
+      <ErrorBoundary>
+        <GestureHandlerRootView style={{ flex: 1 }}>
+          {/* initialMetrics is NOT optional here. SafeAreaProvider renders its
             native view but NO CHILDREN while `insets` is null, and insets start
             null unless seeded — the provider then waits on an async native
             onInsetsChange event. Under Fabric/bridgeless startup on Android that
@@ -252,15 +236,16 @@ export default function RootLayout() {
             Measured ~50% of cold starts on Android 15 before this was added.
             `initialWindowMetrics` is read synchronously from a native constant
             at module load, so the first render already has insets. */}
-        <SafeAreaProvider initialMetrics={bootstrapWindowMetrics}>
-          <QueryClientProvider client={queryClient}>
-            <NotificationProvider>
-              <RootShell token={token} />
-            </NotificationProvider>
-          </QueryClientProvider>
-        </SafeAreaProvider>
-      </GestureHandlerRootView>
-    </ErrorBoundary>
+          <SafeAreaProvider initialMetrics={bootstrapWindowMetrics}>
+            <QueryClientProvider client={queryClient}>
+              <NotificationProvider>
+                <RootShell token={token} />
+              </NotificationProvider>
+            </QueryClientProvider>
+          </SafeAreaProvider>
+        </GestureHandlerRootView>
+      </ErrorBoundary>
+    </DesignSystemRoot>
   );
 }
 

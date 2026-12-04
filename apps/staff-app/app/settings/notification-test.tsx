@@ -13,17 +13,8 @@
  */
 import * as Notifications from 'expo-notifications';
 import { router, Stack as RouterStack } from 'expo-router';
-import { useColorScheme } from 'nativewind';
-import { useTranslation } from 'react-i18next';
 
-import {
-  NotificationSelfTest,
-  Screen,
-  ScreenHeader,
-  Stack,
-  Text,
-  TokensProvider,
-} from '@marzi/ui-native';
+import { NotificationSelfTest, Screen, ScreenHeader, Stack, Text } from '@marzi/ui-native';
 
 import {
   describeSelfTest,
@@ -33,7 +24,6 @@ import {
 } from '@societyos/mobile-core';
 
 import { api } from '../../src/lib/api';
-import i18nInstance from '../../src/lib/i18n';
 import { openAppNotificationSettings } from '../../src/lib/native-notifications';
 import { registerForPushNotifications } from '../../src/lib/notifications';
 import { requestPermission } from '../../src/lib/permissions';
@@ -54,17 +44,13 @@ const deps: SelfTestDeps = {
   log: (message, err) => console.warn(message, err),
 };
 
+// Dark mode and the reader's language come from the app root (DesignSystemRoot).
 export default function NotificationTestScreen() {
-  const { colorScheme } = useColorScheme();
-  const { i18n } = useTranslation(undefined, { i18n: i18nInstance });
-  // The app root does not provide the design system yet (DESIGN-SYSTEM.md
-  // §14), so this screen provides its own: dark mode for night duty, and the
-  // reader's language so Indic scripts get their face and taller lines.
   return (
-    <TokensProvider scheme={colorScheme === 'dark' ? 'dark' : 'light'} language={i18n.language}>
+    <>
       <RouterStack.Screen options={{ headerShown: false }} />
       <SelfTest />
-    </TokensProvider>
+    </>
   );
 }
 

@@ -510,16 +510,18 @@ export const motionPresets = {
     }
   } as const;
 
+/** The face behind each NativeWind font class (all Bricolage). */
 export const fonts = {
-    "montserratRegular": "Montserrat_400Regular",
-    "montserratMedium": "Montserrat_500Medium",
-    "montserratSemiBold": "Montserrat_600SemiBold",
-    "montserratBold": "Montserrat_700Bold",
-    "latoRegular": "Lato_400Regular",
-    "latoBold": "Lato_700Bold",
-    "playfairMedium": "PlayfairDisplay_500Medium",
-    "playfairSemiBold": "PlayfairDisplay_600SemiBold",
-    "playfairBold": "PlayfairDisplay_700Bold"
+    "sans": "BricolageGrotesque_400Regular",
+    "body": "BricolageGrotesque_400Regular",
+    "light": "BricolageGrotesque_400Regular",
+    "normal": "BricolageGrotesque_400Regular",
+    "medium": "BricolageGrotesque_500Medium",
+    "semibold": "BricolageGrotesque_600SemiBold",
+    "bold": "BricolageGrotesque_700Bold",
+    "extrabold": "BricolageGrotesque_800ExtraBold",
+    "heading": "BricolageGrotesque_700Bold",
+    "display": "BricolageGrotesque_800ExtraBold"
   } as const;
 
 export const spacing = {
