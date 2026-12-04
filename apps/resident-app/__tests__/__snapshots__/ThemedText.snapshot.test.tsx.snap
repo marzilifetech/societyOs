@@ -9,7 +9,7 @@ exports[`ThemedText caption variant snapshot 1`] = `
       null,
       [
         {
-          "color": "rgba(0,0,0,0.70)",
+          "color": "#5D5158",
           "fontSize": 14,
           "fontWeight": "400",
           "lineHeight": 19.599999999999998,
@@ -35,7 +35,7 @@ exports[`ThemedText default (body) variant snapshot 1`] = `
       null,
       [
         {
-          "color": "#000000",
+          "color": "#1D161A",
           "fontSize": 16,
           "fontWeight": "400",
           "lineHeight": 22.4,
@@ -61,7 +61,7 @@ exports[`ThemedText heading variant snapshot 1`] = `
       null,
       [
         {
-          "color": "#000000",
+          "color": "#1D161A",
           "fontSize": 26,
           "fontWeight": "700",
           "lineHeight": 31.2,
@@ -87,7 +87,7 @@ exports[`ThemedText label variant snapshot 1`] = `
       null,
       [
         {
-          "color": "rgba(0,0,0,0.70)",
+          "color": "#5D5158",
           "fontSize": 14,
           "fontWeight": "600",
           "letterSpacing": 0.8,
@@ -114,7 +114,7 @@ exports[`ThemedText muted variant snapshot 1`] = `
       null,
       [
         {
-          "color": "rgba(0,0,0,0.45)",
+          "color": "#5D5158",
           "fontSize": 14,
           "fontWeight": "400",
           "lineHeight": 22.400000000000002,
@@ -140,7 +140,7 @@ exports[`ThemedText subheading variant snapshot 1`] = `
       null,
       [
         {
-          "color": "#000000",
+          "color": "#1D161A",
           "fontSize": 22,
           "fontWeight": "600",
           "lineHeight": 30.799999999999997,
