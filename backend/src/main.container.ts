@@ -13,6 +13,7 @@ import { buildHelmetOptions } from './common/config/helmet.config';
 import { setupSwagger } from './common/config/swagger.config';
 import { shutdownState } from './common/health/health.controller';
 import { initSentry, flushSentry } from './common/logging/sentry';
+import { startRuntimeMetrics } from './common/metrics/runtime-metrics';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, { bufferLogs: true });
@@ -72,6 +73,14 @@ async function bootstrap() {
   const log = new Logger('Bootstrap');
   log.log(`SocietyOS backend running on port ${port} (env=${config.get('NODE_ENV')})`);
 
+  // Event-loop delay and memory, once a minute (ARCHITECTURE.md §8: measure
+  // first). With the per-route request logs, scripts/perf/latency-report.ts
+  // says where time goes before anything is "optimised".
+  const runtimeLog = new Logger('Runtime');
+  const stopRuntimeMetrics = startRuntimeMetrics((sample) =>
+    runtimeLog.log({ msg: 'runtime', ...sample }),
+  );
+
   // --- Graceful shutdown ---
   // SIGTERM → flip drain flag (5s grace) → close HTTP, drain queues, disconnect.
   let shuttingDown = false;
@@ -79,6 +88,7 @@ async function bootstrap() {
     if (shuttingDown) return;
     shuttingDown = true;
     log.warn(`Received ${signal} — beginning graceful shutdown`);
+    stopRuntimeMetrics();
 
     // 1) Flip drain flag so health endpoints return 503 (LB pulls us out).
     shutdownState.draining = true;

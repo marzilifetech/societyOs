@@ -403,8 +403,11 @@ are Node and SQL fixes:
   (society broadcasts already batch theirs);
 - missing indexes on `Visitor`, `MaintenanceBill` and `ServiceRequest`.
 
-**Measure first.** Per-route latency (p50/p95/p99) from the request logs,
-event-loop delay and memory every minute, slow queries from the database, and k6
+**Measure first.** Per-route latency (p50/p95/p99) from the request logs —
+each "request completed" line carries its route template, and
+`backend/scripts/perf/latency-report.ts` turns a log into the table — the
+`runtime` line every minute (event-loop delay p50/p99/max, RSS, heap), slow
+queries from the database, and k6
 scenarios (resident home, staff gate, admin dashboard, SOS) at 500 virtual users
 against a local stack limited to 2 CPUs — never against production. Fix in
 order of gain against risk: the connection pool, the auth chain, pagination,

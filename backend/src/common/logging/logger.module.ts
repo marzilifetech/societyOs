@@ -3,6 +3,8 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import type { Request, Response } from 'express';
 import { LoggerModule } from 'nestjs-pino';
 
+import { routeTemplate } from '../metrics/route-template';
+
 const PII_REDACT_PATHS = [
   // Headers
   'req.headers.authorization',
@@ -38,9 +40,14 @@ const PII_REDACT_PATHS = [
             level: config.get('LOG_LEVEL', isProd ? 'info' : 'debug'),
             // Use the request id set by RequestIdMiddleware
             genReqId: (req: any, _res: any) => req.id ?? req.headers['x-request-id'],
-            customProps: (req: Request) => ({
-              requestId: (req as any).id,
-            }),
+            // The route TEMPLATE (`/v1/notices/:id`) once one matched, so the
+            // "request completed" lines group by endpoint for the latency
+            // report (scripts/perf/latency-report.ts). pino-http re-reads
+            // this when the response finishes, after routing.
+            customProps: (req: Request) => {
+              const route = routeTemplate(req);
+              return { requestId: (req as any).id, ...(route ? { route } : {}) };
+            },
             redact: {
               paths: PII_REDACT_PATHS,
               censor: '[REDACTED]',
