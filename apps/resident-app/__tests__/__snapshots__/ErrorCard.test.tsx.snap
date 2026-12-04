@@ -16,7 +16,7 @@ exports[`ErrorCard snapshot with retry button 1`] = `
       [
         {
           "backgroundColor": "#FFFFFF",
-          "borderColor": "rgba(0,0,0,0.07)",
+          "borderColor": "#F0E6EC",
           "borderRadius": 16,
           "borderWidth": 1,
           "elevation": 2,
@@ -52,7 +52,7 @@ exports[`ErrorCard snapshot with retry button 1`] = `
       }
     >
       <Icon
-        color="#C42847"
+        color="#B91C1C"
         name="alert-circle"
         size={23.52}
       />
@@ -64,7 +64,7 @@ exports[`ErrorCard snapshot with retry button 1`] = `
           {},
           null,
           {
-            "color": "#000000",
+            "color": "#1D161A",
             "fontSize": 16,
             "lineHeight": 25.6,
             "marginTop": 16,
@@ -109,7 +109,7 @@ exports[`ErrorCard snapshot with retry button 1`] = `
       style={
         {
           "alignItems": "center",
-          "backgroundColor": "#141414",
+          "backgroundColor": "#67003D",
           "borderColor": "transparent",
           "borderRadius": 999,
           "borderWidth": 0,
@@ -150,7 +150,7 @@ exports[`ErrorCard snapshot with retry button 1`] = `
           {},
           null,
           {
-            "color": "rgba(0,0,0,0.45)",
+            "color": "#5D5158",
             "fontSize": 14,
             "marginTop": 16,
             "textAlign": "center",
@@ -181,7 +181,7 @@ exports[`ErrorCard snapshot without retry button 1`] = `
       [
         {
           "backgroundColor": "#FFFFFF",
-          "borderColor": "rgba(0,0,0,0.07)",
+          "borderColor": "#F0E6EC",
           "borderRadius": 16,
           "borderWidth": 1,
           "elevation": 2,
@@ -217,7 +217,7 @@ exports[`ErrorCard snapshot without retry button 1`] = `
       }
     >
       <Icon
-        color="#C42847"
+        color="#B91C1C"
         name="alert-circle"
         size={23.52}
       />
@@ -229,7 +229,7 @@ exports[`ErrorCard snapshot without retry button 1`] = `
           {},
           null,
           {
-            "color": "#000000",
+            "color": "#1D161A",
             "fontSize": 16,
             "lineHeight": 25.6,
             "marginTop": 16,
@@ -248,7 +248,7 @@ exports[`ErrorCard snapshot without retry button 1`] = `
           {},
           null,
           {
-            "color": "rgba(0,0,0,0.45)",
+            "color": "#5D5158",
             "fontSize": 14,
             "marginTop": 16,
             "textAlign": "center",
