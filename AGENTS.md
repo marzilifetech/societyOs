@@ -4,8 +4,10 @@ The short version, plus the things that will bite you. The full rules are in
 [`docs/guidelines/`](docs/guidelines/README.md) — read
 [RULEBOOK.md](docs/guidelines/RULEBOOK.md) before writing code,
 [ARCHITECTURE.md](docs/guidelines/ARCHITECTURE.md) before touching imports or
-data access, and [DESIGN-SYSTEM.md](docs/guidelines/DESIGN-SYSTEM.md) before
-writing any visual value.
+data access, [DESIGN-SYSTEM.md](docs/guidelines/DESIGN-SYSTEM.md) before
+writing any visual value, [COMPONENTS.md](docs/guidelines/COMPONENTS.md) before
+building a screen, and [NOTIFICATIONS.md](docs/guidelines/NOTIFICATIONS.md)
+before touching anything that sends one.
 
 ## What this repo is
 
@@ -30,7 +32,11 @@ management product for an audience that is mostly 50+.
    `prisma db push` on every push to `main`, so a schema edit is a production
    DDL change.
 4. **A committed snapshot changing.** `.snap` files are the visual contract.
-   Never run `jest -u` to make a refactor pass.
+   Never run `jest -u` to make a refactor pass. An intended visual change, once
+   approved, is `jest -u` on one file in a commit of its own named
+   `test(<scope>): accept visual change — <Component>`
+   ([TESTING.md](docs/guidelines/TESTING.md) §4.1); `pnpm snapshots:check`
+   enforces the shape.
 5. **A committed generated artefact changing** —
    `backend/contract/routes.snapshot.txt`, `openapi.json`,
    `packages/tokens/generated/**`.
@@ -98,18 +104,57 @@ pnpm install
 pnpm lint && pnpm typecheck && pnpm test && pnpm knip && pnpm format:check
 
 # per target
-pnpm --filter @societyos/backend test                 # 67 unit suites
+pnpm --filter @societyos/backend test                 # 74 unit suites
 pnpm --filter @societyos/backend contract:check       # route + openapi drift
 pnpm --filter @societyos/backend exec jest --config test/jest-e2e.json
-pnpm --filter @societyos/resident-app test            # 69 suites, 9 snapshot
-pnpm --filter @societyos/staff-app test               # 27 suites, 3 snapshot
+pnpm --filter @societyos/resident-app test            # 57 suites, 10 snapshot
+pnpm --filter @societyos/staff-app test               # 25 suites, 5 snapshot
+pnpm --filter @marzi/ui-native test                   # jest
+pnpm --filter @marzi/ui-web test                      # vitest + axe + token-class guard
 pnpm --filter @societyos/admin-web build              # Amplify SSR packaging
 pnpm --filter @marzi/tokens generate                  # then commit the diff
+
+# repo checks (CI's docs job)
+pnpm docs:check          # guideline § references, links, component coverage
+pnpm snapshots:check     # the snapshot protocol over origin/main..HEAD
+pnpm test:scripts        # the checks' own tests
 ```
+
+On this machine, jest needs `--no-watchman`, and `node --test` takes files, not
+a directory.
 
 The backend e2e suite **truncates every table** and refuses any database whose
 name does not end in `_e2e` or `_test`. This machine has ~55 local databases
 including the live dev `societyos`. Do not weaken that guard.
+
+## Pitfalls that have already bitten
+
+- **A colour is a ramp and a role.** `primary` is
+  `{ DEFAULT, foreground, 50…900 }`. Spreading a semantic string over the ramp
+  made every `bg-primary-500` render nothing (`5561d3e`); each Expo app's
+  `__tests__/tailwind-config.test.ts` resolves its real config to catch it.
+- **`primary` is a fill; `primary-ink` is maroon as text.** It lifts to a light
+  rose in dark mode, where `primary` as text fails contrast. Teal is never text
+  on a light surface (2.4:1) — use `secondary-ink`.
+- **`Constants.isDevice` does not exist** in expo-constants 18. A check on it
+  silently skipped push registration on every staff phone. Use `expo-device`;
+  `marzi/no-constants-is-device` bans the old one.
+- **iOS reads a push's data from `body`.** expo-notifications reads
+  `userInfo["body"]`, so a direct APNs payload nests `data` under a top-level
+  `body` key, or taps route nowhere. `push-message.ts` does it; a test pins it.
+- **Tailwind compiles only what is in `content`.** A package that ships class
+  names (`ui-web`, `ui-native`) must be in every consuming app's `content`
+  globs, or its classes vanish without an error.
+- **`compat.ts` is pinned on purpose.** The apps' `useTheme` reads
+  `COMPAT_CANVAS`/`COMPAT_INK`; changing them repaints every unmigrated screen.
+  Only the planned visible switch changes them.
+- **NativeWind drops a `Pressable`'s function `style`.**
+  `style={({ pressed }) => …}` is never applied under NativeWind 4.1. Use
+  `Tappable` from `@marzi/ui-native`.
+- **`next dev` caches Tailwind output and routes.** After changing
+  `tailwind.config.ts` or adding a route, restart it (and clear
+  `apps/admin-web/.next/cache` if the CSS looks stale) before trusting a
+  screenshot.
 
 ## Known-open, verified, unfixed
 

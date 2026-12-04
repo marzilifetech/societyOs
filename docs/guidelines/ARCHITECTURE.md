@@ -10,6 +10,7 @@ This answers **what may import what, and why**. For _where a file goes_, see
 - [5. Tenancy — read before touching data access](#5-tenancy--read-before-touching-data-access)
 - [6. The API contract](#6-the-api-contract)
 - [7. Known boundary violations](#7-known-boundary-violations)
+- [8. Performance — measure first; when Rust would be justified](#8-performance--measure-first-when-rust-would-be-justified)
 
 ---
 
@@ -62,10 +63,11 @@ makes it unit-testable in plain Node and — critically — safe for `admin-web`
 dependency closure to contain.
 
 Prop contracts live there too, as `ComponentContract<P>` types that both
-renderers must satisfy. A type-level conformance test fails the build when one
-side drifts. That is the entire point of the exercise: today `Button` exists in
-four places with `children` vs `label`, `onClick` vs `onPress` and `danger` vs
-`destructive`, and nothing catches it.
+renderers must satisfy. Each renderer's tests assign its components to their
+contracts, so a prop renamed on one side only fails the typecheck gate. That is
+the entire point of the exercise: `Button` once existed in four places with
+`children` vs `label`, `onClick` vs `onPress` and `danger` vs `destructive`, and
+nothing caught it. The app-local copies remain until their screens migrate.
 
 ---
 
@@ -110,6 +112,12 @@ So **any dependency path from `admin-web` to `react-native` breaks the
 production web deploy.** Not slowly, not subtly: the build container runs out of
 memory. This is why `ui-core` is platform-free and why `ui-web` may not import
 `ui-native`.
+
+Enforced twice: `@marzi/ui-web`'s lint config bans `react-native`, `expo`,
+`nativewind`, `@marzi/ui-native` and `@societyos/mobile-core` imports; and
+`scripts/check-admin-closure.mjs` (CI, `build-admin-web`) walks admin-web's
+declared dependency closure — through `@marzi/ui-web` and everything it
+depends on — and fails on any path to `react-native`.
 
 ### 3.2 Tailwind 3 is the common denominator
 
@@ -167,6 +175,21 @@ the install graph is a liability.
 `deploy-backend.yml` deploys the backend on push to `main` and runs
 `prisma db push`. Amplify deploys `admin-web` on push. There is no staging gate
 in between. Hence: never commit to `main`.
+
+### 3.6 The app's Tailwind compiles the library's classes
+
+`@marzi/ui-web` ships class names, not CSS. admin-web's Tailwind compiles them:
+its `content` includes `packages/ui-web/src` (minus tests), and its theme
+spreads `tailwindThemeExtend` from `@marzi/tokens/tailwind` — role keys only
+(`rounded-card`, `text-body`, `shadow-card`), beside Tailwind's own, so not one
+existing admin class changed meaning. The console's pre-v2 primary ramp keeps
+precedence until its visible switch; bare `bg-primary` (ui-web) reads the token
+variables from `@marzi/tokens/css`, imported in the root layout.
+
+A class that is not in the content globs is not compiled, silently: when you add
+a package that ships classes, add it to every consuming app's `content`. ui-web's
+own gallery test checks that every class it renders exists in the token theme
+(TESTING.md §9).
 
 ---
 
@@ -345,17 +368,60 @@ the push token and is rate-limited). The other four are §5's open finding.
 
 ## 7. Known boundary violations
 
-Recorded so they are debt, not precedent. Each is a `// TODO(arch)` in code.
+Recorded so they are debt, not precedent. This table is the only record: none
+is marked in code (an earlier version of this page said each was a
+`// TODO(arch)`; none ever was). Fixing one in `common/tenancy` or
+`common/auth` is a stop-and-ask change.
 
-| Violation                                                                                                                    | Why it is wrong                                                                                 | Status             |
-| ---------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------ |
-| `common/guards/permissions.guard.ts` imports `AdminAccessService` from `modules/admin-access`                                | Platform code depending upward on a feature module. It is also why `core-identity` cannot boot. | Phase 3a           |
-| `$transaction` returns the un-extended Prisma client                                                                         | Defeats tenancy for ~20 call sites                                                              | Phase 3a           |
-| `modules/admin` cross-injects `ServiceRequestService`                                                                        | Crosses a context boundary                                                                      | Phase 3d           |
-| `admin.service.ts` is 3,789 lines; `admin.controller.ts` has 115 routes                                                      | Not a boundary, a bucket                                                                        | Phase 3d           |
-| Notifications live in four places: `modules/notification/`, `modules/notifications/`, `common/notification/`, `common/push/` | Two `push.service.ts` files; `common/push/` is dead (15 lines, zero importers)                  | Phase 3b           |
-| `AuditInterceptor` is provided and exported but never registered as `APP_INTERCEPTOR`                                        | Audit logging is not actually global                                                            | Phase 3a           |
-| The 4 global providers are duplicated between `app.module.ts` and `lambda/create-lambda-app.ts`                              | Two bootstraps that must be kept in sync by hand                                                | Phase 3b           |
-| 28 ad-hoc `@Query('page'\|'limit'\|'cursor')` across 11 controllers                                                          | `PaginatedResponse<T>` exists client-side only                                                  | Phase 3b           |
-| 52 inline `@Body()` types, counted per file in `backend/eslint-suppressions.json` (may only shrink)                          | The global `ValidationPipe` is a no-op on them                                                  | Phase 3b           |
-| `@societyos/ui` is a declared dependency of `admin-web` and `resident-app` with zero imports, and renders `<div>`/`<button>` | Could never have worked in an Expo app                                                          | Deleted in Phase 2 |
+| Violation                                                                                                                                                                                      | Why it is wrong                                                                                 | Status             |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------ |
+| `common/guards/permissions.guard.ts` imports `AdminAccessService` from `modules/admin-access`                                                                                                  | Platform code depending upward on a feature module. It is also why `core-identity` cannot boot. | Phase 3a           |
+| `common/auth/jwt-core.module.ts` and `common/tenancy/tenant.middleware.ts` import `modules/auth`                                                                                               | Platform code depending upward on a feature module — found December 2026                        | Phase 3a           |
+| `$transaction` returns the un-extended Prisma client                                                                                                                                           | Defeats tenancy for ~20 call sites                                                              | Phase 3a           |
+| `modules/admin` cross-injects `ServiceRequestService`                                                                                                                                          | Crosses a context boundary                                                                      | Phase 3d           |
+| `admin.service.ts` is 4,047 lines; `admin.controller.ts` has 115 routes                                                                                                                        | Not a boundary, a bucket                                                                        | Phase 3d           |
+| Notifications live in three places: `modules/notification/` (one `notifyUser`), `modules/notifications/` (devices, inbox, preferences, the push doctor), `common/notification/` (the pipeline) | The dead `common/push/` was deleted in December 2026; the rest should be one context            | Phase 3b           |
+| `AuditInterceptor` is provided and exported but never registered as `APP_INTERCEPTOR`                                                                                                          | Audit logging is not actually global                                                            | Phase 3a           |
+| The 4 global providers are duplicated between `app.module.ts` and `lambda/create-lambda-app.ts`                                                                                                | Two bootstraps that must be kept in sync by hand                                                | Phase 3b           |
+| 28 ad-hoc `@Query('page'\|'limit'\|'cursor')` across 11 controllers                                                                                                                            | `PaginatedResponse<T>` exists client-side only                                                  | Phase 3b           |
+| 52 inline `@Body()` types, counted per file in `backend/eslint-suppressions.json` (may only shrink)                                                                                            | The global `ValidationPipe` is a no-op on them                                                  | Phase 3b           |
+| `@societyos/ui` is a declared dependency of `admin-web` and `resident-app` with zero imports, and renders `<div>`/`<button>`                                                                   | Could never have worked in an Expo app                                                          | Deleted in Phase 2 |
+
+---
+
+## 8. Performance — measure first; when Rust would be justified
+
+The backend is database-bound CRUD. Prisma's query engine is already Rust, and
+nothing CPU-heavy runs on the request path. The costs that matter are known and
+are Node and SQL fixes:
+
+- list queries with no `take` (163 of 214 `findMany` calls);
+- over-fetched relations (`include: { user: true }` on hot lists);
+- three to five queries per request in the auth chain;
+- per-recipient push: `send()` runs its own preference, device and log queries
+  for each user, so a caller that loops over recipients pays that per recipient
+  (society broadcasts already batch theirs);
+- missing indexes on `Visitor`, `MaintenanceBill` and `ServiceRequest`.
+
+**Measure first.** Per-route latency (p50/p95/p99) from the request logs,
+event-loop delay and memory every minute, slow queries from the database, and k6
+scenarios (resident home, staff gate, admin dashboard, SOS) at 500 virtual users
+against a local stack limited to 2 CPUs — never against production. Fix in
+order of gain against risk: the connection pool, the auth chain, pagination,
+`select` over `include`, sockets instead of polling, indexes where measurement
+shows a need.
+
+**Rust is justified only when all three hold**, measured after those fixes, at
+the target load:
+
+1. more than 60% of on-CPU time is in this app's own JavaScript — not in
+   Postgres, Prisma or JSON serialisation;
+2. the hot routes spend more than 20 ms of their own CPU time per request, at the
+   median;
+3. meeting p95 < 1.5 s would take more than four Node processes on the next
+   instance size, or the extra infrastructure over twelve months would cost more
+   than the rewrite.
+
+Today's load is about a hundredth of that line. Until a measurement crosses it,
+a rewrite is a cost with no benefit — and a second language the team has to
+operate.
