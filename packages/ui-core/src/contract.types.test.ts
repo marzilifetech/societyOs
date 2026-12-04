@@ -10,8 +10,10 @@ import type { Ref } from 'react';
 
 import type {
   ButtonProps,
+  CheckboxProps,
   ComponentContract,
   IconButtonProps,
+  SelectProps,
   SegmentedControlProps,
   TextFieldProps,
   TextProps,
@@ -74,4 +76,28 @@ it('lets each renderer type its ref to its own element', () => {
   const WebButton = (props: ButtonProps & { ref?: Ref<HTMLButtonElement> }): unknown => props;
   const conforms: ComponentContract<ButtonProps> = WebButton;
   expect(conforms).toBe(WebButton);
+});
+
+it('requires a visible label on a select and a checkbox, and keeps a select to its options', () => {
+  const options = [
+    { value: 'a', label: 'Tower A' },
+    { value: 'b', label: 'Tower B' },
+  ] as const;
+  // @ts-expect-error — no label
+  const unlabelled: SelectProps<'a' | 'b'> = {
+    value: 'a',
+    onChange: () => undefined,
+    options: [...options],
+  };
+  const select: SelectProps<'a' | 'b'> = {
+    label: 'Tower',
+    value: null,
+    onChange: () => undefined,
+    options: [...options],
+  };
+  // @ts-expect-error — not an option
+  select.value = 'c';
+  // @ts-expect-error — no label
+  const box: CheckboxProps = { value: true, onValueChange: () => undefined };
+  expect([unlabelled, select, box]).toHaveLength(3);
 });

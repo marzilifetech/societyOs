@@ -29,12 +29,17 @@ import { Badge, StatusChip } from './Badge';
 import { Banner } from './Banner';
 import { Button } from './Button';
 import { Card } from './Card';
+import { Checkbox } from './Checkbox';
+import { ChipGroup } from './ChipGroup';
 import { EmptyState } from './EmptyState';
 import { ErrorState } from './ErrorState';
 import { Heading } from './Heading';
 import { IconButton } from './IconButton';
+import { SegmentedControl } from './SegmentedControl';
+import { Select } from './Select';
 import { Skeleton } from './Skeleton';
 import { Spinner } from './Spinner';
+import { SwitchRow } from './SwitchRow';
 import { a11yViolations } from './test-support/a11y';
 import {
   arbitraryValues,
@@ -42,6 +47,7 @@ import {
   renderedClasses,
 } from './test-support/design-system';
 import { Text } from './Text';
+import { TextField } from './TextField';
 import { TextLink } from './TextLink';
 import { showToast, ToastHost } from './Toast';
 
@@ -217,6 +223,63 @@ function Gallery() {
   );
 }
 
+const CHOICES = [
+  { value: 'a', label: 'Tower A' },
+  { value: 'b', label: 'Tower B' },
+];
+
+/** Every form control, plain and in its error, hint, disabled and checked states. */
+function Forms() {
+  return (
+    <form aria-label="Forms">
+      <TextField label="Full name" value="" onChangeText={noop} placeholder="As on your Aadhaar" />
+      <TextField
+        label="Mobile number"
+        prefix="+91"
+        keyboardType="phone-pad"
+        value="98"
+        onChangeText={noop}
+        error="Enter all 10 digits."
+      />
+      <TextField
+        label="Email"
+        keyboardType="email-address"
+        value=""
+        onChangeText={noop}
+        hint="For receipts."
+      />
+      <TextField label="PIN" secureTextEntry value="" onChangeText={noop} disabled />
+      <TextField label="Notice" multiline value="" onChangeText={noop} />
+      <Select
+        label="Tower"
+        value={null}
+        onChange={noop}
+        options={CHOICES}
+        placeholder="Choose a tower"
+      />
+      <Select label="Wing" value="a" onChange={noop} options={CHOICES} error="Choose your wing." />
+      <SegmentedControl accessibilityLabel="Period" value="a" onChange={noop} options={CHOICES} />
+      <ChipGroup accessibilityLabel="Status" value={['a']} onChange={noop} options={CHOICES} />
+      <ChipGroup
+        multiple
+        accessibilityLabel="Tags"
+        value={['a', 'b']}
+        onChange={noop}
+        options={CHOICES}
+      />
+      <SwitchRow label="Visitor alerts" description="At the gate." value onValueChange={noop} />
+      <SwitchRow label="Night mode" value={false} onValueChange={noop} disabled />
+      <Checkbox
+        label="I agree to the society rules"
+        description="Read them first."
+        value
+        onValueChange={noop}
+      />
+      <Checkbox label="Remember me" value={false} onValueChange={noop} />
+    </form>
+  );
+}
+
 /** One AsyncState per state, each in its own section: each has a status region. */
 function States() {
   return (
@@ -250,6 +313,7 @@ async function renderToasts() {
 
 describe.each([
   ['components', async () => render(<Gallery />)],
+  ['form controls', async () => render(<Forms />)],
   ['screen states', async () => render(<States />)],
   ['toasts', renderToasts],
 ])('the design system — %s', (_name, mount) => {

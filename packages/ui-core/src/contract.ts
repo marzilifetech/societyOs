@@ -351,6 +351,35 @@ export type ChipGroupProps<T extends string> = BaseProps & {
   accessibilityLabel: string;
 };
 
+/**
+ * One choice from a list. Each renderer uses its platform's own picker — the
+ * phone's wheel or sheet, the browser's dropdown — which a 50+ reader has met
+ * before and which works with their accessibility settings.
+ */
+export type SelectProps<T extends string> = BaseProps & {
+  /** Always visible above the control. */
+  label: string;
+  /** `null` until something is chosen; the placeholder shows instead. */
+  value: T | null;
+  onChange: (value: T) => void;
+  options: SegmentedOption<T>[];
+  placeholder?: string;
+  hint?: string;
+  /** Shown under the control, announced, and its edge turns destructive. */
+  error?: string;
+  disabled?: boolean;
+};
+
+/** A yes/no that is part of a form (agree to terms); SwitchRow is for settings that apply at once. */
+export type CheckboxProps = BaseProps & {
+  /** Visible, and the checkbox's accessible name. */
+  label: string;
+  description?: string;
+  value: boolean;
+  onValueChange: (value: boolean) => void;
+  disabled?: boolean;
+};
+
 export type SwitchRowProps = BaseProps & {
   /** Visible, and the switch's accessible name. */
   label: string;
