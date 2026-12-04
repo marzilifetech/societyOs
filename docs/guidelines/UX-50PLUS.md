@@ -248,8 +248,7 @@ sentence and one switch.
 - **admin-web may be denser** — `DataTable density="compact"` for long lists —
   but text roles, contrast and 48px targets do not shrink. Admins are often
   50+ too.
-- **Bulk actions say what they did**: "Sent to 230 residents — 212 phones, 18
-  will see it in the app."
+- **Bulk actions say what they did**: "Delivered to 212 phones; 18 will see it in the app."
 - **Filters live in the URL**, so a filtered list can be shared and survives a
   refresh.
 - **`/care` is the resident's app**, in a WebView: it follows the app's rules
