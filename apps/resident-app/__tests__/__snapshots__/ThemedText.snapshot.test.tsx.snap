@@ -2,17 +2,23 @@
 
 exports[`ThemedText caption variant snapshot 1`] = `
 <Text
+  maxFontSizeMultiplier={2}
   style={
     [
-      {
-        "color": "rgba(0,0,0,0.70)",
-        "fontSize": 14,
-        "fontWeight": "400",
-        "lineHeight": 19.599999999999998,
-      },
-      undefined,
-      undefined,
-      undefined,
+      {},
+      null,
+      [
+        {
+          "color": "rgba(0,0,0,0.70)",
+          "fontSize": 14,
+          "fontWeight": "400",
+          "lineHeight": 19.599999999999998,
+        },
+        undefined,
+        undefined,
+        undefined,
+      ],
+      {},
     ]
   }
 >
@@ -22,17 +28,23 @@ exports[`ThemedText caption variant snapshot 1`] = `
 
 exports[`ThemedText default (body) variant snapshot 1`] = `
 <Text
+  maxFontSizeMultiplier={2}
   style={
     [
-      {
-        "color": "#000000",
-        "fontSize": 16,
-        "fontWeight": "400",
-        "lineHeight": 22.4,
-      },
-      undefined,
-      undefined,
-      undefined,
+      {},
+      null,
+      [
+        {
+          "color": "#000000",
+          "fontSize": 16,
+          "fontWeight": "400",
+          "lineHeight": 22.4,
+        },
+        undefined,
+        undefined,
+        undefined,
+      ],
+      {},
     ]
   }
 >
@@ -42,17 +54,23 @@ exports[`ThemedText default (body) variant snapshot 1`] = `
 
 exports[`ThemedText heading variant snapshot 1`] = `
 <Text
+  maxFontSizeMultiplier={2}
   style={
     [
-      {
-        "color": "#000000",
-        "fontSize": 26,
-        "fontWeight": "700",
-        "lineHeight": 31.2,
-      },
-      undefined,
-      undefined,
-      undefined,
+      {},
+      null,
+      [
+        {
+          "color": "#000000",
+          "fontSize": 26,
+          "fontWeight": "700",
+          "lineHeight": 31.2,
+        },
+        undefined,
+        undefined,
+        undefined,
+      ],
+      {},
     ]
   }
 >
@@ -62,18 +80,24 @@ exports[`ThemedText heading variant snapshot 1`] = `
 
 exports[`ThemedText label variant snapshot 1`] = `
 <Text
+  maxFontSizeMultiplier={2}
   style={
     [
-      {
-        "color": "rgba(0,0,0,0.70)",
-        "fontSize": 14,
-        "fontWeight": "600",
-        "letterSpacing": 0.8,
-        "textTransform": "uppercase",
-      },
-      undefined,
-      undefined,
-      undefined,
+      {},
+      null,
+      [
+        {
+          "color": "rgba(0,0,0,0.70)",
+          "fontSize": 14,
+          "fontWeight": "600",
+          "letterSpacing": 0.8,
+          "textTransform": "uppercase",
+        },
+        undefined,
+        undefined,
+        undefined,
+      ],
+      {},
     ]
   }
 >
@@ -83,17 +107,23 @@ exports[`ThemedText label variant snapshot 1`] = `
 
 exports[`ThemedText muted variant snapshot 1`] = `
 <Text
+  maxFontSizeMultiplier={2}
   style={
     [
-      {
-        "color": "rgba(0,0,0,0.45)",
-        "fontSize": 14,
-        "fontWeight": "400",
-        "lineHeight": 22.400000000000002,
-      },
-      undefined,
-      undefined,
-      undefined,
+      {},
+      null,
+      [
+        {
+          "color": "rgba(0,0,0,0.45)",
+          "fontSize": 14,
+          "fontWeight": "400",
+          "lineHeight": 22.400000000000002,
+        },
+        undefined,
+        undefined,
+        undefined,
+      ],
+      {},
     ]
   }
 >
@@ -103,17 +133,23 @@ exports[`ThemedText muted variant snapshot 1`] = `
 
 exports[`ThemedText subheading variant snapshot 1`] = `
 <Text
+  maxFontSizeMultiplier={2}
   style={
     [
-      {
-        "color": "#000000",
-        "fontSize": 22,
-        "fontWeight": "600",
-        "lineHeight": 30.799999999999997,
-      },
-      undefined,
-      undefined,
-      undefined,
+      {},
+      null,
+      [
+        {
+          "color": "#000000",
+          "fontSize": 22,
+          "fontWeight": "600",
+          "lineHeight": 30.799999999999997,
+        },
+        undefined,
+        undefined,
+        undefined,
+      ],
+      {},
     ]
   }
 >
