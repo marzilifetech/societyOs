@@ -46,6 +46,7 @@
         {
           "icon": "./assets/notification-icon.png",
           "color": "#6E0043",
+          "defaultChannel": "community",
           "sounds": []
         }
       ],

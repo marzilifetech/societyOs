@@ -66,8 +66,9 @@ export function NotificationOnboarding({ active }: { active: boolean }) {
         const granted = await ensurePermission();
         if (cancelled || !granted) return;
         await registerDeviceToken();
-      } catch {
-        /* best-effort: never let notification setup break app start */
+      } catch (err) {
+        // Best effort: notification setup must never break app start.
+        if (__DEV__) console.warn('[push] onboarding failed', err);
       }
     })();
 

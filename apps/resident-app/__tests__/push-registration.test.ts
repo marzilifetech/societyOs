@@ -10,6 +10,8 @@ jest.mock('expo-notifications', () => ({
   getPermissionsAsync: jest.fn().mockResolvedValue({ status: 'granted' }),
   getDevicePushTokenAsync: jest.fn().mockResolvedValue({ type: 'android', data: 'fcm-1' }),
   addPushTokenListener: jest.fn(() => ({ remove: jest.fn() })),
+  setNotificationCategoryAsync: jest.fn().mockResolvedValue(null),
+  setNotificationChannelAsync: jest.fn().mockResolvedValue(null),
   AndroidImportance: { MIN: 1, LOW: 2, DEFAULT: 3, HIGH: 4, MAX: 5 },
   AndroidNotificationVisibility: { UNKNOWN: 0, PUBLIC: 1, PRIVATE: 2, SECRET: 3 },
   DEFAULT_ACTION_IDENTIFIER: 'default',
@@ -22,9 +24,17 @@ jest.mock('../src/store/auth.store', () => ({ useAuthStore: { getState: () => mo
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
+import { AppState, Platform } from 'react-native';
 
 import { api } from '../src/lib/api';
-import { registerDeviceToken, unregisterDeviceToken } from '../src/lib/push';
+import {
+  ensureAndroidChannels,
+  registerDeviceToken,
+  registerWithRetry,
+  setupNotificationCategories,
+  subscribeToForegroundRegistration,
+  unregisterDeviceToken,
+} from '../src/lib/push';
 
 const post = api.post as jest.Mock;
 const devicePosts = () => post.mock.calls.filter(([path]) => path === '/notifications/devices');
@@ -133,4 +143,109 @@ it('release is bounded when the server never answers', async () => {
   } finally {
     jest.useRealTimers();
   }
+});
+
+describe('registration outcomes and retry', () => {
+  const noSleep = () => Promise.resolve();
+
+  it('reports what happened instead of swallowing it', async () => {
+    await expect(registerDeviceToken()).resolves.toBe('registered');
+    (Notifications.getPermissionsAsync as jest.Mock).mockResolvedValueOnce({ status: 'denied' });
+    signIn('resB');
+    await expect(registerDeviceToken()).resolves.toBe('no_permission');
+    post.mockRejectedValueOnce(new Error('offline'));
+    await expect(registerDeviceToken()).resolves.toBe('failed');
+  });
+
+  it('retries a failed POST until it lands', async () => {
+    // A failed POST used to be retried only at the next cold start, so a
+    // resident who signed in on a bad connection got no pushes all day.
+    post.mockRejectedValueOnce(new Error('offline')).mockRejectedValueOnce(new Error('offline'));
+    await expect(registerWithRetry({ delaysMs: [1, 1, 1], sleep: noSleep })).resolves.toBe(
+      'registered',
+    );
+    expect(devicePosts()).toHaveLength(3);
+  });
+
+  it('does not retry when the resident has not allowed notifications', async () => {
+    (Notifications.getPermissionsAsync as jest.Mock).mockResolvedValue({ status: 'denied' });
+    try {
+      await expect(registerWithRetry({ delaysMs: [1, 1, 1], sleep: noSleep })).resolves.toBe(
+        'no_permission',
+      );
+      expect(Notifications.getPermissionsAsync).toHaveBeenCalledTimes(1);
+    } finally {
+      (Notifications.getPermissionsAsync as jest.Mock).mockResolvedValue({ status: 'granted' });
+    }
+  });
+
+  it('stops retrying once cancelled (sign-out, unmount)', async () => {
+    post.mockRejectedValue(new Error('offline'));
+    try {
+      let cancelled = false;
+      const sleep = () => {
+        cancelled = true;
+        return Promise.resolve();
+      };
+      await registerWithRetry({ delaysMs: [1, 1, 1], sleep, isCancelled: () => cancelled });
+      expect(devicePosts()).toHaveLength(1);
+    } finally {
+      post.mockResolvedValue({});
+    }
+  });
+});
+
+it('registers when the app comes back to the foreground with permission now granted', async () => {
+  // Granting notifications from the OS settings (or the troubleshoot screen)
+  // used to register nothing until the next cold start.
+  let onChange: ((state: string) => void) | undefined;
+  const remove = jest.fn();
+  const spy = jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, handler) => {
+    onChange = handler as (state: string) => void;
+    return { remove } as unknown as ReturnType<typeof AppState.addEventListener>;
+  });
+  try {
+    const sub = subscribeToForegroundRegistration();
+    onChange?.('active');
+    await new Promise((r) => setImmediate(r));
+    expect(devicePosts()).toHaveLength(1);
+    sub.remove();
+    expect(remove).toHaveBeenCalled();
+  } finally {
+    spy.mockRestore();
+  }
+});
+
+it('registers the action categories on Android as well as iOS', async () => {
+  const original = Platform.OS;
+  Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true });
+  try {
+    await setupNotificationCategories();
+  } finally {
+    Object.defineProperty(Platform, 'OS', { value: original, configurable: true });
+  }
+  expect(Notifications.setNotificationCategoryAsync).toHaveBeenCalled();
+});
+
+it("creates the channel app.json names as FCM's default", async () => {
+  // Without a default, a push FCM draws while the app has not created its
+  // channels yet lands on Android's "Miscellaneous" fallback channel.
+
+  const appJson = require('../app.json') as { expo: { plugins: unknown[] } };
+  const plugin = appJson.expo.plugins.find(
+    (p): p is [string, { defaultChannel?: string }] =>
+      Array.isArray(p) && p[0] === 'expo-notifications',
+  );
+  const defaultChannel = plugin?.[1].defaultChannel;
+  expect(defaultChannel).toBeTruthy();
+
+  const original = Platform.OS;
+  Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true });
+  try {
+    await ensureAndroidChannels();
+  } finally {
+    Object.defineProperty(Platform, 'OS', { value: original, configurable: true });
+  }
+  const ids = (Notifications.setNotificationChannelAsync as jest.Mock).mock.calls.map(([id]) => id);
+  expect(ids).toContain(defaultChannel);
 });

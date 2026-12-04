@@ -45,7 +45,8 @@ import {
   setupNotificationCategories,
   setupTapRouting,
   ensureAndroidChannels,
-  registerDeviceToken,
+  registerWithRetry,
+  subscribeToForegroundRegistration,
   subscribeToTokenRotation,
   subscribeToForegroundReceived,
 } from '../src/lib/push';
@@ -196,31 +197,44 @@ export default function RootLayout() {
     return () => sub.remove();
   }, []);
 
-  // Register the NATIVE FCM device token for whoever is signed in, and
-  // re-register whenever FCM rotates it. Keyed on the USER, not the access
-  // token: keyed on the token it re-ran on every refresh, and a refresh landing
-  // mid-setup left the rotation listener subscribed with nothing to remove it.
+  // Channels and action categories at launch, signed in or not. They used to
+  // be created only after sign-in, so a push arriving before that (or a
+  // tray notification FCM drew while signed out) landed on Android's fallback
+  // channel. Both calls are idempotent.
+  useEffect(() => {
+    Promise.all([ensureAndroidChannels(), setupNotificationCategories()]).catch((err) => {
+      // Push setup must never break the app.
+      if (__DEV__) console.warn('[push] channel/category setup failed', err);
+    });
+  }, []);
+
+  // Register the native device token for whoever is signed in, re-register
+  // whenever it rotates, and again each time the app returns to the
+  // foreground (permission granted from Settings). Keyed on the USER, not the
+  // access token: keyed on the token it re-ran on every refresh, and a refresh
+  // landing mid-setup left the rotation listener subscribed with nothing to
+  // remove it.
   useEffect(() => {
     if (!isHydrated || !userId) return;
     let cancelled = false;
-    let sub: ReturnType<typeof subscribeToTokenRotation> | undefined;
+    let rotation: ReturnType<typeof subscribeToTokenRotation> | undefined;
+    const foreground = subscribeToForegroundRegistration();
     (async () => {
-      // Channels must exist before requesting the token so the first push
-      // lands on the correct (high-importance) channel.
+      // Channels must exist before the token is requested, so the first push
+      // lands on the right channel. Already done at launch; idempotent.
       await ensureAndroidChannels();
-      // iOS action categories — must be registered before any actionable
-      // push arrives or the buttons won't render. Idempotent.
-      await setupNotificationCategories();
       if (cancelled) return;
-      await registerDeviceToken();
+      await registerWithRetry({ isCancelled: () => cancelled });
       if (cancelled) return;
-      sub = subscribeToTokenRotation();
-    })().catch(() => {
-      /* best-effort: push setup must never break the app */
+      rotation = subscribeToTokenRotation();
+    })().catch((err) => {
+      // Push setup must never break the app.
+      if (__DEV__) console.warn('[push] registration setup failed', err);
     });
     return () => {
       cancelled = true;
-      sub?.remove();
+      rotation?.remove();
+      foreground.remove();
     };
   }, [isHydrated, userId]);
 

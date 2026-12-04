@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
-import { Platform, Linking } from 'react-native';
+import { AppState, Platform, Linking } from 'react-native';
 
 import {
   notificationEntityId,
@@ -20,13 +20,11 @@ const applicationId =
   'com.marzi.resident';
 
 /**
- * iOS action categories. The id MUST match the backend's `data.actionGroup`
- * (mirrored to `aps.category`) so iOS renders the right buttons. On Android
- * we don't need this — actions are attached to the notification at build time
- * by our data-only handler (see backend push.service.ts and any client-side
- * background notification builder).
+ * Action categories. The id MUST match the backend's `data.actionGroup`
+ * (mirrored to `aps.category`) so the right buttons render. Registered on both
+ * platforms — see {@link setupNotificationCategories}.
  */
-const IOS_CATEGORIES: Notifications.NotificationCategory[] = [
+const ACTION_CATEGORIES: Notifications.NotificationCategory[] = [
   {
     identifier: 'visitor_approval',
     actions: [
@@ -282,14 +280,19 @@ export function setupNotificationHandler() {
 }
 
 /**
- * Register iOS action categories so the system can render Approve/Reject buttons
- * on the lockscreen and notification center. Safe to call multiple times — Expo
- * dedupes by identifier. No-op on Android.
+ * Register the action categories so the system can render Approve/Reject
+ * buttons. Safe to call multiple times — Expo dedupes by identifier.
+ *
+ * Both platforms: iOS uses them on the lockscreen today; on Android an
+ * FCM-drawn notification ignores them, but a data-only prompt rendered by
+ * expo-notifications picks them up, so the backend can enable Android buttons
+ * later without another app build.
  */
 export async function setupNotificationCategories() {
-  if (Platform.OS !== 'ios') return;
   await Promise.all(
-    IOS_CATEGORIES.map((c) => Notifications.setNotificationCategoryAsync(c.identifier, c.actions)),
+    ACTION_CATEGORIES.map((c) =>
+      Notifications.setNotificationCategoryAsync(c.identifier, c.actions),
+    ),
   );
 }
 
@@ -376,31 +379,76 @@ export function openChannelSettings(channelId: string): Promise<void> {
   ]).catch(() => openNotificationSettings());
 }
 
+/** What one registration attempt did. Only `failed` and `no_token` are worth retrying. */
+export type RegistrationOutcome = 'registered' | 'no_permission' | 'no_token' | 'failed';
+
 /**
- * Register the native FCM device token with the backend. Cheap to repeat: a
- * token already confirmed for this user in this process is not re-posted.
- * Channels + permission must already be set
- * up by the caller. Best-effort — swallows errors (e.g. iOS Simulator has no
- * APNS and getDevicePushTokenAsync throws).
+ * Register the native device token with the backend. Cheap to repeat: a token
+ * already confirmed for this user in this process is not re-posted. Channels
+ * and permission must already be set up by the caller. Never throws.
  */
-export async function registerDeviceToken(): Promise<void> {
+export async function registerDeviceToken(): Promise<RegistrationOutcome> {
   try {
     // Do NOT request permission here — only register when it is ALREADY
     // granted. The one-shot OS prompt is owned by NotificationOnboarding,
     // which asks right after sign-in and calls this once the user allows.
     const { status } = await Notifications.getPermissionsAsync();
-    if (status !== 'granted') return;
+    if (status !== 'granted') return 'no_permission';
 
     // getDevicePushTokenAsync returns the NATIVE token: an FCM registration
-    // token on Android, an APNS token on iOS. This is what the Firebase Admin
-    // SDK needs (Expo push tokens would be rejected).
+    // token on Android, an APNs token on iOS. The backend routes each to the
+    // right provider (Expo push tokens would be rejected).
     const token = await settleWithin(readDevicePushToken(), 10_000, null);
-    if (!token) return;
+    if (!token) return 'no_token';
 
     await postDeviceToken(token);
-  } catch {
-    /* best-effort — e.g. no APNS on iOS Simulator */
+    return 'registered';
+  } catch (err) {
+    // e.g. offline, or no APNs on an older iOS Simulator.
+    if (__DEV__) console.warn('[push] device registration failed', err);
+    return 'failed';
   }
+}
+
+/** Waits used by {@link registerWithRetry}: soon, then less often. */
+const RETRY_DELAYS_MS = [2_000, 10_000, 30_000];
+
+/**
+ * Register, retrying a failed attempt a few times. A failed POST used to wait
+ * for the next cold start, so a resident who signed in on a bad connection got
+ * no pushes for the rest of the day. Stops at once when permission is missing
+ * (asking is NotificationOnboarding's job) or when `isCancelled` says so.
+ */
+export async function registerWithRetry({
+  delaysMs = RETRY_DELAYS_MS,
+  sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)),
+  isCancelled = () => false,
+}: {
+  delaysMs?: readonly number[];
+  sleep?: (ms: number) => Promise<void>;
+  isCancelled?: () => boolean;
+} = {}): Promise<RegistrationOutcome> {
+  let outcome = await registerDeviceToken();
+  for (const delay of delaysMs) {
+    if (outcome === 'registered' || outcome === 'no_permission') break;
+    await sleep(delay);
+    if (isCancelled()) break;
+    outcome = await registerDeviceToken();
+  }
+  return outcome;
+}
+
+/**
+ * Re-register whenever the app returns to the foreground. Covers permission
+ * granted from the OS settings or the troubleshoot screen, which used to
+ * register nothing until the next cold start. Cheap: an already-confirmed
+ * user+token is not re-posted.
+ */
+export function subscribeToForegroundRegistration(): { remove: () => void } {
+  const sub = AppState.addEventListener('change', (state) => {
+    if (state === 'active') void registerDeviceToken();
+  });
+  return { remove: () => sub.remove() };
 }
 
 async function readDevicePushToken(): Promise<string | null> {

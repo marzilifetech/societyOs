@@ -14,6 +14,7 @@ import {
   ensurePermission,
   openChannelSettings,
   openNotificationSettings,
+  registerDeviceToken,
 } from '../../src/lib/push';
 
 /**
@@ -43,8 +44,13 @@ export default function NotificationSetupScreen() {
         await openNotificationSettings();
       } else {
         const ok = await ensurePermission();
-        if (ok) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-        if (!ok) await openNotificationSettings();
+        if (ok) {
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+          // Allowing here used to register nothing until the next cold start.
+          await registerDeviceToken();
+        } else {
+          await openNotificationSettings();
+        }
       }
     } finally {
       setBusy(false);
