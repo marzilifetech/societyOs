@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { ErrorCard } from '../../src/components/ErrorCard';
@@ -165,7 +166,7 @@ export default function TrackRequestScreen() {
 
   if (isLoading) {
     return (
-      <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+      <View style={{ flex: 1, backgroundColor: palette.background }}>
         <ScreenHeader title="Track Request" />
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
           <Text style={{ color: t.textMuted, fontSize: t.fontBase }}>Loading…</Text>
@@ -176,7 +177,7 @@ export default function TrackRequestScreen() {
 
   if (!request) {
     return (
-      <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+      <View style={{ flex: 1, backgroundColor: palette.background }}>
         <ScreenHeader title="Track Request" />
         <ErrorCard
           message="This request couldn't be loaded. Please try again — your request is safe."
@@ -189,7 +190,7 @@ export default function TrackRequestScreen() {
   // Cancelled success state
   if (phase === 'cancelled') {
     return (
-      <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+      <View style={{ flex: 1, backgroundColor: palette.background }}>
         <ScreenHeader title="Track Request" />
         <View
           style={{
@@ -218,7 +219,11 @@ export default function TrackRequestScreen() {
         </View>
         <SafeAreaView
           edges={['bottom']}
-          style={{ backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: rd.cardBorder }}
+          style={{
+            backgroundColor: palette.background,
+            borderTopWidth: 1,
+            borderTopColor: rd.cardBorder,
+          }}
         >
           <View style={{ paddingHorizontal: t.screenPadding, paddingTop: 12, paddingBottom: 6 }}>
             <PillButton label="Back to Home" tone="dark" onPress={backHome} />
@@ -231,7 +236,7 @@ export default function TrackRequestScreen() {
   // Rating submitted success state
   if (phase === 'rated') {
     return (
-      <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+      <View style={{ flex: 1, backgroundColor: palette.background }}>
         <ScreenHeader title="Rate & Review" />
         <View
           style={{
@@ -272,7 +277,11 @@ export default function TrackRequestScreen() {
         </View>
         <SafeAreaView
           edges={['bottom']}
-          style={{ backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: rd.cardBorder }}
+          style={{
+            backgroundColor: palette.background,
+            borderTopWidth: 1,
+            borderTopColor: rd.cardBorder,
+          }}
         >
           <View style={{ paddingHorizontal: t.screenPadding, paddingTop: 12, paddingBottom: 6 }}>
             <PillButton label="Back to Home" tone="dark" onPress={backHome} />
@@ -285,7 +294,7 @@ export default function TrackRequestScreen() {
   // Rate & review screen (triggered when completed)
   if (phase === 'rating') {
     return (
-      <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+      <View style={{ flex: 1, backgroundColor: palette.background }}>
         <ScreenHeader title="Rate & Review" />
         <KeyboardAvoidingView
           style={{ flex: 1 }}
@@ -376,7 +385,7 @@ export default function TrackRequestScreen() {
                 borderRadius: rd.radiusInput,
                 borderWidth: 1,
                 borderColor: rd.cardBorder,
-                backgroundColor: '#FFFFFF',
+                backgroundColor: palette.card,
                 paddingHorizontal: 16,
                 paddingVertical: 14,
                 fontSize: t.fontBase,
@@ -387,7 +396,11 @@ export default function TrackRequestScreen() {
         </KeyboardAvoidingView>
         <SafeAreaView
           edges={['bottom']}
-          style={{ backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: rd.cardBorder }}
+          style={{
+            backgroundColor: palette.background,
+            borderTopWidth: 1,
+            borderTopColor: rd.cardBorder,
+          }}
         >
           <View
             style={{
@@ -430,7 +443,7 @@ export default function TrackRequestScreen() {
   ];
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+    <View style={{ flex: 1, backgroundColor: palette.background }}>
       <ScreenHeader title="Track Request" />
 
       <ScrollView
@@ -493,8 +506,8 @@ export default function TrackRequestScreen() {
                         stepState === 'done'
                           ? rd.green
                           : stepState === 'active'
-                            ? '#FFFFFF'
-                            : '#F0F0F0',
+                            ? palette.card
+                            : palette.muted,
                       borderWidth: stepState === 'active' ? 2 : 0,
                       borderColor: rd.green,
                       alignItems: 'center',
@@ -591,7 +604,11 @@ export default function TrackRequestScreen() {
       {/* Footer */}
       <SafeAreaView
         edges={['bottom']}
-        style={{ backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: rd.cardBorder }}
+        style={{
+          backgroundColor: palette.background,
+          borderTopWidth: 1,
+          borderTopColor: rd.cardBorder,
+        }}
       >
         <View
           style={{ paddingHorizontal: t.screenPadding, paddingTop: 12, paddingBottom: 6, gap: 10 }}
@@ -634,7 +651,7 @@ export default function TrackRequestScreen() {
             <SafeAreaView
               edges={['bottom']}
               style={{
-                backgroundColor: '#FFFFFF',
+                backgroundColor: palette.background,
                 borderTopLeftRadius: 24,
                 borderTopRightRadius: 24,
               }}
@@ -665,7 +682,7 @@ export default function TrackRequestScreen() {
                           flexDirection: 'row',
                           alignItems: 'center',
                           justifyContent: 'space-between',
-                          backgroundColor: selected ? rd.inkSoft : '#F7F7F8',
+                          backgroundColor: selected ? rd.inkSoft : palette.muted,
                           borderWidth: selected ? 1.5 : 0,
                           borderColor: rd.ink,
                         }}

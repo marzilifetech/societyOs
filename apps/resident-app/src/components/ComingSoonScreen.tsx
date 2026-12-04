@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { View, TouchableOpacity } from 'react-native';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { ScreenHeader, Display, PillButton, IconCircle, rd } from './ui';
@@ -19,7 +20,7 @@ export function ComingSoonScreen({
   const t = useTheme();
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+    <View style={{ flex: 1, backgroundColor: palette.background }}>
       <ScreenHeader title={title} />
       <View
         style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 }}

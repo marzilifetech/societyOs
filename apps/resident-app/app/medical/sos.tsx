@@ -20,6 +20,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { unwrapApiEnvelope } from '@societyos/api-client';
@@ -406,7 +407,7 @@ function SosScreenInner() {
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+    <View style={{ flex: 1, backgroundColor: palette.background }}>
       <ScreenHeader title="Emergency SOS" trailing={historyBtn} />
 
       <KeyboardAvoidingView
@@ -555,7 +556,7 @@ function SosScreenInner() {
                   borderRadius: rd.radiusInput,
                   borderWidth: 1,
                   borderColor: rd.cardBorder,
-                  backgroundColor: '#FFFFFF',
+                  backgroundColor: palette.card,
                   paddingHorizontal: 16,
                   paddingVertical: 14,
                   fontSize: t.fontBase,
@@ -619,7 +620,7 @@ function SosScreenInner() {
       {/* Footer */}
       <View
         style={{
-          backgroundColor: '#FFFFFF',
+          backgroundColor: palette.card,
           borderTopWidth: 1,
           borderTopColor: rd.cardBorder,
           paddingBottom: insets.bottom,
@@ -679,7 +680,7 @@ function SosScreenInner() {
           <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
             <View
               style={{
-                backgroundColor: '#FFFFFF',
+                backgroundColor: palette.card,
                 borderTopLeftRadius: 24,
                 borderTopRightRadius: 24,
                 paddingBottom: insets.bottom,
@@ -711,7 +712,7 @@ function SosScreenInner() {
                           flexDirection: 'row',
                           alignItems: 'center',
                           justifyContent: 'space-between',
-                          backgroundColor: selected ? '#FFFFFF' : rd.inkSoft,
+                          backgroundColor: selected ? palette.card : rd.inkSoft,
                           borderWidth: selected ? 1.5 : 0,
                           borderColor: rd.ink,
                         }}

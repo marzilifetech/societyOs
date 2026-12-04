@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette, tones } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import {
@@ -91,7 +92,7 @@ export default function MedicalScreen() {
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+    <View style={{ flex: 1, backgroundColor: palette.background }}>
       <ScreenHeader title="Medical" subtitle="Book a doctor appointment" trailing={sosButton} />
 
       <ScrollView
@@ -236,7 +237,9 @@ export default function MedicalScreen() {
                   {doc.rating ? (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                       <Ionicons name="star" size={14} color="#F59E0B" />
-                      <Text style={{ fontSize: t.fontSm, color: '#B45309', fontWeight: '600' }}>
+                      <Text
+                        style={{ fontSize: t.fontSm, color: tones.progress.ink, fontWeight: '600' }}
+                      >
                         {doc.rating.toFixed(1)}
                       </Text>
                     </View>

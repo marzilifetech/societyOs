@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette, tones } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { SkeletonPlaceholder } from '../../src/components/common/SkeletonPlaceholder';
@@ -145,8 +146,8 @@ export default function NotificationSettingsScreen() {
         value={pref.enabled}
         onValueChange={(v) => onToggle(pref, v)}
         disabled={blocked}
-        trackColor={{ false: '#E5E7EB', true: '#821A52' }}
-        thumbColor="#FFFFFF"
+        trackColor={{ false: palette.border, true: palette.primary }}
+        thumbColor={palette.card}
         ios_backgroundColor="#E5E7EB"
         accessibilityLabel={pref.label}
         accessibilityHint={pref.description}
@@ -164,7 +165,7 @@ export default function NotificationSettingsScreen() {
           accessibilityRole="button"
           accessibilityLabel="Go back"
         >
-          <Ionicons name="chevron-back" size={22} color="#141414" />
+          <Ionicons name="chevron-back" size={22} color={palette.foreground} />
         </Pressable>
         {savedAt ? (
           <View style={styles.savedPill}>
@@ -188,7 +189,7 @@ export default function NotificationSettingsScreen() {
         {blocked ? (
           <View style={styles.permCard}>
             <View style={styles.permIcon}>
-              <Ionicons name="notifications-off" size={20} color="#B45309" />
+              <Ionicons name="notifications-off" size={20} color={tones.progress.ink} />
             </View>
             <View style={styles.permBody}>
               <Text style={styles.permTitle}>Notifications are turned off</Text>
@@ -216,7 +217,7 @@ export default function NotificationSettingsScreen() {
           </View>
         ) : isError ? (
           <View style={styles.errorWrap}>
-            <Ionicons name="cloud-offline-outline" size={32} color="#9CA3AF" />
+            <Ionicons name="cloud-offline-outline" size={32} color={palette['muted-foreground']} />
             <Text style={styles.errorTitle}>Couldn't load your preferences</Text>
             <Text style={styles.errorSub}>Check your connection and try again.</Text>
             <Tappable
@@ -294,9 +295,9 @@ export default function NotificationSettingsScreen() {
                 accessibilityRole="button"
                 accessibilityLabel="Test my notifications"
               >
-                <Ionicons name="flask-outline" size={18} color="#821A52" />
+                <Ionicons name="flask-outline" size={18} color={palette['primary-ink']} />
                 <Text style={styles.linkText}>Test my notifications</Text>
-                <Ionicons name="chevron-forward" size={16} color="#9CA3AF" />
+                <Ionicons name="chevron-forward" size={16} color={palette['muted-foreground']} />
               </Tappable>
             ) : null}
             <Tappable
@@ -306,9 +307,9 @@ export default function NotificationSettingsScreen() {
               accessibilityRole="button"
               accessibilityLabel="Notifications not arriving"
             >
-              <Ionicons name="medkit-outline" size={18} color="#821A52" />
+              <Ionicons name="medkit-outline" size={18} color={palette['primary-ink']} />
               <Text style={styles.linkText}>Notifications not arriving?</Text>
-              <Ionicons name="chevron-forward" size={16} color="#9CA3AF" />
+              <Ionicons name="chevron-forward" size={16} color={palette['muted-foreground']} />
             </Tappable>
             <Tappable
               onPress={() => Linking.openSettings()}
@@ -317,9 +318,9 @@ export default function NotificationSettingsScreen() {
               accessibilityRole="button"
               accessibilityLabel="Open system notification settings"
             >
-              <Ionicons name="settings-outline" size={18} color="#821A52" />
+              <Ionicons name="settings-outline" size={18} color={palette['primary-ink']} />
               <Text style={styles.linkText}>System notification settings</Text>
-              <Ionicons name="open-outline" size={16} color="#9CA3AF" />
+              <Ionicons name="open-outline" size={16} color={palette['muted-foreground']} />
             </Tappable>
           </View>
         </View>
@@ -329,7 +330,7 @@ export default function NotificationSettingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#FAFAFA' },
+  safe: { flex: 1, backgroundColor: palette.background },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -341,7 +342,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: palette.card,
     borderWidth: 1,
     borderColor: rd.cardBorder,
     alignItems: 'center',
@@ -360,7 +361,7 @@ const styles = StyleSheet.create({
 
   scroll: { paddingBottom: 48 },
   headerBlock: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 4 },
-  headerSub: { fontSize: 13, color: '#6B7280', marginTop: 6, lineHeight: 18 },
+  headerSub: { fontSize: 13, color: palette['muted-foreground'], marginTop: 6, lineHeight: 18 },
 
   permCard: {
     flexDirection: 'row',
@@ -381,7 +382,7 @@ const styles = StyleSheet.create({
   },
   permBody: { flex: 1 },
   permTitle: { fontSize: 15, fontWeight: '700', color: '#7C2D12' },
-  permText: { fontSize: 13, color: '#92400E', marginTop: 4, lineHeight: 18 },
+  permText: { fontSize: 13, color: tones.warning.ink, marginTop: 4, lineHeight: 18 },
   permBtn: {
     alignSelf: 'flex-start',
     marginTop: 10,
@@ -394,11 +395,11 @@ const styles = StyleSheet.create({
 
   skeleton: { paddingHorizontal: 16, paddingTop: 18 },
   errorWrap: { alignItems: 'center', paddingTop: 48, paddingHorizontal: 32, gap: 6 },
-  errorTitle: { fontSize: 16, fontWeight: '700', color: '#141414', marginTop: 8 },
-  errorSub: { fontSize: 13, color: '#6B7280', textAlign: 'center' },
+  errorTitle: { fontSize: 16, fontWeight: '700', color: palette.foreground, marginTop: 8 },
+  errorSub: { fontSize: 13, color: palette['muted-foreground'], textAlign: 'center' },
   retryBtn: {
     marginTop: 14,
-    backgroundColor: '#821A52',
+    backgroundColor: palette.primary,
     paddingHorizontal: 22,
     paddingVertical: 12,
     borderRadius: rd.radiusPill,
@@ -411,14 +412,14 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#6B7280',
+    color: palette['muted-foreground'],
     textTransform: 'uppercase',
     letterSpacing: 0.7,
     paddingHorizontal: 22,
   },
   sectionCaption: {
     fontSize: 12,
-    color: '#9CA3AF',
+    color: palette['muted-foreground'],
     paddingHorizontal: 22,
     paddingTop: 3,
     paddingBottom: 8,
@@ -427,7 +428,7 @@ const styles = StyleSheet.create({
   card: {
     marginHorizontal: 16,
     marginTop: 8,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: palette.card,
     borderRadius: rd.radiusCardLg,
     borderWidth: 1,
     borderColor: rd.cardBorder,
@@ -443,9 +444,9 @@ const styles = StyleSheet.create({
   },
   rowDivider: { borderBottomWidth: 1, borderBottomColor: 'rgba(0,0,0,0.05)' },
   rowBody: { flex: 1 },
-  rowLabel: { fontSize: 15, fontWeight: '600', color: '#141414' },
-  rowLabelMuted: { color: '#9CA3AF' },
-  rowDesc: { fontSize: 12, color: '#6B7280', marginTop: 3, lineHeight: 17 },
+  rowLabel: { fontSize: 15, fontWeight: '600', color: palette.foreground },
+  rowLabelMuted: { color: palette['muted-foreground'] },
+  rowDesc: { fontSize: 12, color: palette['muted-foreground'], marginTop: 3, lineHeight: 17 },
 
   lockPill: {
     flexDirection: 'row',
@@ -466,6 +467,6 @@ const styles = StyleSheet.create({
     paddingVertical: 15,
     minHeight: 56,
   },
-  linkText: { flex: 1, fontSize: 15, fontWeight: '600', color: '#141414' },
-  pressed: { backgroundColor: '#F4F4F6' },
+  linkText: { flex: 1, fontSize: 15, fontWeight: '600', color: palette.foreground },
+  pressed: { backgroundColor: palette.muted },
 });

@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ScrollView, View, TouchableOpacity, TextInput, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { api } from '../../../src/lib/api';
@@ -74,40 +75,42 @@ export default function EventFeedbackScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView className="flex-1 bg-background">
       <View className="px-6 pt-4 pb-2 flex-row items-center">
         <TouchableOpacity
           onPress={() => router.back()}
           className="min-h-[52px] justify-center mr-3 flex-row items-center"
         >
-          <Ionicons name="chevron-back" size={20} color="#821A52" />
+          <Ionicons name="chevron-back" size={20} color={palette['primary-ink']} />
           <Text className="text-primary-500 text-base ml-1">Back</Text>
         </TouchableOpacity>
-        <Text className="text-gray-900 text-2xl font-bold flex-1">Event Feedback</Text>
+        <Text className="text-foreground text-2xl font-bold flex-1">Event Feedback</Text>
       </View>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 80 }}
       >
-        <Text className="text-gray-500 text-sm mb-6">Rate your experience at this event</Text>
+        <Text className="text-muted-foreground text-sm mb-6">
+          Rate your experience at this event
+        </Text>
 
         {RATING_CATEGORIES.map(({ key, label }) => (
-          <View key={key} className="bg-gray-50 rounded-2xl border border-gray-200 p-4 mb-3">
-            <Text className="text-gray-900 text-base font-semibold mb-3">{label}</Text>
+          <View key={key} className="bg-background rounded-2xl border border-border p-4 mb-3">
+            <Text className="text-foreground text-base font-semibold mb-3">{label}</Text>
             <StarRating value={ratings[key]} onChange={(v) => setRating(key, v)} />
           </View>
         ))}
 
-        <Text className="text-gray-700 text-xs font-semibold mt-3 mb-2">ADDITIONAL COMMENTS</Text>
+        <Text className="text-foreground text-xs font-semibold mt-3 mb-2">ADDITIONAL COMMENTS</Text>
         <TextInput
           value={feedback}
           onChangeText={setFeedback}
           placeholder="Share any thoughts or suggestions…"
-          placeholderTextColor="#9CA3AF"
+          placeholderTextColor={palette['muted-foreground']}
           multiline
           numberOfLines={5}
-          className="bg-gray-100 rounded-2xl border border-gray-200 text-gray-900 text-base p-4 mb-8"
+          className="bg-muted rounded-2xl border border-border text-foreground text-base p-4 mb-8"
           style={{ minHeight: 140, textAlignVertical: 'top' }}
         />
 

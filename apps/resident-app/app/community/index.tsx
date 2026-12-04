@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { ErrorCard } from '../../src/components/ErrorCard';
@@ -48,7 +49,7 @@ export default function CommunityFeedScreen() {
 
   const renderPost = ({ item }: { item: Post }) => (
     <TouchableOpacity
-      className="bg-gray-50 border border-gray-200 rounded-2xl mx-4 mb-3 overflow-hidden"
+      className="bg-background border border-border rounded-2xl mx-4 mb-3 overflow-hidden"
       onPress={() => router.push(`/community/${item.id}` as any)}
       activeOpacity={0.85}
     >
@@ -60,10 +61,10 @@ export default function CommunityFeedScreen() {
             </Text>
           </View>
           <View className="flex-1">
-            <Text className="text-gray-900 font-semibold text-sm">
+            <Text className="text-foreground font-semibold text-sm">
               {item.isAnonymous ? 'Anonymous' : (item.resident?.user?.name ?? 'Neighbour')}
             </Text>
-            <Text className="text-gray-500 text-xs">
+            <Text className="text-muted-foreground text-xs">
               {new Date(item.createdAt).toLocaleDateString('en-IN', {
                 day: 'numeric',
                 month: 'short',
@@ -74,29 +75,29 @@ export default function CommunityFeedScreen() {
           </View>
         </View>
 
-        <Text className="text-gray-700 text-sm leading-5 mb-3" numberOfLines={4}>
+        <Text className="text-foreground text-sm leading-5 mb-3" numberOfLines={4}>
           {item.content}
         </Text>
 
-        <View className="flex-row items-center pt-2 border-t border-gray-200" style={{ gap: 16 }}>
+        <View className="flex-row items-center pt-2 border-t border-border" style={{ gap: 16 }}>
           <TouchableOpacity
             className="flex-row items-center"
             style={{ gap: 4 }}
             onPress={() => reactMutation.mutate(item.id)}
           >
-            <Ionicons name="heart-outline" size={16} color="#6B7280" />
-            <Text className="text-gray-500 text-xs">{item.reactions}</Text>
+            <Ionicons name="heart-outline" size={16} color={palette['muted-foreground']} />
+            <Text className="text-muted-foreground text-xs">{item.reactions}</Text>
           </TouchableOpacity>
           <TouchableOpacity
             className="flex-row items-center"
             style={{ gap: 4 }}
             onPress={() => router.push(`/community/${item.id}` as any)}
           >
-            <Ionicons name="chatbubble-outline" size={16} color="#6B7280" />
-            <Text className="text-gray-500 text-xs">{item._count.comments}</Text>
+            <Ionicons name="chatbubble-outline" size={16} color={palette['muted-foreground']} />
+            <Text className="text-muted-foreground text-xs">{item._count.comments}</Text>
           </TouchableOpacity>
           <TouchableOpacity className="flex-row items-center" style={{ gap: 4 }}>
-            <Ionicons name="share-social" size={16} color="#6B7280" />
+            <Ionicons name="share-social" size={16} color={palette['muted-foreground']} />
           </TouchableOpacity>
         </View>
       </View>
@@ -104,16 +105,16 @@ export default function CommunityFeedScreen() {
   );
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView className="flex-1 bg-background">
       <View className="px-4 pt-2 pb-4 flex-row items-center justify-between">
         <View>
-          <Text className="text-2xl font-bold text-gray-900">Community</Text>
-          <Text className="text-gray-500 text-sm">Connect with your neighbours</Text>
+          <Text className="text-2xl font-bold text-foreground">Community</Text>
+          <Text className="text-muted-foreground text-sm">Connect with your neighbours</Text>
         </View>
       </View>
 
       {isLoading ? (
-        <ActivityIndicator size="large" color="#821A52" style={{ marginTop: 64 }} />
+        <ActivityIndicator size="large" color={palette['primary-ink']} style={{ marginTop: 64 }} />
       ) : (
         <FlatList
           data={posts}
@@ -125,7 +126,11 @@ export default function CommunityFeedScreen() {
           contentContainerStyle={{ paddingTop: 4, paddingBottom: 100 }}
           showsVerticalScrollIndicator={false}
           refreshControl={
-            <RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor="#821A52" />
+            <RefreshControl
+              refreshing={isRefetching}
+              onRefresh={refetch}
+              tintColor={palette['primary-ink']}
+            />
           }
           ListEmptyComponent={
             isError && !data ? (
@@ -136,10 +141,10 @@ export default function CommunityFeedScreen() {
             ) : (
               <View className="items-center mt-20">
                 <View className="w-20 h-20 rounded-full bg-primary-50 items-center justify-center mb-4">
-                  <Ionicons name="chatbubbles" size={36} color="#821A52" />
+                  <Ionicons name="chatbubbles" size={36} color={palette['primary-ink']} />
                 </View>
-                <Text className="text-gray-900 text-lg font-semibold mb-1">Nothing here yet</Text>
-                <Text className="text-gray-500 text-sm text-center px-8">
+                <Text className="text-foreground text-lg font-semibold mb-1">Nothing here yet</Text>
+                <Text className="text-muted-foreground text-sm text-center px-8">
                   Be the first to share something with your community!
                 </Text>
               </View>

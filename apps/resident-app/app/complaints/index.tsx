@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { View, ScrollView, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { ErrorCard } from '../../src/components/ErrorCard';
@@ -97,7 +98,7 @@ export default function ComplaintsScreen() {
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+    <View style={{ flex: 1, backgroundColor: palette.background }}>
       <ScreenHeader title="Complaints" trailing={historyBtn} />
 
       <ScrollView

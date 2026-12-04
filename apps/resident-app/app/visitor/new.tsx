@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette, tones } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { DateField } from '../../src/components/common/DateField';
@@ -145,7 +146,7 @@ export default function NewVisitorScreen() {
   const isPending = mutation.isPending || uploading;
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView className="flex-1 bg-background">
       <ScrollView showsVerticalScrollIndicator={false}>
         <View className="px-6 pt-4 pb-3 flex-row items-center gap-3">
           <TouchableOpacity
@@ -162,9 +163,9 @@ export default function NewVisitorScreen() {
         </View>
 
         <View className="px-6 pt-2 pb-8">
-          <Text className="text-2xl font-bold text-gray-900 mb-2">Invite a Visitor</Text>
+          <Text className="text-2xl font-bold text-foreground mb-2">Invite a Visitor</Text>
           <Text
-            className="text-gray-500 mb-8"
+            className="text-muted-foreground mb-8"
             style={{ fontSize: t.fontBase, lineHeight: t.fontBase * t.lineHeight }}
           >
             They&apos;ll receive a gate pass code valid for 24 hours
@@ -191,7 +192,7 @@ export default function NewVisitorScreen() {
           />
 
           {/* Photo KYC */}
-          <Text className="font-medium text-gray-700 mb-1.5 mt-1" style={{ fontSize: t.fontSm }}>
+          <Text className="font-medium text-foreground mb-1.5 mt-1" style={{ fontSize: t.fontSm }}>
             Visitor Photo
           </Text>
           <View className="flex-row items-center gap-4 mb-6">
@@ -205,7 +206,7 @@ export default function NewVisitorScreen() {
                 <View className="flex-1 gap-2">
                   <TouchableOpacity
                     onPress={handlePhotoPress}
-                    className="border border-gray-200 rounded-xl items-center justify-center"
+                    className="border border-border rounded-xl items-center justify-center"
                     style={{ minHeight: t.touchTargetSm, paddingHorizontal: 16 }}
                     accessibilityRole="button"
                     accessibilityLabel="Retake visitor photo"
@@ -216,12 +217,15 @@ export default function NewVisitorScreen() {
                   </TouchableOpacity>
                   <TouchableOpacity
                     onPress={() => setPhotoUri(null)}
-                    className="border border-gray-200 rounded-xl items-center justify-center"
+                    className="border border-border rounded-xl items-center justify-center"
                     style={{ minHeight: t.touchTargetSm, paddingHorizontal: 16 }}
                     accessibilityRole="button"
                     accessibilityLabel="Remove visitor photo"
                   >
-                    <Text className="text-gray-400 font-medium" style={{ fontSize: t.fontSm }}>
+                    <Text
+                      className="text-muted-foreground font-medium"
+                      style={{ fontSize: t.fontSm }}
+                    >
                       Remove
                     </Text>
                   </TouchableOpacity>
@@ -230,13 +234,16 @@ export default function NewVisitorScreen() {
             ) : (
               <TouchableOpacity
                 onPress={handlePhotoPress}
-                className="border border-dashed border-gray-300 rounded-xl items-center justify-center flex-1"
+                className="border border-dashed border-border rounded-xl items-center justify-center flex-1"
                 style={{ minHeight: 100 }}
                 accessibilityRole="button"
                 accessibilityLabel="Take or choose visitor photo"
               >
-                <Ionicons name="camera-outline" size={28} color="#9CA3AF" />
-                <Text className="text-gray-500 font-medium mt-1" style={{ fontSize: t.fontSm }}>
+                <Ionicons name="camera-outline" size={28} color={palette['muted-foreground']} />
+                <Text
+                  className="text-muted-foreground font-medium mt-1"
+                  style={{ fontSize: t.fontSm }}
+                >
                   Take Photo / Choose from Gallery
                 </Text>
               </TouchableOpacity>
@@ -246,26 +253,26 @@ export default function NewVisitorScreen() {
           {/* Recurring toggle */}
           <View className="flex-row items-center justify-between mb-4 mt-2">
             <View className="flex-1">
-              <Text className="font-medium text-gray-700" style={{ fontSize: t.fontSm }}>
+              <Text className="font-medium text-foreground" style={{ fontSize: t.fontSm }}>
                 Recurring Pass
               </Text>
-              <Text className="text-gray-400" style={{ fontSize: t.fontSm - 1 }}>
+              <Text className="text-muted-foreground" style={{ fontSize: t.fontSm - 1 }}>
                 Allow entry on selected days
               </Text>
             </View>
             <Switch
               value={isRecurring}
               onValueChange={setIsRecurring}
-              trackColor={{ false: '#E5E7EB', true: t.accentPrimary }}
-              thumbColor="#fff"
+              trackColor={{ false: palette.border, true: t.accentPrimary }}
+              thumbColor={palette.card}
               accessibilityLabel="Toggle recurring pass"
             />
           </View>
 
           {isRecurring && (
-            <View className="mb-6 p-4 bg-gray-50 rounded-2xl border border-gray-100">
+            <View className="mb-6 p-4 bg-background rounded-2xl border border-card-border">
               {/* Presets */}
-              <Text className="font-medium text-gray-700 mb-2" style={{ fontSize: t.fontSm }}>
+              <Text className="font-medium text-foreground mb-2" style={{ fontSize: t.fontSm }}>
                 Frequency
               </Text>
               <View className="flex-row gap-2 mb-4">
@@ -277,13 +284,13 @@ export default function NewVisitorScreen() {
                     <TouchableOpacity
                       key={preset.label}
                       onPress={() => applyPreset(preset.days)}
-                      className={`rounded-full px-4 items-center justify-center border ${active ? 'bg-primary-500 border-primary-500' : 'bg-white border-gray-200'}`}
+                      className={`rounded-full px-4 items-center justify-center border ${active ? 'bg-primary-500 border-primary-500' : 'bg-card border-border'}`}
                       style={{ minHeight: t.touchTargetSm }}
                       accessibilityRole="button"
                       accessibilityLabel={`Set frequency to ${preset.label}`}
                     >
                       <Text
-                        className={active ? 'text-white font-semibold' : 'text-gray-600'}
+                        className={active ? 'text-white font-semibold' : 'text-muted-foreground'}
                         style={{ fontSize: t.fontSm }}
                       >
                         {preset.label}
@@ -294,8 +301,8 @@ export default function NewVisitorScreen() {
               </View>
 
               {/* Day picker */}
-              <Text className="font-medium text-gray-700 mb-2" style={{ fontSize: t.fontSm }}>
-                Days<Text style={{ color: '#DC2626' }}> *</Text>
+              <Text className="font-medium text-foreground mb-2" style={{ fontSize: t.fontSm }}>
+                Days<Text style={{ color: tones.danger.ink }}> *</Text>
               </Text>
               <View className="flex-row flex-wrap gap-2 mb-4">
                 {ALL_DAYS.map((day) => {
@@ -304,13 +311,13 @@ export default function NewVisitorScreen() {
                     <TouchableOpacity
                       key={day}
                       onPress={() => toggleDay(day)}
-                      className={`rounded-full items-center justify-center border ${active ? 'bg-primary-500 border-primary-500' : 'bg-white border-gray-200'}`}
+                      className={`rounded-full items-center justify-center border ${active ? 'bg-primary-500 border-primary-500' : 'bg-card border-border'}`}
                       style={{ minHeight: t.touchTargetSm, minWidth: 48 }}
                       accessibilityRole="button"
                       accessibilityLabel={`${active ? 'Deselect' : 'Select'} ${day}`}
                     >
                       <Text
-                        className={active ? 'text-white font-semibold' : 'text-gray-600'}
+                        className={active ? 'text-white font-semibold' : 'text-muted-foreground'}
                         style={{ fontSize: t.fontSm }}
                       >
                         {day}
@@ -332,7 +339,7 @@ export default function NewVisitorScreen() {
           )}
 
           <TouchableOpacity
-            className={`rounded-full py-4 items-center mt-4 ${isValid ? 'bg-primary-500' : 'bg-gray-200'}`}
+            className={`rounded-full py-4 items-center mt-4 ${isValid ? 'bg-primary-500' : 'bg-border'}`}
             onPress={() => mutation.mutate(form)}
             disabled={!isValid || isPending}
             style={{ minHeight: t.touchTarget }}
@@ -343,7 +350,7 @@ export default function NewVisitorScreen() {
               <ActivityIndicator color="#fff" />
             ) : (
               <Text
-                className={`font-semibold ${isValid ? 'text-white' : 'text-gray-400'}`}
+                className={`font-semibold ${isValid ? 'text-white' : 'text-muted-foreground'}`}
                 style={{ fontSize: t.fontBase }}
               >
                 Generate Gate Pass
@@ -374,17 +381,17 @@ function Field({
   const t = useTheme();
   return (
     <View className="mb-5">
-      <Text className="font-medium text-gray-700 mb-1.5" style={{ fontSize: t.fontSm }}>
+      <Text className="font-medium text-foreground mb-1.5" style={{ fontSize: t.fontSm }}>
         {label}
-        {required && <Text style={{ color: '#DC2626' }}> *</Text>}
+        {required && <Text style={{ color: tones.danger.ink }}> *</Text>}
       </Text>
       <TextInput
-        className="bg-gray-50 border border-gray-100 rounded-xl px-4 text-gray-900"
+        className="bg-background border border-card-border rounded-xl px-4 text-foreground"
         style={{ fontSize: t.fontBase, minHeight: t.touchTarget, paddingVertical: 12 }}
         value={value}
         onChangeText={onChange}
         placeholder={placeholder}
-        placeholderTextColor="#9CA3AF"
+        placeholderTextColor={palette['muted-foreground']}
         keyboardType={keyboardType}
       />
     </View>

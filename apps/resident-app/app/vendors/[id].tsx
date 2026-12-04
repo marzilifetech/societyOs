@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ScrollView, View, TouchableOpacity, TextInput, Alert, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { DateField } from '../../src/components/common/DateField';
@@ -33,15 +34,15 @@ type Order = {
 };
 
 const ORDER_STATUS_META: Record<string, { bgClass: string; textClass: string; label: string }> = {
-  PENDING: { bgClass: 'bg-amber-100', textClass: 'text-amber-700', label: 'Pending' },
+  PENDING: { bgClass: 'bg-tone-progress', textClass: 'text-tone-progress-ink', label: 'Pending' },
   CONFIRMED: { bgClass: 'bg-primary-100', textClass: 'text-primary-700', label: 'Confirmed' },
   OUT_FOR_DELIVERY: {
     bgClass: 'bg-primary-100',
     textClass: 'text-primary-700',
     label: 'Out for delivery',
   },
-  DELIVERED: { bgClass: 'bg-green-100', textClass: 'text-green-700', label: 'Delivered' },
-  CANCELLED: { bgClass: 'bg-red-100', textClass: 'text-red-700', label: 'Cancelled' },
+  DELIVERED: { bgClass: 'bg-tone-success', textClass: 'text-tone-success-ink', label: 'Delivered' },
+  CANCELLED: { bgClass: 'bg-tone-danger', textClass: 'text-tone-danger-ink', label: 'Cancelled' },
 };
 
 function fmt(n: number) {
@@ -147,11 +148,11 @@ export default function VendorDetailScreen() {
 
   if (vendorError) {
     return (
-      <SafeAreaView className="flex-1 bg-white items-center justify-center p-8">
+      <SafeAreaView className="flex-1 bg-background items-center justify-center p-8">
         <View className="w-16 h-16 rounded-2xl bg-primary-50 items-center justify-center mb-4">
-          <Ionicons name="alert-circle" size={32} color="#821A52" />
+          <Ionicons name="alert-circle" size={32} color={palette['primary-ink']} />
         </View>
-        <Text className="text-gray-500 text-base mb-4">Could not load vendor</Text>
+        <Text className="text-muted-foreground text-base mb-4">Could not load vendor</Text>
         <TouchableOpacity
           onPress={() => router.back()}
           className="bg-primary-500 rounded-2xl px-6 py-3"
@@ -163,7 +164,7 @@ export default function VendorDetailScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView className="flex-1 bg-background">
       <View className="px-6 pt-4 pb-2 flex-row items-center">
         <TouchableOpacity
           onPress={() => router.back()}
@@ -171,9 +172,9 @@ export default function VendorDetailScreen() {
           accessibilityRole="button"
           accessibilityLabel="Go back"
         >
-          <Ionicons name="chevron-back" size={24} color="#374151" />
+          <Ionicons name="chevron-back" size={24} color={palette.foreground} />
         </TouchableOpacity>
-        <Text className="text-gray-900 text-xl font-bold flex-1" numberOfLines={1}>
+        <Text className="text-foreground text-xl font-bold flex-1" numberOfLines={1}>
           {vendorLoading ? 'Loading…' : (vendor?.name ?? 'Vendor')}
         </Text>
       </View>
@@ -181,40 +182,46 @@ export default function VendorDetailScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={palette['primary-ink']}
+          />
         }
         contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 80 }}
       >
         {/* Vendor info card */}
         {vendor && (
-          <View className="bg-gray-50 border border-gray-200 rounded-3xl p-4 mb-6">
+          <View className="bg-background border border-border rounded-3xl p-4 mb-6">
             <View className="flex-row items-center mb-2">
               <View className="w-11 h-11 rounded-xl bg-primary-50 items-center justify-center mr-3">
-                <Ionicons name="storefront" size={20} color="#821A52" />
+                <Ionicons name="storefront" size={20} color={palette['primary-ink']} />
               </View>
-              <Text className="text-gray-900 text-xl font-extrabold">{vendor.name}</Text>
+              <Text className="text-foreground text-xl font-extrabold">{vendor.name}</Text>
             </View>
             <View className="flex-row items-center mb-1 gap-1.5">
-              <Ionicons name="business" size={14} color="#6B7280" />
-              <Text className="text-gray-500 text-sm">{vendor.category}</Text>
+              <Ionicons name="business" size={14} color={palette['muted-foreground']} />
+              <Text className="text-muted-foreground text-sm">{vendor.category}</Text>
             </View>
             <View className="flex-row items-center gap-1.5">
-              <Ionicons name="call" size={14} color="#6B7280" />
-              <Text className="text-gray-500 text-sm">{vendor.phone}</Text>
+              <Ionicons name="call" size={14} color={palette['muted-foreground']} />
+              <Text className="text-muted-foreground text-sm">{vendor.phone}</Text>
             </View>
           </View>
         )}
 
         {/* Place Order */}
-        <Text className="text-gray-500 text-xs font-bold mb-3 tracking-wide">PLACE ORDER</Text>
+        <Text className="text-muted-foreground text-xs font-bold mb-3 tracking-wide">
+          PLACE ORDER
+        </Text>
 
         {items.map((item, idx) => (
-          <View key={idx} className="bg-gray-50 border border-gray-200 rounded-2xl p-3.5 mb-2.5">
+          <View key={idx} className="bg-background border border-border rounded-2xl p-3.5 mb-2.5">
             <View className="flex-row justify-between items-center mb-2">
-              <Text className="text-gray-500 text-xs font-bold">ITEM {idx + 1}</Text>
+              <Text className="text-muted-foreground text-xs font-bold">ITEM {idx + 1}</Text>
               {items.length > 1 && (
                 <TouchableOpacity onPress={() => removeItem(idx)} className="px-2 py-1">
-                  <Text className="text-red-600 text-[13px]">Remove</Text>
+                  <Text className="text-tone-danger-ink text-[13px]">Remove</Text>
                 </TouchableOpacity>
               )}
             </View>
@@ -222,25 +229,25 @@ export default function VendorDetailScreen() {
               value={item.name}
               onChangeText={(v) => updateItem(idx, 'name', v)}
               placeholder="Item name"
-              placeholderTextColor="#9CA3AF"
-              className="bg-gray-100 rounded-xl border border-gray-200 text-gray-900 text-[15px] p-3 min-h-[48px] mb-2"
+              placeholderTextColor={palette['muted-foreground']}
+              className="bg-muted rounded-xl border border-border text-foreground text-[15px] p-3 min-h-[48px] mb-2"
             />
             <View className="flex-row gap-2">
               <TextInput
                 value={item.quantity}
                 onChangeText={(v) => updateItem(idx, 'quantity', v)}
                 placeholder="Qty"
-                placeholderTextColor="#9CA3AF"
+                placeholderTextColor={palette['muted-foreground']}
                 keyboardType="numeric"
-                className="bg-gray-100 rounded-xl border border-gray-200 text-gray-900 text-[15px] p-3 min-h-[48px] flex-1"
+                className="bg-muted rounded-xl border border-border text-foreground text-[15px] p-3 min-h-[48px] flex-1"
               />
               <TextInput
                 value={item.price}
                 onChangeText={(v) => updateItem(idx, 'price', v)}
                 placeholder="Price (₹)"
-                placeholderTextColor="#9CA3AF"
+                placeholderTextColor={palette['muted-foreground']}
                 keyboardType="numeric"
-                className="bg-gray-100 rounded-xl border border-gray-200 text-gray-900 text-[15px] p-3 min-h-[48px] flex-[2]"
+                className="bg-muted rounded-xl border border-border text-foreground text-[15px] p-3 min-h-[48px] flex-[2]"
               />
             </View>
           </View>
@@ -250,20 +257,20 @@ export default function VendorDetailScreen() {
           onPress={addItem}
           className="rounded-2xl border border-primary-200 py-3 items-center mb-4 min-h-[48px] justify-center flex-row gap-1.5"
         >
-          <Ionicons name="add" size={18} color="#821A52" />
+          <Ionicons name="add" size={18} color={palette['primary-ink']} />
           <Text className="text-primary-500 font-bold">Add Item</Text>
         </TouchableOpacity>
 
-        <Text className="text-gray-500 text-xs font-bold mb-2 tracking-wide">NOTES</Text>
+        <Text className="text-muted-foreground text-xs font-bold mb-2 tracking-wide">NOTES</Text>
         <TextInput
           value={notes}
           onChangeText={setNotes}
           placeholder="Special instructions…"
-          placeholderTextColor="#9CA3AF"
+          placeholderTextColor={palette['muted-foreground']}
           multiline
           numberOfLines={3}
           style={{ textAlignVertical: 'top' }}
-          className="bg-gray-100 rounded-xl border border-gray-200 text-gray-900 text-[15px] p-3 min-h-[90px] mb-4"
+          className="bg-muted rounded-xl border border-border text-foreground text-[15px] p-3 min-h-[90px] mb-4"
         />
 
         <View className="mb-4">
@@ -278,7 +285,7 @@ export default function VendorDetailScreen() {
 
         {/* Running total */}
         <View className="bg-primary-50 border border-primary-100 rounded-2xl p-4 flex-row justify-between items-center mb-5">
-          <Text className="text-gray-500 text-[15px] font-semibold">Order Total</Text>
+          <Text className="text-muted-foreground text-[15px] font-semibold">Order Total</Text>
           <Text className="text-primary-500 text-2xl font-extrabold">{fmt(total)}</Text>
         </View>
 
@@ -293,14 +300,16 @@ export default function VendorDetailScreen() {
         </TouchableOpacity>
 
         {/* My Orders */}
-        <Text className="text-gray-500 text-xs font-bold mb-3 tracking-wide">MY ORDERS</Text>
+        <Text className="text-muted-foreground text-xs font-bold mb-3 tracking-wide">
+          MY ORDERS
+        </Text>
 
         {ordersLoading &&
-          [1, 2].map((i) => <View key={i} className="bg-gray-50 rounded-2xl h-[70px] mb-2.5" />)}
+          [1, 2].map((i) => <View key={i} className="bg-background rounded-2xl h-[70px] mb-2.5" />)}
 
         {ordersError && (
-          <View className="bg-gray-50 border border-gray-200 rounded-2xl p-4 items-center mb-4">
-            <Text className="text-gray-500 text-sm mb-2">Could not load orders</Text>
+          <View className="bg-background border border-border rounded-2xl p-4 items-center mb-4">
+            <Text className="text-muted-foreground text-sm mb-2">Could not load orders</Text>
             <TouchableOpacity onPress={() => refetchOrders()}>
               <Text className="text-primary-500 text-[13px] font-semibold">Retry</Text>
             </TouchableOpacity>
@@ -308,8 +317,8 @@ export default function VendorDetailScreen() {
         )}
 
         {!ordersLoading && !ordersError && orders?.length === 0 && (
-          <View className="bg-gray-50 border border-gray-200 rounded-2xl p-5 items-center mb-4">
-            <Text className="text-gray-400 text-sm">No orders yet</Text>
+          <View className="bg-background border border-border rounded-2xl p-5 items-center mb-4">
+            <Text className="text-muted-foreground text-sm">No orders yet</Text>
           </View>
         )}
 
@@ -318,17 +327,17 @@ export default function VendorDetailScreen() {
           return (
             <View
               key={order.id}
-              className="bg-gray-50 border border-gray-200 rounded-2xl p-3.5 mb-2.5 flex-row justify-between items-center"
+              className="bg-background border border-border rounded-2xl p-3.5 mb-2.5 flex-row justify-between items-center"
             >
               <View>
-                <Text className="text-gray-900 text-sm font-semibold">
+                <Text className="text-foreground text-sm font-semibold">
                   {new Date(order.createdAt).toLocaleDateString('en-IN', {
                     day: 'numeric',
                     month: 'short',
                     year: 'numeric',
                   })}
                 </Text>
-                <Text className="text-gray-500 text-[13px] mt-0.5">
+                <Text className="text-muted-foreground text-[13px] mt-0.5">
                   {fmt(Number(order.totalAmount))}
                 </Text>
               </View>

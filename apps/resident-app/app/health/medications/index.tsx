@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ScrollView, View, TouchableOpacity, RefreshControl, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { api } from '../../../src/lib/api';
@@ -61,15 +62,15 @@ export default function MedicationsScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView className="flex-1 bg-background">
       <View className="px-6 pt-4 pb-2 flex-row items-center">
         <TouchableOpacity
           onPress={() => router.back()}
           style={{ minHeight: 48, justifyContent: 'center', marginRight: 12 }}
         >
-          <Ionicons name="chevron-back" size={24} color="#821A52" />
+          <Ionicons name="chevron-back" size={24} color={palette['primary-ink']} />
         </TouchableOpacity>
-        <Text className="text-2xl font-bold text-gray-900 flex-1">Medications</Text>
+        <Text className="text-2xl font-bold text-foreground flex-1">Medications</Text>
         <TouchableOpacity
           onPress={() => router.push('/health/medications/add' as any)}
           className="bg-primary-500 rounded-xl px-4 py-3 flex-row items-center gap-1"
@@ -83,21 +84,25 @@ export default function MedicationsScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={palette['primary-ink']}
+          />
         }
         contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 80 }}
       >
         {isLoading && (
           <>
             {[1, 2, 3].map((i) => (
-              <View key={i} className="bg-gray-50 border border-gray-200 rounded-2xl h-20 mb-3" />
+              <View key={i} className="bg-background border border-border rounded-2xl h-20 mb-3" />
             ))}
           </>
         )}
 
         {isError && (
-          <View className="bg-gray-50 border border-gray-200 rounded-2xl p-6 items-center mt-4">
-            <Text className="text-gray-500 text-base mb-3">Could not load medications</Text>
+          <View className="bg-background border border-border rounded-2xl p-6 items-center mt-4">
+            <Text className="text-muted-foreground text-base mb-3">Could not load medications</Text>
             <TouchableOpacity
               onPress={() => refetch()}
               className="bg-primary-500 rounded-xl px-6 py-3"
@@ -109,7 +114,7 @@ export default function MedicationsScreen() {
 
         {data && (
           <>
-            <Text className="text-gray-900 text-lg font-bold mt-2 mb-3">Today's Schedule</Text>
+            <Text className="text-foreground text-lg font-bold mt-2 mb-3">Today's Schedule</Text>
 
             {(['morning', 'afternoon', 'evening', 'night'] as const).map((slot) => {
               const doses = data.todayDoses[slot];
@@ -119,27 +124,31 @@ export default function MedicationsScreen() {
                 <View key={slot} className="mb-5">
                   <View className="flex-row items-center gap-2 mb-2">
                     <Ionicons name={meta.icon} size={16} color={meta.tint} />
-                    <Text className="text-gray-500 text-sm font-semibold">{meta.label}</Text>
+                    <Text className="text-muted-foreground text-sm font-semibold">
+                      {meta.label}
+                    </Text>
                   </View>
                   {doses.map((dose) => (
                     <TouchableOpacity
                       key={dose.id}
                       onPress={() => toggleDose({ id: dose.id, taken: !dose.taken })}
-                      className="bg-gray-50 border border-gray-200 rounded-2xl px-4 py-4 mb-3 flex-row items-center"
+                      className="bg-background border border-border rounded-2xl px-4 py-4 mb-3 flex-row items-center"
                       style={{ minHeight: 72 }}
                     >
                       <View
                         className="w-8 h-8 rounded-full border-2 items-center justify-center mr-4"
                         style={{
-                          borderColor: dose.taken ? '#821A52' : '#9CA3AF',
+                          borderColor: dose.taken ? palette.primary : '#9CA3AF',
                           backgroundColor: dose.taken ? '#FCE7F3' : 'transparent',
                         }}
                       >
-                        {dose.taken && <Ionicons name="checkmark" size={16} color="#821A52" />}
+                        {dose.taken && (
+                          <Ionicons name="checkmark" size={16} color={palette['primary-ink']} />
+                        )}
                       </View>
                       <View className="flex-1">
                         <Text
-                          className="text-gray-900 text-base font-semibold"
+                          className="text-foreground text-base font-semibold"
                           style={{
                             textDecorationLine: dose.taken ? 'line-through' : 'none',
                             opacity: dose.taken ? 0.6 : 1,
@@ -147,7 +156,7 @@ export default function MedicationsScreen() {
                         >
                           {dose.name}
                         </Text>
-                        <Text className="text-gray-500 text-sm">
+                        <Text className="text-muted-foreground text-sm">
                           {dose.dosage} · {dose.time}
                         </Text>
                       </View>
@@ -163,30 +172,34 @@ export default function MedicationsScreen() {
             {/* All medications collapsible */}
             <TouchableOpacity
               onPress={() => setShowAll(!showAll)}
-              className="bg-gray-50 border border-gray-200 rounded-2xl px-4 py-4 flex-row justify-between items-center mb-3"
+              className="bg-background border border-border rounded-2xl px-4 py-4 flex-row justify-between items-center mb-3"
               style={{ minHeight: 56 }}
             >
-              <Text className="text-gray-900 text-base font-semibold">
+              <Text className="text-foreground text-base font-semibold">
                 All Medications ({data.allMedications.length})
               </Text>
-              <Ionicons name={showAll ? 'chevron-up' : 'chevron-down'} size={20} color="#821A52" />
+              <Ionicons
+                name={showAll ? 'chevron-up' : 'chevron-down'}
+                size={20}
+                color={palette['primary-ink']}
+              />
             </TouchableOpacity>
 
             {showAll &&
               data.allMedications.map((med) => (
                 <View
                   key={med.id}
-                  className="bg-gray-50 border border-gray-200 rounded-2xl px-4 py-4 mb-3 flex-row items-center gap-3"
+                  className="bg-background border border-border rounded-2xl px-4 py-4 mb-3 flex-row items-center gap-3"
                 >
                   <View className="w-10 h-10 rounded-xl bg-primary-50 items-center justify-center">
-                    <Ionicons name="medical" size={20} color="#821A52" />
+                    <Ionicons name="medical" size={20} color={palette['primary-ink']} />
                   </View>
                   <View className="flex-1">
-                    <Text className="text-gray-900 text-base font-semibold">{med.name}</Text>
-                    <Text className="text-gray-500 text-sm mt-1">
+                    <Text className="text-foreground text-base font-semibold">{med.name}</Text>
+                    <Text className="text-muted-foreground text-sm mt-1">
                       {med.dosage} · {med.frequency}
                     </Text>
-                    <Text className="text-gray-400 text-sm mt-0.5">
+                    <Text className="text-muted-foreground text-sm mt-0.5">
                       Times: {med.times.join(', ')}
                     </Text>
                   </View>
@@ -196,12 +209,14 @@ export default function MedicationsScreen() {
         )}
 
         {data && Object.values(data.todayDoses).every((d) => d.length === 0) && (
-          <View className="bg-gray-50 border border-gray-200 rounded-2xl p-8 items-center mt-4">
+          <View className="bg-background border border-border rounded-2xl p-8 items-center mt-4">
             <View className="w-16 h-16 rounded-2xl bg-primary-50 items-center justify-center mb-4">
-              <Ionicons name="medkit" size={32} color="#821A52" />
+              <Ionicons name="medkit" size={32} color={palette['primary-ink']} />
             </View>
-            <Text className="text-gray-900 text-base font-semibold mb-2">No medications today</Text>
-            <Text className="text-gray-500 text-sm text-center">
+            <Text className="text-foreground text-base font-semibold mb-2">
+              No medications today
+            </Text>
+            <Text className="text-muted-foreground text-sm text-center">
               Tap + Add to register a medication
             </Text>
           </View>

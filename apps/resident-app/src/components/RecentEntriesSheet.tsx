@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { FlatList, Image, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette, tones } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { Tappable } from './ui/Tappable';
@@ -68,14 +69,14 @@ export function RecentEntriesSheet({
               accessibilityLabel="Close"
             >
               <View style={styles.closeBtn}>
-                <Ionicons name="close" size={20} color="#374151" />
+                <Ionicons name="close" size={20} color={palette.foreground} />
               </View>
             </Pressable>
           </View>
 
           {visitors.length === 0 ? (
             <View style={styles.empty}>
-              <Ionicons name="people" size={36} color="#9CA3AF" />
+              <Ionicons name="people" size={36} color={palette['muted-foreground']} />
               <Text style={styles.emptyTitle}>No entries yet today</Text>
               <Text style={styles.emptySub}>Visitors will show up here the moment they enter.</Text>
             </View>
@@ -91,7 +92,7 @@ export function RecentEntriesSheet({
                 <View
                   style={{
                     height: StyleSheet.hairlineWidth,
-                    backgroundColor: '#F3F4F6',
+                    backgroundColor: palette.muted,
                     marginLeft: 64,
                   }}
                 />
@@ -124,7 +125,11 @@ function Row({ visitor, onPress }: { visitor: Visitor; onPress: () => void }) {
         <Image source={{ uri: visitor.photoUrl }} style={styles.avatar} />
       ) : (
         <View style={[styles.avatar, styles.avatarFallback]}>
-          <Ionicons name={isDelivery ? 'cube' : 'person'} size={22} color="#9CA3AF" />
+          <Ionicons
+            name={isDelivery ? 'cube' : 'person'}
+            size={22}
+            color={palette['muted-foreground']}
+          />
         </View>
       )}
       <View style={{ flex: 1 }}>
@@ -160,16 +165,16 @@ function statusBadge(s: string): { bg: string; fg: string; label: string } | nul
   switch (s) {
     case 'APPROVED':
     case 'CHECKED_IN':
-      return { bg: '#DCFCE7', fg: '#15803D', label: 'Approved' };
+      return { bg: tones.success.surface, fg: tones.success.ink, label: 'Approved' };
     case 'LEFT_AT_SECURITY':
       return { bg: '#FED7AA', fg: '#9A3412', label: 'At security' };
     case 'REJECTED':
     case 'DENIED':
-      return { bg: '#FEE2E2', fg: '#B91C1C', label: 'Rejected' };
+      return { bg: tones.danger.surface, fg: tones.danger.ink, label: 'Rejected' };
     case 'PENDING':
-      return { bg: '#FEF3C7', fg: '#92400E', label: 'Awaiting' };
+      return { bg: tones.warning.surface, fg: tones.warning.ink, label: 'Awaiting' };
     case 'CHECKED_OUT':
-      return { bg: '#F3F4F6', fg: '#4B5563', label: 'Left' };
+      return { bg: palette.muted, fg: palette['muted-foreground'], label: 'Left' };
     default:
       return null;
   }
@@ -196,7 +201,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: palette.card,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     paddingTop: 10,
@@ -212,7 +217,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 5,
     borderRadius: 3,
-    backgroundColor: '#E5E7EB',
+    backgroundColor: palette.border,
     marginBottom: 12,
   },
   header: {
@@ -221,21 +226,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingBottom: 14,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#E5E7EB',
+    borderBottomColor: palette.border,
   },
-  title: { fontSize: 20, fontWeight: '800', color: '#111827', letterSpacing: -0.3 },
-  subtitle: { fontSize: 13, color: '#6B7280', marginTop: 2 },
+  title: { fontSize: 20, fontWeight: '800', color: palette.foreground, letterSpacing: -0.3 },
+  subtitle: { fontSize: 13, color: palette['muted-foreground'], marginTop: 2 },
   closeBtn: {
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: palette.muted,
     alignItems: 'center',
     justifyContent: 'center',
   },
   empty: { alignItems: 'center', paddingVertical: 48 },
-  emptyTitle: { fontSize: 15, fontWeight: '700', color: '#111827', marginTop: 8 },
-  emptySub: { fontSize: 13, color: '#6B7280', marginTop: 4, textAlign: 'center' },
+  emptyTitle: { fontSize: 15, fontWeight: '700', color: palette.foreground, marginTop: 8 },
+  emptySub: { fontSize: 13, color: palette['muted-foreground'], marginTop: 4, textAlign: 'center' },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -248,20 +253,25 @@ const styles = StyleSheet.create({
     width: 50,
     height: 50,
     borderRadius: 25,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: palette.muted,
   },
   avatarFallback: { alignItems: 'center', justifyContent: 'center' },
   rowTopLine: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
-  name: { fontSize: 15, fontWeight: '700', color: '#111827', flexShrink: 1 },
+  name: { fontSize: 15, fontWeight: '700', color: palette.foreground, flexShrink: 1 },
   partnerPill: {
-    backgroundColor: '#FEF3C7',
+    backgroundColor: tones.warning.surface,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 999,
     maxWidth: 140,
   },
-  partnerPillText: { fontSize: 10, fontWeight: '800', color: '#92400E', letterSpacing: 0.4 },
-  meta: { fontSize: 12, color: '#6B7280', marginTop: 3 },
+  partnerPillText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: tones.warning.ink,
+    letterSpacing: 0.4,
+  },
+  meta: { fontSize: 12, color: palette['muted-foreground'], marginTop: 3 },
   statusPill: {
     paddingHorizontal: 10,
     paddingVertical: 4,

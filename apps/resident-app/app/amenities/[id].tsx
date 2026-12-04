@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ScrollView, View, TouchableOpacity, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { api } from '../../src/lib/api';
@@ -86,25 +87,25 @@ export default function AmenityDetailScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView className="flex-1 bg-background">
       <View className="px-6 pt-4 pb-2 flex-row items-center">
         <TouchableOpacity onPress={() => router.back()} className="p-2 -ml-2 mr-2">
-          <Ionicons name="chevron-back" size={24} color="#111827" />
+          <Ionicons name="chevron-back" size={24} color={palette.foreground} />
         </TouchableOpacity>
-        <Text className="flex-1 text-2xl font-bold text-gray-900" numberOfLines={1}>
+        <Text className="flex-1 text-2xl font-bold text-foreground" numberOfLines={1}>
           {amenity?.name ?? 'Amenity'}
         </Text>
       </View>
 
       {isLoading && (
         <View className="flex-1 items-center justify-center">
-          <Text className="text-gray-500 text-base">Loading…</Text>
+          <Text className="text-muted-foreground text-base">Loading…</Text>
         </View>
       )}
 
       {isError && (
         <View className="flex-1 items-center justify-center px-6">
-          <Text className="text-gray-500 text-base mb-4">Could not load amenity</Text>
+          <Text className="text-muted-foreground text-base mb-4">Could not load amenity</Text>
           <TouchableOpacity
             onPress={() => refetch()}
             className="bg-primary-500 rounded-xl px-6 py-3"
@@ -120,29 +121,29 @@ export default function AmenityDetailScreen() {
           contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 48, paddingTop: 8 }}
         >
           {/* Info card */}
-          <View className="bg-gray-50 border border-gray-200 rounded-2xl p-4 mb-4">
+          <View className="bg-background border border-border rounded-2xl p-4 mb-4">
             {amenity.description ? (
-              <Text className="text-sm text-gray-500" style={{ lineHeight: 20 }}>
+              <Text className="text-sm text-muted-foreground" style={{ lineHeight: 20 }}>
                 {amenity.description}
               </Text>
             ) : null}
             <View className="flex-row flex-wrap gap-x-5 gap-y-3 mt-3">
               <View>
-                <Text className="text-xs text-gray-400">Hours</Text>
-                <Text className="text-sm text-gray-900 font-semibold">
+                <Text className="text-xs text-muted-foreground">Hours</Text>
+                <Text className="text-sm text-foreground font-semibold">
                   {amenity.availableFrom} – {amenity.availableTo}
                 </Text>
               </View>
               <View>
-                <Text className="text-xs text-gray-400">Capacity</Text>
-                <Text className="text-sm text-gray-900 font-semibold">
+                <Text className="text-xs text-muted-foreground">Capacity</Text>
+                <Text className="text-sm text-foreground font-semibold">
                   {amenity.capacity} people
                 </Text>
               </View>
               {amenity.pricePerHour > 0 && (
                 <View>
-                  <Text className="text-xs text-gray-400">Price</Text>
-                  <Text className="text-sm text-gray-900 font-semibold">
+                  <Text className="text-xs text-muted-foreground">Price</Text>
+                  <Text className="text-sm text-foreground font-semibold">
                     ₹{amenity.pricePerHour}/hr
                   </Text>
                 </View>
@@ -151,7 +152,7 @@ export default function AmenityDetailScreen() {
           </View>
 
           {/* Date picker */}
-          <Text className="text-xs font-semibold text-gray-500 mb-2.5">SELECT DATE</Text>
+          <Text className="text-xs font-semibold text-muted-foreground mb-2.5">SELECT DATE</Text>
           <View className="flex-row gap-2.5 mb-5">
             {(['today', 'tomorrow'] as const).map((d) => {
               const selected = selectedDate === d;
@@ -162,17 +163,17 @@ export default function AmenityDetailScreen() {
                     setSelectedDate(d);
                     setSelectedSlot(null);
                   }}
-                  className={`flex-1 rounded-xl py-3 items-center border ${selected ? 'bg-primary-500 border-primary-500' : 'bg-gray-50 border-gray-200'}`}
+                  className={`flex-1 rounded-xl py-3 items-center border ${selected ? 'bg-primary-500 border-primary-500' : 'bg-background border-border'}`}
                   style={{ minHeight: 52 }}
                 >
                   <Text
-                    className={`font-semibold ${selected ? 'text-white' : 'text-gray-900'}`}
+                    className={`font-semibold ${selected ? 'text-white' : 'text-foreground'}`}
                     style={{ fontSize: 15 }}
                   >
                     {d.charAt(0).toUpperCase() + d.slice(1)}
                   </Text>
                   <Text
-                    className={`mt-0.5 ${selected ? 'text-white/80' : 'text-gray-400'}`}
+                    className={`mt-0.5 ${selected ? 'text-white/80' : 'text-muted-foreground'}`}
                     style={{ fontSize: 12 }}
                   >
                     {getDate(d === 'today' ? 0 : 1)}
@@ -183,7 +184,9 @@ export default function AmenityDetailScreen() {
           </View>
 
           {/* Time slots */}
-          <Text className="text-xs font-semibold text-gray-500 mb-2.5">SELECT TIME SLOT</Text>
+          <Text className="text-xs font-semibold text-muted-foreground mb-2.5">
+            SELECT TIME SLOT
+          </Text>
           <View className="flex-row flex-wrap gap-2.5 mb-5">
             {slots.map((slot) => {
               const selected = selectedSlot === slot;
@@ -191,17 +194,17 @@ export default function AmenityDetailScreen() {
                 <TouchableOpacity
                   key={slot}
                   onPress={() => setSelectedSlot(selected ? null : slot)}
-                  className={`rounded-xl px-3.5 py-2.5 items-center justify-center border ${selected ? 'bg-primary-500 border-primary-500' : 'bg-gray-50 border-gray-200'}`}
+                  className={`rounded-xl px-3.5 py-2.5 items-center justify-center border ${selected ? 'bg-primary-500 border-primary-500' : 'bg-background border-border'}`}
                   style={{ minHeight: 52 }}
                 >
                   <Text
-                    className={`font-semibold ${selected ? 'text-white' : 'text-gray-900'}`}
+                    className={`font-semibold ${selected ? 'text-white' : 'text-foreground'}`}
                     style={{ fontSize: 13 }}
                   >
                     {slot}
                   </Text>
                   <Text
-                    className={`mt-0.5 ${selected ? 'text-white/80' : 'text-gray-400'}`}
+                    className={`mt-0.5 ${selected ? 'text-white/80' : 'text-muted-foreground'}`}
                     style={{ fontSize: 11 }}
                   >
                     – {addHour(slot)}
@@ -216,12 +219,12 @@ export default function AmenityDetailScreen() {
           <TouchableOpacity
             onPress={handleBook}
             disabled={!selectedSlot || bookMutation.isPending}
-            className={`rounded-2xl py-4 items-center flex-row justify-center gap-2 ${selectedSlot ? 'bg-primary-500' : 'bg-gray-200'}`}
+            className={`rounded-2xl py-4 items-center flex-row justify-center gap-2 ${selectedSlot ? 'bg-primary-500' : 'bg-border'}`}
             style={{ minHeight: 56 }}
           >
             {selectedSlot && <Ionicons name="checkmark-circle" size={20} color="#fff" />}
             <Text
-              className={`font-bold ${selectedSlot ? 'text-white' : 'text-gray-400'}`}
+              className={`font-bold ${selectedSlot ? 'text-white' : 'text-muted-foreground'}`}
               style={{ fontSize: 17 }}
             >
               {bookMutation.isPending

@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ScrollView, View, TouchableOpacity, RefreshControl, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { SkeletonPlaceholder } from '../../src/components/common/SkeletonPlaceholder';
@@ -23,10 +24,10 @@ type AmenityBooking = {
 };
 
 const STATUS_META: Record<string, { bgClass: string; textClass: string; label: string }> = {
-  PENDING: { bgClass: 'bg-amber-100', textClass: 'text-amber-700', label: 'Pending' },
-  CONFIRMED: { bgClass: 'bg-green-100', textClass: 'text-green-700', label: 'Confirmed' },
-  CANCELLED: { bgClass: 'bg-red-100', textClass: 'text-red-700', label: 'Cancelled' },
-  COMPLETED: { bgClass: 'bg-gray-100', textClass: 'text-gray-700', label: 'Completed' },
+  PENDING: { bgClass: 'bg-tone-progress', textClass: 'text-tone-progress-ink', label: 'Pending' },
+  CONFIRMED: { bgClass: 'bg-tone-success', textClass: 'text-tone-success-ink', label: 'Confirmed' },
+  CANCELLED: { bgClass: 'bg-tone-danger', textClass: 'text-tone-danger-ink', label: 'Cancelled' },
+  COMPLETED: { bgClass: 'bg-muted', textClass: 'text-foreground', label: 'Completed' },
 };
 
 export default function AmenityBookingsScreen() {
@@ -64,23 +65,27 @@ export default function AmenityBookingsScreen() {
   const past = data?.filter((b: any) => b.date < today || b.status === 'CANCELLED') ?? [];
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView className="flex-1 bg-background">
       <View className="px-6 pt-4 pb-2 flex-row items-center">
         <TouchableOpacity onPress={() => router.back()} className="p-2 -ml-2 mr-2">
-          <Ionicons name="chevron-back" size={24} color="#111827" />
+          <Ionicons name="chevron-back" size={24} color={palette.foreground} />
         </TouchableOpacity>
-        <Text className="flex-1 text-2xl font-bold text-gray-900">My Bookings</Text>
+        <Text className="flex-1 text-2xl font-bold text-foreground">My Bookings</Text>
       </View>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={palette['primary-ink']}
+          />
         }
         contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 48, paddingTop: 8 }}
       >
         {isLoading && (
-          <SkeletonPlaceholder count={3} height={100} className="bg-gray-100" borderRadius={20} />
+          <SkeletonPlaceholder count={3} height={100} className="bg-muted" borderRadius={20} />
         )}
 
         {isError && (
@@ -91,12 +96,12 @@ export default function AmenityBookingsScreen() {
         )}
 
         {!isLoading && !isError && data?.length === 0 && (
-          <View className="bg-gray-50 border border-gray-200 rounded-2xl p-8 items-center mt-10">
+          <View className="bg-background border border-border rounded-2xl p-8 items-center mt-10">
             <View className="w-16 h-16 rounded-full bg-primary-50 items-center justify-center mb-3">
-              <Ionicons name="calendar" size={32} color="#821A52" />
+              <Ionicons name="calendar" size={32} color={palette['primary-ink']} />
             </View>
-            <Text className="text-lg font-semibold text-gray-900">No bookings yet</Text>
-            <Text className="text-sm text-gray-500 text-center mt-1">
+            <Text className="text-lg font-semibold text-foreground">No bookings yet</Text>
+            <Text className="text-sm text-muted-foreground text-center mt-1">
               Book an amenity to see your reservations here
             </Text>
           </View>
@@ -104,7 +109,9 @@ export default function AmenityBookingsScreen() {
 
         {upcoming.length > 0 && (
           <>
-            <Text className="text-xs font-semibold text-gray-500 mb-2.5 mt-2">UPCOMING</Text>
+            <Text className="text-xs font-semibold text-muted-foreground mb-2.5 mt-2">
+              UPCOMING
+            </Text>
             {upcoming.map((b: any) => (
               <BookingCard
                 key={b.id}
@@ -119,7 +126,7 @@ export default function AmenityBookingsScreen() {
 
         {past.length > 0 && (
           <>
-            <Text className="text-xs font-semibold text-gray-500 mb-2.5 mt-4">PAST</Text>
+            <Text className="text-xs font-semibold text-muted-foreground mb-2.5 mt-4">PAST</Text>
             {past.map((b: any) => (
               <BookingCard key={b.id} booking={b} />
             ))}
@@ -143,22 +150,22 @@ function BookingCard({
 }) {
   const meta = STATUS_META[booking.status] ?? STATUS_META.PENDING;
   return (
-    <View className="bg-gray-50 border border-gray-200 rounded-2xl p-4 mb-2.5">
+    <View className="bg-background border border-border rounded-2xl p-4 mb-2.5">
       <View className="flex-row justify-between items-start">
         <View className="flex-row items-start flex-1">
           <View className="w-10 h-10 rounded-xl bg-primary-50 items-center justify-center mr-3">
-            <Ionicons name="calendar" size={20} color="#821A52" />
+            <Ionicons name="calendar" size={20} color={palette['primary-ink']} />
           </View>
           <View className="flex-1">
-            <Text className="text-base font-bold text-gray-900">{booking.amenity.name}</Text>
-            <Text className="text-sm text-gray-500 mt-1">
+            <Text className="text-base font-bold text-foreground">{booking.amenity.name}</Text>
+            <Text className="text-sm text-muted-foreground mt-1">
               {new Date(booking.date).toLocaleDateString('en-IN', {
                 weekday: 'short',
                 day: 'numeric',
                 month: 'short',
               })}
             </Text>
-            <Text className="text-sm text-gray-500 mt-0.5">
+            <Text className="text-sm text-muted-foreground mt-0.5">
               {booking.startSlot} – {booking.endSlot}
             </Text>
             {booking.totalPrice > 0 && (
@@ -176,9 +183,9 @@ function BookingCard({
         <TouchableOpacity
           onPress={onCancel}
           disabled={disabled}
-          className="mt-3 rounded-xl py-2.5 items-center border border-red-200 bg-red-50"
+          className="mt-3 rounded-xl py-2.5 items-center border border-tone-danger-border bg-tone-danger"
         >
-          <Text className="text-red-700 font-semibold text-sm">
+          <Text className="text-tone-danger-ink font-semibold text-sm">
             {cancelling ? 'Cancelling…' : 'Cancel Booking'}
           </Text>
         </TouchableOpacity>

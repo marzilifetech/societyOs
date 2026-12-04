@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette, tones } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import {
@@ -199,7 +200,7 @@ export default function AppointmentDetailScreen() {
 
   if (isLoading) {
     return (
-      <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+      <View style={{ flex: 1, backgroundColor: palette.background }}>
         <ScreenHeader title="Appointment Details" trailing={historyBtn} />
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
           <ActivityIndicator color={t.accentPrimary} size="large" />
@@ -210,13 +211,13 @@ export default function AppointmentDetailScreen() {
 
   if (isError || !apt) {
     return (
-      <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+      <View style={{ flex: 1, backgroundColor: palette.background }}>
         <ScreenHeader title="Appointment Details" trailing={historyBtn} />
         <View
           style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 }}
         >
           <IconCircle size={64} bg={rd.amberSoft}>
-            <Ionicons name="warning" size={32} color="#B45309" />
+            <Ionicons name="warning" size={32} color={tones.progress.ink} />
           </IconCircle>
           <Text
             style={{
@@ -258,7 +259,7 @@ export default function AppointmentDetailScreen() {
       : 'Your appointment has been booked.';
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+    <View style={{ flex: 1, backgroundColor: palette.background }}>
       <ScreenHeader title="Appointment Details" trailing={historyBtn} />
 
       {/* Toast banner */}
@@ -359,7 +360,11 @@ export default function AppointmentDetailScreen() {
       {/* Footer */}
       <SafeAreaView
         edges={['bottom']}
-        style={{ backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: rd.cardBorder }}
+        style={{
+          backgroundColor: palette.background,
+          borderTopWidth: 1,
+          borderTopColor: rd.cardBorder,
+        }}
       >
         <View
           style={{ paddingHorizontal: t.screenPadding, paddingTop: 12, paddingBottom: 6, gap: 10 }}
@@ -431,7 +436,7 @@ export default function AppointmentDetailScreen() {
             <SafeAreaView
               edges={['bottom']}
               style={{
-                backgroundColor: '#FFFFFF',
+                backgroundColor: palette.background,
                 borderTopLeftRadius: 24,
                 borderTopRightRadius: 24,
               }}
@@ -462,7 +467,7 @@ export default function AppointmentDetailScreen() {
                           flexDirection: 'row',
                           alignItems: 'center',
                           justifyContent: 'space-between',
-                          backgroundColor: selected ? '#FFFFFF' : '#F2F2F3',
+                          backgroundColor: selected ? palette.card : '#F2F2F3',
                           borderWidth: selected ? 1.5 : 0,
                           borderColor: rd.ink,
                         }}
@@ -553,7 +558,7 @@ export default function AppointmentDetailScreen() {
             <SafeAreaView
               edges={['bottom']}
               style={{
-                backgroundColor: '#FFFFFF',
+                backgroundColor: palette.background,
                 borderTopLeftRadius: 24,
                 borderTopRightRadius: 24,
                 overflow: 'hidden',
@@ -577,7 +582,7 @@ export default function AppointmentDetailScreen() {
                     width: 32,
                     height: 32,
                     borderRadius: 16,
-                    backgroundColor: '#FFFFFF',
+                    backgroundColor: palette.card,
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}

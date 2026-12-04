@@ -17,7 +17,7 @@
  */
 import { DateField as Shared, type DateFieldProps } from '@marzi/ui-native';
 
-const SURFACE = 'flex-row items-center rounded-xl border border-gray-200 bg-gray-100';
+const SURFACE = 'flex-row items-center rounded-xl border border-border bg-muted';
 const ICON = '#6B7280';
 
 export function DateField(props: Omit<DateFieldProps, 'surfaceClassName' | 'iconColor'>) {

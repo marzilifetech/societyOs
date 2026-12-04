@@ -18,6 +18,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import {
@@ -164,7 +165,7 @@ export default function NewComplaintScreen() {
   const selectedCat = CATEGORIES.find((c) => c.label === category);
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+    <View style={{ flex: 1, backgroundColor: palette.background }}>
       <ScreenHeader title={category || 'Raise a Complaint'} />
 
       <KeyboardAvoidingView
@@ -213,7 +214,7 @@ export default function NewComplaintScreen() {
                         borderRadius: rd.radiusPill,
                         borderWidth: 1.5,
                         borderColor: sel ? rd.ink : rd.cardBorder,
-                        backgroundColor: sel ? rd.ink : '#FFFFFF',
+                        backgroundColor: sel ? rd.ink : palette.card,
                       }}
                     >
                       <Ionicons
@@ -261,7 +262,7 @@ export default function NewComplaintScreen() {
               borderRadius: rd.radiusInput,
               borderWidth: 1,
               borderColor: rd.cardBorder,
-              backgroundColor: '#FFFFFF',
+              backgroundColor: palette.card,
               paddingHorizontal: 16,
               paddingVertical: 14,
               fontSize: t.fontBase,
@@ -322,7 +323,7 @@ export default function NewComplaintScreen() {
                 gap: 8,
               }}
             >
-              <IconCircle size={48} bg="#FFFFFF">
+              <IconCircle size={48} bg={palette.card}>
                 <Ionicons name="camera-outline" size={22} color={t.textSecondary} />
               </IconCircle>
               <Text style={{ fontSize: t.fontSm, color: t.textMuted }}>Add a photo</Text>
@@ -350,7 +351,7 @@ export default function NewComplaintScreen() {
                 value={isAnonymous}
                 onValueChange={setIsAnonymous}
                 trackColor={{ false: rd.cardBorder, true: t.accentPrimary }}
-                thumbColor="#FFFFFF"
+                thumbColor={palette.card}
                 accessibilityLabel="Toggle anonymous submission"
               />
             </View>
@@ -360,7 +361,11 @@ export default function NewComplaintScreen() {
         {/* Footer */}
         <SafeAreaView
           edges={['bottom']}
-          style={{ backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: rd.cardBorder }}
+          style={{
+            backgroundColor: palette.background,
+            borderTopWidth: 1,
+            borderTopColor: rd.cardBorder,
+          }}
         >
           <View style={{ paddingHorizontal: t.screenPadding, paddingTop: 12, paddingBottom: 6 }}>
             <PillButton
@@ -399,7 +404,7 @@ export default function NewComplaintScreen() {
           <SafeAreaView
             edges={['bottom']}
             style={{
-              backgroundColor: '#FFFFFF',
+              backgroundColor: palette.background,
               borderTopLeftRadius: 28,
               borderTopRightRadius: 28,
               overflow: 'hidden',

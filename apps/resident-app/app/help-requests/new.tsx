@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { unwrapApiEnvelope } from '@societyos/api-client';
@@ -181,7 +182,7 @@ export default function NewHelpRequestScreen() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+    <View style={{ flex: 1, backgroundColor: palette.background }}>
       <ScreenHeader title="Request Help" />
 
       <KeyboardAvoidingView
@@ -243,7 +244,7 @@ export default function NewHelpRequestScreen() {
                         width: '47%',
                         borderRadius: rd.radiusCard,
                         padding: t.cardPadding,
-                        backgroundColor: active ? rd.inkSoft : '#F7F7F8',
+                        backgroundColor: active ? rd.inkSoft : palette.muted,
                         borderWidth: active ? 1.5 : 1,
                         borderColor: active ? rd.ink : rd.cardBorder,
                         alignItems: 'center',
@@ -295,7 +296,7 @@ export default function NewHelpRequestScreen() {
               borderRadius: rd.radiusInput,
               borderWidth: 1,
               borderColor: rd.cardBorder,
-              backgroundColor: '#FFFFFF',
+              backgroundColor: palette.card,
               paddingHorizontal: 16,
               paddingVertical: 14,
               fontSize: t.fontBase,
@@ -323,7 +324,7 @@ export default function NewHelpRequestScreen() {
               borderRadius: rd.radiusInput,
               borderWidth: 1,
               borderColor: rd.cardBorder,
-              backgroundColor: '#FFFFFF',
+              backgroundColor: palette.card,
               paddingHorizontal: 16,
               flexDirection: 'row',
               alignItems: 'center',
@@ -346,7 +347,11 @@ export default function NewHelpRequestScreen() {
       {/* Footer */}
       <SafeAreaView
         edges={['bottom']}
-        style={{ backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: rd.cardBorder }}
+        style={{
+          backgroundColor: palette.background,
+          borderTopWidth: 1,
+          borderTopColor: rd.cardBorder,
+        }}
       >
         <View style={{ paddingHorizontal: t.screenPadding, paddingTop: 12, paddingBottom: 6 }}>
           <PillButton
@@ -375,7 +380,7 @@ export default function NewHelpRequestScreen() {
           <SafeAreaView
             edges={['bottom']}
             style={{
-              backgroundColor: '#FFFFFF',
+              backgroundColor: palette.background,
               borderTopLeftRadius: 24,
               borderTopRightRadius: 24,
             }}
@@ -402,7 +407,7 @@ export default function NewHelpRequestScreen() {
                         flexDirection: 'row',
                         alignItems: 'center',
                         justifyContent: 'space-between',
-                        backgroundColor: selected ? rd.inkSoft : '#F7F7F8',
+                        backgroundColor: selected ? rd.inkSoft : palette.muted,
                         borderWidth: selected ? 1.5 : 0,
                         borderColor: rd.ink,
                       }}
@@ -434,7 +439,7 @@ export default function NewHelpRequestScreen() {
           <SafeAreaView
             edges={['bottom']}
             style={{
-              backgroundColor: '#FFFFFF',
+              backgroundColor: palette.background,
               borderTopLeftRadius: 28,
               borderTopRightRadius: 28,
               overflow: 'hidden',

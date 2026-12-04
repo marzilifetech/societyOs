@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { View, ScrollView, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { ErrorCard } from '../../src/components/ErrorCard';
@@ -81,7 +82,7 @@ export default function SosHistoryScreen() {
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+    <View style={{ flex: 1, backgroundColor: palette.background }}>
       <ScreenHeader title="SOS History" />
 
       {isLoading ? (
@@ -170,7 +171,11 @@ export default function SosHistoryScreen() {
 
       <SafeAreaView
         edges={['bottom']}
-        style={{ backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: rd.cardBorder }}
+        style={{
+          backgroundColor: palette.background,
+          borderTopWidth: 1,
+          borderTopColor: rd.cardBorder,
+        }}
       >
         <View style={{ paddingHorizontal: t.screenPadding, paddingTop: 12, paddingBottom: 6 }}>
           <PillButton label="Back to SOS" tone="dark" onPress={() => router.back()} />

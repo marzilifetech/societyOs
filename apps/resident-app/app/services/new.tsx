@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import {
@@ -161,7 +162,7 @@ export default function NewServiceRequestScreen() {
   if (profileMissing) return null;
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+    <View style={{ flex: 1, backgroundColor: palette.background }}>
       <ScreenHeader title={category || 'Book a Service'} />
 
       <ScrollView
@@ -205,7 +206,7 @@ export default function NewServiceRequestScreen() {
                   borderRadius: rd.radiusCard,
                   borderWidth: selected ? 1.5 : 1,
                   borderColor: selected ? t.accentPrimary : rd.cardBorder,
-                  backgroundColor: '#FFFFFF',
+                  backgroundColor: palette.card,
                   alignItems: 'center',
                   justifyContent: 'center',
                   padding: 10,
@@ -270,7 +271,7 @@ export default function NewServiceRequestScreen() {
                   borderRadius: rd.radiusPill,
                   borderWidth: selected ? 1.5 : 1,
                   borderColor: selected ? t.accentPrimary : rd.cardBorder,
-                  backgroundColor: '#FFFFFF',
+                  backgroundColor: palette.card,
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
@@ -315,7 +316,7 @@ export default function NewServiceRequestScreen() {
               borderRadius: rd.radiusInput,
               borderWidth: 1,
               borderColor: rd.cardBorder,
-              backgroundColor: '#FFFFFF',
+              backgroundColor: palette.card,
               paddingHorizontal: 16,
               paddingVertical: 14,
               fontSize: t.fontBase,
@@ -329,7 +330,7 @@ export default function NewServiceRequestScreen() {
       <SafeAreaView
         edges={['bottom']}
         style={{
-          backgroundColor: '#FFFFFF',
+          backgroundColor: palette.background,
           borderTopWidth: 1,
           borderTopColor: rd.cardBorder,
         }}
@@ -369,7 +370,7 @@ export default function NewServiceRequestScreen() {
           <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
             <View
               style={{
-                backgroundColor: '#FFFFFF',
+                backgroundColor: palette.card,
                 borderTopLeftRadius: 24,
                 borderTopRightRadius: 24,
                 overflow: 'hidden',

@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { ErrorCard } from '../../src/components/ErrorCard';
@@ -156,7 +157,7 @@ export default function ServiceDetailScreen() {
 
   if (isLoading) {
     return (
-      <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+      <View style={{ flex: 1, backgroundColor: palette.background }}>
         <ScreenHeader title="Track Request" />
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
           <ActivityIndicator size="large" color={t.accentPrimary} />
@@ -167,7 +168,7 @@ export default function ServiceDetailScreen() {
 
   if (isError && !sr) {
     return (
-      <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+      <View style={{ flex: 1, backgroundColor: palette.background }}>
         <ScreenHeader title="Track Request" />
         <ErrorCard
           message="This request couldn't be loaded. Please try again — your request is safe."
@@ -179,7 +180,7 @@ export default function ServiceDetailScreen() {
 
   if (!sr) {
     return (
-      <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+      <View style={{ flex: 1, backgroundColor: palette.background }}>
         <ScreenHeader title="Track Request" />
         <View
           style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 }}
@@ -262,7 +263,7 @@ export default function ServiceDetailScreen() {
   // ---- COMPLETED PHASE -------------------------------------------------------
   if (uiPhase === 'completed') {
     return (
-      <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+      <View style={{ flex: 1, backgroundColor: palette.background }}>
         <ScreenHeader title="Track Request" />
 
         <ScrollView
@@ -322,7 +323,7 @@ export default function ServiceDetailScreen() {
         <SafeAreaView
           edges={['bottom']}
           style={{
-            backgroundColor: '#FFFFFF',
+            backgroundColor: palette.background,
             borderTopWidth: 1,
             borderTopColor: rd.cardBorder,
           }}
@@ -372,7 +373,7 @@ export default function ServiceDetailScreen() {
             <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
               <View
                 style={{
-                  backgroundColor: '#FFFFFF',
+                  backgroundColor: palette.card,
                   borderTopLeftRadius: 24,
                   borderTopRightRadius: 24,
                   overflow: 'hidden',
@@ -537,7 +538,7 @@ export default function ServiceDetailScreen() {
     const rejected = sr.status === 'REJECTED';
     const closedTitle = rejected ? 'Request Rejected' : 'Booking Cancelled';
     return (
-      <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+      <View style={{ flex: 1, backgroundColor: palette.background }}>
         <ScreenHeader title="Service Request" />
 
         <ScrollView
@@ -597,7 +598,7 @@ export default function ServiceDetailScreen() {
         <SafeAreaView
           edges={['bottom']}
           style={{
-            backgroundColor: '#FFFFFF',
+            backgroundColor: palette.background,
             borderTopWidth: 1,
             borderTopColor: rd.cardBorder,
           }}
@@ -624,7 +625,7 @@ export default function ServiceDetailScreen() {
   const currentStep = stepIndex(sr.status);
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+    <View style={{ flex: 1, backgroundColor: palette.background }}>
       <ScreenHeader title="Track Request" />
 
       <ScrollView
@@ -731,7 +732,7 @@ export default function ServiceDetailScreen() {
       <SafeAreaView
         edges={['bottom']}
         style={{
-          backgroundColor: '#FFFFFF',
+          backgroundColor: palette.background,
           borderTopWidth: 1,
           borderTopColor: rd.cardBorder,
         }}
@@ -781,7 +782,7 @@ export default function ServiceDetailScreen() {
             <SafeAreaView
               edges={['bottom']}
               style={{
-                backgroundColor: '#FFFFFF',
+                backgroundColor: palette.background,
                 borderTopLeftRadius: 24,
                 borderTopRightRadius: 24,
               }}
@@ -822,7 +823,7 @@ export default function ServiceDetailScreen() {
                           flexDirection: 'row',
                           alignItems: 'center',
                           justifyContent: 'space-between',
-                          backgroundColor: selected ? '#FFFFFF' : rd.inkSoft,
+                          backgroundColor: selected ? palette.card : rd.inkSoft,
                           borderWidth: selected ? 1.5 : 0,
                           borderColor: rd.ink,
                         }}

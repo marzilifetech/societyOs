@@ -30,7 +30,7 @@ export function SkeletonPlaceholder({ height = 60, count = 3, className, borderR
       {Array.from({ length: count }).map((_, i) => (
         <Animated.View key={i} style={{ opacity: pulse, marginBottom: 12 }}>
           <View
-            className={className ?? 'bg-gray-200'}
+            className={className ?? 'bg-border'}
             style={{ height, borderRadius: borderRadius ?? t.radiusMd }}
           />
         </Animated.View>

@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { AppUpdateBanner } from './AppUpdateBanner';
@@ -9,7 +10,7 @@ import { Tappable } from './ui/Tappable';
 import { useAppUpdate } from '../hooks/useAppUpdate';
 import { APP_NAME } from '../lib/app-version';
 
-const BRAND = '#821A52';
+const BRAND = palette.primary;
 
 /**
  * Top-level update wrapper. Renders one of three things in order:
@@ -79,7 +80,7 @@ function ImmediateBlocker({ url, message }: { url: string; message: string | nul
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FFFFFF' },
+  container: { flex: 1, backgroundColor: palette.background },
   content: {
     flexGrow: 1,
     alignItems: 'center',
@@ -99,13 +100,13 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 26,
     fontWeight: '800',
-    color: '#111827',
+    color: palette.foreground,
     textAlign: 'center',
     marginBottom: 12,
   },
   body: {
     fontSize: 16,
-    color: '#4B5563',
+    color: palette['muted-foreground'],
     textAlign: 'center',
     lineHeight: 24,
     marginBottom: 32,
@@ -123,7 +124,7 @@ const styles = StyleSheet.create({
   footer: {
     marginTop: 20,
     fontSize: 13,
-    color: '#9CA3AF',
+    color: palette['muted-foreground'],
     textAlign: 'center',
   },
 });

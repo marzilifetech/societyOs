@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { View, ScrollView, ActivityIndicator, Alert } from 'react-native';
 
+import { palette, tones } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { ErrorCard } from '../../../src/components/ErrorCard';
@@ -82,7 +83,7 @@ export default function EventDetailScreen() {
 
   if (!event && (isError || !id)) {
     return (
-      <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+      <View style={{ flex: 1, backgroundColor: palette.background }}>
         <ScreenHeader title="Event Details" />
         <ErrorCard
           message="This event couldn't be loaded. Please try again."
@@ -94,7 +95,7 @@ export default function EventDetailScreen() {
 
   if (isLoading || !event) {
     return (
-      <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+      <View style={{ flex: 1, backgroundColor: palette.background }}>
         <ScreenHeader title="Event Details" />
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator color={t.accentPrimary} />
@@ -115,7 +116,7 @@ export default function EventDetailScreen() {
   const isPast = eventDate < new Date();
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+    <View style={{ flex: 1, backgroundColor: palette.background }}>
       <ScreenHeader title="Event Details" />
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -221,7 +222,9 @@ export default function EventDetailScreen() {
                 <RoundCard tone="green" padding={t.cardPadding} style={{ alignItems: 'center' }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                     <Ionicons name="checkmark-circle" size={18} color={rd.green} />
-                    <Text style={{ color: '#1F7A45', fontSize: t.fontBase, fontWeight: '600' }}>
+                    <Text
+                      style={{ color: tones.success.ink, fontSize: t.fontBase, fontWeight: '600' }}
+                    >
                       You're registered
                     </Text>
                   </View>

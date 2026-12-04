@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ScrollView, View, TouchableOpacity, TextInput, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { api } from '../../../src/lib/api';
@@ -67,7 +68,7 @@ export default function LogVitalScreen() {
   const selected = TYPES.find((type) => type.key === selectedType)!;
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView className="flex-1 bg-background">
       <View className="px-6 pt-4 pb-2 flex-row items-center">
         <TouchableOpacity
           onPress={() => router.back()}
@@ -75,9 +76,9 @@ export default function LogVitalScreen() {
           accessibilityRole="button"
           accessibilityLabel="Go back"
         >
-          <Ionicons name="chevron-back" size={24} color="#821A52" />
+          <Ionicons name="chevron-back" size={24} color={palette['primary-ink']} />
         </TouchableOpacity>
-        <Text className="text-2xl font-bold text-gray-900">Log Vital</Text>
+        <Text className="text-2xl font-bold text-foreground">Log Vital</Text>
       </View>
 
       <ScrollView
@@ -85,7 +86,7 @@ export default function LogVitalScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* Type selector */}
-        <Text className="text-sm font-semibold text-gray-500 mb-3 uppercase tracking-wide">
+        <Text className="text-sm font-semibold text-muted-foreground mb-3 uppercase tracking-wide">
           Vital Type
         </Text>
         <View className="flex-row flex-wrap gap-3 mb-6">
@@ -101,9 +102,9 @@ export default function LogVitalScreen() {
                 className="rounded-2xl px-4 flex-row items-center gap-2"
                 style={{
                   minHeight: 44,
-                  backgroundColor: isActive ? '#821A52' : '#F9FAFB',
+                  backgroundColor: isActive ? palette.primary : palette.background,
                   borderWidth: 1,
-                  borderColor: isActive ? '#821A52' : '#E5E7EB',
+                  borderColor: isActive ? palette.primary : palette.border,
                 }}
                 accessibilityRole="button"
                 accessibilityLabel={`Select ${type.label} vital type`}
@@ -111,7 +112,7 @@ export default function LogVitalScreen() {
                 <Ionicons name={type.icon} size={16} color={isActive ? '#fff' : type.tint} />
                 <Text
                   className="font-semibold text-sm"
-                  style={{ color: isActive ? '#fff' : '#6B7280' }}
+                  style={{ color: isActive ? '#fff' : palette['muted-foreground'] }}
                 >
                   {type.label}
                 </Text>
@@ -121,39 +122,39 @@ export default function LogVitalScreen() {
         </View>
 
         {/* Value input */}
-        <Text className="text-sm font-semibold text-gray-500 mb-3 uppercase tracking-wide">
+        <Text className="text-sm font-semibold text-muted-foreground mb-3 uppercase tracking-wide">
           Reading
         </Text>
-        <View className="bg-gray-100 rounded-2xl px-5 py-5 mb-2 flex-row items-center">
+        <View className="bg-muted rounded-2xl px-5 py-5 mb-2 flex-row items-center">
           <TextInput
             value={value}
             onChangeText={setValue}
             placeholder={selected.placeholder}
-            placeholderTextColor="#9CA3AF"
+            placeholderTextColor={palette['muted-foreground']}
             keyboardType={selectedType === 'bp' ? 'default' : 'decimal-pad'}
-            className="flex-1 text-gray-900 font-bold"
+            className="flex-1 text-foreground font-bold"
             style={{ fontSize: 24 }}
           />
-          <Text className="text-gray-500 text-sm ml-3">{selected.unit}</Text>
+          <Text className="text-muted-foreground text-sm ml-3">{selected.unit}</Text>
         </View>
         {selectedType === 'bp' && (
-          <Text className="text-gray-400 text-sm mb-6">
+          <Text className="text-muted-foreground text-sm mb-6">
             Enter as systolic/diastolic (e.g. 120/80)
           </Text>
         )}
 
         {/* Notes */}
-        <Text className="text-sm font-semibold text-gray-500 mb-3 uppercase tracking-wide mt-4">
+        <Text className="text-sm font-semibold text-muted-foreground mb-3 uppercase tracking-wide mt-4">
           Notes (optional)
         </Text>
         <TextInput
           value={notes}
           onChangeText={setNotes}
           placeholder="Any context or notes..."
-          placeholderTextColor="#9CA3AF"
+          placeholderTextColor={palette['muted-foreground']}
           multiline
           numberOfLines={3}
-          className="bg-gray-100 rounded-2xl px-4 py-4 text-gray-900"
+          className="bg-muted rounded-2xl px-4 py-4 text-foreground"
           style={{ fontSize: 16, textAlignVertical: 'top', minHeight: 80 }}
         />
 

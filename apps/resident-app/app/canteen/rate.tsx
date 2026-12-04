@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { View, TouchableOpacity, TextInput, ScrollView, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import {
@@ -92,7 +93,7 @@ export default function RateDishScreen() {
 
   if (submitted) {
     return (
-      <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+      <View style={{ flex: 1, backgroundColor: palette.background }}>
         <ScreenHeader title="Rate Dish" onBack={null} />
         <View
           style={{
@@ -128,7 +129,7 @@ export default function RateDishScreen() {
   // ── Rating form ───────────────────────────────────────────────────────────
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+    <View style={{ flex: 1, backgroundColor: palette.background }}>
       <ScreenHeader title="Rate Dish" />
 
       <ScrollView
@@ -186,7 +187,7 @@ export default function RateDishScreen() {
             borderRadius: rd.radiusInput,
             borderWidth: 1,
             borderColor: rd.cardBorder,
-            backgroundColor: '#FFFFFF',
+            backgroundColor: palette.card,
             paddingHorizontal: 16,
             paddingVertical: 14,
             fontSize: t.fontBase,

@@ -19,6 +19,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette, tones } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { SkeletonPlaceholder } from '../../src/components/common/SkeletonPlaceholder';
@@ -26,7 +27,7 @@ import { Display, IconCircle, SegmentedTabs } from '../../src/components/ui/rede
 import { api } from '../../src/lib/api';
 import { hrefForNotification } from '../../src/lib/push';
 
-const BRAND = '#821A52';
+const BRAND = palette.primary;
 const INBOX_KEY = ['notifications', 'inbox'] as const;
 
 type InboxItem = {
@@ -73,15 +74,15 @@ type CategoryVisual = { icon: keyof typeof Ionicons.glyphMap; tint: string; bg: 
 const DEFAULT_VISUAL: CategoryVisual = { icon: 'notifications', tint: BRAND, bg: '#FBEEF5' };
 
 const CATEGORY_VISUALS: Record<string, CategoryVisual> = {
-  visitor_approvals: { icon: 'person', tint: '#9A6B00', bg: '#FBF1D9' },
-  visitors_gate: { icon: 'person', tint: '#9A6B00', bg: '#FBF1D9' },
-  staff_tasks: { icon: 'checkbox', tint: '#2563EB', bg: '#DBEAFE' },
+  visitor_approvals: { icon: 'person', tint: '#9A6B00', bg: tones.progress.surface },
+  visitors_gate: { icon: 'person', tint: '#9A6B00', bg: tones.progress.surface },
+  staff_tasks: { icon: 'checkbox', tint: '#2563EB', bg: tones.info.surface },
   deliveries: { icon: 'cube', tint: '#0284C7', bg: '#E0F2FE' },
-  notices: { icon: 'megaphone', tint: '#9A6B00', bg: '#FBF1D9' },
-  notices_urgent: { icon: 'megaphone', tint: '#9A6B00', bg: '#FBF1D9' },
-  payments: { icon: 'card', tint: '#1F7A45', bg: '#E7F4EC' },
-  payments_dues: { icon: 'card', tint: '#1F7A45', bg: '#E7F4EC' },
-  emergency_sos: { icon: 'alert', tint: '#C42847', bg: '#FCE9EE' },
+  notices: { icon: 'megaphone', tint: '#9A6B00', bg: tones.progress.surface },
+  notices_urgent: { icon: 'megaphone', tint: '#9A6B00', bg: tones.progress.surface },
+  payments: { icon: 'card', tint: '#1F7A45', bg: tones.success.surface },
+  payments_dues: { icon: 'card', tint: '#1F7A45', bg: tones.success.surface },
+  emergency_sos: { icon: 'alert', tint: '#C42847', bg: tones.danger.surface },
   complaints: { icon: 'chatbubble', tint: '#7C3AED', bg: '#EDE9FE' },
   account_auth: { icon: 'shield-checkmark', tint: '#475569', bg: '#F1F5F9' },
 };
@@ -272,7 +273,7 @@ export default function NotificationsInbox() {
           accessibilityLabel="Go back"
           style={styles.backBtn}
         >
-          <Ionicons name="chevron-back" size={22} color="#141414" />
+          <Ionicons name="chevron-back" size={22} color={palette.foreground} />
         </TouchableOpacity>
         {/* Only offer the action when it would actually do something —
             a permanently-visible "Mark all read" on an empty or fully-read
@@ -325,7 +326,12 @@ export default function NotificationsInbox() {
           }
           ListEmptyComponent={
             <View style={styles.emptyWrap}>
-              <IconCircle icon="checkmark-done" size={64} bg="#E7F4EC" color="#1F7A45" />
+              <IconCircle
+                icon="checkmark-done"
+                size={64}
+                bg={tones.success.surface}
+                color={tones.success.ink}
+              />
               <Text style={styles.emptyTitle}>You're all caught up</Text>
               <Text style={styles.emptySub}>
                 {filter === 'unread'
@@ -384,7 +390,7 @@ export default function NotificationsInbox() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#FAFAFA' },
+  safe: { flex: 1, backgroundColor: palette.background },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -396,7 +402,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: palette.card,
     borderWidth: 1,
     borderColor: 'rgba(0,0,0,0.07)',
     alignItems: 'center',
@@ -406,7 +412,7 @@ const styles = StyleSheet.create({
   headerBlock: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 14 },
   skeletonWrap: { paddingHorizontal: 16, paddingTop: 4 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
-  errorText: { fontSize: 16, color: '#374151', textAlign: 'center', marginBottom: 16 },
+  errorText: { fontSize: 16, color: palette.foreground, textAlign: 'center', marginBottom: 16 },
   retryBtn: {
     backgroundColor: BRAND,
     paddingHorizontal: 20,
@@ -417,12 +423,12 @@ const styles = StyleSheet.create({
   listContent: { paddingBottom: 24 },
   emptyContainer: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 40 },
   emptyWrap: { alignItems: 'center', gap: 6 },
-  emptyTitle: { fontSize: 18, fontWeight: '700', color: '#141414', marginTop: 10 },
-  emptySub: { fontSize: 14, color: '#6B7280', textAlign: 'center' },
+  emptyTitle: { fontSize: 18, fontWeight: '700', color: palette.foreground, marginTop: 10 },
+  emptySub: { fontSize: 14, color: palette['muted-foreground'], textAlign: 'center' },
   sectionTitle: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#6B7280',
+    color: palette['muted-foreground'],
     textTransform: 'uppercase',
     letterSpacing: 0.6,
     paddingHorizontal: 20,
@@ -438,16 +444,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 14,
     borderRadius: 16,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: palette.card,
     borderWidth: 1,
     borderColor: 'rgba(0,0,0,0.07)',
   },
   rowUnread: { backgroundColor: '#FBEEF5', borderColor: 'rgba(130,26,82,0.16)' },
-  avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#E5E7EB' },
+  avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: palette.border },
   rowBody: { flex: 1 },
   rowTitleLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: BRAND },
-  rowTitle: { fontSize: 15, fontWeight: '700', color: '#141414', flex: 1 },
-  rowTime: { fontSize: 12, color: '#9CA3AF' },
-  rowBodyText: { fontSize: 14, color: '#4B5563', marginTop: 3, lineHeight: 19 },
+  rowTitle: { fontSize: 15, fontWeight: '700', color: palette.foreground, flex: 1 },
+  rowTime: { fontSize: 12, color: palette['muted-foreground'] },
+  rowBodyText: { fontSize: 14, color: palette['muted-foreground'], marginTop: 3, lineHeight: 19 },
 });

@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { View, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { ErrorCard } from '../../src/components/ErrorCard';
@@ -72,7 +73,7 @@ export default function ComplaintHistoryScreen() {
   });
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+    <View style={{ flex: 1, backgroundColor: palette.background }}>
       <ScreenHeader title="Complaint History" />
 
       {isLoading ? (
@@ -220,7 +221,11 @@ export default function ComplaintHistoryScreen() {
 
       <SafeAreaView
         edges={['bottom']}
-        style={{ backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: rd.cardBorder }}
+        style={{
+          backgroundColor: palette.background,
+          borderTopWidth: 1,
+          borderTopColor: rd.cardBorder,
+        }}
       >
         <View style={{ paddingHorizontal: t.screenPadding, paddingTop: 12, paddingBottom: 6 }}>
           <PillButton label="Back to Complaints" tone="dark" onPress={() => router.back()} />

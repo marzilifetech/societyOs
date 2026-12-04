@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, Animated, Image, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { palette, tones } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { Tappable } from './ui/Tappable';
@@ -109,15 +110,18 @@ export function PendingVisitorsPill() {
           {/* Header strip with type chip + more-count */}
           <View style={styles.headerStrip}>
             <View
-              style={[styles.typeChip, { backgroundColor: isDelivery ? '#FEF3C7' : '#DBEAFE' }]}
+              style={[
+                styles.typeChip,
+                { backgroundColor: isDelivery ? tones.warning.surface : tones.info.surface },
+              ]}
             >
               <Ionicons
                 name={isDelivery ? 'cube' : 'person'}
                 size={12}
-                color={isDelivery ? '#92400E' : '#1E40AF'}
+                color={isDelivery ? tones.warning.ink : '#1E40AF'}
               />
               <Text
-                style={[styles.typeChipText, { color: isDelivery ? '#92400E' : '#1E40AF' }]}
+                style={[styles.typeChipText, { color: isDelivery ? tones.warning.ink : '#1E40AF' }]}
                 numberOfLines={1}
               >
                 {isDelivery
@@ -142,7 +146,11 @@ export function PendingVisitorsPill() {
               <Image source={{ uri: top.photoUrl }} style={styles.photo} />
             ) : (
               <View style={[styles.photo, styles.photoFallback]}>
-                <Ionicons name={isDelivery ? 'cube' : 'person'} size={28} color="#9CA3AF" />
+                <Ionicons
+                  name={isDelivery ? 'cube' : 'person'}
+                  size={28}
+                  color={palette['muted-foreground']}
+                />
               </View>
             )}
             <View style={{ flex: 1 }}>
@@ -157,7 +165,7 @@ export function PendingVisitorsPill() {
                 <Text style={styles.phone}>Tap photo for full details</Text>
               )}
             </View>
-            <Ionicons name="chevron-forward" size={20} color="#9CA3AF" />
+            <Ionicons name="chevron-forward" size={20} color={palette['muted-foreground']} />
           </Pressable>
 
           {/* Action buttons — stacked vertically, full-width. Stacking
@@ -226,7 +234,7 @@ const styles = StyleSheet.create({
     zIndex: 50,
   },
   card: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: palette.card,
     borderRadius: 20,
     padding: 14,
     borderWidth: 1,
@@ -254,12 +262,12 @@ const styles = StyleSheet.create({
   },
   typeChipText: { fontSize: 10, fontWeight: '800', letterSpacing: 0.8 },
   morePip: {
-    backgroundColor: '#F3F4F6',
+    backgroundColor: palette.muted,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 999,
   },
-  morePipText: { fontSize: 11, fontWeight: '700', color: '#4B5563' },
+  morePipText: { fontSize: 11, fontWeight: '700', color: palette['muted-foreground'] },
   identity: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -270,11 +278,11 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 12,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: palette.muted,
   },
   photoFallback: { alignItems: 'center', justifyContent: 'center' },
-  name: { fontSize: 16, fontWeight: '700', color: '#111827' },
-  phone: { fontSize: 12, color: '#6B7280', marginTop: 2 },
+  name: { fontSize: 16, fontWeight: '700', color: palette.foreground },
+  phone: { fontSize: 12, color: palette['muted-foreground'], marginTop: 2 },
   actions: { gap: 10 },
   actionBtn: {
     width: '100%',

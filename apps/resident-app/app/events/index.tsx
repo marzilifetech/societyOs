@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { View, FlatList, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
 
+import { palette, tones } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import {
@@ -81,7 +82,7 @@ export default function EventsScreen() {
   });
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+    <View style={{ flex: 1, backgroundColor: palette.background }}>
       <ScreenHeader title="Events" />
 
       {isLoading ? (
@@ -274,7 +275,13 @@ export default function EventsScreen() {
                           }}
                         >
                           <Ionicons name="checkmark-circle" size={16} color={rd.green} />
-                          <Text style={{ color: '#1F7A45', fontSize: t.fontSm, fontWeight: '600' }}>
+                          <Text
+                            style={{
+                              color: tones.success.ink,
+                              fontSize: t.fontSm,
+                              fontWeight: '600',
+                            }}
+                          >
                             Registered
                           </Text>
                         </View>

@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ScrollView, View, TouchableOpacity, RefreshControl, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette, tones } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { api } from '../../src/lib/api';
@@ -53,15 +54,15 @@ export default function DomesticHelpScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView className="flex-1 bg-background">
       <View className="px-6 pt-4 pb-2 flex-row items-center">
         <TouchableOpacity
           onPress={() => router.back()}
           style={{ minHeight: 48, justifyContent: 'center', marginRight: 12 }}
         >
-          <Ionicons name="chevron-back" size={24} color="#821A52" />
+          <Ionicons name="chevron-back" size={24} color={palette['primary-ink']} />
         </TouchableOpacity>
-        <Text className="text-2xl font-bold text-gray-900 flex-1">Domestic Help</Text>
+        <Text className="text-2xl font-bold text-foreground flex-1">Domestic Help</Text>
         <TouchableOpacity
           onPress={() => router.push('/domestic-help/add' as any)}
           className="bg-primary-500 rounded-xl px-4 py-3 flex-row items-center gap-1"
@@ -75,20 +76,26 @@ export default function DomesticHelpScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={palette['primary-ink']}
+          />
         }
         contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 48 }}
       >
-        <Text className="text-gray-500 text-sm mt-2 mb-4">Today's attendance — tap to mark</Text>
+        <Text className="text-muted-foreground text-sm mt-2 mb-4">
+          Today's attendance — tap to mark
+        </Text>
 
         {isLoading &&
           [1, 2, 3].map((i) => (
-            <View key={i} className="bg-gray-50 border border-gray-200 rounded-2xl h-24 mb-3" />
+            <View key={i} className="bg-background border border-border rounded-2xl h-24 mb-3" />
           ))}
 
         {isError && (
-          <View className="bg-gray-50 border border-gray-200 rounded-2xl p-6 items-center">
-            <Text className="text-gray-500 text-base mb-3">Could not load staff</Text>
+          <View className="bg-background border border-border rounded-2xl p-6 items-center">
+            <Text className="text-muted-foreground text-base mb-3">Could not load staff</Text>
             <TouchableOpacity
               onPress={() => refetch()}
               className="bg-primary-500 rounded-xl px-6 py-3"
@@ -99,14 +106,14 @@ export default function DomesticHelpScreen() {
         )}
 
         {data?.length === 0 && (
-          <View className="bg-gray-50 border border-gray-200 rounded-2xl p-8 items-center">
+          <View className="bg-background border border-border rounded-2xl p-8 items-center">
             <View className="w-16 h-16 rounded-2xl bg-primary-50 items-center justify-center mb-4">
-              <Ionicons name="people" size={32} color="#821A52" />
+              <Ionicons name="people" size={32} color={palette['primary-ink']} />
             </View>
-            <Text className="text-gray-900 text-base font-semibold mb-2">
+            <Text className="text-foreground text-base font-semibold mb-2">
               No domestic help registered
             </Text>
-            <Text className="text-gray-500 text-sm text-center">
+            <Text className="text-muted-foreground text-sm text-center">
               Tap + Add to register a helper
             </Text>
           </View>
@@ -120,26 +127,26 @@ export default function DomesticHelpScreen() {
             (today === 'PRESENT' ? true : today === 'ABSENT' ? false : null);
           const statusBadge =
             present === true
-              ? { bg: 'bg-green-100', text: 'text-green-700', label: 'Present' }
+              ? { bg: 'bg-tone-success', text: 'text-tone-success-ink', label: 'Present' }
               : present === false
-                ? { bg: 'bg-red-100', text: 'text-red-700', label: 'Absent' }
+                ? { bg: 'bg-tone-danger', text: 'text-tone-danger-ink', label: 'Absent' }
                 : null;
           return (
             <View
               key={person.id}
-              className="bg-gray-50 border border-gray-200 rounded-2xl px-4 py-4 mb-3"
+              className="bg-background border border-border rounded-2xl px-4 py-4 mb-3"
             >
               <View className="flex-row items-center mb-3">
                 {/* Avatar */}
                 <View className="w-12 h-12 rounded-full bg-primary-50 items-center justify-center mr-3">
-                  <Ionicons name="person" size={24} color="#821A52" />
+                  <Ionicons name="person" size={24} color={palette['primary-ink']} />
                 </View>
                 <TouchableOpacity
                   className="flex-1"
                   onPress={() => router.push(`/domestic-help/${person.id}` as any)}
                 >
-                  <Text className="text-gray-900 text-base font-bold">{person.name}</Text>
-                  <Text className="text-gray-500 text-sm">{person.role}</Text>
+                  <Text className="text-foreground text-base font-bold">{person.name}</Text>
+                  <Text className="text-muted-foreground text-sm">{person.role}</Text>
                 </TouchableOpacity>
 
                 {statusBadge && (
@@ -157,19 +164,21 @@ export default function DomesticHelpScreen() {
                   className="flex-1 rounded-xl py-3 items-center flex-row justify-center gap-1"
                   style={{
                     minHeight: 48,
-                    backgroundColor: present === true ? '#DCFCE7' : '#F9FAFB',
+                    backgroundColor: present === true ? tones.success.surface : palette.background,
                     borderWidth: 1,
-                    borderColor: present === true ? '#22C55E' : '#E5E7EB',
+                    borderColor: present === true ? '#22C55E' : palette.border,
                   }}
                 >
                   <Ionicons
                     name="checkmark-circle"
                     size={16}
-                    color={present === true ? '#15803D' : '#9CA3AF'}
+                    color={present === true ? tones.success.ink : palette['muted-foreground']}
                   />
                   <Text
                     className="text-sm font-semibold"
-                    style={{ color: present === true ? '#15803D' : '#6B7280' }}
+                    style={{
+                      color: present === true ? tones.success.ink : palette['muted-foreground'],
+                    }}
                   >
                     Present
                   </Text>
@@ -179,19 +188,21 @@ export default function DomesticHelpScreen() {
                   className="flex-1 rounded-xl py-3 items-center flex-row justify-center gap-1"
                   style={{
                     minHeight: 48,
-                    backgroundColor: present === false ? '#FEE2E2' : '#F9FAFB',
+                    backgroundColor: present === false ? tones.danger.surface : palette.background,
                     borderWidth: 1,
-                    borderColor: present === false ? '#EF4444' : '#E5E7EB',
+                    borderColor: present === false ? '#EF4444' : palette.border,
                   }}
                 >
                   <Ionicons
                     name="close-circle"
                     size={16}
-                    color={present === false ? '#B91C1C' : '#9CA3AF'}
+                    color={present === false ? tones.danger.ink : palette['muted-foreground']}
                   />
                   <Text
                     className="text-sm font-semibold"
-                    style={{ color: present === false ? '#B91C1C' : '#6B7280' }}
+                    style={{
+                      color: present === false ? tones.danger.ink : palette['muted-foreground'],
+                    }}
                   >
                     Absent
                   </Text>

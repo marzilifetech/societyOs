@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { ErrorCard } from '../../src/components/ErrorCard';
@@ -83,7 +84,7 @@ export default function NoticeDetailScreen() {
       <View
         style={{
           flex: 1,
-          backgroundColor: '#FFFFFF',
+          backgroundColor: palette.background,
           alignItems: 'center',
           justifyContent: 'center',
         }}
@@ -96,7 +97,7 @@ export default function NoticeDetailScreen() {
   const isNotFound = isError && /404|not found/i.test((error as Error)?.message ?? '');
   if (isNotFound || (!isLoading && !isError && !data)) {
     return (
-      <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+      <View style={{ flex: 1, backgroundColor: palette.background }}>
         <ScreenHeader title="Notice" />
         <View
           style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 }}
@@ -117,7 +118,7 @@ export default function NoticeDetailScreen() {
 
   if (isError || !data) {
     return (
-      <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+      <View style={{ flex: 1, backgroundColor: palette.background }}>
         <ScreenHeader title="Notice" />
         <View style={{ paddingHorizontal: t.screenPadding, paddingTop: 20 }}>
           <ErrorCard
@@ -145,7 +146,7 @@ export default function NoticeDetailScreen() {
       : '';
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+    <View style={{ flex: 1, backgroundColor: palette.background }}>
       <ScreenHeader title="Notice" />
 
       <ScrollView
@@ -308,7 +309,7 @@ export default function NoticeDetailScreen() {
                       flexDirection: 'row',
                       alignItems: 'center',
                       justifyContent: 'space-between',
-                      backgroundColor: highlighted ? '#FFFFFF' : rd.inkSoft,
+                      backgroundColor: highlighted ? palette.card : rd.inkSoft,
                       borderWidth: highlighted ? 1.5 : 0,
                       borderColor: highlighted ? rd.ink : 'transparent',
                     }}

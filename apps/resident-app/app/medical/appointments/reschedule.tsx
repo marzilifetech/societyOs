@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ScrollView, View, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { ScreenHeader, Display, RoundCard, PillButton, rd } from '../../../src/components/ui';
@@ -100,7 +101,7 @@ export default function RescheduleScreen() {
   const canConfirm = !!selectedSlot;
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+    <View style={{ flex: 1, backgroundColor: palette.background }}>
       <ScreenHeader title="Reschedule Appointment" />
 
       <ScrollView
@@ -140,7 +141,7 @@ export default function RescheduleScreen() {
                     borderRadius: rd.radiusCard,
                     alignItems: 'center',
                     justifyContent: 'center',
-                    backgroundColor: selected ? '#FFFFFF' : '#F5F5F6',
+                    backgroundColor: selected ? palette.card : palette.muted,
                     borderWidth: selected ? 1.5 : 1,
                     borderColor: selected ? t.accentPrimary : 'rgba(0,0,0,0.08)',
                   }}
@@ -215,7 +216,11 @@ export default function RescheduleScreen() {
                       : slot.available
                         ? 'rgba(0,0,0,0.10)'
                         : 'rgba(0,0,0,0.06)',
-                    backgroundColor: selected ? '#FFFFFF' : slot.available ? '#F5F5F6' : '#F0F0F0',
+                    backgroundColor: selected
+                      ? palette.card
+                      : slot.available
+                        ? palette.muted
+                        : palette.muted,
                     alignItems: 'center',
                     justifyContent: 'center',
                     opacity: slot.available ? 1 : 0.45,
@@ -293,7 +298,11 @@ export default function RescheduleScreen() {
       {/* Footer */}
       <SafeAreaView
         edges={['bottom']}
-        style={{ backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: rd.cardBorder }}
+        style={{
+          backgroundColor: palette.background,
+          borderTopWidth: 1,
+          borderTopColor: rd.cardBorder,
+        }}
       >
         <View
           style={{ paddingHorizontal: t.screenPadding, paddingTop: 12, paddingBottom: 6, gap: 10 }}

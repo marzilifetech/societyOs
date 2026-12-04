@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ScrollView, View, TouchableOpacity, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { api } from '../../../src/lib/api';
@@ -42,15 +43,15 @@ export default function HealthRecordsScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView className="flex-1 bg-background">
       <View className="px-6 pt-4 pb-2 flex-row items-center">
         <TouchableOpacity
           onPress={() => router.back()}
           style={{ minHeight: 48, justifyContent: 'center', marginRight: 12 }}
         >
-          <Ionicons name="chevron-back" size={24} color="#821A52" />
+          <Ionicons name="chevron-back" size={24} color={palette['primary-ink']} />
         </TouchableOpacity>
-        <Text className="text-2xl font-bold text-gray-900 flex-1">Health Records</Text>
+        <Text className="text-2xl font-bold text-foreground flex-1">Health Records</Text>
         <TouchableOpacity
           onPress={() => router.push('/health/records/upload' as any)}
           className="bg-primary-500 rounded-xl px-4 py-3 flex-row items-center gap-1"
@@ -64,21 +65,25 @@ export default function HealthRecordsScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={palette['primary-ink']}
+          />
         }
         contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 48 }}
       >
         {isLoading &&
           CATEGORIES.map((c) => (
             <View key={c.key} className="mb-6">
-              <View className="bg-gray-50 border border-gray-200 rounded-2xl h-6 w-32 mb-3" />
-              <View className="bg-gray-50 border border-gray-200 rounded-2xl h-16 mb-2" />
+              <View className="bg-background border border-border rounded-2xl h-6 w-32 mb-3" />
+              <View className="bg-background border border-border rounded-2xl h-16 mb-2" />
             </View>
           ))}
 
         {isError && (
-          <View className="bg-gray-50 border border-gray-200 rounded-2xl p-6 items-center mt-4">
-            <Text className="text-gray-500 text-base mb-3">Could not load records</Text>
+          <View className="bg-background border border-border rounded-2xl p-6 items-center mt-4">
+            <Text className="text-muted-foreground text-base mb-3">Could not load records</Text>
             <TouchableOpacity
               onPress={() => refetch()}
               className="bg-primary-500 rounded-xl px-6 py-3"
@@ -101,7 +106,7 @@ export default function HealthRecordsScreen() {
                     >
                       <Ionicons name={cat.icon} size={16} color={cat.tint} />
                     </View>
-                    <Text className="text-gray-900 text-base font-bold">{cat.label}</Text>
+                    <Text className="text-foreground text-base font-bold">{cat.label}</Text>
                   </View>
                   {records.length > 3 && (
                     <TouchableOpacity>
@@ -113,8 +118,8 @@ export default function HealthRecordsScreen() {
                 </View>
 
                 {records.length === 0 ? (
-                  <View className="bg-gray-50 border border-gray-200 rounded-2xl p-4 items-center">
-                    <Text className="text-gray-400 text-sm">
+                  <View className="bg-background border border-border rounded-2xl p-4 items-center">
+                    <Text className="text-muted-foreground text-sm">
                       No {cat.label.toLowerCase()} uploaded
                     </Text>
                   </View>
@@ -123,25 +128,29 @@ export default function HealthRecordsScreen() {
                     <TouchableOpacity
                       key={rec.id}
                       onPress={() => router.push(`/health/records/${rec.id}` as any)}
-                      className="bg-gray-50 border border-gray-200 rounded-2xl px-4 py-4 mb-2 flex-row items-center"
+                      className="bg-background border border-border rounded-2xl px-4 py-4 mb-2 flex-row items-center"
                       style={{ minHeight: 64 }}
                     >
                       <View className="w-10 h-10 rounded-xl bg-primary-50 items-center justify-center mr-3">
                         <Ionicons
                           name={rec.fileType === 'pdf' ? 'document-text' : 'image'}
                           size={20}
-                          color="#821A52"
+                          color={palette['primary-ink']}
                         />
                       </View>
                       <View className="flex-1">
-                        <Text className="text-gray-900 text-sm font-semibold" numberOfLines={1}>
+                        <Text className="text-foreground text-sm font-semibold" numberOfLines={1}>
                           {rec.name}
                         </Text>
-                        <Text className="text-gray-500 text-xs mt-0.5">
+                        <Text className="text-muted-foreground text-xs mt-0.5">
                           {new Date(rec.date).toLocaleDateString()}
                         </Text>
                       </View>
-                      <Ionicons name="chevron-forward" size={18} color="#9CA3AF" />
+                      <Ionicons
+                        name="chevron-forward"
+                        size={18}
+                        color={palette['muted-foreground']}
+                      />
                     </TouchableOpacity>
                   ))
                 )}

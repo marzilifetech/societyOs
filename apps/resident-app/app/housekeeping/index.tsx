@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ScrollView, View, TouchableOpacity, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { api } from '../../src/lib/api';
@@ -17,11 +18,15 @@ type HousekeepingRequest = {
 };
 
 const STATUS_META: Record<string, { bgClass: string; textClass: string; label: string }> = {
-  PENDING: { bgClass: 'bg-amber-100', textClass: 'text-amber-700', label: 'Pending' },
-  CONFIRMED: { bgClass: 'bg-blue-100', textClass: 'text-blue-700', label: 'Confirmed' },
-  IN_PROGRESS: { bgClass: 'bg-orange-100', textClass: 'text-orange-700', label: 'In Progress' },
-  COMPLETED: { bgClass: 'bg-green-100', textClass: 'text-green-700', label: 'Completed' },
-  CANCELLED: { bgClass: 'bg-red-100', textClass: 'text-red-700', label: 'Cancelled' },
+  PENDING: { bgClass: 'bg-tone-progress', textClass: 'text-tone-progress-ink', label: 'Pending' },
+  CONFIRMED: { bgClass: 'bg-tone-info', textClass: 'text-tone-info-ink', label: 'Confirmed' },
+  IN_PROGRESS: {
+    bgClass: 'bg-tone-warning',
+    textClass: 'text-tone-warning-ink',
+    label: 'In Progress',
+  },
+  COMPLETED: { bgClass: 'bg-tone-success', textClass: 'text-tone-success-ink', label: 'Completed' },
+  CANCELLED: { bgClass: 'bg-tone-danger', textClass: 'text-tone-danger-ink', label: 'Cancelled' },
 };
 
 const STATUS_ORDER = ['PENDING', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'];
@@ -47,15 +52,15 @@ export default function HousekeepingScreen() {
   }, {});
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView className="flex-1 bg-background">
       <View className="px-6 pt-4 pb-2 flex-row items-center">
         <TouchableOpacity
           onPress={() => router.back()}
           className="mr-3 min-h-[48px] justify-center"
         >
-          <Ionicons name="chevron-back" size={24} color="#111827" />
+          <Ionicons name="chevron-back" size={24} color={palette.foreground} />
         </TouchableOpacity>
-        <Text className="text-2xl font-bold text-gray-900 flex-1">Housekeeping</Text>
+        <Text className="text-2xl font-bold text-foreground flex-1">Housekeeping</Text>
         <TouchableOpacity
           onPress={() => router.push('/housekeeping/new' as any)}
           className="bg-primary-500 rounded-xl px-4 min-h-[48px] justify-center"
@@ -67,16 +72,22 @@ export default function HousekeepingScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={palette['primary-ink']}
+          />
         }
         contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 80 }}
       >
         {isLoading &&
-          [1, 2, 3].map((i) => <View key={i} className="bg-gray-50 rounded-2xl h-[90px] mb-3" />)}
+          [1, 2, 3].map((i) => (
+            <View key={i} className="bg-background rounded-2xl h-[90px] mb-3" />
+          ))}
 
         {isError && (
-          <View className="bg-gray-50 rounded-2xl border border-gray-200 p-6 items-center">
-            <Text className="text-gray-500 text-base mb-3">Could not load requests</Text>
+          <View className="bg-background rounded-2xl border border-border p-6 items-center">
+            <Text className="text-muted-foreground text-base mb-3">Could not load requests</Text>
             <TouchableOpacity
               onPress={() => refetch()}
               className="bg-primary-500 rounded-2xl px-6 py-3 min-h-[48px] justify-center"
@@ -89,10 +100,10 @@ export default function HousekeepingScreen() {
         {!isLoading && !isError && data?.length === 0 && (
           <View className="items-center mt-12 px-6">
             <View className="w-16 h-16 rounded-2xl bg-primary-50 items-center justify-center mb-4">
-              <Ionicons name="sparkles" size={32} color="#821A52" />
+              <Ionicons name="sparkles" size={32} color={palette['primary-ink']} />
             </View>
-            <Text className="text-gray-900 font-semibold text-lg">No housekeeping requests</Text>
-            <Text className="text-gray-400 text-sm text-center mt-2">
+            <Text className="text-foreground font-semibold text-lg">No housekeeping requests</Text>
+            <Text className="text-muted-foreground text-sm text-center mt-2">
               Tap "+ Book" to schedule a cleaning
             </Text>
           </View>
@@ -108,19 +119,19 @@ export default function HousekeepingScreen() {
                     {meta.label.toUpperCase()}
                   </Text>
                 </View>
-                <Text className="text-gray-400 text-xs ml-2">{items.length}</Text>
+                <Text className="text-muted-foreground text-xs ml-2">{items.length}</Text>
               </View>
               {items.map((req) => (
                 <View
                   key={req.id}
-                  className="bg-gray-50 rounded-2xl border border-gray-200 p-4 mb-2.5"
+                  className="bg-background rounded-2xl border border-border p-4 mb-2.5"
                 >
                   <View className="flex-row justify-between items-center">
                     <View className="flex-row items-center flex-1">
                       <View className="w-9 h-9 rounded-lg bg-primary-50 items-center justify-center mr-3">
-                        <Ionicons name="home" size={18} color="#821A52" />
+                        <Ionicons name="home" size={18} color={palette['primary-ink']} />
                       </View>
-                      <Text className="text-gray-900 text-base font-semibold flex-1">
+                      <Text className="text-foreground text-base font-semibold flex-1">
                         {req.type}
                       </Text>
                     </View>
@@ -129,8 +140,8 @@ export default function HousekeepingScreen() {
                     </View>
                   </View>
                   <View className="flex-row items-center mt-2">
-                    <Ionicons name="calendar" size={14} color="#9CA3AF" />
-                    <Text className="text-gray-500 text-sm ml-1.5">
+                    <Ionicons name="calendar" size={14} color={palette['muted-foreground']} />
+                    <Text className="text-muted-foreground text-sm ml-1.5">
                       {new Date(req.scheduledAt).toLocaleString('en-IN', {
                         weekday: 'short',
                         day: 'numeric',

@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { View } from 'react-native';
 
+import { palette, tones } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { useTheme } from '../../hooks/useTheme';
@@ -25,14 +26,20 @@ interface StatusChipProps {
 }
 
 const TONE_COLORS: Record<StatusTone, { bg: string; fg: string; border: string }> = {
-  neutral: { bg: 'rgba(0,0,0,0.06)', fg: 'rgba(0,0,0,0.80)', border: 'rgba(0,0,0,0.10)' },
-  info: { bg: 'rgba(33,118,255,0.10)', fg: '#1565C0', border: 'rgba(33,118,255,0.20)' },
-  pending: { bg: 'rgba(255,179,0,0.12)', fg: '#8A5A00', border: 'rgba(255,179,0,0.25)' },
-  progress: { bg: 'rgba(130,26,82,0.10)', fg: '#821A52', border: 'rgba(130,26,82,0.20)' },
-  success: { bg: 'rgba(22,163,74,0.12)', fg: '#15803d', border: 'rgba(22,163,74,0.25)' },
-  warning: { bg: 'rgba(234,88,12,0.12)', fg: '#9A3412', border: 'rgba(234,88,12,0.25)' },
-  danger: { bg: 'rgba(220,38,38,0.10)', fg: '#B91C1C', border: 'rgba(220,38,38,0.25)' },
-  cancelled: { bg: 'rgba(0,0,0,0.04)', fg: 'rgba(0,0,0,0.55)', border: 'rgba(0,0,0,0.12)' },
+  neutral: { bg: tones.neutral.surface, fg: tones.neutral.ink, border: tones.neutral.border },
+  info: { bg: tones.info.surface, fg: tones.info.ink, border: tones.info.border },
+  pending: { bg: tones.progress.surface, fg: tones.progress.ink, border: tones.progress.border },
+  // "In progress" is amber everywhere (ui-core's status map); it was a maroon
+  // tint here, which read as the brand rather than as a state.
+  progress: { bg: tones.progress.surface, fg: tones.progress.ink, border: tones.progress.border },
+  success: { bg: tones.success.surface, fg: tones.success.ink, border: tones.success.border },
+  warning: { bg: tones.warning.surface, fg: tones.warning.ink, border: tones.warning.border },
+  danger: { bg: tones.danger.surface, fg: tones.danger.ink, border: tones.danger.border },
+  cancelled: {
+    bg: tones.neutral.surface,
+    fg: palette['muted-foreground'],
+    border: tones.neutral.border,
+  },
 };
 
 export function StatusChip({ label, tone = 'neutral', icon, size = 'sm' }: StatusChipProps) {

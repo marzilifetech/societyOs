@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette, tones } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { api, getText } from '../../../src/lib/api';
@@ -27,15 +28,15 @@ type Bill = {
 };
 
 const STATUS_META: Record<string, { label: string; bg: string; text: string }> = {
-  PENDING: { label: 'Pending', bg: 'bg-amber-100', text: 'text-amber-700' },
-  SUCCESS: { label: 'Paid', bg: 'bg-green-100', text: 'text-green-700' },
-  FAILED: { label: 'Failed', bg: 'bg-red-100', text: 'text-red-700' },
-  OVERDUE: { label: 'Overdue', bg: 'bg-red-100', text: 'text-red-700' },
-  WAIVED: { label: 'Waived', bg: 'bg-gray-100', text: 'text-gray-700' },
-  REFUNDED: { label: 'Refunded', bg: 'bg-gray-100', text: 'text-gray-700' },
+  PENDING: { label: 'Pending', bg: 'bg-tone-progress', text: 'text-tone-progress-ink' },
+  SUCCESS: { label: 'Paid', bg: 'bg-tone-success', text: 'text-tone-success-ink' },
+  FAILED: { label: 'Failed', bg: 'bg-tone-danger', text: 'text-tone-danger-ink' },
+  OVERDUE: { label: 'Overdue', bg: 'bg-tone-danger', text: 'text-tone-danger-ink' },
+  WAIVED: { label: 'Waived', bg: 'bg-muted', text: 'text-foreground' },
+  REFUNDED: { label: 'Refunded', bg: 'bg-muted', text: 'text-foreground' },
 };
 // Unknown statuses show as-is, never as "Pending".
-const UNKNOWN_META = { bg: 'bg-gray-100', text: 'text-gray-700' };
+const UNKNOWN_META = { bg: 'bg-muted', text: 'text-foreground' };
 
 export default function BillsListScreen() {
   const [refreshing, setRefreshing] = useState(false);
@@ -66,7 +67,7 @@ export default function BillsListScreen() {
   const sorted = [...(bills ?? [])].sort((a, b) => b.month.localeCompare(a.month));
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView className="flex-1 bg-background">
       <View className="px-6 pt-4 pb-3 flex-row items-center gap-3">
         <TouchableOpacity
           onPress={() => router.back()}
@@ -74,28 +75,28 @@ export default function BillsListScreen() {
           accessibilityRole="button"
           accessibilityLabel="Go back"
         >
-          <Ionicons name="chevron-back" size={24} color="#374151" />
+          <Ionicons name="chevron-back" size={24} color={palette.foreground} />
         </TouchableOpacity>
-        <Text className="text-gray-900 text-2xl font-bold flex-1">All Bills</Text>
+        <Text className="text-foreground text-2xl font-bold flex-1">All Bills</Text>
         <TouchableOpacity
           onPress={handleExport}
           className="bg-primary-50 rounded-lg px-3 py-2 flex-row items-center gap-1.5"
           accessibilityRole="button"
           accessibilityLabel="Export bills as CSV"
         >
-          <Ionicons name="document-text" size={14} color="#821A52" />
+          <Ionicons name="document-text" size={14} color={palette['primary-ink']} />
           <Text className="text-primary-500 text-sm font-semibold">Export CSV</Text>
         </TouchableOpacity>
       </View>
 
       {isLoading ? (
         <View className="flex-1 items-center justify-center">
-          <ActivityIndicator color="#821A52" size="large" />
+          <ActivityIndicator color={palette['primary-ink']} size="large" />
         </View>
       ) : isError ? (
         <View className="flex-1 items-center justify-center px-8">
-          <Ionicons name="alert-circle" size={40} color="#DC2626" />
-          <Text className="text-gray-900 text-lg font-semibold mb-4 mt-3">Failed to load</Text>
+          <Ionicons name="alert-circle" size={40} color={tones.danger.ink} />
+          <Text className="text-foreground text-lg font-semibold mb-4 mt-3">Failed to load</Text>
           <TouchableOpacity
             onPress={() => refetch()}
             className="bg-primary-500 rounded-xl px-6 py-3"
@@ -121,17 +122,17 @@ export default function BillsListScreen() {
                 await refetch();
                 setRefreshing(false);
               }}
-              tintColor="#821A52"
+              tintColor={palette['primary-ink']}
             />
           }
           ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
           ListEmptyComponent={
             <View className="items-center py-20">
               <View className="w-20 h-20 rounded-full bg-primary-50 items-center justify-center mb-4">
-                <Ionicons name="receipt-outline" size={36} color="#821A52" />
+                <Ionicons name="receipt-outline" size={36} color={palette['primary-ink']} />
               </View>
-              <Text className="text-gray-900 text-lg font-semibold mb-2">No bills yet</Text>
-              <Text className="text-gray-400 text-sm">Your bills will appear here</Text>
+              <Text className="text-foreground text-lg font-semibold mb-2">No bills yet</Text>
+              <Text className="text-muted-foreground text-sm">Your bills will appear here</Text>
             </View>
           }
           renderItem={({ item: bill }) => {
@@ -144,33 +145,35 @@ export default function BillsListScreen() {
             return (
               <TouchableOpacity
                 onPress={() => router.push(`/maintenance/bills/${bill.id}` as any)}
-                className="bg-gray-50 border border-gray-200 rounded-2xl p-4 flex-row items-center"
+                className="bg-background border border-border rounded-2xl p-4 flex-row items-center"
                 accessibilityRole="button"
                 accessibilityLabel={`View bill for ${new Date(`${bill.month}-01`).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}, amount ₹${bill.amount.toLocaleString('en-IN')}, status ${meta.label}`}
               >
                 <View
-                  className={`w-10 h-10 rounded-xl items-center justify-center mr-3 ${isPaid ? 'bg-green-100' : isOverdue ? 'bg-red-100' : 'bg-amber-100'}`}
+                  className={`w-10 h-10 rounded-xl items-center justify-center mr-3 ${isPaid ? 'bg-tone-success' : isOverdue ? 'bg-tone-danger' : 'bg-tone-progress'}`}
                 >
                   <Ionicons
                     name={isPaid ? 'checkmark-circle' : isOverdue ? 'alert-circle' : 'receipt'}
                     size={20}
-                    color={isPaid ? '#16A34A' : isOverdue ? '#DC2626' : '#B45309'}
+                    color={
+                      isPaid ? tones.success.ink : isOverdue ? tones.danger.ink : tones.progress.ink
+                    }
                   />
                 </View>
                 <View className="flex-1">
-                  <Text className="text-gray-900 text-base font-semibold">
+                  <Text className="text-foreground text-base font-semibold">
                     {new Date(`${bill.month}-01`).toLocaleDateString('en-IN', {
                       month: 'long',
                       year: 'numeric',
                     })}
                   </Text>
-                  <Text className="text-gray-500 text-sm mt-0.5">
+                  <Text className="text-muted-foreground text-sm mt-0.5">
                     {bill.description ?? 'Society Maintenance'}
                   </Text>
                   {bill.dueDate && (
                     <View className="flex-row items-center gap-1 mt-0.5">
-                      <Ionicons name="time" size={12} color="#9CA3AF" />
-                      <Text className="text-gray-400 text-xs">
+                      <Ionicons name="time" size={12} color={palette['muted-foreground']} />
+                      <Text className="text-muted-foreground text-xs">
                         Due:{' '}
                         {new Date(bill.dueDate).toLocaleDateString('en-IN', {
                           day: 'numeric',
@@ -182,7 +185,7 @@ export default function BillsListScreen() {
                 </View>
                 <View className="items-end gap-2">
                   <Text
-                    className={`text-lg font-bold ${isOverdue ? 'text-red-600' : 'text-gray-900'}`}
+                    className={`text-lg font-bold ${isOverdue ? 'text-tone-danger-ink' : 'text-foreground'}`}
                   >
                     ₹{bill.amount.toLocaleString('en-IN')}
                   </Text>

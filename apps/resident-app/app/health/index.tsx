@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ScrollView, View, TouchableOpacity, RefreshControl, Animated } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { ErrorCard } from '../../src/components/ErrorCard';
@@ -54,7 +55,7 @@ function SkeletonCard() {
   return (
     <Animated.View
       style={{ opacity }}
-      className="bg-gray-50 border border-gray-200 rounded-2xl p-4 mb-3 h-24"
+      className="bg-background border border-border rounded-2xl p-4 mb-3 h-24"
     />
   );
 }
@@ -81,16 +82,20 @@ export default function HealthHubScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView className="flex-1 bg-background">
       <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={palette['primary-ink']}
+          />
         }
         contentContainerStyle={{ padding: 24, paddingBottom: 48 }}
       >
-        <Text className="text-2xl font-bold text-gray-900 mb-1">Health</Text>
-        <Text className="text-sm text-gray-500 mb-6">Your wellness at a glance</Text>
+        <Text className="text-2xl font-bold text-foreground mb-1">Health</Text>
+        <Text className="text-sm text-muted-foreground mb-6">Your wellness at a glance</Text>
 
         {/* Quick Links */}
         <View className="flex-row flex-wrap gap-3 mb-6">
@@ -98,7 +103,7 @@ export default function HealthHubScreen() {
             <TouchableOpacity
               key={link.label}
               onPress={() => router.push(link.route as any)}
-              className="bg-gray-50 border border-gray-200 rounded-2xl p-4 items-center justify-center"
+              className="bg-background border border-border rounded-2xl p-4 items-center justify-center"
               style={{ width: '47%', minHeight: 96 }}
               accessibilityRole="button"
               accessibilityLabel={link.label}
@@ -109,13 +114,15 @@ export default function HealthHubScreen() {
               >
                 <Ionicons name={link.icon} size={22} color={link.tint} />
               </View>
-              <Text className="text-sm font-semibold text-gray-700 text-center">{link.label}</Text>
+              <Text className="text-sm font-semibold text-foreground text-center">
+                {link.label}
+              </Text>
             </TouchableOpacity>
           ))}
         </View>
 
         {/* Vitals Summary */}
-        <Text className="text-xl font-semibold text-gray-900 mb-3">Today's Vitals</Text>
+        <Text className="text-xl font-semibold text-foreground mb-3">Today's Vitals</Text>
 
         {isLoading && (
           <>
@@ -172,7 +179,7 @@ export default function HealthHubScreen() {
 
             {/* Medication Reminders */}
             <View className="flex-row justify-between items-center mb-3">
-              <Text className="text-xl font-semibold text-gray-900">Medications Today</Text>
+              <Text className="text-xl font-semibold text-foreground">Medications Today</Text>
               <TouchableOpacity
                 onPress={() => router.push('/health/medications' as any)}
                 accessibilityRole="button"
@@ -183,11 +190,11 @@ export default function HealthHubScreen() {
             </View>
 
             {data.medications.length === 0 ? (
-              <View className="bg-gray-50 border border-gray-200 rounded-2xl p-6 items-center">
+              <View className="bg-background border border-border rounded-2xl p-6 items-center">
                 <View className="w-16 h-16 rounded-2xl bg-primary-50 items-center justify-center mb-4">
-                  <Ionicons name="checkmark-circle" size={32} color="#821A52" />
+                  <Ionicons name="checkmark-circle" size={32} color={palette['primary-ink']} />
                 </View>
-                <Text className="text-gray-500 text-sm">No medications scheduled</Text>
+                <Text className="text-muted-foreground text-sm">No medications scheduled</Text>
               </View>
             ) : (
               data.medications.map((med) => <MedReminderRow key={med.id} med={med} />)
@@ -217,7 +224,7 @@ function VitalCard({
   return (
     <TouchableOpacity
       onPress={onPress}
-      className="bg-gray-50 border border-gray-200 rounded-2xl p-4"
+      className="bg-background border border-border rounded-2xl p-4"
       style={{ width: '47%', minHeight: 110 }}
       accessibilityRole="button"
       accessibilityLabel={`${label}: ${value} ${unit}`}
@@ -228,25 +235,25 @@ function VitalCard({
       >
         <Ionicons name={icon} size={20} color={tint} />
       </View>
-      <Text className="text-xl font-bold text-gray-900">{value}</Text>
-      <Text className="text-xs text-gray-400 mt-0.5">{unit}</Text>
-      <Text className="text-xs text-gray-500 mt-1">{label}</Text>
+      <Text className="text-xl font-bold text-foreground">{value}</Text>
+      <Text className="text-xs text-muted-foreground mt-0.5">{unit}</Text>
+      <Text className="text-xs text-muted-foreground mt-1">{label}</Text>
     </TouchableOpacity>
   );
 }
 
 function MedReminderRow({ med }: { med: MedReminder }) {
   return (
-    <View className="bg-gray-50 border border-gray-200 rounded-2xl px-4 py-4 mb-3 flex-row items-center">
+    <View className="bg-background border border-border rounded-2xl px-4 py-4 mb-3 flex-row items-center">
       <View
         className="w-6 h-6 rounded-full border-2 items-center justify-center mr-4"
-        style={{ borderColor: med.taken ? '#821A52' : '#9CA3AF' }}
+        style={{ borderColor: med.taken ? palette.primary : '#9CA3AF' }}
       >
-        {med.taken && <Ionicons name="checkmark" size={14} color="#821A52" />}
+        {med.taken && <Ionicons name="checkmark" size={14} color={palette['primary-ink']} />}
       </View>
       <View className="flex-1">
-        <Text className="text-gray-900 font-semibold text-base">{med.name}</Text>
-        <Text className="text-gray-500 text-sm">
+        <Text className="text-foreground font-semibold text-base">{med.name}</Text>
+        <Text className="text-muted-foreground text-sm">
           {med.dosage} · {med.time}
         </Text>
       </View>

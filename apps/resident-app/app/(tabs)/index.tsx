@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { ScrollView, View, TouchableOpacity, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette, tones } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { ErrorCard } from '../../src/components/ErrorCard';
@@ -98,7 +99,7 @@ const ALL_QUICK_ACTIONS: QuickAction[] = [
     icon: 'chatbubble-ellipses',
     label: 'Complaints',
     route: '/complaints',
-    bg: '#FBF1D9',
+    bg: tones.progress.surface,
     tint: '#B45309',
   },
   {
@@ -246,7 +247,7 @@ export default function HomeScreen() {
     .slice(0, 3);
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+    <View style={{ flex: 1, backgroundColor: palette.background }}>
       <LinearGradient
         colors={['#FCEAEF', '#FFF6F1', '#FFFFFF']}
         style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 280 }}
@@ -314,7 +315,7 @@ export default function HomeScreen() {
                   width: 44,
                   height: 44,
                   borderRadius: 22,
-                  backgroundColor: '#FFFFFF',
+                  backgroundColor: palette.card,
                   borderWidth: 1,
                   borderColor: rd.cardBorder,
                   alignItems: 'center',
@@ -478,7 +479,13 @@ export default function HomeScreen() {
                           borderRadius: rd.radiusPill,
                         }}
                       >
-                        <Text style={{ fontSize: 9, fontWeight: '700', color: '#6B7280' }}>
+                        <Text
+                          style={{
+                            fontSize: 9,
+                            fontWeight: '700',
+                            color: palette['muted-foreground'],
+                          }}
+                        >
                           SOON
                         </Text>
                       </View>

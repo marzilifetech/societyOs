@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 
+import { palette, tones } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { RecentEntriesSheet } from './RecentEntriesSheet';
@@ -106,7 +107,11 @@ export function RecentEntriesCard() {
             <Image source={{ uri: latest.photoUrl }} style={styles.avatar} />
           ) : (
             <View style={[styles.avatar, styles.avatarFallback]}>
-              <Ionicons name={isDelivery ? 'cube' : 'person'} size={22} color="#9CA3AF" />
+              <Ionicons
+                name={isDelivery ? 'cube' : 'person'}
+                size={22}
+                color={palette['muted-foreground']}
+              />
             </View>
           )}
           {extra > 0 ? (
@@ -134,7 +139,7 @@ export function RecentEntriesCard() {
         </View>
 
         <View style={styles.chevWrap}>
-          <Ionicons name="chevron-up" size={18} color="#9CA3AF" />
+          <Ionicons name="chevron-up" size={18} color={palette['muted-foreground']} />
         </View>
       </Tappable>
 
@@ -161,13 +166,13 @@ function formatEntryTime(iso: string): string {
   });
 }
 
-const PRIMARY = '#821A52';
+const PRIMARY = palette.primary;
 
 const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: palette.card,
     borderRadius: 18,
     padding: 14,
     borderWidth: 1,
@@ -183,7 +188,7 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: palette.muted,
   },
   avatarFallback: { alignItems: 'center', justifyContent: 'center' },
   countBadge: {
@@ -206,7 +211,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#FEF3C7',
+    backgroundColor: tones.warning.surface,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 999,
@@ -221,20 +226,20 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: '#DC2626',
+    backgroundColor: palette.destructive,
     shadowColor: '#DC2626',
     shadowOpacity: 0.55,
     shadowRadius: 4,
     shadowOffset: { width: 0, height: 0 },
     elevation: 3,
   },
-  name: { fontSize: 16, fontWeight: '800', color: '#111827', letterSpacing: -0.2 },
-  meta: { fontSize: 12, color: '#6B7280', marginTop: 2 },
+  name: { fontSize: 16, fontWeight: '800', color: palette.foreground, letterSpacing: -0.2 },
+  meta: { fontSize: 12, color: palette['muted-foreground'], marginTop: 2 },
   chevWrap: {
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: palette.muted,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ScrollView, View, TouchableOpacity, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { api } from '../../../src/lib/api';
@@ -41,8 +42,8 @@ function LineChart({ values }: { values: number[] }) {
   const H = 80;
 
   return (
-    <View className="bg-gray-50 border border-gray-200 rounded-2xl p-4 mb-4">
-      <Text className="text-gray-500 text-sm mb-3">30-day trend</Text>
+    <View className="bg-background border border-border rounded-2xl p-4 mb-4">
+      <Text className="text-muted-foreground text-sm mb-3">30-day trend</Text>
       <View style={{ height: H, flexDirection: 'row', alignItems: 'flex-end', gap: 3 }}>
         {values.map((v, i) => {
           const barH = Math.max(4, ((v - min) / range) * (H - 8));
@@ -53,7 +54,7 @@ function LineChart({ values }: { values: number[] }) {
               style={{
                 flex: 1,
                 height: barH,
-                backgroundColor: isRecent ? '#821A52' : '#821A5255',
+                backgroundColor: isRecent ? palette.primary : '#821A5255',
                 borderRadius: 3,
               }}
             />
@@ -61,8 +62,8 @@ function LineChart({ values }: { values: number[] }) {
         })}
       </View>
       <View className="flex-row justify-between mt-2">
-        <Text className="text-gray-400 text-xs">30 days ago</Text>
-        <Text className="text-gray-400 text-xs">Today</Text>
+        <Text className="text-muted-foreground text-xs">30 days ago</Text>
+        <Text className="text-muted-foreground text-xs">Today</Text>
       </View>
     </View>
   );
@@ -85,13 +86,13 @@ export default function VitalTypeScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView className="flex-1 bg-background">
       <View className="px-6 pt-4 pb-2 flex-row items-center">
         <TouchableOpacity
           onPress={() => router.back()}
           style={{ minHeight: 48, justifyContent: 'center', marginRight: 12 }}
         >
-          <Ionicons name="chevron-back" size={24} color="#821A52" />
+          <Ionicons name="chevron-back" size={24} color={palette['primary-ink']} />
         </TouchableOpacity>
         <View
           className="w-10 h-10 rounded-xl items-center justify-center mr-2"
@@ -99,26 +100,30 @@ export default function VitalTypeScreen() {
         >
           <Ionicons name={meta.icon} size={20} color={meta.tint} />
         </View>
-        <Text className="text-2xl font-bold text-gray-900 flex-1">{meta.label}</Text>
+        <Text className="text-2xl font-bold text-foreground flex-1">{meta.label}</Text>
       </View>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={palette['primary-ink']}
+          />
         }
         contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 48 }}
       >
         {isLoading && (
           <>
-            <View className="bg-gray-50 border border-gray-200 rounded-2xl h-24 mb-3" />
-            <View className="bg-gray-50 border border-gray-200 rounded-2xl h-16 mb-3" />
+            <View className="bg-background border border-border rounded-2xl h-24 mb-3" />
+            <View className="bg-background border border-border rounded-2xl h-16 mb-3" />
           </>
         )}
 
         {isError && (
-          <View className="bg-gray-50 border border-gray-200 rounded-2xl p-6 items-center">
-            <Text className="text-gray-500 text-base mb-3">Could not load history</Text>
+          <View className="bg-background border border-border rounded-2xl p-6 items-center">
+            <Text className="text-muted-foreground text-base mb-3">Could not load history</Text>
             <TouchableOpacity
               onPress={() => refetch()}
               className="bg-primary-500 rounded-xl px-6 py-3"
@@ -141,43 +146,44 @@ export default function VitalTypeScreen() {
               ].map((s) => (
                 <View
                   key={s.label}
-                  className="flex-1 bg-gray-50 border border-gray-200 rounded-2xl p-4 items-center"
+                  className="flex-1 bg-background border border-border rounded-2xl p-4 items-center"
                 >
-                  <Text className="text-gray-900 text-xl font-bold">{s.value}</Text>
-                  <Text className="text-gray-400 text-xs mt-1">{data.unit}</Text>
-                  <Text className="text-gray-500 text-xs mt-0.5">{s.label}</Text>
+                  <Text className="text-foreground text-xl font-bold">{s.value}</Text>
+                  <Text className="text-muted-foreground text-xs mt-1">{data.unit}</Text>
+                  <Text className="text-muted-foreground text-xs mt-0.5">{s.label}</Text>
                 </View>
               ))}
             </View>
 
-            <Text className="text-gray-900 text-lg font-bold mb-3">All Readings</Text>
+            <Text className="text-foreground text-lg font-bold mb-3">All Readings</Text>
 
             {data.readings.length === 0 ? (
-              <View className="bg-gray-50 border border-gray-200 rounded-2xl p-8 items-center">
+              <View className="bg-background border border-border rounded-2xl p-8 items-center">
                 <View className="w-16 h-16 rounded-2xl bg-primary-50 items-center justify-center mb-4">
-                  <Ionicons name={meta.icon} size={32} color="#821A52" />
+                  <Ionicons name={meta.icon} size={32} color={palette['primary-ink']} />
                 </View>
-                <Text className="text-gray-500 text-base">No readings recorded yet</Text>
+                <Text className="text-muted-foreground text-base">No readings recorded yet</Text>
               </View>
             ) : (
               data.readings.map((r) => (
                 <View
                   key={r.id}
-                  className="bg-gray-50 border border-gray-200 rounded-2xl px-4 py-4 mb-3"
+                  className="bg-background border border-border rounded-2xl px-4 py-4 mb-3"
                 >
                   <View className="flex-row justify-between items-center">
-                    <Text className="text-gray-900 text-xl font-bold">
-                      {r.value} <Text className="text-gray-400 text-sm font-normal">{r.unit}</Text>
+                    <Text className="text-foreground text-xl font-bold">
+                      {r.value}{' '}
+                      <Text className="text-muted-foreground text-sm font-normal">{r.unit}</Text>
                     </Text>
-                    <Text className="text-gray-500 text-sm">
+                    <Text className="text-muted-foreground text-sm">
                       {new Date(r.recordedAt).toLocaleDateString()}
                     </Text>
                   </View>
-                  <Text className="text-gray-500 text-sm mt-1">
+                  <Text className="text-muted-foreground text-sm mt-1">
                     {new Date(r.recordedAt).toLocaleTimeString()}
                   </Text>
                   {r.notes && (
-                    <Text className="text-gray-500 text-sm mt-2 italic">"{r.notes}"</Text>
+                    <Text className="text-muted-foreground text-sm mt-2 italic">"{r.notes}"</Text>
                   )}
                 </View>
               ))

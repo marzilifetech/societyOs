@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette, tones } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { Display, rd } from '../../src/components/ui/redesign';
@@ -71,7 +72,7 @@ export default function NotificationSetupScreen() {
           accessibilityRole="button"
           accessibilityLabel="Go back"
         >
-          <Ionicons name="chevron-back" size={22} color="#141414" />
+          <Ionicons name="chevron-back" size={22} color={palette.foreground} />
         </Tappable>
       </View>
 
@@ -87,17 +88,19 @@ export default function NotificationSetupScreen() {
 
         {/* Hero status — the one thing that actually gates everything else. */}
         <View style={[styles.hero, granted ? styles.heroOk : styles.heroOff]}>
-          <View style={[styles.heroIcon, { backgroundColor: granted ? '#FFFFFF' : '#FFFFFF' }]}>
+          <View
+            style={[styles.heroIcon, { backgroundColor: granted ? palette.card : palette.card }]}
+          >
             <Ionicons
               name={granted ? 'notifications' : 'notifications-off'}
               size={26}
-              color={granted ? rd.green : '#B45309'}
+              color={granted ? rd.green : tones.progress.ink}
             />
           </View>
           <Text style={[styles.heroTitle, { color: granted ? '#14532D' : '#7C2D12' }]}>
             {granted ? 'Notifications are on' : 'Notifications are off'}
           </Text>
-          <Text style={[styles.heroText, { color: granted ? '#166534' : '#92400E' }]}>
+          <Text style={[styles.heroText, { color: granted ? '#166534' : tones.warning.ink }]}>
             {granted
               ? 'You will hear about visitors, deliveries and emergencies.'
               : 'Right now your phone is blocking every alert from this app, including emergencies.'}
@@ -222,19 +225,19 @@ function Row({
         <Text style={styles.rowLabel}>{label}</Text>
         <Text style={styles.rowSub}>{sub}</Text>
       </View>
-      <Ionicons name="chevron-forward" size={16} color="#9CA3AF" />
+      <Ionicons name="chevron-forward" size={16} color={palette['muted-foreground']} />
     </Tappable>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#FAFAFA' },
+  safe: { flex: 1, backgroundColor: palette.background },
   topBar: { paddingHorizontal: 16, paddingTop: 8 },
   backBtn: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: palette.card,
     borderWidth: 1,
     borderColor: rd.cardBorder,
     alignItems: 'center',
@@ -242,7 +245,7 @@ const styles = StyleSheet.create({
   },
   scroll: { paddingBottom: 48 },
   header: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 4 },
-  headerSub: { fontSize: 14, color: '#6B7280', marginTop: 6, lineHeight: 20 },
+  headerSub: { fontSize: 14, color: palette['muted-foreground'], marginTop: 6, lineHeight: 20 },
 
   hero: {
     marginHorizontal: 16,
@@ -278,7 +281,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#6B7280',
+    color: palette['muted-foreground'],
     textTransform: 'uppercase',
     letterSpacing: 0.7,
     paddingHorizontal: 22,
@@ -287,7 +290,7 @@ const styles = StyleSheet.create({
   },
   card: {
     marginHorizontal: 16,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: palette.card,
     borderRadius: rd.radiusCardLg,
     borderWidth: 1,
     borderColor: rd.cardBorder,
@@ -302,7 +305,7 @@ const styles = StyleSheet.create({
     minHeight: 64,
   },
   rowDivider: { borderBottomWidth: 1, borderBottomColor: 'rgba(0,0,0,0.05)' },
-  rowPressed: { backgroundColor: '#F4F4F6' },
+  rowPressed: { backgroundColor: palette.muted },
   rowIcon: {
     width: 36,
     height: 36,
@@ -311,12 +314,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   rowBody: { flex: 1 },
-  rowLabel: { fontSize: 15, fontWeight: '600', color: '#141414' },
-  rowSub: { fontSize: 12, color: '#6B7280', marginTop: 2, lineHeight: 16 },
+  rowLabel: { fontSize: 15, fontWeight: '600', color: palette.foreground },
+  rowSub: { fontSize: 12, color: palette['muted-foreground'], marginTop: 2, lineHeight: 16 },
 
   footnote: {
     fontSize: 12,
-    color: '#9CA3AF',
+    color: palette['muted-foreground'],
     paddingHorizontal: 22,
     marginTop: 10,
     lineHeight: 17,

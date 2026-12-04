@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ScrollView, View, TouchableOpacity, TextInput, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { DateField } from '../../../src/components/common/DateField';
@@ -61,15 +62,15 @@ export default function AddMedicationScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView className="flex-1 bg-background">
       <View className="px-6 pt-4 pb-2 flex-row items-center">
         <TouchableOpacity
           onPress={() => router.back()}
           style={{ minHeight: 48, justifyContent: 'center', marginRight: 12 }}
         >
-          <Ionicons name="chevron-back" size={24} color="#821A52" />
+          <Ionicons name="chevron-back" size={24} color={palette['primary-ink']} />
         </TouchableOpacity>
-        <Text className="text-2xl font-bold text-gray-900">Add Medication</Text>
+        <Text className="text-2xl font-bold text-foreground">Add Medication</Text>
       </View>
 
       <ScrollView
@@ -77,33 +78,33 @@ export default function AddMedicationScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* Name */}
-        <Text className="text-gray-500 text-sm font-semibold mb-2 uppercase tracking-wide">
+        <Text className="text-muted-foreground text-sm font-semibold mb-2 uppercase tracking-wide">
           Medication Name
         </Text>
         <TextInput
           value={name}
           onChangeText={setName}
           placeholder="e.g. Metformin"
-          placeholderTextColor="#9CA3AF"
-          className="bg-gray-100 rounded-2xl px-4 py-4 text-gray-900 text-lg mb-5"
+          placeholderTextColor={palette['muted-foreground']}
+          className="bg-muted rounded-2xl px-4 py-4 text-foreground text-lg mb-5"
           style={{ minHeight: 56 }}
         />
 
         {/* Dosage */}
-        <Text className="text-gray-500 text-sm font-semibold mb-2 uppercase tracking-wide">
+        <Text className="text-muted-foreground text-sm font-semibold mb-2 uppercase tracking-wide">
           Dosage
         </Text>
         <TextInput
           value={dosage}
           onChangeText={setDosage}
           placeholder="e.g. 500mg"
-          placeholderTextColor="#9CA3AF"
-          className="bg-gray-100 rounded-2xl px-4 py-4 text-gray-900 text-lg mb-5"
+          placeholderTextColor={palette['muted-foreground']}
+          className="bg-muted rounded-2xl px-4 py-4 text-foreground text-lg mb-5"
           style={{ minHeight: 56 }}
         />
 
         {/* Frequency */}
-        <Text className="text-gray-500 text-sm font-semibold mb-3 uppercase tracking-wide">
+        <Text className="text-muted-foreground text-sm font-semibold mb-3 uppercase tracking-wide">
           Frequency
         </Text>
         <View className="flex-row flex-wrap gap-3 mb-6">
@@ -116,14 +117,14 @@ export default function AddMedicationScreen() {
                 className="rounded-2xl px-4 py-3"
                 style={{
                   minHeight: 52,
-                  backgroundColor: isActive ? '#821A52' : '#F9FAFB',
+                  backgroundColor: isActive ? palette.primary : palette.background,
                   borderWidth: 1,
-                  borderColor: isActive ? '#821A52' : '#E5E7EB',
+                  borderColor: isActive ? palette.primary : palette.border,
                 }}
               >
                 <Text
                   className="font-semibold text-base"
-                  style={{ color: isActive ? '#fff' : '#6B7280' }}
+                  style={{ color: isActive ? '#fff' : palette['muted-foreground'] }}
                 >
                   {f.label}
                 </Text>
@@ -133,12 +134,12 @@ export default function AddMedicationScreen() {
         </View>
 
         {/* Time pickers */}
-        <Text className="text-gray-500 text-sm font-semibold mb-3 uppercase tracking-wide">
+        <Text className="text-muted-foreground text-sm font-semibold mb-3 uppercase tracking-wide">
           Dose Times
         </Text>
         {Array.from({ length: selectedFreq.slots }).map((_, i) => (
           <View key={i} className="flex-row items-center mb-3">
-            <Text className="text-gray-500 text-sm w-24">{SLOT_NAMES[i]}</Text>
+            <Text className="text-muted-foreground text-sm w-24">{SLOT_NAMES[i]}</Text>
             <View className="flex-1">
               <DateField
                 value={times[i] ?? null}

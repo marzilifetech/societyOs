@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import {
@@ -143,7 +144,7 @@ export default function BookAppointmentScreen() {
   const canConfirm = !!selectedDoctorId && !!selectedSlot;
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+    <View style={{ flex: 1, backgroundColor: palette.background }}>
       <ScreenHeader title="Book Appointment" />
 
       <KeyboardAvoidingView
@@ -190,7 +191,7 @@ export default function BookAppointmentScreen() {
                         flexDirection: 'row',
                         alignItems: 'center',
                         gap: 12,
-                        backgroundColor: selected ? '#FFFFFF' : '#F5F5F6',
+                        backgroundColor: selected ? palette.card : palette.muted,
                         borderWidth: selected ? 1.5 : 0,
                         borderColor: selected ? t.accentPrimary : 'transparent',
                       }}
@@ -242,7 +243,7 @@ export default function BookAppointmentScreen() {
               borderRadius: rd.radiusInput,
               borderWidth: 1,
               borderColor: rd.cardBorder,
-              backgroundColor: '#FFFFFF',
+              backgroundColor: palette.card,
               paddingHorizontal: 16,
               paddingVertical: 14,
               fontSize: t.fontBase,
@@ -284,7 +285,7 @@ export default function BookAppointmentScreen() {
                       borderRadius: rd.radiusCard,
                       alignItems: 'center',
                       justifyContent: 'center',
-                      backgroundColor: selected ? '#FFFFFF' : '#F5F5F6',
+                      backgroundColor: selected ? palette.card : palette.muted,
                       borderWidth: selected ? 1.5 : 1,
                       borderColor: selected ? t.accentPrimary : 'rgba(0,0,0,0.08)',
                     }}
@@ -366,10 +367,10 @@ export default function BookAppointmentScreen() {
                           ? 'rgba(0,0,0,0.10)'
                           : 'rgba(0,0,0,0.06)',
                       backgroundColor: selected
-                        ? '#FFFFFF'
+                        ? palette.card
                         : slot.available
-                          ? '#F5F5F6'
-                          : '#F0F0F0',
+                          ? palette.muted
+                          : palette.muted,
                       alignItems: 'center',
                       justifyContent: 'center',
                       opacity: slot.available ? 1 : 0.45,
@@ -399,7 +400,11 @@ export default function BookAppointmentScreen() {
       {/* Footer */}
       <SafeAreaView
         edges={['bottom']}
-        style={{ backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: rd.cardBorder }}
+        style={{
+          backgroundColor: palette.background,
+          borderTopWidth: 1,
+          borderTopColor: rd.cardBorder,
+        }}
       >
         <View style={{ paddingHorizontal: t.screenPadding, paddingTop: 12, paddingBottom: 6 }}>
           <PillButton
@@ -423,7 +428,7 @@ export default function BookAppointmentScreen() {
           <SafeAreaView
             edges={['bottom']}
             style={{
-              backgroundColor: '#FFFFFF',
+              backgroundColor: palette.background,
               borderTopLeftRadius: 24,
               borderTopRightRadius: 24,
               overflow: 'hidden',
@@ -447,7 +452,7 @@ export default function BookAppointmentScreen() {
                   width: 32,
                   height: 32,
                   borderRadius: 16,
-                  backgroundColor: '#FFFFFF',
+                  backgroundColor: palette.card,
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}

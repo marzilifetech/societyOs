@@ -5,6 +5,7 @@ import { View, TouchableOpacity, ScrollView, ActivityIndicator, Share, Alert } f
 import QRCode from 'react-native-qrcode-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette, tones } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { ErrorCard } from '../../src/components/ErrorCard';
@@ -48,7 +49,7 @@ export default function VisitorDetailScreen() {
 
   if (isLoading) {
     return (
-      <SafeAreaView className="flex-1 bg-white items-center justify-center">
+      <SafeAreaView className="flex-1 bg-background items-center justify-center">
         <ActivityIndicator size="large" color={t.accentPrimary} />
       </SafeAreaView>
     );
@@ -56,7 +57,7 @@ export default function VisitorDetailScreen() {
 
   if (isError && !visitor) {
     return (
-      <SafeAreaView className="flex-1 bg-white">
+      <SafeAreaView className="flex-1 bg-background">
         <ErrorCard
           message="This visitor pass couldn't be loaded. Please try again."
           onRetry={() => refetch()}
@@ -67,8 +68,8 @@ export default function VisitorDetailScreen() {
 
   if (!visitor) {
     return (
-      <SafeAreaView className="flex-1 bg-white items-center justify-center">
-        <Text className="text-gray-500">Visitor not found</Text>
+      <SafeAreaView className="flex-1 bg-background items-center justify-center">
+        <Text className="text-muted-foreground">Visitor not found</Text>
       </SafeAreaView>
     );
   }
@@ -80,18 +81,18 @@ export default function VisitorDetailScreen() {
   const isPending = isGatePassUsable(visitor);
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView className="flex-1 bg-background">
       <ScrollView showsVerticalScrollIndicator={false}>
         <View className="px-6 pt-4 pb-3">
           <TouchableOpacity
             onPress={() => router.back()}
             accessibilityRole="button"
             accessibilityLabel="Go back"
-            className="w-10 h-10 rounded-full bg-gray-50 items-center justify-center mb-4"
+            className="w-10 h-10 rounded-full bg-background items-center justify-center mb-4"
           >
-            <Ionicons name="chevron-back" size={22} color="#111827" />
+            <Ionicons name="chevron-back" size={22} color={palette.foreground} />
           </TouchableOpacity>
-          <Text className="font-bold text-gray-900 mb-1" style={{ fontSize: t.font2xl }}>
+          <Text className="font-bold text-foreground mb-1" style={{ fontSize: t.font2xl }}>
             Visitor Pass
           </Text>
           <View className="mt-1 mb-6">
@@ -100,8 +101,8 @@ export default function VisitorDetailScreen() {
         </View>
 
         {visitor.status === 'EXPECTED' && !isPending && (
-          <View className="mx-6 mb-6 bg-gray-50 border border-gray-200 rounded-2xl p-4">
-            <Text className="text-gray-600" style={{ fontSize: t.fontSm }}>
+          <View className="mx-6 mb-6 bg-background border border-border rounded-2xl p-4">
+            <Text className="text-muted-foreground" style={{ fontSize: t.fontSm }}>
               {rejected
                 ? 'Entry was rejected for this visitor.'
                 : 'This gate pass is no longer valid.'}
@@ -112,22 +113,27 @@ export default function VisitorDetailScreen() {
         {/* Gate pass QR */}
         {isPending && visitor.qrToken && (
           <View className="items-center mb-8 px-6">
-            <View className="w-full rounded-2xl border border-gray-100 bg-white p-6 shadow-sm items-center">
+            <View className="w-full rounded-2xl border border-card-border bg-card p-6 shadow-sm items-center">
               <Text
                 className="text-center font-semibold uppercase tracking-[2px] text-primary-500 mb-5"
                 style={{ fontSize: t.fontSm }}
               >
                 Gate Pass
               </Text>
-              <QRCode value={visitor.qrToken} size={200} color="#111827" backgroundColor="white" />
+              <QRCode
+                value={visitor.qrToken}
+                size={200}
+                color={palette.foreground}
+                backgroundColor="white"
+              />
               <Text
-                className="mt-4 font-mono font-bold tracking-[4px] text-gray-700"
+                className="mt-4 font-mono font-bold tracking-[4px] text-foreground"
                 style={{ fontSize: 18 }}
               >
                 {visitor.qrToken}
               </Text>
               <Text
-                className="mt-3 text-center text-gray-500"
+                className="mt-3 text-center text-muted-foreground"
                 style={{ fontSize: t.fontSm, lineHeight: t.fontSm * t.lineHeight }}
               >
                 Show this to security at the gate.
@@ -156,7 +162,7 @@ export default function VisitorDetailScreen() {
 
         {/* Visitor details */}
         <View className="px-6 mb-6">
-          <View className="bg-gray-50 rounded-2xl p-5 gap-4">
+          <View className="bg-background rounded-2xl p-5 gap-4">
             <DetailRow label="Name" value={visitor.name} />
             {visitor.phone ? <DetailRow label="Phone" value={visitor.phone} /> : null}
             {visitor.purpose ? <DetailRow label="Purpose" value={visitor.purpose} /> : null}
@@ -200,7 +206,7 @@ export default function VisitorDetailScreen() {
         {isPending && (
           <View className="px-6 mb-8">
             <TouchableOpacity
-              className="bg-red-50 border border-red-200 rounded-2xl py-4 items-center"
+              className="bg-tone-danger border border-tone-danger-border rounded-2xl py-4 items-center"
               onPress={() => denyMutation.mutate()}
               disabled={denyMutation.isPending}
               style={{ minHeight: t.touchTarget }}
@@ -208,9 +214,12 @@ export default function VisitorDetailScreen() {
               accessibilityLabel={`Deny entry for ${visitor.name}`}
             >
               {denyMutation.isPending ? (
-                <ActivityIndicator color="#DC2626" />
+                <ActivityIndicator color={tones.danger.ink} />
               ) : (
-                <Text className="text-red-600 font-semibold" style={{ fontSize: t.fontBase }}>
+                <Text
+                  className="text-tone-danger-ink font-semibold"
+                  style={{ fontSize: t.fontBase }}
+                >
                   Deny Entry
                 </Text>
               )}
@@ -226,10 +235,13 @@ function DetailRow({ label, value }: { label: string; value: string }) {
   const t = useTheme();
   return (
     <View className="flex-row justify-between items-start">
-      <Text className="text-gray-500 flex-1" style={{ fontSize: t.fontSm }}>
+      <Text className="text-muted-foreground flex-1" style={{ fontSize: t.fontSm }}>
         {label}
       </Text>
-      <Text className="font-medium text-gray-900 flex-1 text-right" style={{ fontSize: t.fontSm }}>
+      <Text
+        className="font-medium text-foreground flex-1 text-right"
+        style={{ fontSize: t.fontSm }}
+      >
         {value}
       </Text>
     </View>

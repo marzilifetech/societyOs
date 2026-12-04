@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette, tones } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { api } from '../../src/lib/api';
@@ -151,19 +152,24 @@ function UploadField({
   };
 
   return (
-    <View className="bg-white rounded-2xl p-5 mb-4 border border-gray-100" style={cardShadow}>
-      <Text className="text-gray-900 text-base font-semibold mb-1">{label}</Text>
-      <Text className="text-gray-400 text-sm mb-4">{subtitle}</Text>
+    <View className="bg-card rounded-2xl p-5 mb-4 border border-card-border" style={cardShadow}>
+      <Text className="text-foreground text-base font-semibold mb-1">{label}</Text>
+      <Text className="text-muted-foreground text-sm mb-4">{subtitle}</Text>
 
       {state.error && state.localUri ? (
         // Inline error banner — distinct visually from success state. Stays
         // visible until the user retries (handleRetry) or re-picks.
         <View
           accessibilityRole="alert"
-          className="bg-red-50 border border-red-200 rounded-xl px-3.5 py-3 mb-3 flex-row items-start"
+          className="bg-tone-danger border border-tone-danger-border rounded-xl px-3.5 py-3 mb-3 flex-row items-start"
         >
-          <Ionicons name="warning-outline" size={16} color="#B91C1C" style={{ marginTop: 2 }} />
-          <Text className="text-red-700 text-sm flex-1 ml-2">{state.error}</Text>
+          <Ionicons
+            name="warning-outline"
+            size={16}
+            color={tones.danger.ink}
+            style={{ marginTop: 2 }}
+          />
+          <Text className="text-tone-danger-ink text-sm flex-1 ml-2">{state.error}</Text>
         </View>
       ) : null}
 
@@ -181,7 +187,7 @@ function UploadField({
               </View>
             )}
             {state.s3Url ? (
-              <View className="absolute bottom-1 right-1 bg-green-600 rounded-full w-5 h-5 items-center justify-center">
+              <View className="absolute bottom-1 right-1 bg-success rounded-full w-5 h-5 items-center justify-center">
                 <Ionicons name="checkmark" size={12} color="#FFFFFF" />
               </View>
             ) : null}
@@ -209,7 +215,7 @@ function UploadField({
               disabled={state.uploading}
               className="bg-primary-50 rounded-xl px-3.5 py-3 border border-primary-500 min-h-[52px] justify-center flex-row items-center"
             >
-              <Ionicons name="camera-outline" size={16} color="#821A52" />
+              <Ionicons name="camera-outline" size={16} color={palette['primary-ink']} />
               <Text className="text-primary-500 text-sm font-semibold text-center ml-1.5">
                 Retake Photo
               </Text>
@@ -217,9 +223,11 @@ function UploadField({
             <TouchableOpacity
               onPress={() => handlePick('library')}
               disabled={state.uploading}
-              className="bg-gray-100 rounded-xl px-3.5 py-3 border border-gray-200 min-h-[52px] justify-center"
+              className="bg-muted rounded-xl px-3.5 py-3 border border-border min-h-[52px] justify-center"
             >
-              <Text className="text-gray-700 text-sm font-semibold text-center">From Gallery</Text>
+              <Text className="text-foreground text-sm font-semibold text-center">
+                From Gallery
+              </Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -234,10 +242,10 @@ function UploadField({
           </TouchableOpacity>
           <TouchableOpacity
             onPress={() => handlePick('library')}
-            className="flex-1 bg-gray-100 rounded-full h-[52px] items-center justify-center border border-gray-200 flex-row"
+            className="flex-1 bg-muted rounded-full h-[52px] items-center justify-center border border-border flex-row"
           >
-            <Ionicons name="cloud-upload-outline" size={18} color="#374151" />
-            <Text className="text-gray-700 text-base font-semibold ml-2">From Gallery</Text>
+            <Ionicons name="cloud-upload-outline" size={18} color={palette.foreground} />
+            <Text className="text-foreground text-base font-semibold ml-2">From Gallery</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -324,17 +332,17 @@ export default function DocumentsScreen() {
   // mutation's onError is still in place as a final safety net.
   if (profile.isLoading) {
     return (
-      <SafeAreaView className="flex-1 bg-white items-center justify-center">
-        <ActivityIndicator color="#821A52" />
+      <SafeAreaView className="flex-1 bg-background items-center justify-center">
+        <ActivityIndicator color={palette['primary-ink']} />
       </SafeAreaView>
     );
   }
   if (profile.isError) {
     return (
-      <SafeAreaView className="flex-1 bg-white">
+      <SafeAreaView className="flex-1 bg-background">
         <View className="flex-1 px-6 justify-center" style={{ gap: 16 }}>
-          <Text className="text-2xl font-bold text-gray-900">Finish home details first</Text>
-          <Text className="text-base text-gray-500 leading-6">
+          <Text className="text-2xl font-bold text-foreground">Finish home details first</Text>
+          <Text className="text-base text-muted-foreground leading-6">
             Before uploading documents we need a few details about your home — the flat number,
             whether you own or rent, and an emergency contact. Takes under a minute.
           </Text>
@@ -353,29 +361,29 @@ export default function DocumentsScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView className="flex-1 bg-background">
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
       >
         <View className="pt-4 mb-2">
           <TouchableOpacity onPress={() => router.back()} className="py-2 flex-row items-center">
-            <Ionicons name="chevron-back" size={20} color="#821A52" />
+            <Ionicons name="chevron-back" size={20} color={palette['primary-ink']} />
             <Text className="text-primary-500 text-base ml-1">Back</Text>
           </TouchableOpacity>
         </View>
 
-        <Text className="text-3xl font-bold text-gray-900 mb-2">Upload Documents</Text>
-        <Text className="text-base text-gray-500 mb-8 leading-6">
+        <Text className="text-3xl font-bold text-foreground mb-2">Upload Documents</Text>
+        <Text className="text-base text-muted-foreground mb-8 leading-6">
           Provide your Aadhaar and PAN details for faster KYC verification by the society office.
         </Text>
 
         {/* Aadhaar number */}
-        <View className="bg-white rounded-2xl p-5 mb-4 border border-gray-100" style={cardShadow}>
-          <Text className="text-gray-900 text-base font-semibold mb-1">Aadhaar number</Text>
-          <Text className="text-gray-400 text-sm mb-4">12 digits, no spaces</Text>
+        <View className="bg-card rounded-2xl p-5 mb-4 border border-card-border" style={cardShadow}>
+          <Text className="text-foreground text-base font-semibold mb-1">Aadhaar number</Text>
+          <Text className="text-muted-foreground text-sm mb-4">12 digits, no spaces</Text>
           <TextInput
-            className="bg-white border border-gray-200 rounded-xl px-4 py-3 text-base text-gray-900"
+            className="bg-card border border-border rounded-xl px-4 py-3 text-base text-foreground"
             value={
               aadhaarFocused
                 ? aadhaarNumber
@@ -389,19 +397,21 @@ export default function DocumentsScreen() {
             keyboardType="number-pad"
             maxLength={aadhaarFocused ? 12 : 14}
             placeholder="123412341234"
-            placeholderTextColor="#9CA3AF"
+            placeholderTextColor={palette['muted-foreground']}
           />
           {aadhaarNumber.length > 0 && !aadhaarValid && (
-            <Text className="text-red-500 text-xs mt-2">Aadhaar must be exactly 12 digits.</Text>
+            <Text className="text-tone-danger-ink text-xs mt-2">
+              Aadhaar must be exactly 12 digits.
+            </Text>
           )}
         </View>
 
         {/* PAN number */}
-        <View className="bg-white rounded-2xl p-5 mb-4 border border-gray-100" style={cardShadow}>
-          <Text className="text-gray-900 text-base font-semibold mb-1">PAN number</Text>
-          <Text className="text-gray-400 text-sm mb-4">10 characters, e.g. ABCDE1234F</Text>
+        <View className="bg-card rounded-2xl p-5 mb-4 border border-card-border" style={cardShadow}>
+          <Text className="text-foreground text-base font-semibold mb-1">PAN number</Text>
+          <Text className="text-muted-foreground text-sm mb-4">10 characters, e.g. ABCDE1234F</Text>
           <TextInput
-            className="bg-white border border-gray-200 rounded-xl px-4 py-3 text-base text-gray-900"
+            className="bg-card border border-border rounded-xl px-4 py-3 text-base text-foreground"
             value={panNumber}
             onChangeText={(t) =>
               setPanNumber(
@@ -415,10 +425,12 @@ export default function DocumentsScreen() {
             autoCorrect={false}
             maxLength={10}
             placeholder="ABCDE1234F"
-            placeholderTextColor="#9CA3AF"
+            placeholderTextColor={palette['muted-foreground']}
           />
           {panNumber.length > 0 && !panValid && (
-            <Text className="text-red-500 text-xs mt-2">PAN must be in format ABCDE1234F.</Text>
+            <Text className="text-tone-danger-ink text-xs mt-2">
+              PAN must be in format ABCDE1234F.
+            </Text>
           )}
         </View>
 
@@ -464,7 +476,7 @@ export default function DocumentsScreen() {
           onPress={() => router.replace('/(auth)/pending-approval')}
           className="items-center py-3.5"
         >
-          <Text className="text-gray-400 text-base">Skip for now</Text>
+          <Text className="text-muted-foreground text-base">Skip for now</Text>
         </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>

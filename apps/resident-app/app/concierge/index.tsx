@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ScrollView, View, TouchableOpacity, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { ErrorCard } from '../../src/components/ErrorCard';
@@ -25,12 +26,16 @@ type ConciergeRequest = {
 };
 
 const STATUS_META: Record<string, { bgClass: string; textClass: string; label: string }> = {
-  PENDING: { bgClass: 'bg-amber-100', textClass: 'text-amber-700', label: 'Pending' },
-  ASSIGNED: { bgClass: 'bg-orange-100', textClass: 'text-orange-700', label: 'Assigned' },
-  ACCEPTED: { bgClass: 'bg-orange-100', textClass: 'text-orange-700', label: 'Accepted' },
-  IN_PROGRESS: { bgClass: 'bg-orange-100', textClass: 'text-orange-700', label: 'In Progress' },
-  COMPLETED: { bgClass: 'bg-green-100', textClass: 'text-green-700', label: 'Completed' },
-  CANCELLED: { bgClass: 'bg-red-100', textClass: 'text-red-700', label: 'Cancelled' },
+  PENDING: { bgClass: 'bg-tone-progress', textClass: 'text-tone-progress-ink', label: 'Pending' },
+  ASSIGNED: { bgClass: 'bg-tone-warning', textClass: 'text-tone-warning-ink', label: 'Assigned' },
+  ACCEPTED: { bgClass: 'bg-tone-warning', textClass: 'text-tone-warning-ink', label: 'Accepted' },
+  IN_PROGRESS: {
+    bgClass: 'bg-tone-warning',
+    textClass: 'text-tone-warning-ink',
+    label: 'In Progress',
+  },
+  COMPLETED: { bgClass: 'bg-tone-success', textClass: 'text-tone-success-ink', label: 'Completed' },
+  CANCELLED: { bgClass: 'bg-tone-danger', textClass: 'text-tone-danger-ink', label: 'Cancelled' },
 };
 
 // Keyed by ConciergeRequestType.
@@ -61,17 +66,17 @@ export default function ConciergeScreen() {
   const history = data?.filter((r) => !isConciergeActive(r.status)) ?? [];
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView className="flex-1 bg-background">
       <View className="px-6 pt-4 pb-2 flex-row items-center">
         <TouchableOpacity
           onPress={() => router.back()}
           className="min-h-[52px] justify-center mr-3"
         >
-          <Ionicons name="chevron-back" size={24} color="#111827" />
+          <Ionicons name="chevron-back" size={24} color={palette.foreground} />
         </TouchableOpacity>
         <View className="flex-1">
-          <Text className="text-gray-900 text-2xl font-bold">Concierge</Text>
-          <Text className="text-gray-500 text-sm mt-0.5">Personal assistance services</Text>
+          <Text className="text-foreground text-2xl font-bold">Concierge</Text>
+          <Text className="text-muted-foreground text-sm mt-0.5">Personal assistance services</Text>
         </View>
         <TouchableOpacity
           onPress={() => router.push('/concierge/new' as any)}
@@ -84,13 +89,17 @@ export default function ConciergeScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={palette['primary-ink']}
+          />
         }
         contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 48 }}
       >
         {isLoading &&
           [1, 2, 3].map((i: any) => (
-            <View key={i} className="bg-gray-50 rounded-2xl h-[100px] mb-3" />
+            <View key={i} className="bg-background rounded-2xl h-[100px] mb-3" />
           ))}
 
         {isError && (
@@ -103,10 +112,10 @@ export default function ConciergeScreen() {
         {!isLoading && !isError && data?.length === 0 && (
           <View className="items-center mt-12 px-6">
             <View className="w-16 h-16 rounded-2xl bg-primary-50 items-center justify-center mb-4">
-              <Ionicons name="notifications" size={32} color="#821A52" />
+              <Ionicons name="notifications" size={32} color={palette['primary-ink']} />
             </View>
-            <Text className="text-gray-900 font-semibold text-lg">No requests yet</Text>
-            <Text className="text-gray-400 text-sm text-center mt-2">
+            <Text className="text-foreground font-semibold text-lg">No requests yet</Text>
+            <Text className="text-muted-foreground text-sm text-center mt-2">
               Tap + New to request concierge assistance
             </Text>
           </View>
@@ -114,7 +123,9 @@ export default function ConciergeScreen() {
 
         {active.length > 0 && (
           <>
-            <Text className="text-gray-500 text-xs font-semibold mb-2.5 mt-2">ACTIVE REQUESTS</Text>
+            <Text className="text-muted-foreground text-xs font-semibold mb-2.5 mt-2">
+              ACTIVE REQUESTS
+            </Text>
             {active.map((r: any) => (
               <RequestCard key={r.id} request={r} icons={SERVICE_ICONS} />
             ))}
@@ -123,7 +134,7 @@ export default function ConciergeScreen() {
 
         {history.length > 0 && (
           <>
-            <Text className="text-gray-500 text-xs font-semibold mb-2.5 mt-4">HISTORY</Text>
+            <Text className="text-muted-foreground text-xs font-semibold mb-2.5 mt-4">HISTORY</Text>
             {history.map((r: any) => (
               <RequestCard key={r.id} request={r} icons={SERVICE_ICONS} />
             ))}
@@ -145,27 +156,27 @@ function RequestCard({
   const iconName = icons[String(request.type ?? '').toUpperCase()] ?? 'notifications';
   const rating = Math.round(Number(request.rating ?? 0));
   return (
-    <View className="bg-gray-50 rounded-2xl border border-gray-200 p-4 mb-2.5">
+    <View className="bg-background rounded-2xl border border-border p-4 mb-2.5">
       <View className="flex-row items-start">
         <View className="w-11 h-11 rounded-2xl bg-primary-50 items-center justify-center mr-3">
-          <Ionicons name={iconName} size={22} color="#821A52" />
+          <Ionicons name={iconName} size={22} color={palette['primary-ink']} />
         </View>
         <View className="flex-1">
           <View className="flex-row justify-between items-start">
-            <Text className="text-gray-900 text-base font-bold flex-1 mr-2">
+            <Text className="text-foreground text-base font-bold flex-1 mr-2">
               {conciergeTypeLabel(request.type)}
             </Text>
             <View className={`${meta.bgClass} rounded-lg px-2.5 py-1`}>
               <Text className={`${meta.textClass} text-xs font-bold`}>{meta.label}</Text>
             </View>
           </View>
-          <Text className="text-gray-500 text-sm mt-1" numberOfLines={2}>
+          <Text className="text-muted-foreground text-sm mt-1" numberOfLines={2}>
             {request.description}
           </Text>
           {request.scheduledTime && (
             <View className="flex-row items-center mt-1.5">
-              <Ionicons name="time" size={13} color="#9CA3AF" />
-              <Text className="text-gray-400 text-xs ml-1">
+              <Ionicons name="time" size={13} color={palette['muted-foreground']} />
+              <Text className="text-muted-foreground text-xs ml-1">
                 {new Date(request.scheduledTime).toLocaleDateString('en-IN', {
                   day: 'numeric',
                   month: 'short',
@@ -176,7 +187,7 @@ function RequestCard({
             </View>
           )}
           {rating > 0 && rating <= 5 && (
-            <Text className="text-amber-500 text-sm mt-1">
+            <Text className="text-tone-progress-ink text-sm mt-1">
               {'★'.repeat(rating)}
               {'☆'.repeat(5 - rating)}
             </Text>

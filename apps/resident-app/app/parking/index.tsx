@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { api } from '../../src/lib/api';
@@ -85,34 +86,40 @@ export default function ParkingScreen() {
   const isFormValid = form.vehiclePlate.trim().length >= 2;
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView className="flex-1 bg-background">
       <View className="px-6 pt-4 pb-3 flex-row items-center gap-3">
         <TouchableOpacity onPress={() => router.back()} className="p-2 -ml-2">
-          <Ionicons name="chevron-back" size={24} color="#111827" />
+          <Ionicons name="chevron-back" size={24} color={palette.foreground} />
         </TouchableOpacity>
         <View className="flex-1">
-          <Text className="text-2xl font-bold text-gray-900">Parking</Text>
-          <Text className="text-sm text-gray-500">Your slots and guest parking</Text>
+          <Text className="text-2xl font-bold text-foreground">Parking</Text>
+          <Text className="text-sm text-muted-foreground">Your slots and guest parking</Text>
         </View>
       </View>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={palette['primary-ink']}
+          />
         }
         contentContainerStyle={{ paddingBottom: 32 }}
       >
         {/* My Parking Slots */}
-        <Text className="px-6 text-xl font-semibold text-gray-900 mb-3">My Slots</Text>
+        <Text className="px-6 text-xl font-semibold text-foreground mb-3">My Slots</Text>
 
         {isLoading ? (
           <View className="items-center py-10">
-            <ActivityIndicator color="#821A52" size="large" />
+            <ActivityIndicator color={palette['primary-ink']} size="large" />
           </View>
         ) : isError ? (
           <View className="items-center py-10 px-8">
-            <Text className="text-base text-gray-500 mb-3">Failed to load parking slots</Text>
+            <Text className="text-base text-muted-foreground mb-3">
+              Failed to load parking slots
+            </Text>
             <TouchableOpacity
               onPress={() => refetchSlots()}
               className="bg-primary-500 rounded-xl px-6 py-3"
@@ -121,29 +128,29 @@ export default function ParkingScreen() {
             </TouchableOpacity>
           </View>
         ) : !mySlots?.length ? (
-          <View className="mx-6 mb-6 rounded-2xl p-6 items-center bg-gray-50 border border-gray-200">
+          <View className="mx-6 mb-6 rounded-2xl p-6 items-center bg-background border border-border">
             <View className="w-14 h-14 rounded-full bg-primary-50 items-center justify-center mb-3">
-              <Ionicons name="car" size={28} color="#821A52" />
+              <Ionicons name="car" size={28} color={palette['primary-ink']} />
             </View>
-            <Text className="text-sm text-gray-500">No parking slots assigned</Text>
+            <Text className="text-sm text-muted-foreground">No parking slots assigned</Text>
           </View>
         ) : (
           <View className="px-6 gap-3 mb-6">
             {mySlots.map((slot: any) => (
-              <View key={slot.id} className="rounded-2xl p-5 bg-gray-50 border border-gray-200">
+              <View key={slot.id} className="rounded-2xl p-5 bg-background border border-border">
                 <View className="flex-row items-center justify-between mb-2">
                   <View className="flex-row items-center gap-3">
                     <View className="w-11 h-11 rounded-xl bg-primary-50 items-center justify-center">
-                      <Ionicons name="car" size={22} color="#821A52" />
+                      <Ionicons name="car" size={22} color={palette['primary-ink']} />
                     </View>
                     <Text className="text-2xl font-bold text-primary-500">{slot.slotNumber}</Text>
                   </View>
                   {slot.isOccupied !== undefined && (
                     <View
-                      className={`rounded-full px-2.5 py-1 ${slot.isOccupied ? 'bg-red-100' : 'bg-green-100'}`}
+                      className={`rounded-full px-2.5 py-1 ${slot.isOccupied ? 'bg-tone-danger' : 'bg-tone-success'}`}
                     >
                       <Text
-                        className={`text-xs font-semibold ${slot.isOccupied ? 'text-red-700' : 'text-green-700'}`}
+                        className={`text-xs font-semibold ${slot.isOccupied ? 'text-tone-danger-ink' : 'text-tone-success-ink'}`}
                       >
                         {slot.isOccupied ? 'Occupied' : 'Available'}
                       </Text>
@@ -152,13 +159,13 @@ export default function ParkingScreen() {
                 </View>
                 <View className="flex-row gap-4">
                   {slot.type ? (
-                    <Text className="text-sm text-gray-500">
-                      Type: <Text className="text-gray-900">{slot.type}</Text>
+                    <Text className="text-sm text-muted-foreground">
+                      Type: <Text className="text-foreground">{slot.type}</Text>
                     </Text>
                   ) : null}
                   {slot.location ? (
-                    <Text className="text-sm text-gray-500">
-                      Location: <Text className="text-gray-900">{slot.location}</Text>
+                    <Text className="text-sm text-muted-foreground">
+                      Location: <Text className="text-foreground">{slot.location}</Text>
                     </Text>
                   ) : null}
                 </View>
@@ -169,7 +176,7 @@ export default function ParkingScreen() {
 
         {/* Guest Parking */}
         <View className="px-6 flex-row items-center justify-between mb-3">
-          <Text className="text-xl font-semibold text-gray-900">Guest Parking</Text>
+          <Text className="text-xl font-semibold text-foreground">Guest Parking</Text>
           <TouchableOpacity
             onPress={() => setShowForm((v: any) => !v)}
             className={`rounded-xl px-4 py-2 ${showForm ? 'bg-primary-50 border border-primary-500' : 'bg-primary-500'}`}
@@ -183,8 +190,8 @@ export default function ParkingScreen() {
         </View>
 
         {showForm && (
-          <View className="mx-6 mb-5 rounded-2xl p-5 bg-gray-50 border border-gray-200">
-            <Text className="text-base font-semibold text-gray-900 mb-4">
+          <View className="mx-6 mb-5 rounded-2xl p-5 bg-background border border-border">
+            <Text className="text-base font-semibold text-foreground mb-4">
               Request Guest Parking
             </Text>
 
@@ -208,14 +215,16 @@ export default function ParkingScreen() {
             />
 
             <TouchableOpacity
-              className={`rounded-xl py-3.5 items-center mt-2 ${isFormValid ? 'bg-primary-500' : 'bg-gray-200'}`}
+              className={`rounded-xl py-3.5 items-center mt-2 ${isFormValid ? 'bg-primary-500' : 'bg-border'}`}
               onPress={() => mutation.mutate(form)}
               disabled={!isFormValid || mutation.isPending}
             >
               {mutation.isPending ? (
                 <ActivityIndicator color="#fff" />
               ) : (
-                <Text className={`font-semibold ${isFormValid ? 'text-white' : 'text-gray-400'}`}>
+                <Text
+                  className={`font-semibold ${isFormValid ? 'text-white' : 'text-muted-foreground'}`}
+                >
                   Request Parking
                 </Text>
               )}
@@ -226,24 +235,26 @@ export default function ParkingScreen() {
         {/* Guest Parking History */}
         {guestHistory?.length ? (
           <View className="px-6 gap-3">
-            <Text className="text-sm font-medium text-gray-500 mb-1">Recent Guest Requests</Text>
+            <Text className="text-sm font-medium text-muted-foreground mb-1">
+              Recent Guest Requests
+            </Text>
             {guestHistory.map((entry: any) => (
-              <View key={entry.id} className="rounded-2xl p-4 bg-gray-50 border border-gray-200">
+              <View key={entry.id} className="rounded-2xl p-4 bg-background border border-border">
                 <View className="flex-row items-center justify-between">
                   <View className="flex-row items-center gap-2">
-                    <Ionicons name="car" size={16} color="#821A52" />
-                    <Text className="font-semibold text-gray-900">{entry.vehiclePlate}</Text>
+                    <Ionicons name="car" size={16} color={palette['primary-ink']} />
+                    <Text className="font-semibold text-foreground">{entry.vehiclePlate}</Text>
                   </View>
                   {entry.status ? (
-                    <View className="bg-blue-100 rounded-full px-2.5 py-1">
-                      <Text className="text-blue-700 text-xs font-medium">{entry.status}</Text>
+                    <View className="bg-tone-info rounded-full px-2.5 py-1">
+                      <Text className="text-tone-info-ink text-xs font-medium">{entry.status}</Text>
                     </View>
                   ) : null}
                 </View>
                 {entry.visitorName ? (
-                  <Text className="text-sm text-gray-500 mt-1">{entry.visitorName}</Text>
+                  <Text className="text-sm text-muted-foreground mt-1">{entry.visitorName}</Text>
                 ) : null}
-                <Text className="text-xs text-gray-400 mt-1">
+                <Text className="text-xs text-muted-foreground mt-1">
                   {new Date(entry.createdAt).toLocaleDateString()}
                 </Text>
               </View>
@@ -268,14 +279,14 @@ function Field({
 }) {
   return (
     <View className="mb-4">
-      <Text className="text-xs font-medium text-gray-500 mb-1.5">{label}</Text>
+      <Text className="text-xs font-medium text-muted-foreground mb-1.5">{label}</Text>
       <TextInput
-        className="bg-gray-100 rounded-xl px-3.5 py-3 text-gray-900"
+        className="bg-muted rounded-xl px-3.5 py-3 text-foreground"
         style={{ fontSize: 15 }}
         value={value}
         onChangeText={onChange}
         placeholder={placeholder}
-        placeholderTextColor="#9CA3AF"
+        placeholderTextColor={palette['muted-foreground']}
       />
     </View>
   );

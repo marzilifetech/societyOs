@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ScrollView, View, TouchableOpacity, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { api } from '../../src/lib/api';
@@ -18,18 +19,22 @@ type PestControlSchedule = {
 };
 
 const TYPE_META: Record<string, { bgClass: string; textClass: string; label: string }> = {
-  MOSQUITO: { bgClass: 'bg-green-100', textClass: 'text-green-700', label: 'Mosquito' },
-  COCKROACH: { bgClass: 'bg-orange-100', textClass: 'text-orange-700', label: 'Cockroach' },
-  RODENT: { bgClass: 'bg-red-100', textClass: 'text-red-700', label: 'Rodent' },
-  TERMITE: { bgClass: 'bg-amber-100', textClass: 'text-amber-700', label: 'Termite' },
-  GENERAL: { bgClass: 'bg-blue-100', textClass: 'text-blue-700', label: 'General' },
+  MOSQUITO: { bgClass: 'bg-tone-success', textClass: 'text-tone-success-ink', label: 'Mosquito' },
+  COCKROACH: { bgClass: 'bg-tone-warning', textClass: 'text-tone-warning-ink', label: 'Cockroach' },
+  RODENT: { bgClass: 'bg-tone-danger', textClass: 'text-tone-danger-ink', label: 'Rodent' },
+  TERMITE: { bgClass: 'bg-tone-progress', textClass: 'text-tone-progress-ink', label: 'Termite' },
+  GENERAL: { bgClass: 'bg-tone-info', textClass: 'text-tone-info-ink', label: 'General' },
 };
 
 const STATUS_META: Record<string, { bgClass: string; textClass: string; label: string }> = {
-  SCHEDULED: { bgClass: 'bg-blue-100', textClass: 'text-blue-700', label: 'Scheduled' },
-  IN_PROGRESS: { bgClass: 'bg-orange-100', textClass: 'text-orange-700', label: 'In Progress' },
-  COMPLETED: { bgClass: 'bg-green-100', textClass: 'text-green-700', label: 'Completed' },
-  CANCELLED: { bgClass: 'bg-red-100', textClass: 'text-red-700', label: 'Cancelled' },
+  SCHEDULED: { bgClass: 'bg-tone-info', textClass: 'text-tone-info-ink', label: 'Scheduled' },
+  IN_PROGRESS: {
+    bgClass: 'bg-tone-warning',
+    textClass: 'text-tone-warning-ink',
+    label: 'In Progress',
+  },
+  COMPLETED: { bgClass: 'bg-tone-success', textClass: 'text-tone-success-ink', label: 'Completed' },
+  CANCELLED: { bgClass: 'bg-tone-danger', textClass: 'text-tone-danger-ink', label: 'Cancelled' },
 };
 
 export default function PestControlScreen() {
@@ -47,33 +52,39 @@ export default function PestControlScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView className="flex-1 bg-background">
       <View className="px-6 pt-4 pb-2 flex-row items-center">
         <TouchableOpacity
           onPress={() => router.back()}
           className="min-h-[48px] justify-center mr-3"
         >
-          <Ionicons name="chevron-back" size={24} color="#111827" />
+          <Ionicons name="chevron-back" size={24} color={palette.foreground} />
         </TouchableOpacity>
         <View className="flex-1">
-          <Text className="text-gray-900 text-2xl font-bold">Pest Control</Text>
-          <Text className="text-gray-500 text-sm mt-0.5">Society-wide schedules</Text>
+          <Text className="text-foreground text-2xl font-bold">Pest Control</Text>
+          <Text className="text-muted-foreground text-sm mt-0.5">Society-wide schedules</Text>
         </View>
       </View>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={palette['primary-ink']}
+          />
         }
         contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 80 }}
       >
         {isLoading &&
-          [1, 2, 3].map((i) => <View key={i} className="bg-gray-50 rounded-2xl h-[110px] mb-3" />)}
+          [1, 2, 3].map((i) => (
+            <View key={i} className="bg-background rounded-2xl h-[110px] mb-3" />
+          ))}
 
         {isError && (
-          <View className="bg-gray-50 rounded-2xl border border-gray-200 p-6 items-center">
-            <Text className="text-gray-500 text-base mb-3">Could not load schedules</Text>
+          <View className="bg-background rounded-2xl border border-border p-6 items-center">
+            <Text className="text-muted-foreground text-base mb-3">Could not load schedules</Text>
             <TouchableOpacity
               onPress={() => refetch()}
               className="bg-primary-500 rounded-2xl px-6 py-3 min-h-[48px] justify-center"
@@ -86,10 +97,10 @@ export default function PestControlScreen() {
         {!isLoading && !isError && data?.length === 0 && (
           <View className="items-center mt-12 px-6">
             <View className="w-16 h-16 rounded-2xl bg-primary-50 items-center justify-center mb-4">
-              <Ionicons name="bug" size={32} color="#821A52" />
+              <Ionicons name="bug" size={32} color={palette['primary-ink']} />
             </View>
-            <Text className="text-gray-900 font-semibold text-lg">No upcoming pest control</Text>
-            <Text className="text-gray-400 text-sm text-center mt-2">
+            <Text className="text-foreground font-semibold text-lg">No upcoming pest control</Text>
+            <Text className="text-muted-foreground text-sm text-center mt-2">
               Schedules will appear here when announced
             </Text>
           </View>
@@ -101,11 +112,11 @@ export default function PestControlScreen() {
           return (
             <View
               key={schedule.id}
-              className="bg-gray-50 rounded-2xl border border-gray-200 p-4 mb-3"
+              className="bg-background rounded-2xl border border-border p-4 mb-3"
             >
               <View className="flex-row items-center mb-2">
                 <View className="w-9 h-9 rounded-lg bg-primary-50 items-center justify-center mr-2.5">
-                  <Ionicons name="bug" size={18} color="#821A52" />
+                  <Ionicons name="bug" size={18} color={palette['primary-ink']} />
                 </View>
                 <View className="flex-1 flex-row gap-2">
                   <View className={`${typeMeta.bgClass} rounded-lg px-2.5 py-1`}>
@@ -122,8 +133,8 @@ export default function PestControlScreen() {
               </View>
 
               <View className="flex-row items-center mb-2">
-                <Ionicons name="calendar" size={14} color="#9CA3AF" />
-                <Text className="text-gray-500 text-sm ml-1.5">
+                <Ionicons name="calendar" size={14} color={palette['muted-foreground']} />
+                <Text className="text-muted-foreground text-sm ml-1.5">
                   {new Date(schedule.date).toLocaleDateString('en-IN', {
                     weekday: 'short',
                     day: 'numeric',
@@ -136,11 +147,8 @@ export default function PestControlScreen() {
               {schedule.areas?.length > 0 && (
                 <View className="flex-row flex-wrap gap-1.5">
                   {schedule.areas.map((area: string, idx: number) => (
-                    <View
-                      key={idx}
-                      className="bg-white border border-gray-200 rounded-md px-2 py-0.5"
-                    >
-                      <Text className="text-gray-500 text-xs">{area}</Text>
+                    <View key={idx} className="bg-card border border-border rounded-md px-2 py-0.5">
+                      <Text className="text-muted-foreground text-xs">{area}</Text>
                     </View>
                   ))}
                 </View>

@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ScrollView, View, TouchableOpacity, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { SkeletonPlaceholder } from '../../src/components/common/SkeletonPlaceholder';
@@ -42,7 +43,7 @@ export default function VendorsScreen() {
       : data?.filter((v: Vendor) => (v.category ?? '').toUpperCase() === filter.toUpperCase());
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView className="flex-1 bg-background">
       <View className="px-6 pt-4 pb-2 flex-row items-center">
         <TouchableOpacity
           onPress={() => router.back()}
@@ -50,9 +51,9 @@ export default function VendorsScreen() {
           accessibilityRole="button"
           accessibilityLabel="Go back"
         >
-          <Ionicons name="chevron-back" size={24} color="#374151" />
+          <Ionicons name="chevron-back" size={24} color={palette.foreground} />
         </TouchableOpacity>
-        <Text className="text-2xl font-bold text-gray-900 flex-1">Vendors</Text>
+        <Text className="text-2xl font-bold text-foreground flex-1">Vendors</Text>
       </View>
 
       {/* Category filters */}
@@ -66,10 +67,10 @@ export default function VendorsScreen() {
           <TouchableOpacity
             key={cat}
             onPress={() => setFilter(cat)}
-            className={`rounded-xl px-4 py-2 min-h-[44px] justify-center border ${filter === cat ? 'bg-primary-500 border-primary-500' : 'bg-gray-50 border-gray-200'}`}
+            className={`rounded-xl px-4 py-2 min-h-[44px] justify-center border ${filter === cat ? 'bg-primary-500 border-primary-500' : 'bg-background border-border'}`}
           >
             <Text
-              className={`font-semibold text-sm ${filter === cat ? 'text-white' : 'text-gray-500'}`}
+              className={`font-semibold text-sm ${filter === cat ? 'text-white' : 'text-muted-foreground'}`}
             >
               {cat}
             </Text>
@@ -80,20 +81,24 @@ export default function VendorsScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={palette['primary-ink']}
+          />
         }
         contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 80 }}
       >
         {isLoading && (
-          <SkeletonPlaceholder count={4} height={90} className="bg-gray-100" borderRadius={20} />
+          <SkeletonPlaceholder count={4} height={90} className="bg-muted" borderRadius={20} />
         )}
 
         {isError && (
-          <View className="bg-gray-50 border border-gray-200 rounded-3xl p-6 items-center mt-4">
+          <View className="bg-background border border-border rounded-3xl p-6 items-center mt-4">
             <View className="w-16 h-16 rounded-2xl bg-primary-50 items-center justify-center mb-4">
-              <Ionicons name="alert-circle" size={32} color="#821A52" />
+              <Ionicons name="alert-circle" size={32} color={palette['primary-ink']} />
             </View>
-            <Text className="text-gray-500 text-base mb-3">Could not load vendors</Text>
+            <Text className="text-muted-foreground text-base mb-3">Could not load vendors</Text>
             <TouchableOpacity
               onPress={() => refetch()}
               className="bg-primary-500 rounded-2xl px-6 py-3"
@@ -104,12 +109,12 @@ export default function VendorsScreen() {
         )}
 
         {!isLoading && !isError && filtered?.length === 0 && (
-          <View className="bg-gray-50 border border-gray-200 rounded-3xl p-8 items-center mt-8">
+          <View className="bg-background border border-border rounded-3xl p-8 items-center mt-8">
             <View className="w-16 h-16 rounded-2xl bg-primary-50 items-center justify-center mb-4">
-              <Ionicons name="storefront" size={32} color="#821A52" />
+              <Ionicons name="storefront" size={32} color={palette['primary-ink']} />
             </View>
-            <Text className="text-gray-900 text-lg font-semibold">No vendors found</Text>
-            <Text className="text-gray-500 text-sm text-center mt-2">
+            <Text className="text-foreground text-lg font-semibold">No vendors found</Text>
+            <Text className="text-muted-foreground text-sm text-center mt-2">
               {filter === 'All' ? 'No vendors available yet' : `No ${filter} vendors registered`}
             </Text>
           </View>
@@ -120,7 +125,7 @@ export default function VendorsScreen() {
             <TouchableOpacity
               key={vendor.id}
               onPress={() => router.push(`/vendors/${vendor.id}` as any)}
-              className="bg-gray-50 border border-gray-200 rounded-3xl p-4 mb-3 flex-row items-center min-h-[80px]"
+              className="bg-background border border-border rounded-3xl p-4 mb-3 flex-row items-center min-h-[80px]"
               activeOpacity={0.7}
             >
               {/* Avatar */}
@@ -135,7 +140,7 @@ export default function VendorsScreen() {
 
               <View className="flex-1">
                 <View className="flex-row items-center gap-2 mb-1 flex-wrap">
-                  <Text className="text-gray-900 text-base font-bold">{vendor.name}</Text>
+                  <Text className="text-foreground text-base font-bold">{vendor.name}</Text>
                   <View className="bg-primary-50 rounded-md px-2 py-0.5">
                     <Text className="text-primary-500 text-[11px] font-bold">
                       {vendor.category}
@@ -143,12 +148,12 @@ export default function VendorsScreen() {
                   </View>
                 </View>
                 <View className="flex-row items-center gap-1.5">
-                  <Ionicons name="call" size={12} color="#6B7280" />
-                  <Text className="text-gray-500 text-[13px]">{vendor.phone}</Text>
+                  <Ionicons name="call" size={12} color={palette['muted-foreground']} />
+                  <Text className="text-muted-foreground text-[13px]">{vendor.phone}</Text>
                 </View>
               </View>
 
-              <Ionicons name="chevron-forward" size={20} color="#9CA3AF" />
+              <Ionicons name="chevron-forward" size={20} color={palette['muted-foreground']} />
             </TouchableOpacity>
           );
         })}

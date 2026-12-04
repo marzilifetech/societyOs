@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { api } from '../../src/lib/api';
@@ -29,11 +30,11 @@ type DocRequest = {
 };
 
 const STATUS_META: Record<string, { bg: string; text: string; label: string }> = {
-  PENDING: { bg: 'bg-amber-100', text: 'text-amber-700', label: 'Pending' },
+  PENDING: { bg: 'bg-tone-progress', text: 'text-tone-progress-ink', label: 'Pending' },
   PROCESSING: { bg: 'bg-primary-50', text: 'text-primary-500', label: 'Processing' },
-  READY: { bg: 'bg-green-100', text: 'text-green-700', label: 'Ready' },
-  COMPLETED: { bg: 'bg-green-100', text: 'text-green-700', label: 'Completed' },
-  REJECTED: { bg: 'bg-red-100', text: 'text-red-700', label: 'Rejected' },
+  READY: { bg: 'bg-tone-success', text: 'text-tone-success-ink', label: 'Ready' },
+  COMPLETED: { bg: 'bg-tone-success', text: 'text-tone-success-ink', label: 'Completed' },
+  REJECTED: { bg: 'bg-tone-danger', text: 'text-tone-danger-ink', label: 'Rejected' },
 };
 
 export default function DocumentRequestDetail() {
@@ -72,29 +73,29 @@ export default function DocumentRequestDetail() {
 
   if (isLoading) {
     return (
-      <SafeAreaView className="flex-1 bg-white items-center justify-center">
-        <ActivityIndicator size="large" color="#821A52" />
+      <SafeAreaView className="flex-1 bg-background items-center justify-center">
+        <ActivityIndicator size="large" color={palette['primary-ink']} />
       </SafeAreaView>
     );
   }
   if (isError || !data) {
     return (
-      <SafeAreaView className="flex-1 bg-white items-center justify-center">
-        <Text className="text-gray-500">Request not found</Text>
+      <SafeAreaView className="flex-1 bg-background items-center justify-center">
+        <Text className="text-muted-foreground">Request not found</Text>
       </SafeAreaView>
     );
   }
 
   const meta = STATUS_META[data.status] ?? {
-    bg: 'bg-gray-100',
-    text: 'text-gray-600',
+    bg: 'bg-muted',
+    text: 'text-muted-foreground',
     label: data.status,
   };
   const isCompleted = data.status === 'COMPLETED' || data.status === 'READY';
   const hasRated = data.rating != null && data.rating > 0;
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView className="flex-1 bg-background">
       <View className="px-6 pt-4 pb-2 flex-row items-center">
         <TouchableOpacity
           onPress={() => router.back()}
@@ -102,22 +103,22 @@ export default function DocumentRequestDetail() {
           accessibilityRole="button"
           accessibilityLabel="Go back"
         >
-          <Ionicons name="chevron-back" size={24} color="#111827" />
+          <Ionicons name="chevron-back" size={24} color={palette.foreground} />
         </TouchableOpacity>
-        <Text className="text-2xl font-bold text-gray-900 flex-1">Document Request</Text>
+        <Text className="text-2xl font-bold text-foreground flex-1">Document Request</Text>
       </View>
 
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 48, paddingTop: 8 }}
       >
-        <View className="bg-gray-50 border border-gray-200 rounded-2xl p-5 mb-5">
+        <View className="bg-background border border-border rounded-2xl p-5 mb-5">
           <View className="flex-row items-start justify-between mb-3">
-            <Text className="text-gray-900 text-lg font-semibold flex-1">{data.type}</Text>
+            <Text className="text-foreground text-lg font-semibold flex-1">{data.type}</Text>
             <View className={`rounded-full px-2.5 py-1 ${meta.bg}`}>
               <Text className={`text-xs font-bold ${meta.text}`}>{meta.label}</Text>
             </View>
           </View>
-          <Text className="text-gray-500 text-sm">
+          <Text className="text-muted-foreground text-sm">
             Requested:{' '}
             {new Date(data.requestedAt).toLocaleString('en-IN', {
               day: 'numeric',
@@ -126,7 +127,7 @@ export default function DocumentRequestDetail() {
             })}
           </Text>
           {data.completedAt && (
-            <Text className="text-gray-500 text-sm mt-1">
+            <Text className="text-muted-foreground text-sm mt-1">
               Completed:{' '}
               {new Date(data.completedAt).toLocaleString('en-IN', {
                 day: 'numeric',
@@ -136,9 +137,9 @@ export default function DocumentRequestDetail() {
             </Text>
           )}
           {data.notes && (
-            <View className="mt-3 pt-3 border-t border-gray-200">
-              <Text className="text-gray-500 text-xs mb-1">Notes</Text>
-              <Text className="text-gray-700 text-sm">{data.notes}</Text>
+            <View className="mt-3 pt-3 border-t border-border">
+              <Text className="text-muted-foreground text-xs mb-1">Notes</Text>
+              <Text className="text-foreground text-sm">{data.notes}</Text>
             </View>
           )}
         </View>
@@ -151,20 +152,22 @@ export default function DocumentRequestDetail() {
             accessibilityRole="button"
             accessibilityLabel="Download document"
           >
-            <Ionicons name="download-outline" size={18} color="#821A52" />
+            <Ionicons name="download-outline" size={18} color={palette['primary-ink']} />
             <Text className="text-primary-500 font-semibold">Download Document</Text>
           </TouchableOpacity>
         )}
 
         {data.status === 'COMPLETED' && hasRated && (
-          <View className="bg-green-50 border border-green-200 rounded-2xl p-4 mb-5">
-            <Text className="text-gray-700 text-sm mb-1">Your rating</Text>
+          <View className="bg-tone-success border border-tone-success-border rounded-2xl p-4 mb-5">
+            <Text className="text-foreground text-sm mb-1">Your rating</Text>
             <Text className="text-2xl">
               {'★'.repeat(data.rating ?? 0)}
               {'☆'.repeat(5 - (data.rating ?? 0))}
             </Text>
             {data.ratingComment ? (
-              <Text className="text-gray-600 text-sm italic mt-2">{data.ratingComment}</Text>
+              <Text className="text-muted-foreground text-sm italic mt-2">
+                {data.ratingComment}
+              </Text>
             ) : null}
           </View>
         )}
@@ -182,8 +185,8 @@ export default function DocumentRequestDetail() {
                 <Text className="text-white font-semibold">Rate this Request</Text>
               </TouchableOpacity>
             ) : (
-              <View className="bg-gray-50 rounded-2xl p-5 border border-gray-200">
-                <Text className="font-semibold text-gray-700 mb-3">How was it?</Text>
+              <View className="bg-background rounded-2xl p-5 border border-border">
+                <Text className="font-semibold text-foreground mb-3">How was it?</Text>
                 <View className="flex-row gap-3 mb-4">
                   {[1, 2, 3, 4, 5].map((star) => (
                     <TouchableOpacity
@@ -199,14 +202,14 @@ export default function DocumentRequestDetail() {
                   ))}
                 </View>
                 <TextInput
-                  className="bg-white border border-gray-200 rounded-xl px-4 py-3 text-gray-900 mb-4"
+                  className="bg-card border border-border rounded-xl px-4 py-3 text-foreground mb-4"
                   value={comment}
                   onChangeText={setComment}
                   placeholder="Add a comment (optional)"
-                  placeholderTextColor="#9CA3AF"
+                  placeholderTextColor={palette['muted-foreground']}
                 />
                 <TouchableOpacity
-                  className={`rounded-2xl py-4 items-center ${rating > 0 ? 'bg-primary-500' : 'bg-gray-200'}`}
+                  className={`rounded-2xl py-4 items-center ${rating > 0 ? 'bg-primary-500' : 'bg-border'}`}
                   onPress={() => rateMutation.mutate()}
                   disabled={rating === 0 || rateMutation.isPending}
                   style={{ minHeight: 56 }}
@@ -217,7 +220,7 @@ export default function DocumentRequestDetail() {
                     <ActivityIndicator color="#fff" />
                   ) : (
                     <Text
-                      className={`font-semibold ${rating > 0 ? 'text-white' : 'text-gray-400'}`}
+                      className={`font-semibold ${rating > 0 ? 'text-white' : 'text-muted-foreground'}`}
                     >
                       Submit Rating
                     </Text>

@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { DateField } from '../../src/components/common/DateField';
@@ -226,7 +227,7 @@ export default function PreOrderScreen() {
   ];
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+    <View style={{ flex: 1, backgroundColor: palette.background }}>
       <ScreenHeader title="Pre-Order" />
 
       {/* Tabs */}
@@ -421,7 +422,7 @@ function NewOrderView({
             borderRadius: rd.radiusInput,
             borderWidth: 1,
             borderColor: rd.cardBorder,
-            backgroundColor: '#FFFFFF',
+            backgroundColor: palette.card,
             paddingHorizontal: 16,
             paddingVertical: 14,
             fontSize: t.fontBase,
@@ -540,7 +541,11 @@ function NewOrderView({
       {cartItemCount > 0 && (
         <SafeAreaView
           edges={['bottom']}
-          style={{ backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: rd.cardBorder }}
+          style={{
+            backgroundColor: palette.background,
+            borderTopWidth: 1,
+            borderTopColor: rd.cardBorder,
+          }}
         >
           <View style={{ paddingHorizontal: t.screenPadding, paddingTop: 12, paddingBottom: 6 }}>
             <View

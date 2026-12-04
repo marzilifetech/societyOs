@@ -11,6 +11,7 @@ import {
   Image,
 } from 'react-native';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import {
@@ -358,7 +359,7 @@ export default function CanteenScreen() {
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+    <View style={{ flex: 1, backgroundColor: palette.background }}>
       <ScreenHeader title="Canteen" trailing={preorderBtn} />
 
       {/* Sticky meal tabs */}

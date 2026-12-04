@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ScrollView, View, TouchableOpacity, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { SkeletonPlaceholder } from '../../src/components/common/SkeletonPlaceholder';
@@ -61,7 +62,7 @@ export default function AmenitiesScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView className="flex-1 bg-background">
       <View className="px-6 pt-4 pb-2 flex-row items-center">
         <TouchableOpacity
           onPress={() => router.back()}
@@ -69,11 +70,13 @@ export default function AmenitiesScreen() {
           accessibilityRole="button"
           accessibilityLabel="Go back"
         >
-          <Ionicons name="chevron-back" size={24} color="#111827" />
+          <Ionicons name="chevron-back" size={24} color={palette.foreground} />
         </TouchableOpacity>
         <View className="flex-1">
-          <Text className="text-2xl font-bold text-gray-900">Amenities</Text>
-          <Text className="text-sm text-gray-500 mt-0.5">Book facilities in your society</Text>
+          <Text className="text-2xl font-bold text-foreground">Amenities</Text>
+          <Text className="text-sm text-muted-foreground mt-0.5">
+            Book facilities in your society
+          </Text>
         </View>
         <TouchableOpacity
           onPress={() => router.push('/amenities/bookings' as any)}
@@ -81,7 +84,7 @@ export default function AmenitiesScreen() {
           accessibilityRole="button"
           accessibilityLabel="View my bookings"
         >
-          <Ionicons name="calendar" size={14} color="#821A52" />
+          <Ionicons name="calendar" size={14} color={palette['primary-ink']} />
           <Text className="text-primary-500 text-sm font-semibold">My Bookings</Text>
         </TouchableOpacity>
       </View>
@@ -89,12 +92,16 @@ export default function AmenitiesScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={palette['primary-ink']}
+          />
         }
         contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 48, paddingTop: 8 }}
       >
         {isLoading && (
-          <SkeletonPlaceholder count={4} height={110} className="bg-gray-100" borderRadius={20} />
+          <SkeletonPlaceholder count={4} height={110} className="bg-muted" borderRadius={20} />
         )}
 
         {isError && (
@@ -105,57 +112,62 @@ export default function AmenitiesScreen() {
         )}
 
         {!isLoading && !isError && data?.length === 0 && (
-          <View className="bg-gray-50 border border-gray-200 rounded-2xl p-8 items-center mt-10">
+          <View className="bg-background border border-border rounded-2xl p-8 items-center mt-10">
             <View className="w-16 h-16 rounded-full bg-primary-50 items-center justify-center mb-3">
-              <Ionicons name="business" size={32} color="#821A52" />
+              <Ionicons name="business" size={32} color={palette['primary-ink']} />
             </View>
-            <Text className="text-lg font-semibold text-gray-900">No amenities listed</Text>
-            <Text className="text-sm text-gray-500 text-center mt-1">
+            <Text className="text-lg font-semibold text-foreground">No amenities listed</Text>
+            <Text className="text-sm text-muted-foreground text-center mt-1">
               Your society hasn't listed any amenities yet
             </Text>
           </View>
         )}
 
         {data?.map((amenity: any) => (
-          <View key={amenity.id} className="bg-gray-50 border border-gray-200 rounded-2xl p-4 mb-3">
+          <View
+            key={amenity.id}
+            className="bg-background border border-border rounded-2xl p-4 mb-3"
+          >
             <View className="flex-row items-center">
               <View className="w-12 h-12 rounded-xl bg-primary-50 items-center justify-center mr-3.5">
                 <Ionicons
                   name={getIcon(amenity.name, amenity.category)}
                   size={24}
-                  color="#821A52"
+                  color={palette['primary-ink']}
                 />
               </View>
               <View className="flex-1">
-                <Text className="text-base font-bold text-gray-900">{amenity.name}</Text>
-                <Text className="text-xs text-gray-500 mt-0.5">
+                <Text className="text-base font-bold text-foreground">{amenity.name}</Text>
+                <Text className="text-xs text-muted-foreground mt-0.5">
                   {amenity.availableFrom} – {amenity.availableTo}
                 </Text>
                 <View className="flex-row items-center mt-1">
                   <View
-                    className={`rounded-full px-2 py-0.5 ${amenity.status === 'AVAILABLE' ? 'bg-green-100' : 'bg-red-100'}`}
+                    className={`rounded-full px-2 py-0.5 ${amenity.status === 'AVAILABLE' ? 'bg-tone-success' : 'bg-tone-danger'}`}
                   >
                     <Text
-                      className={`text-xs font-semibold ${amenity.status === 'AVAILABLE' ? 'text-green-700' : 'text-red-700'}`}
+                      className={`text-xs font-semibold ${amenity.status === 'AVAILABLE' ? 'text-tone-success-ink' : 'text-tone-danger-ink'}`}
                     >
                       {amenity.status === 'AVAILABLE' ? 'Available' : 'Unavailable'}
                     </Text>
                   </View>
                   {amenity.pricePerHour > 0 && (
-                    <Text className="text-xs text-gray-500 ml-2">₹{amenity.pricePerHour}/hr</Text>
+                    <Text className="text-xs text-muted-foreground ml-2">
+                      ₹{amenity.pricePerHour}/hr
+                    </Text>
                   )}
                 </View>
               </View>
               <TouchableOpacity
                 onPress={() => router.push(`/amenities/${amenity.id}` as any)}
                 disabled={amenity.status !== 'AVAILABLE'}
-                className={`rounded-xl px-4 py-2.5 flex-row items-center gap-1 ${amenity.status === 'AVAILABLE' ? 'bg-primary-500' : 'bg-gray-200'}`}
+                className={`rounded-xl px-4 py-2.5 flex-row items-center gap-1 ${amenity.status === 'AVAILABLE' ? 'bg-primary-500' : 'bg-border'}`}
                 style={{ minHeight: t.touchTargetSm, justifyContent: 'center' }}
                 accessibilityRole="button"
                 accessibilityLabel={`Book ${amenity.name}`}
               >
                 <Text
-                  className={`font-bold text-sm ${amenity.status === 'AVAILABLE' ? 'text-white' : 'text-gray-400'}`}
+                  className={`font-bold text-sm ${amenity.status === 'AVAILABLE' ? 'text-white' : 'text-muted-foreground'}`}
                 >
                   Book
                 </Text>
@@ -165,7 +177,7 @@ export default function AmenitiesScreen() {
               </TouchableOpacity>
             </View>
             {amenity.description ? (
-              <Text className="text-xs text-gray-500 mt-2.5" numberOfLines={2}>
+              <Text className="text-xs text-muted-foreground mt-2.5" numberOfLines={2}>
                 {amenity.description}
               </Text>
             ) : null}

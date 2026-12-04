@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Switch, TouchableOpacity } from 'react-native';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { useTheme } from '../../hooks/useTheme';
@@ -66,7 +67,7 @@ export function SeniorModeToggle() {
           value={seniorMode}
           onValueChange={toggleSeniorMode}
           trackColor={{ false: 'rgba(255,255,255,0.15)', true: t.accentPrimary }}
-          thumbColor="#FFFFFF"
+          thumbColor={palette.card}
           ios_backgroundColor="rgba(255,255,255,0.15)"
         />
       </View>

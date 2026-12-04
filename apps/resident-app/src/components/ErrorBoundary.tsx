@@ -2,6 +2,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import React from 'react';
 import { View, TouchableOpacity, ScrollView } from 'react-native';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { Sentry } from '../lib/sentry';
@@ -45,7 +46,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
       <View
         style={{
           flex: 1,
-          backgroundColor: '#FFFFFF',
+          backgroundColor: palette.background,
           padding: 32,
           alignItems: 'center',
           justifyContent: 'center',
@@ -68,7 +69,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
           style={{
             fontFamily: displayFont.bold,
             fontSize: 24,
-            color: '#141414',
+            color: palette.foreground,
             marginBottom: 8,
             textAlign: 'center',
           }}
@@ -95,7 +96,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
           accessibilityLabel="Try again"
           accessibilityRole="button"
           style={{
-            backgroundColor: '#821A52',
+            backgroundColor: palette.primary,
             borderRadius: 999,
             paddingVertical: 14,
             paddingHorizontal: 28,
@@ -111,7 +112,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
           accessibilityLabel="Report issue"
           accessibilityRole="button"
           style={{
-            backgroundColor: '#FFFFFF',
+            backgroundColor: palette.card,
             borderColor: 'rgba(0,0,0,0.12)',
             borderWidth: 1,
             borderRadius: 999,
@@ -121,7 +122,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
             alignItems: 'center',
           }}
         >
-          <Text style={{ color: '#141414', fontWeight: '700' }}>Report Issue</Text>
+          <Text style={{ color: palette.foreground, fontWeight: '700' }}>Report Issue</Text>
         </TouchableOpacity>
       </View>
     );

@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { PendingVisitorsPill } from '../../src/components/PendingVisitorsPill';
@@ -86,7 +87,7 @@ export default function TabsLayout() {
           headerShown: false,
           tabBarShowLabel: false,
           tabBarStyle: {
-            backgroundColor: '#FFFFFF',
+            backgroundColor: palette.card,
             borderTopColor: t.borderSubtle,
             height: 66 + bottomPad,
             paddingBottom: bottomPad,

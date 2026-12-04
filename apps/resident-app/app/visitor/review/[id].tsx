@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { View, TouchableOpacity, ScrollView, ActivityIndicator, Image, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { ErrorCard } from '../../../src/components/ErrorCard';
@@ -65,7 +66,7 @@ export default function VisitorReviewScreen() {
 
   if (isLoading) {
     return (
-      <SafeAreaView className="flex-1 bg-white items-center justify-center">
+      <SafeAreaView className="flex-1 bg-background items-center justify-center">
         <ActivityIndicator size="large" color={t.accentPrimary} />
       </SafeAreaView>
     );
@@ -73,7 +74,7 @@ export default function VisitorReviewScreen() {
 
   if (isError && !visitor) {
     return (
-      <SafeAreaView className="flex-1 bg-white">
+      <SafeAreaView className="flex-1 bg-background">
         <ErrorCard
           message="This visitor request couldn't be loaded. Please try again."
           onRetry={() => refetch()}
@@ -84,8 +85,8 @@ export default function VisitorReviewScreen() {
 
   if (!visitor) {
     return (
-      <SafeAreaView className="flex-1 bg-white items-center justify-center px-6">
-        <Text className="text-gray-500 text-center mb-4">
+      <SafeAreaView className="flex-1 bg-background items-center justify-center px-6">
+        <Text className="text-muted-foreground text-center mb-4">
           This visitor request is no longer available.
         </Text>
         <TouchableOpacity
@@ -116,21 +117,21 @@ export default function VisitorReviewScreen() {
   const settled = canDecide ? null : visitorSettledMessage(visitor);
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView className="flex-1 bg-background">
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1 }}>
         <View className="px-6 pt-4 pb-3">
           <TouchableOpacity
             onPress={() => router.back()}
             accessibilityRole="button"
             accessibilityLabel="Go back"
-            className="w-10 h-10 rounded-full bg-gray-50 items-center justify-center mb-4"
+            className="w-10 h-10 rounded-full bg-background items-center justify-center mb-4"
           >
-            <Ionicons name="chevron-back" size={22} color="#111827" />
+            <Ionicons name="chevron-back" size={22} color={palette.foreground} />
           </TouchableOpacity>
-          <Text className="font-bold text-gray-900 mb-1" style={{ fontSize: t.font2xl }}>
+          <Text className="font-bold text-foreground mb-1" style={{ fontSize: t.font2xl }}>
             Visitor at the Gate
           </Text>
-          <Text className="text-gray-500" style={{ fontSize: t.fontSm }}>
+          <Text className="text-muted-foreground" style={{ fontSize: t.fontSm }}>
             {canDecide
               ? 'Someone is requesting entry. Please approve or deny.'
               : 'This request has already been handled.'}
@@ -155,13 +156,13 @@ export default function VisitorReviewScreen() {
             </View>
           )}
 
-          <Text className="font-bold text-gray-900 mt-5" style={{ fontSize: t.fontXl }}>
+          <Text className="font-bold text-foreground mt-5" style={{ fontSize: t.fontXl }}>
             {visitor.name ?? 'Visitor'}
           </Text>
           {visitor.type === 'DELIVERY' && visitor.deliveryPartner ? (
-            <View className="bg-amber-100 rounded-full px-3 py-1 mt-2">
+            <View className="bg-tone-progress rounded-full px-3 py-1 mt-2">
               <Text
-                className="text-amber-800 font-bold text-xs uppercase"
+                className="text-tone-progress-ink font-bold text-xs uppercase"
                 style={{ letterSpacing: 1 }}
               >
                 {visitor.deliveryPartner}
@@ -169,17 +170,20 @@ export default function VisitorReviewScreen() {
             </View>
           ) : null}
           {visitor.purpose ? (
-            <Text className="text-gray-600 mt-1 text-center" style={{ fontSize: t.fontBase }}>
+            <Text
+              className="text-muted-foreground mt-1 text-center"
+              style={{ fontSize: t.fontBase }}
+            >
               {visitor.purpose}
             </Text>
           ) : null}
           {visitor.phone ? (
-            <Text className="text-gray-400 mt-1" style={{ fontSize: t.fontSm }}>
+            <Text className="text-muted-foreground mt-1" style={{ fontSize: t.fontSm }}>
               {visitor.phone}
             </Text>
           ) : null}
           {arrivedAt ? (
-            <Text className="text-gray-400 mt-2" style={{ fontSize: t.fontSm }}>
+            <Text className="text-muted-foreground mt-2" style={{ fontSize: t.fontSm }}>
               Arrived {arrivedAt}
             </Text>
           ) : null}
@@ -188,11 +192,11 @@ export default function VisitorReviewScreen() {
         <View className="flex-1" />
 
         {settled && (
-          <View className="mx-6 mb-8 bg-gray-50 border border-gray-200 rounded-2xl p-4">
-            <Text className="font-bold text-gray-900" style={{ fontSize: t.fontBase }}>
+          <View className="mx-6 mb-8 bg-background border border-border rounded-2xl p-4">
+            <Text className="font-bold text-foreground" style={{ fontSize: t.fontBase }}>
               {settled.title}
             </Text>
-            <Text className="text-gray-500 mt-1" style={{ fontSize: t.fontSm }}>
+            <Text className="text-muted-foreground mt-1" style={{ fontSize: t.fontSm }}>
               {settled.body}
             </Text>
           </View>
@@ -220,7 +224,7 @@ export default function VisitorReviewScreen() {
                 no "leave at security" alternative. */}
             {visitor.type === 'DELIVERY' && (
               <TouchableOpacity
-                className="bg-amber-500 rounded-full items-center justify-center"
+                className="bg-warning rounded-full items-center justify-center"
                 style={{ minHeight: t.touchTargetLg }}
                 onPress={() => decisionMutation.mutate('LEAVE_AT_SECURITY')}
                 disabled={busy}
@@ -233,14 +237,14 @@ export default function VisitorReviewScreen() {
               </TouchableOpacity>
             )}
             <TouchableOpacity
-              className="bg-red-50 border border-red-200 rounded-full items-center justify-center"
+              className="bg-tone-danger border border-tone-danger-border rounded-full items-center justify-center"
               style={{ minHeight: t.touchTargetLg }}
               onPress={() => decisionMutation.mutate('REJECT')}
               disabled={busy}
               accessibilityRole="button"
               accessibilityLabel={`Deny entry for ${visitor.name ?? 'visitor'}`}
             >
-              <Text className="text-red-600 font-semibold" style={{ fontSize: t.fontBase }}>
+              <Text className="text-tone-danger-ink font-semibold" style={{ fontSize: t.fontBase }}>
                 {visitor.type === 'DELIVERY' ? 'Reject' : 'Deny Entry'}
               </Text>
             </TouchableOpacity>

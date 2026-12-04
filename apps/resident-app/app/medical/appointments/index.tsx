@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette, tones } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import {
@@ -105,7 +106,7 @@ export default function AppointmentHistoryScreen() {
   });
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+    <View style={{ flex: 1, backgroundColor: palette.background }}>
       <ScreenHeader title="Appointment History" />
 
       {isLoading ? (
@@ -117,7 +118,7 @@ export default function AppointmentHistoryScreen() {
           style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 }}
         >
           <IconCircle size={64} bg={rd.amberSoft}>
-            <Ionicons name="warning" size={32} color="#B45309" />
+            <Ionicons name="warning" size={32} color={tones.progress.ink} />
           </IconCircle>
           <Text
             style={{

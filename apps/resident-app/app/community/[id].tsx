@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { ErrorCard } from '../../src/components/ErrorCard';
@@ -89,13 +90,13 @@ export default function PostDetailScreen() {
   const isLoading = postLoading || commentsLoading;
 
   const categoryColor: Record<string, string> = {
-    General: '#821A52',
+    General: palette.primary,
     Question: '#F59E0B',
     Announcement: '#10B981',
   };
 
   const renderComment = ({ item }: { item: Comment }) => (
-    <View className="flex-row px-4 py-3 border-b border-gray-200">
+    <View className="flex-row px-4 py-3 border-b border-border">
       <View className="w-8 h-8 rounded-full bg-primary-50 items-center justify-center mr-3 mt-0.5">
         <Text className="text-primary-700 font-bold text-xs">
           {(item.resident?.user?.name?.[0] ?? '?').toUpperCase()}
@@ -103,14 +104,14 @@ export default function PostDetailScreen() {
       </View>
       <View className="flex-1">
         <View className="flex-row items-center mb-0.5" style={{ gap: 6 }}>
-          <Text className="text-gray-900 font-semibold text-[13px]">
+          <Text className="text-foreground font-semibold text-[13px]">
             {item.resident?.user?.name ?? 'Neighbour'}
           </Text>
           {item.resident?.flatNumber ? (
-            <Text className="text-gray-400 text-[11px]">· {item.resident.flatNumber}</Text>
+            <Text className="text-muted-foreground text-[11px]">· {item.resident.flatNumber}</Text>
           ) : null}
         </View>
-        <Text className="text-gray-400 text-[11px] mb-1">
+        <Text className="text-muted-foreground text-[11px] mb-1">
           {new Date(item.createdAt).toLocaleDateString('en-IN', {
             day: 'numeric',
             month: 'short',
@@ -118,7 +119,7 @@ export default function PostDetailScreen() {
             minute: '2-digit',
           })}
         </Text>
-        <Text className="text-gray-700 text-sm leading-5">{item.content}</Text>
+        <Text className="text-foreground text-sm leading-5">{item.content}</Text>
       </View>
     </View>
   );
@@ -126,9 +127,9 @@ export default function PostDetailScreen() {
   function ListHeader() {
     if (!post) return null;
     const cat = post.category ?? 'General';
-    const catColor = categoryColor[cat] ?? '#821A52';
+    const catColor = categoryColor[cat] ?? palette.primary;
     return (
-      <View className="bg-gray-50 border-b border-gray-200 mb-2">
+      <View className="bg-background border-b border-border mb-2">
         <View className="flex-row items-center px-4 pt-4 pb-3">
           <View className="w-10 h-10 rounded-full bg-primary-50 items-center justify-center mr-3">
             <Text className="text-primary-700 font-bold text-base">
@@ -137,14 +138,14 @@ export default function PostDetailScreen() {
           </View>
           <View className="flex-1">
             <View className="flex-row items-center" style={{ gap: 8 }}>
-              <Text className="text-gray-900 font-semibold text-[15px]">
+              <Text className="text-foreground font-semibold text-[15px]">
                 {post.isAnonymous ? 'Anonymous' : (post.resident?.user?.name ?? 'Neighbour')}
               </Text>
               {post.resident?.flatNumber && !post.isAnonymous ? (
-                <Text className="text-gray-500 text-xs">{post.resident.flatNumber}</Text>
+                <Text className="text-muted-foreground text-xs">{post.resident.flatNumber}</Text>
               ) : null}
             </View>
-            <Text className="text-gray-500 text-xs mt-0.5">
+            <Text className="text-muted-foreground text-xs mt-0.5">
               {new Date(post.createdAt).toLocaleDateString('en-IN', {
                 day: 'numeric',
                 month: 'short',
@@ -161,10 +162,10 @@ export default function PostDetailScreen() {
           </View>
         </View>
 
-        <Text className="text-gray-700 text-[15px] leading-[22px] px-4 pb-4">{post.content}</Text>
+        <Text className="text-foreground text-[15px] leading-[22px] px-4 pb-4">{post.content}</Text>
 
         <View
-          className="flex-row items-center px-4 py-3 border-t border-gray-200"
+          className="flex-row items-center px-4 py-3 border-t border-border"
           style={{ gap: 20 }}
         >
           <TouchableOpacity
@@ -172,20 +173,22 @@ export default function PostDetailScreen() {
             style={{ gap: 6 }}
             onPress={() => reactMutation.mutate()}
           >
-            <Ionicons name="heart-outline" size={18} color="#6B7280" />
-            <Text className="text-gray-500 text-[13px] font-medium">{post.reactions} likes</Text>
+            <Ionicons name="heart-outline" size={18} color={palette['muted-foreground']} />
+            <Text className="text-muted-foreground text-[13px] font-medium">
+              {post.reactions} likes
+            </Text>
           </TouchableOpacity>
           <View className="flex-row items-center" style={{ gap: 6 }}>
-            <Ionicons name="chatbubble-outline" size={18} color="#6B7280" />
-            <Text className="text-gray-500 text-[13px] font-medium">
+            <Ionicons name="chatbubble-outline" size={18} color={palette['muted-foreground']} />
+            <Text className="text-muted-foreground text-[13px] font-medium">
               {post._count.comments} comments
             </Text>
           </View>
         </View>
 
-        <View className="px-4 py-2.5 border-t border-gray-200 bg-white">
+        <View className="px-4 py-2.5 border-t border-border bg-card">
           <Text
-            className="text-gray-400 text-[11px] font-semibold uppercase"
+            className="text-muted-foreground text-[11px] font-semibold uppercase"
             style={{ letterSpacing: 0.8 }}
           >
             Comments
@@ -196,20 +199,24 @@ export default function PostDetailScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView className="flex-1 bg-background">
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <View className="flex-row items-center px-4 py-3 border-b border-gray-200">
+        <View className="flex-row items-center px-4 py-3 border-b border-border">
           <TouchableOpacity onPress={() => router.back()} className="pr-3 py-1">
-            <Ionicons name="chevron-back" size={24} color="#821A52" />
+            <Ionicons name="chevron-back" size={24} color={palette['primary-ink']} />
           </TouchableOpacity>
-          <Text className="text-gray-900 text-base font-semibold flex-1">Post</Text>
+          <Text className="text-foreground text-base font-semibold flex-1">Post</Text>
         </View>
 
         {isLoading ? (
-          <ActivityIndicator size="large" color="#821A52" style={{ marginTop: 80 }} />
+          <ActivityIndicator
+            size="large"
+            color={palette['primary-ink']}
+            style={{ marginTop: 80 }}
+          />
         ) : postError && !post ? (
           <ErrorCard
             message="This post couldn't be loaded. Please try again."
@@ -236,9 +243,9 @@ export default function PostDetailScreen() {
               ) : (
                 <View className="items-center py-10">
                   <View className="w-16 h-16 rounded-full bg-primary-50 items-center justify-center mb-3">
-                    <Ionicons name="chatbubble-ellipses" size={28} color="#821A52" />
+                    <Ionicons name="chatbubble-ellipses" size={28} color={palette['primary-ink']} />
                   </View>
-                  <Text className="text-gray-500 text-sm">No comments yet — be first!</Text>
+                  <Text className="text-muted-foreground text-sm">No comments yet — be first!</Text>
                 </View>
               )
             }
@@ -246,15 +253,15 @@ export default function PostDetailScreen() {
         )}
 
         <View
-          className="flex-row items-end px-4 py-3 bg-white border-t border-gray-200"
+          className="flex-row items-end px-4 py-3 bg-card border-t border-border"
           style={{ gap: 12 }}
         >
           <TextInput
             ref={inputRef}
-            className="flex-1 bg-gray-100 rounded-full px-4 text-sm text-gray-900"
+            className="flex-1 bg-muted rounded-full px-4 text-sm text-foreground"
             style={{ paddingVertical: 10, maxHeight: 112 }}
             placeholder="Write a comment…"
-            placeholderTextColor="#9CA3AF"
+            placeholderTextColor={palette['muted-foreground']}
             value={commentText}
             onChangeText={setCommentText}
             multiline
@@ -263,14 +270,18 @@ export default function PostDetailScreen() {
             onSubmitEditing={handleSubmitComment}
           />
           <TouchableOpacity
-            className={`w-10 h-10 rounded-full items-center justify-center ${commentText.trim() ? 'bg-primary-500' : 'bg-gray-100'}`}
+            className={`w-10 h-10 rounded-full items-center justify-center ${commentText.trim() ? 'bg-primary-500' : 'bg-muted'}`}
             onPress={handleSubmitComment}
             disabled={!commentText.trim() || commentMutation.isPending}
           >
             {commentMutation.isPending ? (
               <ActivityIndicator size="small" color="#fff" />
             ) : (
-              <Ionicons name="send" size={18} color={commentText.trim() ? '#fff' : '#9CA3AF'} />
+              <Ionicons
+                name="send"
+                size={18}
+                color={commentText.trim() ? '#fff' : palette['muted-foreground']}
+              />
             )}
           </TouchableOpacity>
         </View>

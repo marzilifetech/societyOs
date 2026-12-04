@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { ScrollView, View, TouchableOpacity, TextInput, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { DateField } from '../../../src/components/common/DateField';
@@ -111,15 +112,15 @@ export default function UploadRecordScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView className="flex-1 bg-background">
       <View className="px-6 pt-4 pb-2 flex-row items-center">
         <TouchableOpacity
           onPress={() => router.back()}
           style={{ minHeight: 48, justifyContent: 'center', marginRight: 12 }}
         >
-          <Ionicons name="chevron-back" size={24} color="#821A52" />
+          <Ionicons name="chevron-back" size={24} color={palette['primary-ink']} />
         </TouchableOpacity>
-        <Text className="text-2xl font-bold text-gray-900">Upload Record</Text>
+        <Text className="text-2xl font-bold text-foreground">Upload Record</Text>
       </View>
 
       <ScrollView
@@ -127,7 +128,7 @@ export default function UploadRecordScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* Document Type */}
-        <Text className="text-gray-500 text-sm font-semibold mb-3 uppercase tracking-wide">
+        <Text className="text-muted-foreground text-sm font-semibold mb-3 uppercase tracking-wide">
           Document Type
         </Text>
         <View className="flex-row flex-wrap gap-2 mb-6">
@@ -140,14 +141,14 @@ export default function UploadRecordScreen() {
                 className="rounded-2xl px-4 py-3"
                 style={{
                   minHeight: 48,
-                  backgroundColor: isActive ? '#821A52' : '#F9FAFB',
+                  backgroundColor: isActive ? palette.primary : palette.background,
                   borderWidth: 1,
-                  borderColor: isActive ? '#821A52' : '#E5E7EB',
+                  borderColor: isActive ? palette.primary : palette.border,
                 }}
               >
                 <Text
                   className="text-sm font-semibold"
-                  style={{ color: isActive ? '#fff' : '#6B7280' }}
+                  style={{ color: isActive ? '#fff' : palette['muted-foreground'] }}
                 >
                   {t}
                 </Text>
@@ -162,20 +163,20 @@ export default function UploadRecordScreen() {
         </View>
 
         {/* Name */}
-        <Text className="text-gray-500 text-sm font-semibold mb-2 uppercase tracking-wide">
+        <Text className="text-muted-foreground text-sm font-semibold mb-2 uppercase tracking-wide">
           Document Name
         </Text>
         <TextInput
           value={docName}
           onChangeText={setDocName}
           placeholder="e.g. CBC Report Jan 2026"
-          placeholderTextColor="#9CA3AF"
-          className="bg-gray-100 rounded-2xl px-4 py-4 text-gray-900 text-lg mb-6"
+          placeholderTextColor={palette['muted-foreground']}
+          className="bg-muted rounded-2xl px-4 py-4 text-foreground text-lg mb-6"
           style={{ minHeight: 56 }}
         />
 
         {/* File Picker */}
-        <Text className="text-gray-500 text-sm font-semibold mb-3 uppercase tracking-wide">
+        <Text className="text-muted-foreground text-sm font-semibold mb-3 uppercase tracking-wide">
           Choose File
         </Text>
         <View className="flex-row gap-3 mb-4">
@@ -183,11 +184,11 @@ export default function UploadRecordScreen() {
             <TouchableOpacity
               key={btn.src}
               onPress={() => handlePickFile(btn.src)}
-              className="flex-1 bg-gray-50 border border-gray-200 rounded-2xl py-4 items-center"
+              className="flex-1 bg-background border border-border rounded-2xl py-4 items-center"
               style={{ minHeight: 80 }}
             >
-              <Ionicons name={btn.icon} size={24} color="#821A52" />
-              <Text className="text-gray-700 text-sm font-semibold mt-1">{btn.label}</Text>
+              <Ionicons name={btn.icon} size={24} color={palette['primary-ink']} />
+              <Text className="text-foreground text-sm font-semibold mt-1">{btn.label}</Text>
             </TouchableOpacity>
           ))}
         </View>
@@ -197,7 +198,7 @@ export default function UploadRecordScreen() {
             <Ionicons
               name={uploading ? 'cloud-upload-outline' : 'checkmark-circle'}
               size={18}
-              color="#821A52"
+              color={palette['primary-ink']}
             />
             <Text className="text-primary-500 text-sm flex-1" numberOfLines={1}>
               {uploading

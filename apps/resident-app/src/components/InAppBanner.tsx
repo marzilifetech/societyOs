@@ -3,6 +3,7 @@ import React, { useRef } from 'react';
 import { Image, PanResponder, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { palette, tones } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import {
@@ -28,14 +29,14 @@ const DANGER = '#DC2626';
 type BannerVisual = { icon: keyof typeof Ionicons.glyphMap; tint: string; bg: string };
 
 const CATEGORY_VISUALS: Record<string, BannerVisual> = {
-  visitor_approvals: { icon: 'person', tint: '#9A6B00', bg: '#FBF1D9' },
-  visitors_gate: { icon: 'person', tint: '#9A6B00', bg: '#FBF1D9' },
+  visitor_approvals: { icon: 'person', tint: '#9A6B00', bg: tones.progress.surface },
+  visitors_gate: { icon: 'person', tint: '#9A6B00', bg: tones.progress.surface },
   deliveries: { icon: 'cube', tint: '#0284C7', bg: '#E0F2FE' },
-  notices: { icon: 'megaphone', tint: '#9A6B00', bg: '#FBF1D9' },
-  notices_urgent: { icon: 'megaphone', tint: '#9A6B00', bg: '#FBF1D9' },
-  payments: { icon: 'card', tint: SUCCESS_INK, bg: '#E7F4EC' },
-  payments_dues: { icon: 'card', tint: SUCCESS_INK, bg: '#E7F4EC' },
-  emergency_sos: { icon: 'alert', tint: '#C42847', bg: '#FCE9EE' },
+  notices: { icon: 'megaphone', tint: '#9A6B00', bg: tones.progress.surface },
+  notices_urgent: { icon: 'megaphone', tint: '#9A6B00', bg: tones.progress.surface },
+  payments: { icon: 'card', tint: SUCCESS_INK, bg: tones.success.surface },
+  payments_dues: { icon: 'card', tint: SUCCESS_INK, bg: tones.success.surface },
+  emergency_sos: { icon: 'alert', tint: '#C42847', bg: tones.danger.surface },
   complaints: { icon: 'chatbubble', tint: '#7C3AED', bg: '#EDE9FE' },
   account_auth: { icon: 'shield-checkmark', tint: '#475569', bg: '#F1F5F9' },
 };
@@ -52,9 +53,9 @@ const LEGACY_TO_CATEGORY: Record<string, string> = {
 };
 
 const FALLBACK_VISUALS: Record<BannerType, BannerVisual> = {
-  MARKETING: { icon: 'megaphone', tint: '#16A34A', bg: '#DCFCE7' },
-  DELIVERY: { icon: 'cube', tint: '#D97706', bg: '#FEF3C7' },
-  EMERGENCY: { icon: 'warning', tint: DANGER, bg: '#FEE2E2' },
+  MARKETING: { icon: 'megaphone', tint: '#16A34A', bg: tones.success.surface },
+  DELIVERY: { icon: 'cube', tint: '#D97706', bg: tones.warning.surface },
+  EMERGENCY: { icon: 'warning', tint: DANGER, bg: tones.danger.surface },
 };
 
 function visualFor(n: BannerNotification): BannerVisual {
@@ -192,7 +193,7 @@ const styles = StyleSheet.create({
     elevation: 24,
   },
   card: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: palette.card,
     borderRadius: 24,
     paddingHorizontal: 16,
     paddingVertical: 14,
@@ -215,7 +216,7 @@ const styles = StyleSheet.create({
     height: 4,
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  photo: { width: 52, height: 52, borderRadius: 26, backgroundColor: '#E5E7EB' },
+  photo: { width: 52, height: 52, borderRadius: 26, backgroundColor: palette.border },
   iconCircle: {
     width: 52,
     height: 52,
@@ -224,8 +225,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   body: { flex: 1 },
-  title: { fontSize: 17, fontWeight: '700', color: '#141414', marginBottom: 2 },
-  text: { fontSize: 15, color: '#4B5563', lineHeight: 20 },
+  title: { fontSize: 17, fontWeight: '700', color: palette.foreground, marginBottom: 2 },
+  text: { fontSize: 15, color: palette['muted-foreground'], lineHeight: 20 },
   actions: { flexDirection: 'row', gap: 10, marginTop: 12 },
   btn: {
     flex: 1,
@@ -237,6 +238,6 @@ const styles = StyleSheet.create({
   },
   btnApprove: { backgroundColor: SUCCESS_INK },
   btnApproveText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
-  btnReject: { backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: DANGER },
+  btnReject: { backgroundColor: palette.card, borderWidth: 1.5, borderColor: DANGER },
   btnRejectText: { color: DANGER, fontSize: 16, fontWeight: '700' },
 });

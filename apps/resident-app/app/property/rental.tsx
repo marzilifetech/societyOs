@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette, tones } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { DateField } from '../../src/components/common/DateField';
@@ -29,9 +30,9 @@ type RentalListing = {
 };
 
 const STATUS_META: Record<string, { bg: string; text: string; label: string }> = {
-  ACTIVE: { bg: 'bg-green-100', text: 'text-green-700', label: 'Active' },
+  ACTIVE: { bg: 'bg-tone-success', text: 'text-tone-success-ink', label: 'Active' },
   RENTED: { bg: 'bg-primary-50', text: 'text-primary-500', label: 'Rented' },
-  INACTIVE: { bg: 'bg-gray-100', text: 'text-gray-600', label: 'Inactive' },
+  INACTIVE: { bg: 'bg-muted', text: 'text-muted-foreground', label: 'Inactive' },
 };
 
 export default function RentalScreen() {
@@ -97,7 +98,7 @@ export default function RentalScreen() {
   const showForm = !existing || editing;
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView className="flex-1 bg-background">
       <View className="px-6 pt-4 pb-2 flex-row items-center gap-2">
         <TouchableOpacity
           onPress={() => router.back()}
@@ -105,32 +106,38 @@ export default function RentalScreen() {
           accessibilityRole="button"
           accessibilityLabel="Go back"
         >
-          <Ionicons name="chevron-back" size={24} color="#821A52" />
+          <Ionicons name="chevron-back" size={24} color={palette['primary-ink']} />
         </TouchableOpacity>
-        <Text className="text-2xl font-bold text-gray-900 flex-1">List for Rent</Text>
+        <Text className="text-2xl font-bold text-foreground flex-1">List for Rent</Text>
       </View>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={palette['primary-ink']}
+          />
         }
         contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 80, paddingTop: 16 }}
       >
         {/* Existing listing */}
         {isLoading && (
           <View
-            className="bg-gray-50 border border-gray-200 rounded-2xl mb-6"
+            className="bg-background border border-border rounded-2xl mb-6"
             style={{ height: 120 }}
           />
         )}
 
         {isError && (
-          <View className="bg-gray-50 border border-gray-200 rounded-2xl p-5 items-center mb-6">
-            <View className="w-14 h-14 rounded-2xl bg-red-100 items-center justify-center mb-3">
-              <Ionicons name="alert-circle" size={28} color="#DC2626" />
+          <View className="bg-background border border-border rounded-2xl p-5 items-center mb-6">
+            <View className="w-14 h-14 rounded-2xl bg-tone-danger items-center justify-center mb-3">
+              <Ionicons name="alert-circle" size={28} color={tones.danger.ink} />
             </View>
-            <Text className="text-gray-500 text-base mb-4">Could not load existing listing</Text>
+            <Text className="text-muted-foreground text-base mb-4">
+              Could not load existing listing
+            </Text>
             <TouchableOpacity
               onPress={() => refetch()}
               className="bg-primary-500 rounded-xl px-6 py-3"
@@ -143,29 +150,29 @@ export default function RentalScreen() {
         )}
 
         {!isLoading && !isError && existing && !editing && (
-          <View className="bg-gray-50 border border-gray-200 rounded-2xl p-5 mb-6">
+          <View className="bg-background border border-border rounded-2xl p-5 mb-6">
             <View className="flex-row justify-between items-start mb-3">
               <View className="flex-row items-center gap-2 flex-1">
                 <View className="w-10 h-10 rounded-xl bg-primary-50 items-center justify-center">
-                  <Ionicons name="home" size={20} color="#821A52" />
+                  <Ionicons name="home" size={20} color={palette['primary-ink']} />
                 </View>
-                <Text className="text-gray-900 text-lg font-extrabold flex-1">
+                <Text className="text-foreground text-lg font-extrabold flex-1">
                   ₹{existing.rentAmount.toLocaleString('en-IN')}/mo
                 </Text>
               </View>
               <View
-                className={`rounded-full px-2.5 py-1 ${STATUS_META[existing.status]?.bg ?? 'bg-gray-100'}`}
+                className={`rounded-full px-2.5 py-1 ${STATUS_META[existing.status]?.bg ?? 'bg-muted'}`}
               >
                 <Text
-                  className={`text-xs font-bold ${STATUS_META[existing.status]?.text ?? 'text-gray-600'}`}
+                  className={`text-xs font-bold ${STATUS_META[existing.status]?.text ?? 'text-muted-foreground'}`}
                 >
                   {STATUS_META[existing.status]?.label ?? existing.status}
                 </Text>
               </View>
             </View>
             <View className="flex-row items-center gap-2 mb-1">
-              <Ionicons name="calendar" size={14} color="#6B7280" />
-              <Text className="text-gray-500 text-sm">
+              <Ionicons name="calendar" size={14} color={palette['muted-foreground']} />
+              <Text className="text-muted-foreground text-sm">
                 Available from:{' '}
                 {new Date(existing.availableFrom).toLocaleDateString('en-IN', {
                   day: 'numeric',
@@ -178,13 +185,13 @@ export default function RentalScreen() {
               className="flex-row items-center gap-2"
               style={{ marginBottom: existing.description ? 10 : 0 }}
             >
-              <Ionicons name="bed" size={14} color="#6B7280" />
-              <Text className="text-gray-500 text-sm">
+              <Ionicons name="bed" size={14} color={palette['muted-foreground']} />
+              <Text className="text-muted-foreground text-sm">
                 {existing.furnished ? 'Furnished' : 'Unfurnished'}
               </Text>
             </View>
             {existing.description ? (
-              <Text className="text-gray-600 text-sm mb-3">{existing.description}</Text>
+              <Text className="text-muted-foreground text-sm mb-3">{existing.description}</Text>
             ) : null}
             <TouchableOpacity
               onPress={() => startEdit(existing)}
@@ -202,26 +209,28 @@ export default function RentalScreen() {
           <>
             {editing && (
               <View className="flex-row justify-between items-center mb-4">
-                <Text className="text-gray-900 text-base font-bold">Update Listing</Text>
+                <Text className="text-foreground text-base font-bold">Update Listing</Text>
                 <TouchableOpacity
                   onPress={() => setEditing(false)}
                   className="px-2 py-2"
                   accessibilityRole="button"
                   accessibilityLabel="Cancel editing"
                 >
-                  <Text className="text-gray-400 text-sm">Cancel</Text>
+                  <Text className="text-muted-foreground text-sm">Cancel</Text>
                 </TouchableOpacity>
               </View>
             )}
 
-            <Text className="text-gray-500 text-xs font-bold mb-2">RENT AMOUNT (₹/month) *</Text>
+            <Text className="text-muted-foreground text-xs font-bold mb-2">
+              RENT AMOUNT (₹/month) *
+            </Text>
             <TextInput
               value={rentAmount}
               onChangeText={setRentAmount}
               placeholder="e.g. 35000"
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor={palette['muted-foreground']}
               keyboardType="numeric"
-              className="bg-gray-100 border border-gray-200 rounded-xl px-4 text-gray-900 text-base mb-5"
+              className="bg-muted border border-border rounded-xl px-4 text-foreground text-base mb-5"
               style={{ minHeight: 52, paddingVertical: 14 }}
             />
 
@@ -235,31 +244,31 @@ export default function RentalScreen() {
               />
             </View>
 
-            <View className="bg-gray-50 border border-gray-200 rounded-2xl px-4 py-3 flex-row justify-between items-center mb-5">
+            <View className="bg-background border border-border rounded-2xl px-4 py-3 flex-row justify-between items-center mb-5">
               <View className="flex-row items-center gap-3 flex-1">
-                <Ionicons name="bed" size={20} color="#6B7280" />
+                <Ionicons name="bed" size={20} color={palette['muted-foreground']} />
                 <View className="flex-1">
-                  <Text className="text-gray-900 text-base font-semibold">Furnished</Text>
-                  <Text className="text-gray-500 text-xs">Is the flat furnished?</Text>
+                  <Text className="text-foreground text-base font-semibold">Furnished</Text>
+                  <Text className="text-muted-foreground text-xs">Is the flat furnished?</Text>
                 </View>
               </View>
               <Switch
                 value={furnished}
                 onValueChange={setFurnished}
-                trackColor={{ false: '#E5E7EB', true: '#F5D6E5' }}
-                thumbColor={furnished ? '#821A52' : '#9CA3AF'}
+                trackColor={{ false: palette.border, true: '#F5D6E5' }}
+                thumbColor={furnished ? palette.primary : '#9CA3AF'}
               />
             </View>
 
-            <Text className="text-gray-500 text-xs font-bold mb-2">DESCRIPTION</Text>
+            <Text className="text-muted-foreground text-xs font-bold mb-2">DESCRIPTION</Text>
             <TextInput
               value={description}
               onChangeText={setDescription}
               placeholder="Additional details about the flat…"
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor={palette['muted-foreground']}
               multiline
               numberOfLines={4}
-              className="bg-gray-100 border border-gray-200 rounded-xl px-4 py-3 text-gray-900 text-base mb-7"
+              className="bg-muted border border-border rounded-xl px-4 py-3 text-foreground text-base mb-7"
               style={{ minHeight: 120, textAlignVertical: 'top' }}
             />
 

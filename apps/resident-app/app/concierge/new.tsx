@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ScrollView, View, TouchableOpacity, TextInput, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { DateField } from '../../src/components/common/DateField';
@@ -68,31 +69,31 @@ export default function NewConciergeScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView className="flex-1 bg-background">
       <View className="px-6 pt-4 pb-2 flex-row items-center">
         <TouchableOpacity
           onPress={() => router.back()}
           className="min-h-[52px] justify-center mr-3"
         >
-          <Ionicons name="chevron-back" size={24} color="#111827" />
+          <Ionicons name="chevron-back" size={24} color={palette.foreground} />
         </TouchableOpacity>
-        <Text className="text-2xl font-bold text-gray-900 flex-1">New Request</Text>
+        <Text className="text-2xl font-bold text-foreground flex-1">New Request</Text>
       </View>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 48 }}
       >
-        <Text className="text-gray-500 text-xs font-semibold mb-2.5">SERVICE TYPE *</Text>
+        <Text className="text-muted-foreground text-xs font-semibold mb-2.5">SERVICE TYPE *</Text>
         <View className="flex-row flex-wrap gap-2.5 mb-6">
           {SERVICE_TYPES.map((s) => (
             <TouchableOpacity
               key={s.label}
               onPress={() => setService(s.label)}
-              className={`rounded-xl px-3.5 py-2.5 min-h-[52px] justify-center border ${service === s.label ? 'bg-primary-500 border-primary-500' : 'bg-gray-100 border-gray-200'}`}
+              className={`rounded-xl px-3.5 py-2.5 min-h-[52px] justify-center border ${service === s.label ? 'bg-primary-500 border-primary-500' : 'bg-muted border-border'}`}
             >
               <Text
-                className={`font-semibold text-sm ${service === s.label ? 'text-white' : 'text-gray-700'}`}
+                className={`font-semibold text-sm ${service === s.label ? 'text-white' : 'text-foreground'}`}
               >
                 {s.label}
               </Text>
@@ -100,15 +101,15 @@ export default function NewConciergeScreen() {
           ))}
         </View>
 
-        <Text className="text-gray-500 text-xs font-semibold mb-2">DESCRIPTION *</Text>
+        <Text className="text-muted-foreground text-xs font-semibold mb-2">DESCRIPTION *</Text>
         <TextInput
           value={description}
           onChangeText={setDescription}
           placeholder="Describe what you need…"
-          placeholderTextColor="#9CA3AF"
+          placeholderTextColor={palette['muted-foreground']}
           multiline
           numberOfLines={4}
-          className="bg-gray-100 rounded-2xl border border-gray-200 text-gray-900 text-base p-4 min-h-[120px] mb-6"
+          className="bg-muted rounded-2xl border border-border text-foreground text-base p-4 min-h-[120px] mb-6"
           style={{ textAlignVertical: 'top' }}
         />
 

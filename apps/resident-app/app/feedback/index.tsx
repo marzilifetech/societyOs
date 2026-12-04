@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ScrollView, View, TouchableOpacity, TextInput, Alert, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette, tones } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { api } from '../../src/lib/api';
@@ -20,9 +21,9 @@ type FeedbackItem = {
 const CATEGORIES = ['Maintenance', 'Security', 'Cleanliness', 'Staff', 'Amenities', 'General'];
 
 const STATUS_META: Record<string, { color: string; bg: string; label: string }> = {
-  RECEIVED: { color: '#1D4ED8', bg: '#DBEAFE', label: 'Received' },
-  REVIEWED: { color: '#B45309', bg: '#FEF3C7', label: 'Reviewed' },
-  ACTIONED: { color: '#15803D', bg: '#DCFCE7', label: 'Actioned' },
+  RECEIVED: { color: tones.info.ink, bg: tones.info.surface, label: 'Received' },
+  REVIEWED: { color: tones.progress.ink, bg: tones.warning.surface, label: 'Reviewed' },
+  ACTIONED: { color: tones.success.ink, bg: tones.success.surface, label: 'Actioned' },
 };
 
 export default function FeedbackScreen() {
@@ -87,26 +88,30 @@ export default function FeedbackScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView className="flex-1 bg-background">
       <View className="px-6 pt-4 pb-2 flex-row items-center">
         <TouchableOpacity
           onPress={() => router.back()}
           className="mr-3 w-10 h-10 items-center justify-center"
         >
-          <Ionicons name="chevron-back" size={24} color="#821A52" />
+          <Ionicons name="chevron-back" size={24} color={palette['primary-ink']} />
         </TouchableOpacity>
-        <Text className="text-gray-900 text-2xl font-bold flex-1">Feedback</Text>
+        <Text className="text-foreground text-2xl font-bold flex-1">Feedback</Text>
       </View>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={palette['primary-ink']}
+          />
         }
         contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 80 }}
       >
         <Text
-          className="text-gray-500 text-xs font-semibold mb-2.5 mt-2"
+          className="text-muted-foreground text-xs font-semibold mb-2.5 mt-2"
           style={{ letterSpacing: 0.5 }}
         >
           CATEGORY *
@@ -118,10 +123,10 @@ export default function FeedbackScreen() {
               <TouchableOpacity
                 key={c}
                 onPress={() => setCategory(c)}
-                className={`rounded-xl px-3.5 py-2.5 border ${active ? 'bg-primary-50 border-primary-500' : 'bg-gray-50 border-gray-200'}`}
+                className={`rounded-xl px-3.5 py-2.5 border ${active ? 'bg-primary-50 border-primary-500' : 'bg-background border-border'}`}
               >
                 <Text
-                  className={`font-semibold text-sm ${active ? 'text-primary-700' : 'text-gray-700'}`}
+                  className={`font-semibold text-sm ${active ? 'text-primary-700' : 'text-foreground'}`}
                 >
                   {c}
                 </Text>
@@ -130,38 +135,47 @@ export default function FeedbackScreen() {
           })}
         </View>
 
-        <Text className="text-gray-500 text-xs font-semibold mb-2" style={{ letterSpacing: 0.5 }}>
+        <Text
+          className="text-muted-foreground text-xs font-semibold mb-2"
+          style={{ letterSpacing: 0.5 }}
+        >
           SUBJECT *
         </Text>
         <TextInput
           value={subject}
           onChangeText={setSubject}
           placeholder="Brief subject line…"
-          placeholderTextColor="#9CA3AF"
-          className="bg-gray-100 rounded-2xl text-gray-900 text-base mb-6"
+          placeholderTextColor={palette['muted-foreground']}
+          className="bg-muted rounded-2xl text-foreground text-base mb-6"
           style={{ padding: 16, minHeight: 52 }}
         />
 
-        <Text className="text-gray-500 text-xs font-semibold mb-2" style={{ letterSpacing: 0.5 }}>
+        <Text
+          className="text-muted-foreground text-xs font-semibold mb-2"
+          style={{ letterSpacing: 0.5 }}
+        >
           MESSAGE *
         </Text>
         <TextInput
           value={message}
           onChangeText={setMessage}
           placeholder="Describe your feedback (min 20 chars)…"
-          placeholderTextColor="#9CA3AF"
+          placeholderTextColor={palette['muted-foreground']}
           multiline
           numberOfLines={5}
-          className="bg-gray-100 rounded-2xl text-gray-900 text-base mb-2"
+          className="bg-muted rounded-2xl text-foreground text-base mb-2"
           style={{ padding: 16, minHeight: 140, textAlignVertical: 'top' }}
         />
         <Text
-          className={`text-xs mb-6 text-right ${message.trim().length < 20 && message.length > 0 ? 'text-red-500' : 'text-gray-400'}`}
+          className={`text-xs mb-6 text-right ${message.trim().length < 20 && message.length > 0 ? 'text-tone-danger-ink' : 'text-muted-foreground'}`}
         >
           {message.trim().length}/20 min
         </Text>
 
-        <Text className="text-gray-500 text-xs font-semibold mb-2.5" style={{ letterSpacing: 0.5 }}>
+        <Text
+          className="text-muted-foreground text-xs font-semibold mb-2.5"
+          style={{ letterSpacing: 0.5 }}
+        >
           RATING (OPTIONAL)
         </Text>
         <View className="flex-row mb-8" style={{ gap: 8 }}>
@@ -192,20 +206,20 @@ export default function FeedbackScreen() {
           </Text>
         </TouchableOpacity>
 
-        <Text className="text-gray-900 text-lg font-bold mb-4">Past Feedback</Text>
+        <Text className="text-foreground text-lg font-bold mb-4">Past Feedback</Text>
 
         {isLoading &&
           [1, 2].map((i) => (
             <View
               key={i}
-              className="bg-gray-50 border border-gray-200 rounded-2xl mb-2.5"
+              className="bg-background border border-border rounded-2xl mb-2.5"
               style={{ height: 80 }}
             />
           ))}
 
         {isError && (
-          <View className="bg-gray-50 border border-gray-200 rounded-2xl p-6 items-center">
-            <Text className="text-gray-700 text-sm mb-3">Could not load feedback history</Text>
+          <View className="bg-background border border-border rounded-2xl p-6 items-center">
+            <Text className="text-foreground text-sm mb-3">Could not load feedback history</Text>
             <TouchableOpacity
               onPress={() => refetch()}
               className="bg-primary-500 rounded-2xl px-6 py-2.5"
@@ -218,9 +232,9 @@ export default function FeedbackScreen() {
         {!isLoading && !isError && data?.length === 0 && (
           <View className="items-center py-4">
             <View className="w-16 h-16 rounded-full bg-primary-50 items-center justify-center mb-3">
-              <Ionicons name="chatbubble-ellipses" size={28} color="#821A52" />
+              <Ionicons name="chatbubble-ellipses" size={28} color={palette['primary-ink']} />
             </View>
-            <Text className="text-gray-400 text-sm">No feedback submitted yet</Text>
+            <Text className="text-muted-foreground text-sm">No feedback submitted yet</Text>
           </View>
         )}
 
@@ -229,10 +243,10 @@ export default function FeedbackScreen() {
           return (
             <View
               key={item.id}
-              className="bg-gray-50 border border-gray-200 rounded-2xl p-3.5 mb-2.5"
+              className="bg-background border border-border rounded-2xl p-3.5 mb-2.5"
             >
               <View className="flex-row justify-between items-center mb-1">
-                <Text className="text-gray-500 text-xs font-semibold">
+                <Text className="text-muted-foreground text-xs font-semibold">
                   {item.category.toUpperCase()}
                 </Text>
                 <View className="rounded-lg px-2 py-1" style={{ backgroundColor: statusMeta.bg }}>
@@ -241,10 +255,10 @@ export default function FeedbackScreen() {
                   </Text>
                 </View>
               </View>
-              <Text className="text-gray-900 text-[15px] font-semibold mb-1" numberOfLines={1}>
+              <Text className="text-foreground text-[15px] font-semibold mb-1" numberOfLines={1}>
                 {item.subject}
               </Text>
-              <Text className="text-gray-400 text-xs">
+              <Text className="text-muted-foreground text-xs">
                 {new Date(item.submittedAt).toLocaleDateString('en-IN', {
                   day: 'numeric',
                   month: 'short',

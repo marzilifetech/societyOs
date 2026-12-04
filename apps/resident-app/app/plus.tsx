@@ -11,6 +11,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView, type WebViewMessageEvent, type WebViewNavigation } from 'react-native-webview';
 
+import { palette } from '@marzi/tokens/native';
+
 import { isCareCloseMessage } from '@/lib/care-portal';
 import { CARE_PORTAL_ENABLED } from '@/lib/features';
 
@@ -113,7 +115,7 @@ function PlusWebView() {
 
       {loading && (
         <View style={styles.loader} pointerEvents="none">
-          <ActivityIndicator size="large" color="#6E0043" />
+          <ActivityIndicator size="large" color={palette['primary-ink']} />
         </View>
       )}
       {/* No floating close overlay: an overlay button collided with the web
@@ -127,12 +129,12 @@ function PlusWebView() {
 const styles = StyleSheet.create({
   // White so the safe-area padding strips blend into the portal's white header
   // and bottom nav rather than showing a maroon band.
-  container: { flex: 1, backgroundColor: '#FFFFFF' },
+  container: { flex: 1, backgroundColor: palette.background },
   web: { flex: 1, backgroundColor: '#F7F7FB' },
   loader: {
     ...StyleSheet.absoluteFillObject,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: palette.card,
   },
 });

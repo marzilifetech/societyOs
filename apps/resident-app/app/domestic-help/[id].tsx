@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette, tones } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { api } from '../../src/lib/api';
@@ -56,8 +57,8 @@ function AttendanceCalendar({ attendance }: { attendance: Record<string, Attenda
   const holiday = thisMonth.filter((v) => v === 'HOLIDAY').length;
 
   return (
-    <View className="bg-gray-50 border border-gray-200 rounded-2xl p-4 mb-4">
-      <Text className="text-gray-900 text-base font-bold mb-3">
+    <View className="bg-background border border-border rounded-2xl p-4 mb-4">
+      <Text className="text-foreground text-base font-bold mb-3">
         {now.toLocaleString('default', { month: 'long', year: 'numeric' })}
       </Text>
       <View className="flex-row flex-wrap gap-2 mb-3">
@@ -66,10 +67,10 @@ function AttendanceCalendar({ attendance }: { attendance: Record<string, Attenda
           const status = attendance[key];
           return (
             <View key={day} className="items-center" style={{ width: 36 }}>
-              <Text className="text-gray-500 text-xs mb-1">{day}</Text>
+              <Text className="text-muted-foreground text-xs mb-1">{day}</Text>
               <View
                 className="w-3 h-3 rounded-full"
-                style={{ backgroundColor: status ? DOT_COLOR[status] : '#E5E7EB' }}
+                style={{ backgroundColor: status ? DOT_COLOR[status] : palette.border }}
               />
             </View>
           );
@@ -78,21 +79,21 @@ function AttendanceCalendar({ attendance }: { attendance: Record<string, Attenda
       <View className="flex-row flex-wrap gap-4">
         <View className="flex-row items-center gap-1">
           <View className="w-2 h-2 rounded-full" style={{ backgroundColor: '#22C55E' }} />
-          <Text className="text-gray-500 text-xs">Present: {present}</Text>
+          <Text className="text-muted-foreground text-xs">Present: {present}</Text>
         </View>
         {halfDay > 0 && (
           <View className="flex-row items-center gap-1">
             <View className="w-2 h-2 rounded-full" style={{ backgroundColor: '#F59E0B' }} />
-            <Text className="text-gray-500 text-xs">Half day: {halfDay}</Text>
+            <Text className="text-muted-foreground text-xs">Half day: {halfDay}</Text>
           </View>
         )}
         <View className="flex-row items-center gap-1">
-          <View className="w-2 h-2 rounded-full" style={{ backgroundColor: '#EF4444' }} />
-          <Text className="text-gray-500 text-xs">Absent: {absent}</Text>
+          <View className="w-2 h-2 rounded-full" style={{ backgroundColor: palette.destructive }} />
+          <Text className="text-muted-foreground text-xs">Absent: {absent}</Text>
         </View>
         <View className="flex-row items-center gap-1">
           <View className="w-2 h-2 rounded-full" style={{ backgroundColor: '#9CA3AF' }} />
-          <Text className="text-gray-500 text-xs">Holiday: {holiday}</Text>
+          <Text className="text-muted-foreground text-xs">Holiday: {holiday}</Text>
         </View>
       </View>
     </View>
@@ -132,15 +133,15 @@ export default function DomesticHelpDetailScreen() {
   });
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView className="flex-1 bg-background">
       <View className="px-6 pt-4 pb-2 flex-row items-center">
         <TouchableOpacity
           onPress={() => router.back()}
           style={{ minHeight: 48, justifyContent: 'center', marginRight: 12 }}
         >
-          <Ionicons name="chevron-back" size={24} color="#821A52" />
+          <Ionicons name="chevron-back" size={24} color={palette['primary-ink']} />
         </TouchableOpacity>
-        <Text className="text-xl font-bold text-gray-900 flex-1">{data?.name ?? 'Helper'}</Text>
+        <Text className="text-xl font-bold text-foreground flex-1">{data?.name ?? 'Helper'}</Text>
       </View>
 
       <ScrollView
@@ -149,13 +150,13 @@ export default function DomesticHelpDetailScreen() {
       >
         {isLoading && (
           <>
-            <View className="bg-gray-50 border border-gray-200 rounded-2xl h-32 mb-4" />
-            <View className="bg-gray-50 border border-gray-200 rounded-2xl h-48 mb-4" />
+            <View className="bg-background border border-border rounded-2xl h-32 mb-4" />
+            <View className="bg-background border border-border rounded-2xl h-48 mb-4" />
           </>
         )}
         {isError && (
-          <View className="bg-gray-50 border border-gray-200 rounded-2xl p-6 items-center">
-            <Text className="text-gray-500 mb-3">Could not load data</Text>
+          <View className="bg-background border border-border rounded-2xl p-6 items-center">
+            <Text className="text-muted-foreground mb-3">Could not load data</Text>
             <TouchableOpacity
               onPress={() => refetch()}
               className="bg-primary-500 rounded-xl px-6 py-3"
@@ -167,24 +168,24 @@ export default function DomesticHelpDetailScreen() {
         {data && (
           <>
             {/* Profile card */}
-            <View className="bg-gray-50 border border-gray-200 rounded-2xl p-4 flex-row items-center mb-4">
+            <View className="bg-background border border-border rounded-2xl p-4 flex-row items-center mb-4">
               <View className="w-16 h-16 rounded-full bg-primary-50 items-center justify-center mr-4">
-                <Ionicons name="person" size={32} color="#821A52" />
+                <Ionicons name="person" size={32} color={palette['primary-ink']} />
               </View>
               <View className="flex-1">
-                <Text className="text-gray-900 text-xl font-bold">{data.name}</Text>
-                <Text className="text-gray-500 text-sm">{data.role}</Text>
+                <Text className="text-foreground text-xl font-bold">{data.name}</Text>
+                <Text className="text-muted-foreground text-sm">{data.role}</Text>
                 <View className="flex-row items-center gap-1 mt-0.5">
-                  <Ionicons name="call-outline" size={12} color="#6B7280" />
-                  <Text className="text-gray-500 text-sm">{data.phone}</Text>
+                  <Ionicons name="call-outline" size={12} color={palette['muted-foreground']} />
+                  <Text className="text-muted-foreground text-sm">{data.phone}</Text>
                 </View>
                 <View className="flex-row items-center mt-1 gap-1">
                   <Ionicons
                     name={data.gateAccess ? 'checkmark-circle' : 'close-circle'}
                     size={12}
-                    color={data.gateAccess ? '#22C55E' : '#9CA3AF'}
+                    color={data.gateAccess ? '#22C55E' : palette['muted-foreground']}
                   />
-                  <Text className="text-gray-500 text-xs">
+                  <Text className="text-muted-foreground text-xs">
                     {data.gateAccess ? 'Gate access enabled' : 'No gate access'}
                   </Text>
                 </View>
@@ -194,15 +195,15 @@ export default function DomesticHelpDetailScreen() {
             <AttendanceCalendar attendance={attendanceByDate(data.attendance)} />
 
             {/* Salary */}
-            <View className="bg-gray-50 border border-gray-200 rounded-2xl px-4 py-4 mb-4">
-              <Text className="text-gray-900 text-base font-bold mb-2">Salary</Text>
+            <View className="bg-background border border-border rounded-2xl px-4 py-4 mb-4">
+              <Text className="text-foreground text-base font-bold mb-2">Salary</Text>
               {data.lastPayment ? (
-                <Text className="text-gray-500 text-sm">
+                <Text className="text-muted-foreground text-sm">
                   Last paid ₹{data.lastPayment.amount} on{' '}
                   {new Date(data.lastPayment.date).toLocaleDateString()}
                 </Text>
               ) : (
-                <Text className="text-gray-500 text-sm">No payment recorded</Text>
+                <Text className="text-muted-foreground text-sm">No payment recorded</Text>
               )}
               {!showSalary ? (
                 <TouchableOpacity
@@ -216,16 +217,16 @@ export default function DomesticHelpDetailScreen() {
                 </TouchableOpacity>
               ) : (
                 <View className="mt-3">
-                  <Text className="text-gray-500 text-xs font-semibold mb-2 uppercase">
+                  <Text className="text-muted-foreground text-xs font-semibold mb-2 uppercase">
                     Amount paid (₹)
                   </Text>
                   <TextInput
                     value={salaryAmount}
                     onChangeText={setSalaryAmount}
                     placeholder="e.g. 5000"
-                    placeholderTextColor="#9CA3AF"
+                    placeholderTextColor={palette['muted-foreground']}
                     keyboardType="numeric"
-                    className="bg-gray-100 rounded-xl px-4 py-3 text-gray-900 text-base mb-3"
+                    className="bg-muted rounded-xl px-4 py-3 text-foreground text-base mb-3"
                     style={{ minHeight: 52 }}
                   />
                   <View className="flex-row gap-2">
@@ -234,10 +235,10 @@ export default function DomesticHelpDetailScreen() {
                         setShowSalary(false);
                         setSalaryAmount('');
                       }}
-                      className="flex-1 bg-gray-100 rounded-xl py-3 items-center"
+                      className="flex-1 bg-muted rounded-xl py-3 items-center"
                       style={{ minHeight: 48 }}
                     >
-                      <Text className="text-gray-600 font-medium">Cancel</Text>
+                      <Text className="text-muted-foreground font-medium">Cancel</Text>
                     </TouchableOpacity>
                     <TouchableOpacity
                       onPress={() => {
@@ -275,11 +276,11 @@ export default function DomesticHelpDetailScreen() {
                   ])
                 }
                 disabled={removing}
-                className="flex-1 bg-red-100 border border-red-200 rounded-xl py-4 items-center flex-row justify-center gap-2"
+                className="flex-1 bg-tone-danger border border-tone-danger-border rounded-xl py-4 items-center flex-row justify-center gap-2"
                 style={{ minHeight: 56 }}
               >
-                <Ionicons name="trash-outline" size={18} color="#B91C1C" />
-                <Text className="text-red-700 font-semibold">Remove</Text>
+                <Ionicons name="trash-outline" size={18} color={tones.danger.ink} />
+                <Text className="text-tone-danger-ink font-semibold">Remove</Text>
               </TouchableOpacity>
             </View>
           </>

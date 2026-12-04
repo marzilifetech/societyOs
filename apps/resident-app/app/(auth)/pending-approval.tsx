@@ -5,6 +5,7 @@ import { useEffect, useRef } from 'react';
 import { ActivityIndicator, Animated, ScrollView, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette, tones } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { api } from '../../src/lib/api';
@@ -77,7 +78,7 @@ export default function PendingApprovalScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView className="flex-1 bg-background">
       <ScrollView
         contentContainerStyle={{ paddingBottom: 40 }}
         showsVerticalScrollIndicator={false}
@@ -97,10 +98,10 @@ export default function PendingApprovalScreen() {
             </Animated.View>
           </View>
 
-          <Text className="text-3xl font-bold text-gray-900 text-center mb-3">
+          <Text className="text-3xl font-bold text-foreground text-center mb-3">
             {needsSetup ? 'Complete Your Profile' : 'Under Review'}
           </Text>
-          <Text className="text-base text-gray-500 text-center leading-6 mb-2">
+          <Text className="text-base text-muted-foreground text-center leading-6 mb-2">
             {needsSetup
               ? 'Please add your flat details and documents so the society team can verify your access.'
               : 'Your resident profile has been received. The society team will verify your access soon.'}
@@ -108,11 +109,11 @@ export default function PendingApprovalScreen() {
 
           {(meQuery.isLoading || profileQuery.isLoading) && (
             <View className="py-6">
-              <ActivityIndicator color="#821A52" size="large" />
+              <ActivityIndicator color={palette['primary-ink']} size="large" />
             </View>
           )}
 
-          <Text className="text-sm text-gray-400 mb-8">
+          <Text className="text-sm text-muted-foreground mb-8">
             Checking status automatically every 15 seconds...
           </Text>
         </View>
@@ -120,15 +121,17 @@ export default function PendingApprovalScreen() {
         <View className="px-5">
           {/* Rejection banner */}
           {isRejected && (
-            <View className="bg-red-100 rounded-2xl p-5 mb-4 border border-red-200">
+            <View className="bg-tone-danger rounded-2xl p-5 mb-4 border border-tone-danger-border">
               <View className="flex-row items-center mb-1.5">
-                <Ionicons name="alert-circle" size={18} color="#B91C1C" />
-                <Text className="text-red-700 text-base font-bold ml-2">Application Rejected</Text>
+                <Ionicons name="alert-circle" size={18} color={tones.danger.ink} />
+                <Text className="text-tone-danger-ink text-base font-bold ml-2">
+                  Application Rejected
+                </Text>
               </View>
               {adminNote ? (
-                <Text className="text-red-700 text-base leading-6">{adminNote}</Text>
+                <Text className="text-tone-danger-ink text-base leading-6">{adminNote}</Text>
               ) : (
-                <Text className="text-red-700 text-base">
+                <Text className="text-tone-danger-ink text-base">
                   Please contact your society office for details.
                 </Text>
               )}
@@ -138,19 +141,19 @@ export default function PendingApprovalScreen() {
           {/* What happens next card */}
           {!meQuery.isLoading && !isRejected && (
             <View
-              className="bg-white rounded-2xl p-5 mb-4 border border-gray-100"
+              className="bg-card rounded-2xl p-5 mb-4 border border-card-border"
               style={cardShadow}
             >
               <Text className="text-primary-500 text-xs font-bold tracking-widest uppercase mb-3">
                 What happens next
               </Text>
-              <Text className="text-gray-700 text-base leading-6 mb-1.5">
+              <Text className="text-foreground text-base leading-6 mb-1.5">
                 1. The society office checks your mobile number and flat details.
               </Text>
-              <Text className="text-gray-700 text-base leading-6 mb-1.5">
+              <Text className="text-foreground text-base leading-6 mb-1.5">
                 2. Once approved, your resident features will open automatically.
               </Text>
-              <Text className="text-gray-700 text-base leading-6">
+              <Text className="text-foreground text-base leading-6">
                 3. If this takes too long, please call your society office for help.
               </Text>
             </View>
@@ -159,16 +162,16 @@ export default function PendingApprovalScreen() {
           {/* Resident profile card */}
           {residentProfile && (
             <View
-              className="bg-white rounded-2xl p-5 mb-4 border border-gray-100"
+              className="bg-card rounded-2xl p-5 mb-4 border border-card-border"
               style={cardShadow}
             >
-              <Text className="text-gray-900 text-lg font-bold mb-2">
+              <Text className="text-foreground text-lg font-bold mb-2">
                 {residentProfile.user?.name ?? user?.name ?? 'Resident'}
               </Text>
-              <Text className="text-gray-500 text-base mb-1">
+              <Text className="text-muted-foreground text-base mb-1">
                 Flat {residentProfile.flat?.block}-{residentProfile.flat?.number}
               </Text>
-              <Text className="text-gray-500 text-base">
+              <Text className="text-muted-foreground text-base">
                 {residentProfile.type === 'OWNER' ? 'Owner' : 'Tenant'}
               </Text>
             </View>
@@ -197,10 +200,12 @@ export default function PendingApprovalScreen() {
           ) : null}
 
           <TouchableOpacity
-            className="bg-gray-50 rounded-full h-14 items-center justify-center border border-gray-200"
+            className="bg-background rounded-full h-14 items-center justify-center border border-border"
             onPress={handleSignOut}
           >
-            <Text className="text-gray-500 text-base font-semibold">Use Another Number</Text>
+            <Text className="text-muted-foreground text-base font-semibold">
+              Use Another Number
+            </Text>
           </TouchableOpacity>
         </View>
       </ScrollView>

@@ -3,6 +3,7 @@ import React, { useContext, useEffect, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
+import { tones } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 /**
@@ -51,11 +52,11 @@ export function NetworkBanner() {
 
 const styles = StyleSheet.create({
   banner: {
-    backgroundColor: '#FBF1D9',
+    backgroundColor: tones.progress.surface,
     padding: 12,
     alignItems: 'center',
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(154,107,0,0.18)',
   },
-  text: { color: '#9A6B00', fontSize: 14, fontWeight: '600', textAlign: 'center' },
+  text: { color: tones.progress.ink, fontSize: 14, fontWeight: '600', textAlign: 'center' },
 });

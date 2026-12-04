@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState, useEffect } from 'react';
 import { View, ScrollView, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
 
+import { palette, tones } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { ErrorCard } from '../../src/components/ErrorCard';
@@ -151,7 +152,7 @@ export default function NoticesScreen() {
   const todayBdays = todayBirthdays(birthdayList);
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+    <View style={{ flex: 1, backgroundColor: palette.background }}>
       <ScreenHeader title="Notice Board" onBack={null} />
 
       <ScrollView
@@ -455,7 +456,9 @@ function PollCard({ poll, t }: { poll: Poll; t: ReturnType<typeof useTheme> }) {
           marginBottom: 12,
         }}
       >
-        <Text style={{ fontSize: t.fontXs, fontWeight: '700', color: '#9A6B00' }}>Active Poll</Text>
+        <Text style={{ fontSize: t.fontXs, fontWeight: '700', color: tones.progress.ink }}>
+          Active Poll
+        </Text>
       </View>
 
       {/* Question */}
@@ -490,7 +493,7 @@ function PollCard({ poll, t }: { poll: Poll; t: ReturnType<typeof useTheme> }) {
                 flexDirection: 'row',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                backgroundColor: isSelected ? '#FFFFFF' : rd.inkSoft,
+                backgroundColor: isSelected ? palette.card : rd.inkSoft,
                 borderWidth: isSelected ? 1.5 : 0,
                 borderColor: isSelected ? rd.ink : 'transparent',
               }}

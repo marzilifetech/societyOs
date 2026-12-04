@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ScrollView, View, TouchableOpacity, TextInput, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { DateField } from '../../src/components/common/DateField';
@@ -46,31 +47,33 @@ export default function NewHousekeepingScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView className="flex-1 bg-background">
       <View className="px-6 pt-4 pb-2 flex-row items-center">
         <TouchableOpacity
           onPress={() => router.back()}
           className="mr-3 min-h-[48px] justify-center"
         >
-          <Ionicons name="chevron-back" size={24} color="#111827" />
+          <Ionicons name="chevron-back" size={24} color={palette.foreground} />
         </TouchableOpacity>
-        <Text className="text-2xl font-bold text-gray-900 flex-1">Book Housekeeping</Text>
+        <Text className="text-2xl font-bold text-foreground flex-1">Book Housekeeping</Text>
       </View>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 80 }}
       >
-        <Text className="text-gray-500 text-xs font-semibold mb-2.5 mt-2">CLEANING TYPE *</Text>
+        <Text className="text-muted-foreground text-xs font-semibold mb-2.5 mt-2">
+          CLEANING TYPE *
+        </Text>
         <View className="flex-row flex-wrap gap-2.5 mb-6">
           {TYPES.map((tp) => (
             <TouchableOpacity
               key={tp}
               onPress={() => setType(tp)}
-              className={`rounded-xl px-3.5 py-2.5 min-h-[48px] justify-center border ${type === tp ? 'bg-primary-500 border-primary-500' : 'bg-gray-100 border-gray-200'}`}
+              className={`rounded-xl px-3.5 py-2.5 min-h-[48px] justify-center border ${type === tp ? 'bg-primary-500 border-primary-500' : 'bg-muted border-border'}`}
             >
               <Text
-                className={`font-semibold text-sm ${type === tp ? 'text-white' : 'text-gray-700'}`}
+                className={`font-semibold text-sm ${type === tp ? 'text-white' : 'text-foreground'}`}
               >
                 {tp}
               </Text>
@@ -88,15 +91,15 @@ export default function NewHousekeepingScreen() {
           />
         </View>
 
-        <Text className="text-gray-500 text-xs font-semibold mb-2">NOTES (OPTIONAL)</Text>
+        <Text className="text-muted-foreground text-xs font-semibold mb-2">NOTES (OPTIONAL)</Text>
         <TextInput
           value={notes}
           onChangeText={setNotes}
           placeholder="Any special instructions…"
-          placeholderTextColor="#9CA3AF"
+          placeholderTextColor={palette['muted-foreground']}
           multiline
           numberOfLines={4}
-          className="bg-gray-100 rounded-2xl border border-gray-200 text-gray-900 text-base p-4 min-h-[120px] mb-8"
+          className="bg-muted rounded-2xl border border-border text-foreground text-base p-4 min-h-[120px] mb-8"
           style={{ textAlignVertical: 'top' }}
         />
 

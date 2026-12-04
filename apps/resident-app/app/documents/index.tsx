@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ScrollView, View, TouchableOpacity, TextInput, Alert, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { api } from '../../src/lib/api';
@@ -26,10 +27,10 @@ const DOC_TYPES = [
 ];
 
 const STATUS_META: Record<string, { badgeClass: string; label: string }> = {
-  PENDING: { badgeClass: 'bg-amber-100 text-amber-700', label: 'Pending' },
+  PENDING: { badgeClass: 'bg-tone-progress text-tone-progress-ink', label: 'Pending' },
   PROCESSING: { badgeClass: 'bg-primary-50 text-primary-500', label: 'Processing' },
-  READY: { badgeClass: 'bg-green-100 text-green-700', label: 'Ready' },
-  REJECTED: { badgeClass: 'bg-red-100 text-red-700', label: 'Rejected' },
+  READY: { badgeClass: 'bg-tone-success text-tone-success-ink', label: 'Ready' },
+  REJECTED: { badgeClass: 'bg-tone-danger text-tone-danger-ink', label: 'Rejected' },
 };
 
 export default function DocumentsScreen() {
@@ -71,18 +72,20 @@ export default function DocumentsScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView className="flex-1 bg-background">
       <View className="px-6 pt-4 pb-2 flex-row items-center">
         <TouchableOpacity
           onPress={() => router.back()}
           className="min-h-[52px] justify-center mr-3 flex-row items-center"
         >
-          <Ionicons name="chevron-back" size={20} color="#821A52" />
+          <Ionicons name="chevron-back" size={20} color={palette['primary-ink']} />
           <Text className="text-primary-500 text-base ml-1">Back</Text>
         </TouchableOpacity>
         <View className="flex-1">
-          <Text className="text-gray-900 text-3xl font-bold">Documents</Text>
-          <Text className="text-gray-500 text-sm mt-0.5">Request official society documents</Text>
+          <Text className="text-foreground text-3xl font-bold">Documents</Text>
+          <Text className="text-muted-foreground text-sm mt-0.5">
+            Request official society documents
+          </Text>
         </View>
         <TouchableOpacity
           onPress={() => setShowForm(!showForm)}
@@ -96,14 +99,18 @@ export default function DocumentsScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={palette['primary-ink']}
+          />
         }
         contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 48 }}
       >
         {showForm && (
           <View className="bg-primary-50 rounded-2xl border border-primary-200 p-4 mb-5">
-            <Text className="text-gray-900 text-lg font-bold mb-3.5">New Document Request</Text>
-            <Text className="text-gray-700 text-xs font-semibold mb-2.5">DOCUMENT TYPE *</Text>
+            <Text className="text-foreground text-lg font-bold mb-3.5">New Document Request</Text>
+            <Text className="text-foreground text-xs font-semibold mb-2.5">DOCUMENT TYPE *</Text>
             <View className="flex-row flex-wrap mb-4" style={{ gap: 8 }}>
               {DOC_TYPES.map((t: any) => (
                 <TouchableOpacity
@@ -112,25 +119,25 @@ export default function DocumentsScreen() {
                   className={`rounded-xl px-3 py-2.5 min-h-[44px] justify-center border ${
                     selectedType === t
                       ? 'bg-primary-500 border-primary-500'
-                      : 'bg-white border-gray-200'
+                      : 'bg-card border-border'
                   }`}
                 >
                   <Text
-                    className={`font-semibold text-xs ${selectedType === t ? 'text-white' : 'text-gray-700'}`}
+                    className={`font-semibold text-xs ${selectedType === t ? 'text-white' : 'text-foreground'}`}
                   >
                     {t}
                   </Text>
                 </TouchableOpacity>
               ))}
             </View>
-            <Text className="text-gray-700 text-xs font-semibold mb-2">NOTES</Text>
+            <Text className="text-foreground text-xs font-semibold mb-2">NOTES</Text>
             <TextInput
               value={notes}
               onChangeText={setNotes}
               placeholder="Any specific details…"
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor={palette['muted-foreground']}
               multiline
-              className="bg-gray-100 rounded-2xl border border-gray-200 text-gray-900 text-base p-3.5 mb-3.5"
+              className="bg-muted rounded-2xl border border-border text-foreground text-base p-3.5 mb-3.5"
               style={{ minHeight: 80, textAlignVertical: 'top' }}
             />
             <TouchableOpacity
@@ -147,12 +154,12 @@ export default function DocumentsScreen() {
 
         {isLoading &&
           [1, 2, 3].map((i: any) => (
-            <View key={i} className="bg-gray-50 rounded-2xl mb-2.5" style={{ height: 80 }} />
+            <View key={i} className="bg-background rounded-2xl mb-2.5" style={{ height: 80 }} />
           ))}
 
         {isError && (
-          <View className="bg-gray-50 rounded-2xl border border-gray-200 p-6 items-center">
-            <Text className="text-gray-700 text-base mb-3">Could not load requests</Text>
+          <View className="bg-background rounded-2xl border border-border p-6 items-center">
+            <Text className="text-foreground text-base mb-3">Could not load requests</Text>
             <TouchableOpacity
               onPress={() => refetch()}
               className="bg-primary-500 rounded-2xl px-6 py-3"
@@ -163,12 +170,12 @@ export default function DocumentsScreen() {
         )}
 
         {!isLoading && !isError && data?.length === 0 && !showForm && (
-          <View className="bg-gray-50 rounded-2xl border border-gray-200 p-8 items-center mt-5">
+          <View className="bg-background rounded-2xl border border-border p-8 items-center mt-5">
             <View className="w-16 h-16 rounded-2xl bg-primary-50 items-center justify-center mb-4">
-              <Ionicons name="document-text" size={32} color="#821A52" />
+              <Ionicons name="document-text" size={32} color={palette['primary-ink']} />
             </View>
-            <Text className="text-gray-900 text-lg font-semibold">No requests yet</Text>
-            <Text className="text-gray-500 text-sm text-center mt-2">
+            <Text className="text-foreground text-lg font-semibold">No requests yet</Text>
+            <Text className="text-muted-foreground text-sm text-center mt-2">
               Tap + New to request a document
             </Text>
           </View>
@@ -180,17 +187,17 @@ export default function DocumentsScreen() {
           return (
             <TouchableOpacity
               key={req.id}
-              className="bg-gray-50 rounded-2xl border border-gray-200 p-4 mb-2.5 flex-row items-center"
+              className="bg-background rounded-2xl border border-border p-4 mb-2.5 flex-row items-center"
               onPress={() => router.push(`/documents/${req.id}` as any)}
               accessibilityRole="button"
               accessibilityLabel={`View details for ${req.type}`}
             >
               <View className="w-11 h-11 rounded-2xl bg-primary-50 items-center justify-center mr-3">
-                <Ionicons name="document-text" size={22} color="#821A52" />
+                <Ionicons name="document-text" size={22} color={palette['primary-ink']} />
               </View>
               <View className="flex-1">
-                <Text className="text-gray-900 text-base font-bold">{req.type}</Text>
-                <Text className="text-gray-400 text-xs mt-1">
+                <Text className="text-foreground text-base font-bold">{req.type}</Text>
+                <Text className="text-muted-foreground text-xs mt-1">
                   {new Date(req.requestedAt).toLocaleDateString('en-IN', {
                     day: 'numeric',
                     month: 'short',
@@ -199,7 +206,11 @@ export default function DocumentsScreen() {
                 </Text>
                 {req.url && (
                   <View className="flex-row items-center mt-1">
-                    <Ionicons name="cloud-download-outline" size={12} color="#821A52" />
+                    <Ionicons
+                      name="cloud-download-outline"
+                      size={12}
+                      color={palette['primary-ink']}
+                    />
                     <Text className="text-primary-500 text-xs font-semibold ml-1">
                       Download Available
                     </Text>

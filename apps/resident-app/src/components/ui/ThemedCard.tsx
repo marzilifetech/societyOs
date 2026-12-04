@@ -1,6 +1,8 @@
 import React from 'react';
 import { View, type ViewStyle } from 'react-native';
 
+import { palette } from '@marzi/tokens/native';
+
 import { useTheme } from '../../hooks/useTheme';
 
 interface ThemedCardProps {
@@ -35,7 +37,7 @@ export function ThemedCard({ children, style, strong, glow }: ThemedCardProps) {
     <View
       style={[
         {
-          backgroundColor: '#FFFFFF',
+          backgroundColor: palette.card,
           borderRadius: t.radiusLg,
           borderWidth: 1,
           borderColor: glow

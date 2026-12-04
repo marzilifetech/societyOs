@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { ScrollView, View, TouchableOpacity, ActivityIndicator, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import {
@@ -132,7 +133,7 @@ export default function DishDetailScreen() {
   const canRate = true;
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+    <View style={{ flex: 1, backgroundColor: palette.background }}>
       <ScreenHeader title={dish?.name ?? 'Dish Detail'} />
 
       {isLoading ? (
@@ -359,7 +360,11 @@ export default function DishDetailScreen() {
           {/* Footer CTA */}
           <SafeAreaView
             edges={['bottom']}
-            style={{ backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: rd.cardBorder }}
+            style={{
+              backgroundColor: palette.background,
+              borderTopWidth: 1,
+              borderTopColor: rd.cardBorder,
+            }}
           >
             <View
               style={{

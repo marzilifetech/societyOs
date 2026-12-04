@@ -5,6 +5,7 @@ import { useMemo } from 'react';
 import { ScrollView, View, Pressable, Alert, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { Display, rd } from '../../src/components/ui/redesign';
@@ -257,7 +258,7 @@ export default function SettingsScreen() {
           accessibilityRole="button"
           accessibilityLabel="Go back"
         >
-          <Ionicons name="chevron-back" size={22} color="#141414" />
+          <Ionicons name="chevron-back" size={22} color={palette.foreground} />
         </Pressable>
       </View>
 
@@ -277,7 +278,7 @@ export default function SettingsScreen() {
             {initials ? (
               <Text style={styles.avatarText}>{initials}</Text>
             ) : (
-              <Ionicons name="person" size={22} color="#821A52" />
+              <Ionicons name="person" size={22} color={palette['primary-ink']} />
             )}
           </View>
           <View style={styles.identityBody}>
@@ -290,7 +291,7 @@ export default function SettingsScreen() {
               </Text>
             ) : null}
           </View>
-          <Ionicons name="chevron-forward" size={18} color="#9CA3AF" />
+          <Ionicons name="chevron-forward" size={18} color={palette['muted-foreground']} />
         </Pressable>
 
         {SECTIONS.map((section) => (
@@ -317,7 +318,7 @@ export default function SettingsScreen() {
                       </Text>
                     ) : null}
                   </View>
-                  <Ionicons name="chevron-forward" size={18} color="#9CA3AF" />
+                  <Ionicons name="chevron-forward" size={18} color={palette['muted-foreground']} />
                 </Pressable>
               ))}
             </View>
@@ -335,7 +336,7 @@ export default function SettingsScreen() {
               accessibilityLabel="Sign out"
             >
               <View style={[styles.iconWrap, { backgroundColor: 'rgba(107,114,128,0.12)' }]}>
-                <Ionicons name="log-out-outline" size={18} color="#4B5563" />
+                <Ionicons name="log-out-outline" size={18} color={palette['muted-foreground']} />
               </View>
               <View style={styles.rowBody}>
                 <Text style={styles.rowLabel}>Sign out</Text>
@@ -372,13 +373,13 @@ export default function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#FAFAFA' },
+  safe: { flex: 1, backgroundColor: palette.background },
   topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 8 },
   backBtn: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: palette.card,
     borderWidth: 1,
     borderColor: rd.cardBorder,
     alignItems: 'center',
@@ -394,7 +395,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     paddingHorizontal: 14,
     paddingVertical: 14,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: palette.card,
     borderRadius: rd.radiusCardLg,
     borderWidth: 1,
     borderColor: rd.cardBorder,
@@ -407,16 +408,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { fontSize: 17, fontWeight: '700', color: '#821A52' },
+  avatarText: { fontSize: 17, fontWeight: '700', color: palette['primary-ink'] },
   identityBody: { flex: 1 },
-  identityName: { fontSize: 16, fontWeight: '700', color: '#141414' },
-  identitySub: { fontSize: 13, color: '#6B7280', marginTop: 2 },
+  identityName: { fontSize: 16, fontWeight: '700', color: palette.foreground },
+  identitySub: { fontSize: 13, color: palette['muted-foreground'], marginTop: 2 },
 
   section: { marginTop: 22 },
   sectionTitle: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#6B7280',
+    color: palette['muted-foreground'],
     textTransform: 'uppercase',
     letterSpacing: 0.7,
     paddingHorizontal: 22,
@@ -424,7 +425,7 @@ const styles = StyleSheet.create({
   },
   card: {
     marginHorizontal: 16,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: palette.card,
     borderRadius: rd.radiusCardLg,
     borderWidth: 1,
     borderColor: rd.cardBorder,
@@ -439,7 +440,7 @@ const styles = StyleSheet.create({
     minHeight: 64,
   },
   rowDivider: { borderBottomWidth: 1, borderBottomColor: 'rgba(0,0,0,0.05)' },
-  rowPressed: { backgroundColor: '#F4F4F6' },
+  rowPressed: { backgroundColor: palette.muted },
   iconWrap: {
     width: 36,
     height: 36,
@@ -448,8 +449,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   rowBody: { flex: 1 },
-  rowLabel: { fontSize: 15, fontWeight: '600', color: '#141414' },
-  rowDesc: { fontSize: 12, color: '#6B7280', marginTop: 2, lineHeight: 16 },
+  rowLabel: { fontSize: 15, fontWeight: '600', color: palette.foreground },
+  rowDesc: { fontSize: 12, color: palette['muted-foreground'], marginTop: 2, lineHeight: 16 },
 
-  version: { textAlign: 'center', color: '#9CA3AF', fontSize: 12, marginTop: 28 },
+  version: { textAlign: 'center', color: palette['muted-foreground'], fontSize: 12, marginTop: 28 },
 });

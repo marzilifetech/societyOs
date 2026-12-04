@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ScrollView, View, TouchableOpacity, TextInput, Alert, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette, tones } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { api } from '../../src/lib/api';
@@ -27,9 +28,9 @@ const TYPE_ICONS: Record<string, IoniconName> = {
 };
 
 const STATUS_META: Record<string, { bgClass: string; textClass: string; label: string }> = {
-  ACTIVE: { bgClass: 'bg-green-100', textClass: 'text-green-700', label: 'Active' },
-  PAUSED: { bgClass: 'bg-amber-100', textClass: 'text-amber-700', label: 'Paused' },
-  CANCELLED: { bgClass: 'bg-red-100', textClass: 'text-red-700', label: 'Cancelled' },
+  ACTIVE: { bgClass: 'bg-tone-success', textClass: 'text-tone-success-ink', label: 'Active' },
+  PAUSED: { bgClass: 'bg-tone-progress', textClass: 'text-tone-progress-ink', label: 'Paused' },
+  CANCELLED: { bgClass: 'bg-tone-danger', textClass: 'text-tone-danger-ink', label: 'Cancelled' },
 };
 
 export default function SubscriptionsScreen() {
@@ -90,7 +91,7 @@ export default function SubscriptionsScreen() {
   const cancelled = data?.filter((s: any) => s.status === 'CANCELLED') ?? [];
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView className="flex-1 bg-background">
       <View className="px-6 pt-4 pb-2 flex-row items-center">
         <TouchableOpacity
           onPress={() => router.back()}
@@ -98,11 +99,11 @@ export default function SubscriptionsScreen() {
           accessibilityRole="button"
           accessibilityLabel="Go back"
         >
-          <Ionicons name="chevron-back" size={24} color="#374151" />
+          <Ionicons name="chevron-back" size={24} color={palette.foreground} />
         </TouchableOpacity>
         <View className="flex-1">
-          <Text className="text-2xl font-bold text-gray-900">Subscriptions</Text>
-          <Text className="text-sm text-gray-500 mt-0.5">Newspaper & milk deliveries</Text>
+          <Text className="text-2xl font-bold text-foreground">Subscriptions</Text>
+          <Text className="text-sm text-muted-foreground mt-0.5">Newspaper & milk deliveries</Text>
         </View>
         <TouchableOpacity
           onPress={() => setShowForm(!showForm)}
@@ -116,29 +117,35 @@ export default function SubscriptionsScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#821A52" />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={palette['primary-ink']}
+          />
         }
         contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 48 }}
       >
         {showForm && (
           <View className="bg-primary-50 border border-primary-100 rounded-3xl p-4 mb-5">
-            <Text className="text-gray-900 text-lg font-bold mb-3.5">Add Subscription</Text>
+            <Text className="text-foreground text-lg font-bold mb-3.5">Add Subscription</Text>
 
-            <Text className="text-gray-500 text-xs font-semibold mb-2 tracking-wide">TYPE</Text>
+            <Text className="text-muted-foreground text-xs font-semibold mb-2 tracking-wide">
+              TYPE
+            </Text>
             <View className="flex-row gap-2.5 mb-4">
               {(['NEWSPAPER', 'MILK'] as const).map((tt) => (
                 <TouchableOpacity
                   key={tt}
                   onPress={() => setType(tt)}
-                  className={`flex-1 rounded-xl py-3 items-center justify-center min-h-[60px] border ${type === tt ? 'bg-primary-500 border-primary-500' : 'bg-white border-gray-200'}`}
+                  className={`flex-1 rounded-xl py-3 items-center justify-center min-h-[60px] border ${type === tt ? 'bg-primary-500 border-primary-500' : 'bg-card border-border'}`}
                 >
                   <Ionicons
                     name={TYPE_ICONS[tt]}
                     size={22}
-                    color={type === tt ? '#FFFFFF' : '#821A52'}
+                    color={type === tt ? '#FFFFFF' : palette['primary-ink']}
                   />
                   <Text
-                    className={`text-xs font-semibold mt-1 ${type === tt ? 'text-white' : 'text-gray-700'}`}
+                    className={`text-xs font-semibold mt-1 ${type === tt ? 'text-white' : 'text-foreground'}`}
                   >
                     {tt}
                   </Text>
@@ -146,30 +153,32 @@ export default function SubscriptionsScreen() {
               ))}
             </View>
 
-            <Text className="text-gray-500 text-xs font-semibold mb-2 tracking-wide">PROVIDER</Text>
+            <Text className="text-muted-foreground text-xs font-semibold mb-2 tracking-wide">
+              PROVIDER
+            </Text>
             <TextInput
               value={provider}
               onChangeText={setProvider}
               placeholder="e.g. Times of India, Mother Dairy"
-              placeholderTextColor="#9CA3AF"
-              className="bg-gray-100 rounded-2xl border border-gray-200 text-gray-900 text-[15px] p-3.5 min-h-[52px] mb-3.5"
+              placeholderTextColor={palette['muted-foreground']}
+              className="bg-muted rounded-2xl border border-border text-foreground text-[15px] p-3.5 min-h-[52px] mb-3.5"
             />
 
             <View className="flex-row gap-3 mb-3.5">
               <View className="flex-1">
-                <Text className="text-gray-500 text-xs font-semibold mb-2 tracking-wide">
+                <Text className="text-muted-foreground text-xs font-semibold mb-2 tracking-wide">
                   QUANTITY
                 </Text>
                 <TextInput
                   value={quantity}
                   onChangeText={setQuantity}
                   keyboardType="number-pad"
-                  placeholderTextColor="#9CA3AF"
-                  className="bg-gray-100 rounded-2xl border border-gray-200 text-gray-900 text-[15px] p-3.5 min-h-[52px]"
+                  placeholderTextColor={palette['muted-foreground']}
+                  className="bg-muted rounded-2xl border border-border text-foreground text-[15px] p-3.5 min-h-[52px]"
                 />
               </View>
               <View className="flex-1">
-                <Text className="text-gray-500 text-xs font-semibold mb-2 tracking-wide">
+                <Text className="text-muted-foreground text-xs font-semibold mb-2 tracking-wide">
                   FREQUENCY
                 </Text>
                 <View className="flex-row gap-1.5">
@@ -177,10 +186,10 @@ export default function SubscriptionsScreen() {
                     <TouchableOpacity
                       key={f}
                       onPress={() => setFrequency(f)}
-                      className={`flex-1 rounded-xl py-3 items-center justify-center min-h-[52px] border ${frequency === f ? 'bg-primary-500 border-primary-500' : 'bg-white border-gray-200'}`}
+                      className={`flex-1 rounded-xl py-3 items-center justify-center min-h-[52px] border ${frequency === f ? 'bg-primary-500 border-primary-500' : 'bg-card border-border'}`}
                     >
                       <Text
-                        className={`text-xs font-semibold ${frequency === f ? 'text-white' : 'text-gray-700'}`}
+                        className={`text-xs font-semibold ${frequency === f ? 'text-white' : 'text-foreground'}`}
                       >
                         {f}
                       </Text>
@@ -203,14 +212,16 @@ export default function SubscriptionsScreen() {
         )}
 
         {isLoading &&
-          [1, 2].map((i: any) => <View key={i} className="bg-gray-50 rounded-3xl h-24 mb-3" />)}
+          [1, 2].map((i: any) => <View key={i} className="bg-background rounded-3xl h-24 mb-3" />)}
 
         {isError && (
-          <View className="bg-gray-50 border border-gray-200 rounded-3xl p-6 items-center">
+          <View className="bg-background border border-border rounded-3xl p-6 items-center">
             <View className="w-16 h-16 rounded-2xl bg-primary-50 items-center justify-center mb-4">
-              <Ionicons name="alert-circle" size={32} color="#821A52" />
+              <Ionicons name="alert-circle" size={32} color={palette['primary-ink']} />
             </View>
-            <Text className="text-gray-500 text-base mb-3">Could not load subscriptions</Text>
+            <Text className="text-muted-foreground text-base mb-3">
+              Could not load subscriptions
+            </Text>
             <TouchableOpacity
               onPress={() => refetch()}
               className="bg-primary-500 rounded-2xl px-6 py-3"
@@ -221,12 +232,12 @@ export default function SubscriptionsScreen() {
         )}
 
         {!isLoading && !isError && data?.length === 0 && !showForm && (
-          <View className="bg-gray-50 border border-gray-200 rounded-3xl p-8 items-center mt-5">
+          <View className="bg-background border border-border rounded-3xl p-8 items-center mt-5">
             <View className="w-16 h-16 rounded-2xl bg-primary-50 items-center justify-center mb-4">
-              <Ionicons name="repeat" size={32} color="#821A52" />
+              <Ionicons name="repeat" size={32} color={palette['primary-ink']} />
             </View>
-            <Text className="text-gray-900 text-lg font-semibold">No subscriptions</Text>
-            <Text className="text-gray-500 text-sm text-center mt-2">
+            <Text className="text-foreground text-lg font-semibold">No subscriptions</Text>
+            <Text className="text-muted-foreground text-sm text-center mt-2">
               Tap + Add to set up newspaper or milk delivery
             </Text>
           </View>
@@ -234,7 +245,7 @@ export default function SubscriptionsScreen() {
 
         {active.length > 0 && (
           <>
-            <Text className="text-gray-500 text-xs font-semibold mb-2.5 mt-2 tracking-wide">
+            <Text className="text-muted-foreground text-xs font-semibold mb-2.5 mt-2 tracking-wide">
               ACTIVE
             </Text>
             {active.map((sub: any) => (
@@ -249,7 +260,7 @@ export default function SubscriptionsScreen() {
 
         {cancelled.length > 0 && (
           <>
-            <Text className="text-gray-500 text-xs font-semibold mb-2.5 mt-4 tracking-wide">
+            <Text className="text-muted-foreground text-xs font-semibold mb-2.5 mt-4 tracking-wide">
               CANCELLED
             </Text>
             {cancelled.map((sub: any) => (
@@ -266,14 +277,14 @@ function SubCard({ sub, onAction }: { sub: Subscription; onAction?: (action: str
   const meta = STATUS_META[sub.status] ?? STATUS_META.ACTIVE;
   const icon: IoniconName = TYPE_ICONS[sub.type] ?? 'cube';
   return (
-    <View className="bg-gray-50 border border-gray-200 rounded-3xl p-4 mb-2.5">
+    <View className="bg-background border border-border rounded-3xl p-4 mb-2.5">
       <View className="flex-row items-center mb-2.5">
         <View className="w-12 h-12 rounded-xl bg-primary-50 items-center justify-center mr-3">
-          <Ionicons name={icon} size={22} color="#821A52" />
+          <Ionicons name={icon} size={22} color={palette['primary-ink']} />
         </View>
         <View className="flex-1">
-          <Text className="text-gray-900 text-base font-bold">{sub.provider}</Text>
-          <Text className="text-gray-500 text-[13px] mt-0.5">
+          <Text className="text-foreground text-base font-bold">{sub.provider}</Text>
+          <Text className="text-muted-foreground text-[13px] mt-0.5">
             {sub.type} · Qty {sub.quantity} · {sub.frequency}
           </Text>
         </View>
@@ -286,27 +297,27 @@ function SubCard({ sub, onAction }: { sub: Subscription; onAction?: (action: str
           {sub.status === 'ACTIVE' && (
             <TouchableOpacity
               onPress={() => onAction('pause')}
-              className="flex-1 rounded-xl py-2.5 items-center justify-center min-h-[44px] border border-amber-200 bg-amber-50 flex-row gap-1.5"
+              className="flex-1 rounded-xl py-2.5 items-center justify-center min-h-[44px] border border-tone-progress-border bg-tone-progress flex-row gap-1.5"
             >
-              <Ionicons name="pause" size={14} color="#D97706" />
-              <Text className="text-amber-700 font-semibold text-[13px]">Pause</Text>
+              <Ionicons name="pause" size={14} color={tones.progress.ink} />
+              <Text className="text-tone-progress-ink font-semibold text-[13px]">Pause</Text>
             </TouchableOpacity>
           )}
           {sub.status === 'PAUSED' && (
             <TouchableOpacity
               onPress={() => onAction('resume')}
-              className="flex-1 rounded-xl py-2.5 items-center justify-center min-h-[44px] border border-green-200 bg-green-50 flex-row gap-1.5"
+              className="flex-1 rounded-xl py-2.5 items-center justify-center min-h-[44px] border border-tone-success-border bg-tone-success flex-row gap-1.5"
             >
-              <Ionicons name="play" size={14} color="#16A34A" />
-              <Text className="text-green-700 font-semibold text-[13px]">Resume</Text>
+              <Ionicons name="play" size={14} color={tones.success.ink} />
+              <Text className="text-tone-success-ink font-semibold text-[13px]">Resume</Text>
             </TouchableOpacity>
           )}
           <TouchableOpacity
             onPress={() => onAction('cancel')}
-            className="flex-1 rounded-xl py-2.5 items-center justify-center min-h-[44px] border border-red-200 bg-red-50 flex-row gap-1.5"
+            className="flex-1 rounded-xl py-2.5 items-center justify-center min-h-[44px] border border-tone-danger-border bg-tone-danger flex-row gap-1.5"
           >
-            <Ionicons name="close" size={14} color="#DC2626" />
-            <Text className="text-red-600 font-semibold text-[13px]">Cancel</Text>
+            <Ionicons name="close" size={14} color={tones.danger.ink} />
+            <Text className="text-tone-danger-ink font-semibold text-[13px]">Cancel</Text>
           </TouchableOpacity>
         </View>
       )}

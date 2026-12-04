@@ -17,6 +17,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { api } from '../../src/lib/api';
@@ -142,34 +143,34 @@ export default function ProfileSetupScreen() {
   const isValid = name.trim().length >= 2 && flatId.length > 0 && consentAccepted;
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView className="flex-1 bg-background">
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
       >
         <View className="pt-4 mb-2">
           <TouchableOpacity onPress={() => router.back()} className="py-2 flex-row items-center">
-            <Ionicons name="chevron-back" size={20} color="#821A52" />
+            <Ionicons name="chevron-back" size={20} color={palette['primary-ink']} />
             <Text className="text-primary-500 text-base ml-1">Back</Text>
           </TouchableOpacity>
         </View>
 
-        <Text className="text-3xl font-bold text-gray-900 mb-2">Complete Your Home Details</Text>
-        <Text className="text-base text-gray-500 leading-6 mb-8">
+        <Text className="text-3xl font-bold text-foreground mb-2">Complete Your Home Details</Text>
+        <Text className="text-base text-muted-foreground leading-6 mb-8">
           We'll share this with your society office so they can verify that you live here.
         </Text>
 
         {/* Name */}
-        <View className="bg-white rounded-2xl p-5 mb-4 border border-gray-100" style={cardShadow}>
-          <Text className="text-gray-900 text-xs font-bold tracking-widest uppercase mb-1">
+        <View className="bg-card rounded-2xl p-5 mb-4 border border-card-border" style={cardShadow}>
+          <Text className="text-foreground text-xs font-bold tracking-widest uppercase mb-1">
             Your name
           </Text>
           <TextInput
-            className="bg-gray-100 rounded-xl p-4 text-gray-900 text-base border border-gray-200 mt-2"
+            className="bg-muted rounded-xl p-4 text-foreground text-base border border-border mt-2"
             value={name}
             onChangeText={setName}
             placeholder="Enter your full name"
-            placeholderTextColor="#9CA3AF"
+            placeholderTextColor={palette['muted-foreground']}
             // iOS smart-fill bleeds the previous field's content type into the
             // next field unless each is explicitly typed.
             textContentType="name"
@@ -179,16 +180,16 @@ export default function ProfileSetupScreen() {
         </View>
 
         {/* Email */}
-        <View className="bg-white rounded-2xl p-5 mb-4 border border-gray-100" style={cardShadow}>
-          <Text className="text-gray-900 text-xs font-bold tracking-widest uppercase mb-1">
+        <View className="bg-card rounded-2xl p-5 mb-4 border border-card-border" style={cardShadow}>
+          <Text className="text-foreground text-xs font-bold tracking-widest uppercase mb-1">
             Email (optional)
           </Text>
           <TextInput
-            className="bg-gray-100 rounded-xl p-4 text-gray-900 text-base border border-gray-200 mt-2"
+            className="bg-muted rounded-xl p-4 text-foreground text-base border border-border mt-2"
             value={email}
             onChangeText={setEmail}
             placeholder="Enter your email"
-            placeholderTextColor="#9CA3AF"
+            placeholderTextColor={palette['muted-foreground']}
             keyboardType="email-address"
             autoCapitalize="none"
             autoCorrect={false}
@@ -201,8 +202,8 @@ export default function ProfileSetupScreen() {
         </View>
 
         {/* Resident type */}
-        <View className="bg-white rounded-2xl p-5 mb-4 border border-gray-100" style={cardShadow}>
-          <Text className="text-gray-900 text-xs font-bold tracking-widest uppercase mb-1">
+        <View className="bg-card rounded-2xl p-5 mb-4 border border-card-border" style={cardShadow}>
+          <Text className="text-foreground text-xs font-bold tracking-widest uppercase mb-1">
             Resident type
           </Text>
           <View className="flex-row mt-3" style={{ gap: 10 }}>
@@ -213,12 +214,12 @@ export default function ProfileSetupScreen() {
                   key={option}
                   onPress={() => setResidentType(option)}
                   className={`flex-1 rounded-xl py-3.5 items-center justify-center min-h-[52px] border ${
-                    selected ? 'bg-primary-50 border-primary-500' : 'bg-white border-gray-200'
+                    selected ? 'bg-primary-50 border-primary-500' : 'bg-card border-border'
                   }`}
                 >
                   <Text
                     className={`text-base font-bold ${
-                      selected ? 'text-primary-500' : 'text-gray-500'
+                      selected ? 'text-primary-500' : 'text-muted-foreground'
                     }`}
                   >
                     {option === 'OWNER' ? 'Owner' : 'Tenant'}
@@ -232,13 +233,13 @@ export default function ProfileSetupScreen() {
         {/* Flat selection — opens a searchable bottom-sheet picker. Rendering
             the full list inline is painful on larger societies (100+ flats);
             search-then-tap is faster for elderly users too. */}
-        <View className="bg-white rounded-2xl p-5 mb-4 border border-gray-100" style={cardShadow}>
-          <Text className="text-gray-900 text-xs font-bold tracking-widest uppercase mb-3">
+        <View className="bg-card rounded-2xl p-5 mb-4 border border-card-border" style={cardShadow}>
+          <Text className="text-foreground text-xs font-bold tracking-widest uppercase mb-3">
             Select your flat
           </Text>
           {isLoading ? (
             <View className="items-center py-6">
-              <ActivityIndicator color="#821A52" size="large" />
+              <ActivityIndicator color={palette['primary-ink']} size="large" />
             </View>
           ) : (
             <TouchableOpacity
@@ -250,7 +251,7 @@ export default function ProfileSetupScreen() {
                   : 'Choose your flat'
               }
               className={`rounded-xl px-4 py-3.5 min-h-[56px] flex-row items-center justify-between border ${
-                selectedFlat ? 'bg-primary-50 border-primary-500' : 'bg-white border-gray-200'
+                selectedFlat ? 'bg-primary-50 border-primary-500' : 'bg-card border-border'
               }`}
             >
               <View className="flex-1">
@@ -259,13 +260,15 @@ export default function ProfileSetupScreen() {
                     <Text className="text-base font-semibold text-primary-500">
                       Flat {selectedFlat.block}-{selectedFlat.number}
                     </Text>
-                    <Text className="text-gray-500 text-sm mt-0.5">Floor {selectedFlat.floor}</Text>
+                    <Text className="text-muted-foreground text-sm mt-0.5">
+                      Floor {selectedFlat.floor}
+                    </Text>
                   </>
                 ) : (
-                  <Text className="text-base text-gray-500">Choose your flat</Text>
+                  <Text className="text-base text-muted-foreground">Choose your flat</Text>
                 )}
               </View>
-              <Ionicons name="chevron-down" size={20} color="#821A52" />
+              <Ionicons name="chevron-down" size={20} color={palette['primary-ink']} />
             </TouchableOpacity>
           )}
         </View>
@@ -288,7 +291,7 @@ export default function ProfileSetupScreen() {
           {/* Sheet */}
           <View
             style={{
-              backgroundColor: '#FFFFFF',
+              backgroundColor: palette.card,
               borderTopLeftRadius: 24,
               borderTopRightRadius: 24,
               maxHeight: '78%',
@@ -303,34 +306,34 @@ export default function ProfileSetupScreen() {
                 width: 44,
                 height: 5,
                 borderRadius: 3,
-                backgroundColor: '#D1D5DB',
+                backgroundColor: palette.border,
                 marginBottom: 12,
               }}
             />
 
             <View style={{ paddingHorizontal: 20 }}>
-              <Text className="text-gray-900 text-lg font-bold mb-3">Choose your flat</Text>
+              <Text className="text-foreground text-lg font-bold mb-3">Choose your flat</Text>
 
               <View
                 style={{
                   flexDirection: 'row',
                   alignItems: 'center',
-                  backgroundColor: '#F3F4F6',
+                  backgroundColor: palette.muted,
                   borderRadius: 12,
                   paddingHorizontal: 12,
                   marginBottom: 12,
                 }}
               >
-                <Ionicons name="search" size={18} color="#9CA3AF" />
+                <Ionicons name="search" size={18} color={palette['muted-foreground']} />
                 <TextInput
                   value={flatSearch}
                   onChangeText={setFlatSearch}
                   placeholder="Search e.g. A-101 or floor 3"
-                  placeholderTextColor="#9CA3AF"
+                  placeholderTextColor={palette['muted-foreground']}
                   autoFocus
                   autoCapitalize="characters"
                   autoCorrect={false}
-                  className="flex-1 text-gray-900 text-base"
+                  className="flex-1 text-foreground text-base"
                   style={{ paddingVertical: 12, marginLeft: 8 }}
                 />
                 {flatSearch ? (
@@ -339,7 +342,7 @@ export default function ProfileSetupScreen() {
                     accessibilityLabel="Clear search"
                     hitSlop={10}
                   >
-                    <Ionicons name="close-circle" size={18} color="#9CA3AF" />
+                    <Ionicons name="close-circle" size={18} color={palette['muted-foreground']} />
                   </TouchableOpacity>
                 ) : null}
               </View>
@@ -354,11 +357,13 @@ export default function ProfileSetupScreen() {
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 20 }}
               ItemSeparatorComponent={() => (
-                <View style={{ height: 1, backgroundColor: '#F3F4F6' }} />
+                <View style={{ height: 1, backgroundColor: palette.muted }} />
               )}
               ListEmptyComponent={
                 <View style={{ paddingVertical: 32, alignItems: 'center' }}>
-                  <Text className="text-gray-400 text-base">No flats match "{flatSearch}"</Text>
+                  <Text className="text-muted-foreground text-base">
+                    No flats match "{flatSearch}"
+                  </Text>
                 </View>
               }
               renderItem={({ item: flat }) => {
@@ -381,17 +386,19 @@ export default function ProfileSetupScreen() {
                     <Ionicons
                       name={selected ? 'radio-button-on' : 'radio-button-off'}
                       size={22}
-                      color={selected ? '#821A52' : '#9CA3AF'}
+                      color={selected ? palette['primary-ink'] : palette['muted-foreground']}
                     />
                     <View style={{ marginLeft: 12, flex: 1 }}>
                       <Text
                         className={`text-base font-semibold ${
-                          selected ? 'text-primary-500' : 'text-gray-900'
+                          selected ? 'text-primary-500' : 'text-foreground'
                         }`}
                       >
                         Flat {flat.block}-{flat.number}
                       </Text>
-                      <Text className="text-gray-500 text-sm mt-0.5">Floor {flat.floor}</Text>
+                      <Text className="text-muted-foreground text-sm mt-0.5">
+                        Floor {flat.floor}
+                      </Text>
                     </View>
                   </TouchableOpacity>
                 );
@@ -401,26 +408,26 @@ export default function ProfileSetupScreen() {
         </Modal>
 
         {/* Emergency contact */}
-        <View className="bg-white rounded-2xl p-5 mb-4 border border-gray-100" style={cardShadow}>
-          <Text className="text-gray-900 text-xs font-bold tracking-widest uppercase mb-1">
+        <View className="bg-card rounded-2xl p-5 mb-4 border border-card-border" style={cardShadow}>
+          <Text className="text-foreground text-xs font-bold tracking-widest uppercase mb-1">
             Emergency contact
           </Text>
           <TextInput
-            className="bg-gray-100 rounded-xl p-4 text-gray-900 text-base border border-gray-200 mt-2"
+            className="bg-muted rounded-xl p-4 text-foreground text-base border border-border mt-2"
             value={emergencyContactName}
             onChangeText={setEmergencyContactName}
             placeholder="Contact person name"
-            placeholderTextColor="#9CA3AF"
+            placeholderTextColor={palette['muted-foreground']}
             textContentType="name"
             autoComplete="name"
             autoCapitalize="words"
           />
           <TextInput
-            className="bg-gray-100 rounded-xl p-4 text-gray-900 text-base border border-gray-200 mt-2.5"
+            className="bg-muted rounded-xl p-4 text-foreground text-base border border-border mt-2.5"
             value={emergencyContactPhone}
             onChangeText={setEmergencyContactPhone}
             placeholder="Contact phone number"
-            placeholderTextColor="#9CA3AF"
+            placeholderTextColor={palette['muted-foreground']}
             keyboardType="phone-pad"
             // Explicit phone content type so iOS smart-fill / Android autofill
             // suggest a contact phone, not the user's own phone or email.
@@ -430,13 +437,13 @@ export default function ProfileSetupScreen() {
         </View>
 
         {/* Consent */}
-        <View className="bg-white rounded-2xl p-5 mb-4 border border-gray-100" style={cardShadow}>
+        <View className="bg-card rounded-2xl p-5 mb-4 border border-card-border" style={cardShadow}>
           <View className="flex-row items-start justify-between">
             <View className="flex-1 mr-3">
-              <Text className="text-gray-900 text-base font-semibold mb-1.5">
+              <Text className="text-foreground text-base font-semibold mb-1.5">
                 Consent to use my details
               </Text>
-              <Text className="text-gray-500 text-sm leading-5">
+              <Text className="text-muted-foreground text-sm leading-5">
                 Marzi uses this information only for resident verification, notices, billing, and
                 emergency support.
               </Text>
@@ -447,7 +454,7 @@ export default function ProfileSetupScreen() {
                 hitSlop={8}
                 style={{ marginTop: 8, alignSelf: 'flex-start' }}
               >
-                <Text className="text-sm font-semibold" style={{ color: '#821A52' }}>
+                <Text className="text-sm font-semibold" style={{ color: palette['primary-ink'] }}>
                   Read our privacy policy
                 </Text>
               </Pressable>
@@ -455,8 +462,8 @@ export default function ProfileSetupScreen() {
             <Switch
               value={consentAccepted}
               onValueChange={setConsentAccepted}
-              trackColor={{ false: '#E5E7EB', true: '#F9D5E5' }}
-              thumbColor={consentAccepted ? '#821A52' : '#9CA3AF'}
+              trackColor={{ false: palette.border, true: '#F9D5E5' }}
+              thumbColor={consentAccepted ? palette.primary : '#9CA3AF'}
             />
           </View>
         </View>
@@ -465,12 +472,12 @@ export default function ProfileSetupScreen() {
         {selectedFlat && (
           <View className="bg-primary-50 rounded-2xl p-5 mb-4 border border-primary-200">
             <View className="flex-row items-center mb-2">
-              <Ionicons name="checkmark-circle" size={16} color="#821A52" />
+              <Ionicons name="checkmark-circle" size={16} color={palette['primary-ink']} />
               <Text className="text-primary-500 text-xs font-bold tracking-widest uppercase ml-1.5">
                 Ready to submit
               </Text>
             </View>
-            <Text className="text-gray-700 text-base leading-5">
+            <Text className="text-foreground text-base leading-5">
               {name || 'Resident'} will be linked to Flat {selectedFlat.block}-{selectedFlat.number}{' '}
               as an {residentType === 'OWNER' ? 'owner' : 'tenant'}.
             </Text>

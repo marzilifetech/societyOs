@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { View, FlatList, TouchableOpacity, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette, tones } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { ErrorCard } from '../../src/components/ErrorCard';
@@ -27,8 +28,18 @@ const cardShadow = {
 const STATUS_CONFIG: Record<string, { bg: string; fg: string; icon: IoniconName; label: string }> =
   {
     EXPECTED: { bg: rd.amberSoft, fg: rd.amberInk, icon: 'time', label: 'Expected' },
-    CHECKED_IN: { bg: rd.greenSoft, fg: '#1F7A45', icon: 'checkmark-circle', label: 'Checked In' },
-    CHECKED_OUT: { bg: rd.inkSoft, fg: '#4B5563', icon: 'log-out', label: 'Checked Out' },
+    CHECKED_IN: {
+      bg: rd.greenSoft,
+      fg: tones.success.ink,
+      icon: 'checkmark-circle',
+      label: 'Checked In',
+    },
+    CHECKED_OUT: {
+      bg: rd.inkSoft,
+      fg: palette['muted-foreground'],
+      icon: 'log-out',
+      label: 'Checked Out',
+    },
     DENIED: { bg: rd.crimsonSoft, fg: rd.crimson, icon: 'close-circle', label: 'Denied' },
   };
 
@@ -62,7 +73,7 @@ export default function VisitorsTab() {
   const pendingCount = sorted.filter((v) => v.approvalStatus === 'PENDING').length;
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView className="flex-1 bg-background">
       <View className="px-6 pt-4 pb-3 flex-row justify-between items-center">
         <Display size="md">Visitors</Display>
         <TouchableOpacity
@@ -77,11 +88,11 @@ export default function VisitorsTab() {
       </View>
 
       {pendingCount > 0 && (
-        <View className="mx-6 mb-2 rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3">
-          <Text className="text-sm font-semibold text-amber-900">
+        <View className="mx-6 mb-2 rounded-2xl bg-tone-progress border border-tone-progress-border px-4 py-3">
+          <Text className="text-sm font-semibold text-tone-progress-ink">
             {pendingCount} entry request{pendingCount > 1 ? 's' : ''} waiting for you
           </Text>
-          <Text className="text-xs text-amber-700 mt-0.5">
+          <Text className="text-xs text-tone-progress-ink mt-0.5">
             Someone is at the gate. Tap to approve or deny.
           </Text>
         </View>
@@ -107,13 +118,13 @@ export default function VisitorsTab() {
               }
             : (STATUS_CONFIG[item.status] ?? {
                 bg: rd.inkSoft,
-                fg: '#4B5563',
+                fg: palette['muted-foreground'],
                 icon: 'person' as IoniconName,
                 label: item.status?.replace('_', ' ') ?? '',
               });
           return (
             <TouchableOpacity
-              className="bg-white border border-gray-100 rounded-2xl px-4 py-4 mb-3"
+              className="bg-card border border-card-border rounded-2xl px-4 py-4 mb-3"
               style={cardShadow}
               onPress={() =>
                 router.push(
@@ -125,11 +136,11 @@ export default function VisitorsTab() {
             >
               <View className="flex-row justify-between items-start">
                 <View className="flex-1">
-                  <Text className="text-base font-semibold text-gray-900">{item.name}</Text>
+                  <Text className="text-base font-semibold text-foreground">{item.name}</Text>
                   {item.purpose && (
-                    <Text className="text-sm text-gray-500 mt-0.5">{item.purpose}</Text>
+                    <Text className="text-sm text-muted-foreground mt-0.5">{item.purpose}</Text>
                   )}
-                  <Text className="text-xs text-gray-400 mt-1">
+                  <Text className="text-xs text-muted-foreground mt-1">
                     {new Date(item.createdAt).toLocaleDateString('en-IN')}
                   </Text>
                 </View>
@@ -164,7 +175,7 @@ export default function VisitorsTab() {
               <Display size="sm" align="center" style={{ marginBottom: 6 }}>
                 No visitors yet
               </Display>
-              <Text className="text-gray-400 text-sm text-center">
+              <Text className="text-muted-foreground text-sm text-center">
                 Invite a guest and we'll create a gate pass code they can show at the gate.
               </Text>
             </View>

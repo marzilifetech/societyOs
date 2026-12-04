@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette, tones } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { api } from '../../src/lib/api';
@@ -51,7 +52,7 @@ export default function MaintenanceScreen() {
   const recentPaid = bills?.filter((b: any) => b.status === 'SUCCESS').slice(0, 3) ?? [];
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView className="flex-1 bg-background">
       <View className="px-6 pt-4 pb-3 flex-row items-center gap-3">
         <TouchableOpacity
           onPress={() => router.back()}
@@ -59,22 +60,22 @@ export default function MaintenanceScreen() {
           accessibilityRole="button"
           accessibilityLabel="Go back"
         >
-          <Ionicons name="chevron-back" size={24} color="#374151" />
+          <Ionicons name="chevron-back" size={24} color={palette.foreground} />
         </TouchableOpacity>
         <View>
-          <Text className="text-2xl font-bold text-gray-900">Maintenance</Text>
-          <Text className="text-sm text-gray-500">Your society dues</Text>
+          <Text className="text-2xl font-bold text-foreground">Maintenance</Text>
+          <Text className="text-sm text-muted-foreground">Your society dues</Text>
         </View>
       </View>
 
       {isLoading ? (
         <View className="flex-1 items-center justify-center">
-          <ActivityIndicator color="#821A52" size="large" />
+          <ActivityIndicator color={palette['primary-ink']} size="large" />
         </View>
       ) : isError ? (
         <View className="flex-1 items-center justify-center px-8">
-          <Ionicons name="alert-circle" size={40} color="#DC2626" />
-          <Text className="text-gray-900 text-lg font-semibold mb-4 mt-3">
+          <Ionicons name="alert-circle" size={40} color={tones.danger.ink} />
+          <Text className="text-foreground text-lg font-semibold mb-4 mt-3">
             Failed to load bills
           </Text>
           <TouchableOpacity
@@ -97,18 +98,20 @@ export default function MaintenanceScreen() {
                 await refetch();
                 setRefreshing(false);
               }}
-              tintColor="#821A52"
+              tintColor={palette['primary-ink']}
             />
           }
           contentContainerStyle={{ padding: 24, paddingBottom: 40 }}
         >
           {/* Overdue warning */}
           {hasOverdue && (
-            <View className="bg-red-50 border border-red-200 rounded-2xl p-4 mb-4 flex-row items-center gap-3">
-              <Ionicons name="alert-circle" size={28} color="#DC2626" />
+            <View className="bg-tone-danger border border-tone-danger-border rounded-2xl p-4 mb-4 flex-row items-center gap-3">
+              <Ionicons name="alert-circle" size={28} color={tones.danger.ink} />
               <View className="flex-1">
-                <Text className="text-red-700 text-base font-semibold">Overdue Payment</Text>
-                <Text className="text-red-600 text-sm mt-0.5">
+                <Text className="text-tone-danger-ink text-base font-semibold">
+                  Overdue Payment
+                </Text>
+                <Text className="text-tone-danger-ink text-sm mt-0.5">
                   Late fees may apply. Please pay at the society office as soon as possible.
                 </Text>
               </View>
@@ -118,22 +121,28 @@ export default function MaintenanceScreen() {
           {/* Current dues card */}
           {pending.length > 0 && (
             <View
-              className="bg-white border border-gray-100 rounded-2xl p-5 mb-6"
+              className="bg-card border border-card-border rounded-2xl p-5 mb-6"
               style={cardShadow}
             >
               <View className="flex-row items-center gap-2 mb-1">
-                <Ionicons name="cash" size={18} color="#821A52" />
-                <Text className="text-gray-500 text-sm">Total Outstanding</Text>
+                <Ionicons name="cash" size={18} color={palette['primary-ink']} />
+                <Text className="text-muted-foreground text-sm">Total Outstanding</Text>
               </View>
               <Text
-                className={`text-4xl font-bold mb-1 ${hasOverdue ? 'text-red-600' : 'text-gray-900'}`}
+                className={`text-4xl font-bold mb-1 ${hasOverdue ? 'text-tone-danger-ink' : 'text-foreground'}`}
               >
                 ₹{totalDue.toLocaleString('en-IN')}
               </Text>
               {pending[0]?.dueDate && (
                 <View className="flex-row items-center gap-1.5 mb-4">
-                  <Ionicons name="time" size={14} color={hasOverdue ? '#DC2626' : '#6B7280'} />
-                  <Text className={`text-base ${hasOverdue ? 'text-red-600' : 'text-gray-500'}`}>
+                  <Ionicons
+                    name="time"
+                    size={14}
+                    color={hasOverdue ? tones.danger.ink : palette['muted-foreground']}
+                  />
+                  <Text
+                    className={`text-base ${hasOverdue ? 'text-tone-danger-ink' : 'text-muted-foreground'}`}
+                  >
                     Due:{' '}
                     {new Date(pending[0].dueDate).toLocaleDateString('en-IN', {
                       day: 'numeric',
@@ -144,9 +153,9 @@ export default function MaintenanceScreen() {
               )}
               {/* Payments are made at the society office — the app has no payment
                   gateway. This states it plainly instead of offering a Pay button. */}
-              <View className="bg-gray-50 rounded-xl p-3 flex-row items-start gap-2">
-                <Ionicons name="business-outline" size={18} color="#821A52" />
-                <Text className="text-gray-600 text-sm flex-1 leading-5">
+              <View className="bg-background rounded-xl p-3 flex-row items-start gap-2">
+                <Ionicons name="business-outline" size={18} color={palette['primary-ink']} />
+                <Text className="text-muted-foreground text-sm flex-1 leading-5">
                   Please pay at the society office. Your bill is marked paid here once the office
                   records it.
                 </Text>
@@ -160,17 +169,17 @@ export default function MaintenanceScreen() {
               resident who pays on time. */}
           {pending.length === 0 && (
             <View
-              className="bg-white border border-gray-100 rounded-2xl p-6 mb-6 items-center"
+              className="bg-card border border-card-border rounded-2xl p-6 mb-6 items-center"
               style={cardShadow}
             >
               <View
                 className="rounded-full items-center justify-center mb-3"
-                style={{ width: 56, height: 56, backgroundColor: '#E7F4EC' }}
+                style={{ width: 56, height: 56, backgroundColor: tones.success.surface }}
               >
-                <Ionicons name="checkmark-circle" size={30} color="#1F7A45" />
+                <Ionicons name="checkmark-circle" size={30} color={tones.success.ink} />
               </View>
-              <Text className="text-gray-900 text-lg font-semibold mb-1">No dues right now</Text>
-              <Text className="text-gray-500 text-sm text-center leading-5">
+              <Text className="text-foreground text-lg font-semibold mb-1">No dues right now</Text>
+              <Text className="text-muted-foreground text-sm text-center leading-5">
                 {recentPaid.length > 0
                   ? 'You are all paid up. New bills will show here as soon as they are raised.'
                   : 'When your society raises a maintenance bill, it will appear here.'}
@@ -182,7 +191,7 @@ export default function MaintenanceScreen() {
           {recentPaid.length > 0 && (
             <View className="mb-6">
               <View className="flex-row justify-between items-center mb-3">
-                <Text className="text-gray-900 text-lg font-semibold">Recent Payments</Text>
+                <Text className="text-foreground text-lg font-semibold">Recent Payments</Text>
                 <TouchableOpacity
                   onPress={() => router.push('/maintenance/bills' as any)}
                   accessibilityRole="button"
@@ -195,31 +204,31 @@ export default function MaintenanceScreen() {
                 <TouchableOpacity
                   key={bill.id}
                   onPress={() => router.push(`/maintenance/bills/${bill.id}` as any)}
-                  className="bg-white border border-gray-100 rounded-2xl p-4 mb-3 flex-row items-center"
+                  className="bg-card border border-card-border rounded-2xl p-4 mb-3 flex-row items-center"
                   style={cardShadow}
                   accessibilityRole="button"
                   accessibilityLabel={`View bill for ${new Date(`${bill.month}-01`).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}`}
                 >
-                  <View className="w-10 h-10 rounded-xl bg-green-100 items-center justify-center mr-3">
-                    <Ionicons name="receipt" size={20} color="#16A34A" />
+                  <View className="w-10 h-10 rounded-xl bg-tone-success items-center justify-center mr-3">
+                    <Ionicons name="receipt" size={20} color={tones.success.ink} />
                   </View>
                   <View className="flex-1">
-                    <Text className="text-gray-900 text-base font-semibold">
+                    <Text className="text-foreground text-base font-semibold">
                       {new Date(`${bill.month}-01`).toLocaleDateString('en-IN', {
                         month: 'long',
                         year: 'numeric',
                       })}
                     </Text>
-                    <Text className="text-gray-500 text-sm mt-0.5">
+                    <Text className="text-muted-foreground text-sm mt-0.5">
                       {bill.description ?? 'Society Maintenance'}
                     </Text>
                   </View>
                   <View className="items-end gap-1">
-                    <Text className="text-gray-900 text-base font-bold">
+                    <Text className="text-foreground text-base font-bold">
                       ₹{bill.amount.toLocaleString('en-IN')}
                     </Text>
-                    <View className="bg-green-100 rounded-full px-2.5 py-0.5">
-                      <Text className="text-green-700 text-xs font-semibold">Paid</Text>
+                    <View className="bg-tone-success rounded-full px-2.5 py-0.5">
+                      <Text className="text-tone-success-ink text-xs font-semibold">Paid</Text>
                     </View>
                   </View>
                 </TouchableOpacity>
@@ -229,12 +238,12 @@ export default function MaintenanceScreen() {
 
           <TouchableOpacity
             onPress={() => router.push('/maintenance/bills' as any)}
-            className="bg-white border border-gray-100 rounded-2xl py-4 items-center flex-row justify-center gap-2"
+            className="bg-card border border-card-border rounded-2xl py-4 items-center flex-row justify-center gap-2"
             style={cardShadow}
             accessibilityRole="button"
             accessibilityLabel="View all maintenance bills"
           >
-            <Ionicons name="document-text" size={18} color="#821A52" />
+            <Ionicons name="document-text" size={18} color={palette['primary-ink']} />
             <Text className="text-primary-500 text-base font-semibold">View All Bills</Text>
           </TouchableOpacity>
         </ScrollView>

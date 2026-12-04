@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ScrollView, View, TouchableOpacity, TextInput, Alert, Switch, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { api } from '../../src/lib/api';
@@ -61,15 +62,15 @@ export default function AddDomesticHelpScreen() {
   });
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView className="flex-1 bg-background">
       <View className="px-6 pt-4 pb-2 flex-row items-center">
         <TouchableOpacity
           onPress={() => router.back()}
           style={{ minHeight: 48, justifyContent: 'center', marginRight: 12 }}
         >
-          <Ionicons name="chevron-back" size={24} color="#821A52" />
+          <Ionicons name="chevron-back" size={24} color={palette['primary-ink']} />
         </TouchableOpacity>
-        <Text className="text-2xl font-bold text-gray-900">Register Helper</Text>
+        <Text className="text-2xl font-bold text-foreground">Register Helper</Text>
       </View>
 
       <ScrollView
@@ -80,7 +81,7 @@ export default function AddDomesticHelpScreen() {
         <TouchableOpacity
           onPress={handlePickPhoto}
           disabled={uploading}
-          className="self-center w-24 h-24 rounded-full bg-gray-50 border border-gray-200 items-center justify-center mb-6 overflow-hidden"
+          className="self-center w-24 h-24 rounded-full bg-background border border-border items-center justify-center mb-6 overflow-hidden"
           accessibilityRole="button"
           accessibilityLabel="Add photo of helper"
         >
@@ -88,27 +89,27 @@ export default function AddDomesticHelpScreen() {
             <Image source={{ uri: localPhotoUri }} style={{ width: 96, height: 96 }} />
           ) : (
             <>
-              <Ionicons name="camera-outline" size={28} color="#9CA3AF" />
-              <Text className="text-gray-500 text-xs mt-1">
+              <Ionicons name="camera-outline" size={28} color={palette['muted-foreground']} />
+              <Text className="text-muted-foreground text-xs mt-1">
                 {uploading ? 'Uploading…' : 'Add Photo'}
               </Text>
             </>
           )}
         </TouchableOpacity>
 
-        <Text className="text-gray-500 text-sm font-semibold mb-2 uppercase tracking-wide">
+        <Text className="text-muted-foreground text-sm font-semibold mb-2 uppercase tracking-wide">
           Full Name
         </Text>
         <TextInput
           value={name}
           onChangeText={setName}
           placeholder="e.g. Ramu Kaka"
-          placeholderTextColor="#9CA3AF"
-          className="bg-gray-100 rounded-2xl px-4 py-4 text-gray-900 text-lg mb-5"
+          placeholderTextColor={palette['muted-foreground']}
+          className="bg-muted rounded-2xl px-4 py-4 text-foreground text-lg mb-5"
           style={{ minHeight: 56 }}
         />
 
-        <Text className="text-gray-500 text-sm font-semibold mb-3 uppercase tracking-wide">
+        <Text className="text-muted-foreground text-sm font-semibold mb-3 uppercase tracking-wide">
           Role
         </Text>
         <View className="flex-row flex-wrap gap-2 mb-5">
@@ -121,14 +122,14 @@ export default function AddDomesticHelpScreen() {
                 className="rounded-2xl px-4 py-3"
                 style={{
                   minHeight: 48,
-                  backgroundColor: isActive ? '#821A52' : '#F9FAFB',
+                  backgroundColor: isActive ? palette.primary : palette.background,
                   borderWidth: 1,
-                  borderColor: isActive ? '#821A52' : '#E5E7EB',
+                  borderColor: isActive ? palette.primary : palette.border,
                 }}
               >
                 <Text
                   className="font-semibold text-sm"
-                  style={{ color: isActive ? '#fff' : '#6B7280' }}
+                  style={{ color: isActive ? '#fff' : palette['muted-foreground'] }}
                 >
                   {r}
                 </Text>
@@ -137,32 +138,34 @@ export default function AddDomesticHelpScreen() {
           })}
         </View>
 
-        <Text className="text-gray-500 text-sm font-semibold mb-2 uppercase tracking-wide">
+        <Text className="text-muted-foreground text-sm font-semibold mb-2 uppercase tracking-wide">
           Phone Number
         </Text>
         <TextInput
           value={phone}
           onChangeText={setPhone}
           placeholder="+91 98765 43210"
-          placeholderTextColor="#9CA3AF"
+          placeholderTextColor={palette['muted-foreground']}
           keyboardType="phone-pad"
-          className="bg-gray-100 rounded-2xl px-4 py-4 text-gray-900 text-lg mb-5"
+          className="bg-muted rounded-2xl px-4 py-4 text-foreground text-lg mb-5"
           style={{ minHeight: 56 }}
         />
 
         <View
-          className="flex-row items-center justify-between bg-gray-50 border border-gray-200 rounded-2xl px-4 py-4 mb-8"
+          className="flex-row items-center justify-between bg-background border border-border rounded-2xl px-4 py-4 mb-8"
           style={{ minHeight: 64 }}
         >
           <View>
-            <Text className="text-gray-900 text-base font-semibold">Gate Access</Text>
-            <Text className="text-gray-500 text-sm mt-0.5">Allow entry via gate QR scan</Text>
+            <Text className="text-foreground text-base font-semibold">Gate Access</Text>
+            <Text className="text-muted-foreground text-sm mt-0.5">
+              Allow entry via gate QR scan
+            </Text>
           </View>
           <Switch
             value={gateAccess}
             onValueChange={setGateAccess}
-            trackColor={{ false: '#E5E7EB', true: '#821A52' }}
-            thumbColor="#fff"
+            trackColor={{ false: palette.border, true: palette.primary }}
+            thumbColor={palette.card}
           />
         </View>
 

@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { ScrollView, View, TouchableOpacity, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { UNFINISHED_SCREENS_ENABLED } from '../../src/lib/features';
@@ -52,7 +53,7 @@ function LanguageScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView className="flex-1 bg-background">
       <View className="px-6 pt-4 pb-2 flex-row items-center">
         <TouchableOpacity
           onPress={() => router.back()}
@@ -60,35 +61,35 @@ function LanguageScreen() {
           accessibilityRole="button"
           accessibilityLabel="Go back"
         >
-          <Ionicons name="chevron-back" size={24} color="#111827" />
+          <Ionicons name="chevron-back" size={24} color={palette.foreground} />
         </TouchableOpacity>
-        <Text className="text-2xl font-bold text-gray-900">Language</Text>
+        <Text className="text-2xl font-bold text-foreground">Language</Text>
       </View>
 
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 48, paddingTop: 8 }}
       >
-        <Text className="text-gray-500 text-sm mb-4">
+        <Text className="text-muted-foreground text-sm mb-4">
           Pick your preferred language. Restart the app to apply.
         </Text>
 
-        <View className="bg-gray-50 border border-gray-200 rounded-2xl overflow-hidden mb-6">
+        <View className="bg-background border border-border rounded-2xl overflow-hidden mb-6">
           {LANGUAGES.map((lang, i) => {
             const active = selected === lang.code;
             return (
               <TouchableOpacity
                 key={lang.code}
                 onPress={() => setSelected(lang.code)}
-                className={`flex-row items-center px-4 py-4 ${i < LANGUAGES.length - 1 ? 'border-b border-gray-200' : ''}`}
+                className={`flex-row items-center px-4 py-4 ${i < LANGUAGES.length - 1 ? 'border-b border-border' : ''}`}
                 style={{ minHeight: 56 }}
                 accessibilityRole="button"
                 accessibilityLabel={`Select ${lang.label}`}
               >
                 <View className="flex-1">
-                  <Text className="text-gray-900 text-base font-semibold">{lang.native}</Text>
-                  <Text className="text-gray-500 text-xs">{lang.label}</Text>
+                  <Text className="text-foreground text-base font-semibold">{lang.native}</Text>
+                  <Text className="text-muted-foreground text-xs">{lang.label}</Text>
                 </View>
-                {active && <Ionicons name="checkmark" size={20} color="#821A52" />}
+                {active && <Ionicons name="checkmark" size={20} color={palette['primary-ink']} />}
               </TouchableOpacity>
             );
           })}

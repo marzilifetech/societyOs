@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette, tones } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { Tappable } from './ui/Tappable';
@@ -46,7 +47,7 @@ export type DeliveryPayload = {
 
 type Decision = 'APPROVE' | 'LEAVE_AT_SECURITY' | 'REJECT';
 
-const PRIMARY = '#821A52';
+const PRIMARY = palette.primary;
 const APPROVE_GREEN = '#16A34A';
 const LEAVE_AMBER = '#D97706';
 const REJECT_RED = '#DC2626';
@@ -110,7 +111,7 @@ export function DeliveryApprovalModal({
                 <Image source={{ uri: payload.photoUrl }} style={styles.photo} resizeMode="cover" />
               ) : (
                 <View style={[styles.photo, styles.photoFallback]}>
-                  <Ionicons name="person" size={88} color="#9CA3AF" />
+                  <Ionicons name="person" size={88} color={palette['muted-foreground']} />
                 </View>
               )}
             </View>
@@ -191,24 +192,30 @@ export function DeliveryApprovalModal({
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FFFFFF' },
+  container: { flex: 1, backgroundColor: palette.background },
   content: { flexGrow: 1, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24 },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 16 },
   headerText: { fontSize: 14, fontWeight: '700', color: PRIMARY, letterSpacing: 0.5 },
   photoWrap: { width: '100%', alignItems: 'center', marginBottom: 20 },
-  photo: { width: '100%', height: 320, borderRadius: 20, backgroundColor: '#F3F4F6' },
+  photo: { width: '100%', height: 320, borderRadius: 20, backgroundColor: palette.muted },
   photoFallback: { alignItems: 'center', justifyContent: 'center' },
   partnerPill: {
     alignSelf: 'center',
-    backgroundColor: '#FEF3C7',
+    backgroundColor: tones.warning.surface,
     paddingHorizontal: 14,
     paddingVertical: 6,
     borderRadius: 999,
     marginBottom: 10,
   },
-  partnerText: { fontSize: 12, fontWeight: '800', color: '#92400E', letterSpacing: 1 },
-  name: { fontSize: 22, fontWeight: '800', color: '#111827', textAlign: 'center', marginBottom: 6 },
-  sub: { fontSize: 15, color: '#4B5563', textAlign: 'center', marginBottom: 24 },
+  partnerText: { fontSize: 12, fontWeight: '800', color: tones.warning.ink, letterSpacing: 1 },
+  name: {
+    fontSize: 22,
+    fontWeight: '800',
+    color: palette.foreground,
+    textAlign: 'center',
+    marginBottom: 6,
+  },
+  sub: { fontSize: 15, color: palette['muted-foreground'], textAlign: 'center', marginBottom: 24 },
   buttons: { width: '100%', gap: 12 },
   actionBtn: {
     flexDirection: 'row',
@@ -226,7 +233,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: palette.card,
     borderWidth: 2,
     borderColor: REJECT_RED,
   },

@@ -17,6 +17,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { ErrorCard } from '../../src/components/ErrorCard';
@@ -130,7 +131,7 @@ function VerticalStepper({ status }: { status: string }) {
                   borderRadius: 18,
                   alignItems: 'center',
                   justifyContent: 'center',
-                  backgroundColor: done ? rd.greenSoft : current ? '#FFFFFF' : rd.inkSoft,
+                  backgroundColor: done ? rd.greenSoft : current ? palette.card : rd.inkSoft,
                   borderWidth: current ? 2 : 0,
                   borderColor: current ? rd.green : 'transparent',
                 }}
@@ -275,7 +276,7 @@ export default function ComplaintDetailScreen() {
       <View
         style={{
           flex: 1,
-          backgroundColor: '#FFFFFF',
+          backgroundColor: palette.background,
           alignItems: 'center',
           justifyContent: 'center',
         }}
@@ -287,7 +288,7 @@ export default function ComplaintDetailScreen() {
 
   if (isError && !complaint) {
     return (
-      <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+      <View style={{ flex: 1, backgroundColor: palette.background }}>
         <ScreenHeader title="Track Complaint" />
         <ErrorCard
           message="This complaint couldn't be loaded. Please try again — your complaint is safe."
@@ -302,7 +303,7 @@ export default function ComplaintDetailScreen() {
       <View
         style={{
           flex: 1,
-          backgroundColor: '#FFFFFF',
+          backgroundColor: palette.background,
           alignItems: 'center',
           justifyContent: 'center',
           paddingHorizontal: 40,
@@ -355,7 +356,7 @@ export default function ComplaintDetailScreen() {
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+    <View style={{ flex: 1, backgroundColor: palette.background }}>
       <ScreenHeader
         title={isResolved ? 'Track Request' : 'Track Complaint'}
         trailing={isResolved ? historyBtn : undefined}
@@ -580,7 +581,11 @@ export default function ComplaintDetailScreen() {
       {/* Footer */}
       <SafeAreaView
         edges={['bottom']}
-        style={{ backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: rd.cardBorder }}
+        style={{
+          backgroundColor: palette.background,
+          borderTopWidth: 1,
+          borderTopColor: rd.cardBorder,
+        }}
       >
         <View
           style={{ paddingHorizontal: t.screenPadding, paddingTop: 12, paddingBottom: 6, gap: 10 }}
@@ -613,7 +618,7 @@ export default function ComplaintDetailScreen() {
             <SafeAreaView
               edges={['bottom']}
               style={{
-                backgroundColor: '#FFFFFF',
+                backgroundColor: palette.background,
                 borderTopLeftRadius: 24,
                 borderTopRightRadius: 24,
                 overflow: 'hidden',

@@ -1,12 +1,12 @@
 export const STATUS_STEPS = ['PENDING', 'ASSIGNED', 'IN_PROGRESS', 'COMPLETED'];
 
 export const STATUS_META: Record<string, { label: string; color: string; bg: string }> = {
-  PENDING: { label: 'Pending', color: 'text-blue-700', bg: 'bg-blue-100' },
+  PENDING: { label: 'Pending', color: 'text-tone-info-ink', bg: 'bg-tone-info' },
   ASSIGNED: { label: 'Assigned', color: 'text-purple-700', bg: 'bg-purple-100' },
-  IN_PROGRESS: { label: 'In Progress', color: 'text-amber-700', bg: 'bg-amber-100' },
-  COMPLETED: { label: 'Completed', color: 'text-green-700', bg: 'bg-green-100' },
-  REJECTED: { label: 'Rejected', color: 'text-red-700', bg: 'bg-red-100' },
-  CLOSED: { label: 'Closed', color: 'text-gray-600', bg: 'bg-gray-100' },
+  IN_PROGRESS: { label: 'In Progress', color: 'text-tone-progress-ink', bg: 'bg-tone-progress' },
+  COMPLETED: { label: 'Completed', color: 'text-tone-success-ink', bg: 'bg-tone-success' },
+  REJECTED: { label: 'Rejected', color: 'text-tone-danger-ink', bg: 'bg-tone-danger' },
+  CLOSED: { label: 'Closed', color: 'text-muted-foreground', bg: 'bg-muted' },
 };
 
 export function canRate(status: string, hasRating: boolean) {
