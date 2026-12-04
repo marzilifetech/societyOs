@@ -42,3 +42,6 @@ export { PageHeader, type PageHeaderProps } from './PageHeader';
 export { DataTable, type DataColumn, type DataTableProps, type SortState } from './DataTable';
 export { Pagination, type PaginationProps } from './Pagination';
 export { Tabs, type TabItem, type TabsProps } from './Tabs';
+export { AppShell, type AppShellProps } from './AppShell';
+export { SidebarNav, type NavItem, type NavSection, type SidebarNavProps } from './SidebarNav';
+export { TopBar, type TopBarProps } from './TopBar';

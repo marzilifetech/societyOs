@@ -25,6 +25,7 @@ import type {
   Tone,
 } from '@marzi/ui-core';
 
+import { AppShell } from './AppShell';
 import { AsyncState } from './AsyncState';
 import { Badge, StatusChip } from './Badge';
 import { Banner } from './Banner';
@@ -45,6 +46,7 @@ import { Pagination } from './Pagination';
 import { Popover } from './Popover';
 import { SegmentedControl } from './SegmentedControl';
 import { Select } from './Select';
+import { SidebarNav } from './SidebarNav';
 import { Skeleton } from './Skeleton';
 import { Spinner } from './Spinner';
 import { Stat } from './Stat';
@@ -61,6 +63,7 @@ import { TextField } from './TextField';
 import { TextLink } from './TextLink';
 import { showToast, ToastHost } from './Toast';
 import { Tooltip } from './Tooltip';
+import { TopBar } from './TopBar';
 
 const TONES: Tone[] = [
   'primary',
@@ -108,6 +111,8 @@ const ASYNC: AsyncStateName[] = [
 ];
 
 const noop = () => undefined;
+/** Overlays render into a portal on <body>, so they are checked there. */
+const onBody = () => ({ container: document.body });
 function Glyph() {
   return (
     <svg viewBox="0 0 24 24">
@@ -361,6 +366,59 @@ function Admin() {
   );
 }
 
+function ConsoleFrame() {
+  return (
+    <AppShell
+      sidebar={
+        <SidebarNav
+          header={<p className="px-6 py-5 text-headline">Marzi</p>}
+          sections={[
+            {
+              items: [
+                { href: '/dashboard', label: 'Dashboard', icon: <Glyph />, active: true },
+                {
+                  href: '/residents',
+                  label: 'Residents',
+                  icon: <Glyph />,
+                  badge: { count: 3, label: 'waiting for approval' },
+                },
+              ],
+            },
+            { title: 'Money', items: [{ href: '/maintenance', label: 'Maintenance' }] },
+          ]}
+          footer={
+            <div className="border-t border-border p-3">
+              <Button tone="ghost" fullWidth onPress={noop}>
+                Sign out
+              </Button>
+            </div>
+          }
+        />
+      }
+      topBar={
+        <TopBar
+          end={
+            <Button size="sm" tone="outline" onPress={noop}>
+              Help
+            </Button>
+          }
+        >
+          Green Meadows
+        </TopBar>
+      }
+    >
+      <PageHeader title="Dashboard" />
+    </AppShell>
+  );
+}
+
+async function renderDrawer() {
+  render(<ConsoleFrame />);
+  await userEvent.click(screen.getByRole('button', { name: 'Menu' }));
+  await screen.findByRole('dialog', { name: 'Menu' });
+  return onBody();
+}
+
 /** One AsyncState per state, each in its own section: each has a status region. */
 function States() {
   return (
@@ -391,9 +449,6 @@ async function renderToasts() {
   await screen.findByText('Toast neutral');
   return view;
 }
-
-/** Overlays render into a portal on <body>, so they are checked there. */
-const onBody = () => ({ container: document.body });
 
 async function renderDialog() {
   render(
@@ -466,6 +521,8 @@ describe.each([
   ['components', async () => render(<Gallery />)],
   ['form controls', async () => render(<Forms />)],
   ['admin blocks', async () => render(<Admin />)],
+  ['console frame', async () => render(<ConsoleFrame />)],
+  ['navigation drawer', renderDrawer],
   ['screen states', async () => render(<States />)],
   ['toasts', renderToasts],
   ['dialog', renderDialog],
