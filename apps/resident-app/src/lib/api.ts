@@ -192,6 +192,13 @@ export const api = {
   delete<T>(path: string): Promise<T> {
     return withTimeout(_base.delete<T>(path)).catch(mapError);
   },
+  /**
+   * Refresh the session now, as a 401 would (joins one already running). The
+   * backend re-parks the resident's Marzi session on every refresh.
+   */
+  refreshSession(): Promise<boolean> {
+    return _base.refreshSession();
+  },
 };
 
 /**

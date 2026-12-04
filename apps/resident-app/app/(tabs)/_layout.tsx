@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { Tabs, router } from 'expo-router';
 import { useEffect } from 'react';
-import { View } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { palette } from '@marzi/tokens/native';
@@ -23,11 +23,22 @@ interface TabIconProps {
   label: string;
 }
 
+/** Tabs in the bar. Each icon takes an equal share of the screen, at most 64dp. */
+const TAB_COUNT = 6;
+const TAB_MAX_WIDTH = 64;
+
 function TabIcon({ focused, name, label }: TabIconProps) {
   const t = useTheme();
+  // Six tabs at a fixed 64dp need 384dp — wider than a 360dp phone.
+  const { width } = useWindowDimensions();
+  const itemWidth = Math.min(TAB_MAX_WIDTH, Math.floor(width / TAB_COUNT));
   const color = focused ? t.accentPrimary : t.textMuted;
   return (
-    <View className="items-center pt-1" style={{ width: 64 }}>
+    <View
+      className="items-center pt-1"
+      style={{ width: itemWidth }}
+      testID={`tab-icon-${label.toLowerCase()}`}
+    >
       <Ionicons name={name} size={22} color={color} />
       <Text
         numberOfLines={1}
@@ -123,6 +134,19 @@ export default function TabsLayout() {
                 focused={focused}
                 name={focused ? 'calendar' : 'calendar-outline'}
                 label="Events"
+              />
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="marzi"
+          options={{
+            tabBarAccessibilityLabel: 'Marzi events',
+            tabBarIcon: ({ focused }: { focused: boolean }) => (
+              <TabIcon
+                focused={focused}
+                name={focused ? 'ticket' : 'ticket-outline'}
+                label="Marzi"
               />
             ),
           }}
