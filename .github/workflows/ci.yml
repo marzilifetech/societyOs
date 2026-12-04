@@ -83,6 +83,8 @@ jobs:
             dir: packages/ui-core
           - target: ui-native
             dir: packages/ui-native
+          - target: ui-web
+            dir: packages/ui-web
     steps:
       - uses: actions/checkout@v4
 
@@ -150,6 +152,10 @@ jobs:
           # it carries its own suite: behaviour, a11y and both token scales.
           - target: ui-native
             dir: packages/ui-native
+          # ui-web (admin-web, /care): vitest + jsdom. Behaviour, axe WCAG 2.2
+          # A/AA, and every rendered class checked against the token theme.
+          - target: ui-web
+            dir: packages/ui-web
           # The local lint rules' RuleTester cases (tokens run in their own job).
           - target: eslint-config
             dir: packages/eslint-config
@@ -215,6 +221,8 @@ jobs:
             dir: packages/ui-core
           - target: ui-native
             dir: packages/ui-native
+          - target: ui-web
+            dir: packages/ui-web
     steps:
       - uses: actions/checkout@v4
 

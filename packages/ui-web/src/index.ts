@@ -1,0 +1,22 @@
+/**
+ * @marzi/ui-web — the React DOM renderers, for admin-web and the in-app /care
+ * portal.
+ *
+ * Colours, type, radii, shadows and motion are Tailwind classes resolved from
+ * @marzi/tokens (`@marzi/tokens/tailwind` + `@marzi/tokens/css` in the app);
+ * props come from the @marzi/ui-core contracts, shared with ui-native. The
+ * app's Tailwind `content` must include this package's src.
+ *
+ * Never imports react-native: admin-web's dependency closure is exactly what
+ * amplify.yml installs. See docs/guidelines/ARCHITECTURE.md §3.1.
+ */
+
+export { cn, ROLE_KEYS } from './cn';
+export { Text, TEXT_TONE, TEXT_VARIANT, type TextProps } from './Text';
+export { Heading, type HeadingProps } from './Heading';
+export { Button, BUTTON_TONE, buttonClasses, type ButtonProps } from './Button';
+export { IconButton, type IconButtonProps } from './IconButton';
+export { TextLink, type TextLinkProps } from './TextLink';
+export { Card, type CardProps } from './Card';
+export { Badge, StatusChip } from './Badge';
+export { Spinner, type SpinnerProps } from './Spinner';
