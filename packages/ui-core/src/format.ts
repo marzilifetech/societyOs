@@ -76,3 +76,31 @@ export function flatLabel(
   if (!flat?.number) return '';
   return flat.block ? `${flat.block}-${flat.number}` : flat.number;
 }
+
+/** "1 vote", "3 votes" — a count whose noun agrees with it. */
+export function plural(count: number, singular: string, pluralForm = `${singular}s`): string {
+  return `${count} ${count === 1 ? singular : pluralForm}`;
+}
+
+const MINUTE_MS = 60_000;
+
+/**
+ * "just now", "45 min ago", "1 hr ago", "5 hrs ago", "1 day ago". '' for a
+ * missing or unreadable date. A time slightly ahead (device clock skew) is
+ * "just now", never a negative count.
+ */
+export function timeAgo(
+  value: string | number | Date | null | undefined,
+  now: Date = new Date(),
+): string {
+  if (value === null || value === undefined || value === '') return '';
+  const then = value instanceof Date ? value : new Date(value);
+  const ms = now.getTime() - then.getTime();
+  if (Number.isNaN(ms)) return '';
+  const minutes = Math.floor(ms / MINUTE_MS);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${plural(hours, 'hr')} ago`;
+  return `${plural(Math.floor(hours / 24), 'day')} ago`;
+}
