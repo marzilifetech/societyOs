@@ -24,7 +24,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-import { PLATFORM, WARM, neutral, primary, secondary, status } from '../src/brand';
+import { PLATFORM, WARM, brandGradient, neutral, primary, secondary, status } from '../src/brand';
 import { hslTriplet } from '../src/color';
 import {
   EASE_OUT,
@@ -411,6 +411,9 @@ export const palettes = {
 
 /** The website's warm surfaces. Prefer the semantic roles above. */
 export const warm = ${j(WARM)} as const;
+
+/** The brand gradient, light → dark, for full-bleed heroes. */
+export const brandGradient = ${j(brandGradient)} as const;
 
 export const tones: Record<Tone, ToneColors> = ${j(tonesLight)};
 

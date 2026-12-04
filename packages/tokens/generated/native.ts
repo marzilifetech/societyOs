@@ -201,6 +201,13 @@ export const warm = {
     "sand": "#F2E7DA"
   } as const;
 
+/** The brand gradient, light → dark, for full-bleed heroes. */
+export const brandGradient = [
+    "#8D0053",
+    "#67003D",
+    "#390022"
+  ] as const;
+
 export const tones: Record<Tone, ToneColors> = {
     "info": {
       "surface": "#E8F0FE",
