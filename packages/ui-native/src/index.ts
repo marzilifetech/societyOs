@@ -49,6 +49,7 @@ export { Badge, StatusChip } from './Badge';
 export { ListRow } from './ListRow';
 export { AsyncState } from './AsyncState';
 export { Banner } from './Banner';
+export { NotificationSelfTest } from './NotificationSelfTest';
 export { EmptyState } from './EmptyState';
 export { ErrorState } from './ErrorState';
 export { Skeleton } from './Skeleton';

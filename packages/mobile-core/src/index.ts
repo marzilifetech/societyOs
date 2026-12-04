@@ -36,3 +36,4 @@ export {
   type SelfTestPhone,
   type SelfTestResult,
 } from './push-self-test';
+export { describeSelfTest, type SelfTestCopyOptions } from './push-self-test-copy';

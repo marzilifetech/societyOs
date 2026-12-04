@@ -423,6 +423,18 @@ The layout behind the crash and update screens: an icon in a circle, a title, a
 body, full-width actions. It reads the safe-area context directly, so it works
 above a `SafeAreaProvider` too.
 
+### NotificationSelfTest — native
+
+"Test my notifications": the run button (busy while the test runs), the outcome
+as a `Banner`, then one line per phone — its name, its result in words beside a
+`StatusChip`, the advice in full (never clamped: it is the sentence that says
+what to do) and the provider's code, small, for support. A screen reader hears
+each phone as one sentence. It holds no copy: feed it
+`describeSelfTest(usePushSelfTest(…).result, …)` from `@societyos/mobile-core`,
+which runs the real push through `POST /v1/notifications/test`
+([NOTIFICATIONS.md](NOTIFICATIONS.md)). Never a local notification — that
+proves only that the phone can draw one.
+
 ## 11. Screen patterns
 
 **A list screen.** `Screen` → `ScreenHeader` (or `PageHeader`) → filters

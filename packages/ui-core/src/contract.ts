@@ -455,3 +455,34 @@ export type BootScreenProps = BaseProps & {
   /** After the first frame: hand over from the native splash here. */
   onShown?: () => void;
 };
+
+// ─── NotificationSelfTest ────────────────────────────────────────────────────
+
+/** One phone's line in a notification test. Every string arrives as final copy. */
+export type SelfTestPhoneView = {
+  key: string;
+  /** "This phone", "Your iPhone", … */
+  label: string;
+  /** "Sent" / "Not sent" — words beside the tone, so colour is never the only signal. */
+  status: string;
+  tone: StatusTone;
+  /** What to do, in plain words. Absent when it was sent. Never truncated. */
+  advice?: string;
+  /** The provider's code, shown small, for support to quote. */
+  code?: string;
+};
+
+/**
+ * "Test my notifications": one button, then the outcome and each phone's
+ * answer. It holds no copy of its own — @societyos/mobile-core's
+ * describeSelfTest() writes all of it.
+ */
+export type NotificationSelfTestProps = BaseProps & {
+  runLabel: string;
+  onRun: () => void;
+  /** The button is busy, and says so, while the test runs. */
+  running: boolean;
+  /** Null before the first run. */
+  outcome: Pick<BannerProps, 'tone' | 'title' | 'body' | 'action'> | null;
+  phones: SelfTestPhoneView[];
+};
