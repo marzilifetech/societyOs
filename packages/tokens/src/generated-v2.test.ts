@@ -12,6 +12,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { fontForWeight as generatedFontForWeight } from '../generated/native';
+import { motionPresets } from './motion';
 import { fontForWeight } from './typography';
 
 const tw = require('../generated/tailwind.cjs') as {
@@ -38,6 +39,21 @@ describe('web Tailwind extend', () => {
     expect(web.fontFamily).toEqual(
       expect.objectContaining({ sans: expect.arrayContaining(['var(--font-sans)']) }),
     );
+  });
+
+  it('names the press and hover scales from the motion presets (active:scale-press)', () => {
+    // A web component writing scale-[0.98] would be a motion value outside
+    // the tokens; the role keeps web press feedback equal to native's.
+    expect(tw.tailwindThemeExtend.scale).toEqual({
+      press: String(motionPresets.pressScale),
+      hover: String(motionPresets.hoverScaleWeb),
+    });
+  });
+
+  it('names the easing so its class reads ease-out-marzi, not ease-ease-out-marzi', () => {
+    // Tailwind prefixes the key with `ease-`; a key that already starts with
+    // it produced a class nobody would guess.
+    expect(Object.keys(tw.tailwindThemeExtend.transitionTimingFunction)).toEqual(['out-marzi']);
   });
 
   it('exposes the v2 surfaces as semantic colours', () => {

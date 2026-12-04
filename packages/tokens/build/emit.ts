@@ -305,13 +305,19 @@ const webTextRoles = ${j(
 
 const fontWeight = ${j(weights)};
 
-const transitionTimingFunction = { 'ease-out-marzi': '${EASE_OUT_CSS}' };
+const transitionTimingFunction = { 'out-marzi': '${EASE_OUT_CSS}' };
 
 const transitionDuration = {
   fast: '${duration.fast * 1000}ms',
   base: '${duration.base * 1000}ms',
   reveal: '${duration.reveal * 1000}ms',
 };
+
+/** Press and hover feedback, from the motion presets: \`active:scale-press\`. */
+const scale = ${j({
+    press: String(motionPresets.pressScale),
+    hover: String(motionPresets.hoverScaleWeb),
+  })};
 
 /** Spread into \`theme.extend\` in a Tailwind 3 config. */
 const tailwindThemeExtend = {
@@ -324,6 +330,7 @@ const tailwindThemeExtend = {
   fontWeight,
   transitionTimingFunction,
   transitionDuration,
+  scale,
 };
 
 // Semantic names RESOLVED to hex for React Native, which has no CSS custom

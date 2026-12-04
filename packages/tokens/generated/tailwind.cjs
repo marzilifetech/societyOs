@@ -314,13 +314,19 @@ const fontWeight = {
     "bold": "700"
   };
 
-const transitionTimingFunction = { 'ease-out-marzi': 'cubic-bezier(0.22, 1, 0.36, 1)' };
+const transitionTimingFunction = { 'out-marzi': 'cubic-bezier(0.22, 1, 0.36, 1)' };
 
 const transitionDuration = {
   fast: '200ms',
   base: '300ms',
   reveal: '500ms',
 };
+
+/** Press and hover feedback, from the motion presets: `active:scale-press`. */
+const scale = {
+    "press": "0.98",
+    "hover": "1.02"
+  };
 
 /** Spread into `theme.extend` in a Tailwind 3 config. */
 const tailwindThemeExtend = {
@@ -333,6 +339,7 @@ const tailwindThemeExtend = {
   fontWeight,
   transitionTimingFunction,
   transitionDuration,
+  scale,
 };
 
 // Semantic names RESOLVED to hex for React Native, which has no CSS custom
