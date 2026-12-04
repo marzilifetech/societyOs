@@ -26,3 +26,13 @@ export {
   type PermissionState,
   type PermissionStatus,
 } from './notification-onboarding';
+export {
+  classifyPushFailure,
+  runPushSelfTest,
+  usePushSelfTest,
+  type PushFailureKind,
+  type SelfTestDeps,
+  type SelfTestDevice,
+  type SelfTestPhone,
+  type SelfTestResult,
+} from './push-self-test';
