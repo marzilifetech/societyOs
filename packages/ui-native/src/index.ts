@@ -60,6 +60,12 @@ export { Hero, HERO_OVERLAP } from './Hero';
 export { ScreenHeader } from './ScreenHeader';
 export { Screen, type ScreenProps } from './Screen';
 export { useKeyboardHeight } from './useKeyboardHeight';
+export { ChipGroup } from './ChipGroup';
+export { SwitchRow } from './SwitchRow';
+export { OtpField, focusWithKeyboard } from './OtpField';
+export { BottomSheet } from './BottomSheet';
+export { ToastHost, useToast } from './Toast';
+export { Stack, Inline, Divider } from './Stack';
 export {
   DateField,
   DEFAULT_SURFACE_CLASSNAME,

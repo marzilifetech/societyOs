@@ -828,6 +828,9 @@ importers:
 
   packages/mobile-core:
     dependencies:
+      '@marzi/ui-core':
+        specifier: workspace:*
+        version: link:../ui-core
       react:
         specifier: 19.1.0
         version: 19.1.0
@@ -11758,7 +11761,7 @@ snapshots:
       wrap-ansi: 7.0.0
       ws: 8.20.1
     optionalDependencies:
-      expo-router: 6.0.24(76afd9484301b818afa94f15778536d3)
+      expo-router: 6.0.24(59e28afb39f8b62823f5a592cc42cbd0)
       react-native: 0.81.5(@babel/core@7.29.0)(@react-native/metro-config@0.86.0(@babel/core@7.29.0))(@types/react@19.1.17)(react@19.1.0)
     transitivePeerDependencies:
       - bufferutil

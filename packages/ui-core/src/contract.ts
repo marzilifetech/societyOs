@@ -336,3 +336,51 @@ export type ConfirmDialogProps = BaseProps & {
   onConfirm: () => void;
   onCancel: () => void;
 };
+
+// ─── Choices ─────────────────────────────────────────────────────────────────
+
+export type ChipGroupProps<T extends string> = BaseProps & {
+  options: SegmentedOption<T>[];
+  /** Selected values; single-select passes one. */
+  value: T[];
+  onChange: (value: T[]) => void;
+  multiple?: boolean;
+  accessibilityLabel: string;
+};
+
+export type SwitchRowProps = BaseProps & {
+  /** Visible, and the switch's accessible name. */
+  label: string;
+  description?: string;
+  value: boolean;
+  onValueChange: (value: boolean) => void;
+  disabled?: boolean;
+};
+
+export type OtpFieldProps = BaseProps & {
+  value: string;
+  onChange: (digits: string) => void;
+  length: number;
+  /** The last code was wrong: boxes turn destructive and the next box is ringed. */
+  error?: boolean;
+  disabled?: boolean;
+};
+
+// ─── Overlays ────────────────────────────────────────────────────────────────
+
+export type BottomSheetProps = BaseProps & {
+  visible: boolean;
+  title: string;
+  children: ReactNode;
+  /** Always offered as a visible button, not only a swipe or a tap outside. */
+  onClose: () => void;
+  closeLabel?: string;
+};
+
+export type ToastOptions = {
+  message: string;
+  tone?: StatusTone;
+  /** At least 4 s; longer messages stay longer. */
+  durationMs?: number;
+  action?: { label: string; onPress: () => void };
+};
