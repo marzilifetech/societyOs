@@ -34,8 +34,8 @@ exports[`SeniorModeToggle renders in OFF state snapshot 1`] = `
   onStartShouldSetResponder={[Function]}
   style={
     {
-      "backgroundColor": "#F7F7F8",
-      "borderColor": "rgba(0,0,0,0.12)",
+      "backgroundColor": "#FFFFFF",
+      "borderColor": "#DFD8DC",
       "borderRadius": 16,
       "borderWidth": 1,
       "marginBottom": 12,
@@ -93,7 +93,7 @@ exports[`SeniorModeToggle renders in OFF state snapshot 1`] = `
               {},
               null,
               {
-                "color": "#000000",
+                "color": "#1D161A",
                 "fontSize": 16,
                 "fontWeight": "700",
               },
@@ -111,7 +111,7 @@ exports[`SeniorModeToggle renders in OFF state snapshot 1`] = `
             {},
             null,
             {
-              "color": "rgba(0,0,0,0.70)",
+              "color": "#5D5158",
               "fontSize": 14,
               "lineHeight": 22.400000000000002,
             },
@@ -240,7 +240,7 @@ exports[`SeniorModeToggle renders in ON state snapshot (shows ON badge) 1`] = `
               {},
               null,
               {
-                "color": "#000000",
+                "color": "#1D161A",
                 "fontSize": 16,
                 "fontWeight": "700",
               },
@@ -287,7 +287,7 @@ exports[`SeniorModeToggle renders in ON state snapshot (shows ON badge) 1`] = `
             {},
             null,
             {
-              "color": "rgba(0,0,0,0.70)",
+              "color": "#5D5158",
               "fontSize": 14,
               "lineHeight": 22.400000000000002,
             },
