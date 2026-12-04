@@ -396,6 +396,11 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      # amplify.yml installs only admin-web's closure; react-native in it OOMs or
+      # breaks the production web build (AGENTS.md, constraint 1).
+      - name: admin-web must not reach react-native
+        run: node scripts/check-admin-closure.mjs
+
       - name: Prisma generate
         working-directory: backend
         run: pnpm exec prisma generate
