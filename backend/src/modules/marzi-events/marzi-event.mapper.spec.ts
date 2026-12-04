@@ -182,11 +182,48 @@ describe('toEventDetailView', () => {
     });
   });
 
-  it('falls back to the short description, and leaves out what Marzi did not send', () => {
+  it('never repeats the tagline as the description, and leaves out what Marzi did not send', () => {
     const v = toEventDetailView(row({ about_event: null }), WEBSITE, null);
-    expect(v.about).toBe('Sing loudly, laugh freely.');
+    expect(v.about).toBeNull();
     expect(v.address).toBe('Mumbai');
     expect(v.mapsUrl).toBeNull();
     expect(v.bookingRef).toBeNull();
+  });
+
+  it("reads the description from Marzi's HTML as plain paragraphs and bullets (live rows)", () => {
+    // Live rows (2026-12-04) all have about_event null; the text is in about_event_html.
+    const html =
+      '<p>Looking to meet new people over a good cup of coffee?</p>' +
+      '<p>Step into a laid-back setting &amp; relax.</p>' +
+      "<p><strong>Here's what to expect</strong></p>" +
+      '<ul><li><p>Coffee and food are served</p></li><li><p>A warm icebreaker</p></li></ul>' +
+      '<p>Bring a friend.<br>See you there!</p>';
+    const v = toEventDetailView(row({ about_event: null, about_event_html: html }), WEBSITE, null);
+    expect(v.about).toBe(
+      [
+        'Looking to meet new people over a good cup of coffee?',
+        '',
+        'Step into a laid-back setting & relax.',
+        '',
+        "Here's what to expect",
+        '• Coffee and food are served',
+        '• A warm icebreaker',
+        '',
+        'Bring a friend.',
+        'See you there!',
+      ].join('\n'),
+    );
+  });
+
+  it('decodes entities and drops markup it does not know, never showing tags', () => {
+    const v = toEventDetailView(
+      row({
+        about_event_html:
+          '<h3>Note&nbsp;&mdash;</h3><p>Tea &lt;and&gt; &quot;snacks&quot; &#8377;0 &#x2713;</p><script>x</script>',
+      }),
+      WEBSITE,
+      null,
+    );
+    expect(v.about).toBe('Note —\n\nTea <and> "snacks" ₹0 ✓');
   });
 });

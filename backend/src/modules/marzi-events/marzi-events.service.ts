@@ -8,6 +8,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 
 import {
+  bookingUrlFor,
   type MarziEventDetailView,
   type MarziEventRow,
   type MarziEventView,
@@ -19,8 +20,9 @@ import { AuthRedis } from '../auth/redis.client';
 
 const PAGE_SIZE = 50;
 
-/** Where AuthService parks the resident's Marzi access token (verify-otp, refresh). */
+/** Where AuthService parks the resident's Marzi tokens (verify-otp, every refresh). */
 const marziAccessKey = (userId: string) => `marzi:access:${userId}`;
+const marziRefreshKey = (userId: string) => `marzi:refresh:${userId}`;
 
 const BOOKED_STATUSES = new Set(['CONFIRMED', 'ATTENDED']);
 
@@ -94,7 +96,7 @@ export class MarziEventsService {
   /** Books one seat at a free event as the resident. */
   async book(userId: string, id: string): Promise<MarziBookingResult> {
     const token = await this.redis.get(marziAccessKey(userId));
-    if (!token) throw this.sessionUnavailable();
+    if (!token) throw await this.noSession(userId, id);
 
     const row = await this.marzi(() => this.client.getEvent(token, id));
     if (!isListed(row)) throw this.notFound();
@@ -121,6 +123,23 @@ export class MarziEventsService {
     } catch (err) {
       throw this.bookingRefusal(err, view.bookingUrl);
     }
+  }
+
+  /**
+   * No parked Marzi token. If the session has a Marzi refresh token, the next
+   * /auth/refresh re-parks one, so the app refreshes and retries. If it has
+   * none (the App Review number, a session from before Marzi sign-in), no
+   * refresh ever will: only the Marzi website can book. The refresh token is
+   * only checked for, never used — refreshing here would race /auth/refresh.
+   */
+  private async noSession(userId: string, id: string): Promise<HttpException> {
+    const canReconnect = Boolean(await this.redis.get(marziRefreshKey(userId)));
+    if (canReconnect) return this.sessionUnavailable();
+    return new ConflictException({
+      code: 'BOOK_ON_WEBSITE',
+      message: 'Please book this event on the Marzi website.',
+      details: { bookingUrl: bookingUrlFor(this.websiteUrl, id) },
+    });
   }
 
   /** The resident's reference for this event, from their Marzi bookings. */

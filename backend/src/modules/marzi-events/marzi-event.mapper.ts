@@ -1,3 +1,5 @@
+import { htmlToText } from './html-text';
+
 /**
  * Marzi's event rows → what the resident app shows. All of Marzi's quirks are
  * absorbed here, once, so the app never meets them:
@@ -17,6 +19,7 @@ export interface MarziEventRow {
   title?: string | null;
   short_description?: string | null;
   about_event?: string | null;
+  about_event_html?: string | null;
   hero_image?: string | null;
   hero_image_url?: string | null;
   hero_image_mobile_url?: string | null;
@@ -155,7 +158,8 @@ function isTiered(row: MarziEventRow): boolean {
   );
 }
 
-function bookingUrlFor(websiteUrl: string, id: string): string {
+/** The event's register page on the Marzi website, where paid events are booked. */
+export function bookingUrlFor(websiteUrl: string, id: string): string {
   const base = websiteUrl.replace(/\/+$/, '');
   return `${base}/events/${encodeURIComponent(id)}/register?utm_source=one_community_app&utm_medium=app`;
 }
@@ -191,6 +195,15 @@ export function toEventView(row: MarziEventRow, websiteUrl: string): MarziEventV
   };
 }
 
+/**
+ * The description: Marzi's HTML as plain text, else its plain field. Never
+ * the short description — the screen already shows it as the tagline.
+ */
+function describe(row: MarziEventRow): string | null {
+  const about = htmlToText(row.about_event_html) ?? text(row.about_event);
+  return about && about !== text(row.short_description) ? about : null;
+}
+
 export function toEventDetailView(
   row: MarziEventRow,
   websiteUrl: string,
@@ -203,7 +216,7 @@ export function toEventDetailView(
     .join(', ');
   return {
     ...toEventView(row, websiteUrl),
-    about: text(row.about_event) ?? text(row.short_description),
+    about: describe(row),
     endsAt: istWallClockToInstant(row.event_end_time),
     address: address || null,
     mapsUrl: text(row.google_maps_url),

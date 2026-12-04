@@ -27,14 +27,20 @@ const event = (extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
-function setup(token: string | null = 'marzi-token') {
+function setup(token: string | null = 'marzi-token', refresh: string | null = 'marzi-refresh') {
   const client = {
     listEvents: jest.fn(),
     getEvent: jest.fn(),
     myBookings: jest.fn(),
     book: jest.fn(),
   };
-  const redis = { get: jest.fn().mockResolvedValue(token) };
+  const redis = {
+    get: jest.fn(async (key: string) => {
+      if (key.startsWith('marzi:access:')) return token;
+      if (key.startsWith('marzi:refresh:')) return refresh;
+      return null;
+    }),
+  };
   const config = {
     get: (key: string) => (key === 'MARZI_WEBSITE_URL' ? 'https://marzi.life' : undefined),
   };
@@ -164,11 +170,30 @@ describe('book', () => {
   });
 
   it('needs the resident’s own Marzi session — never books without it', async () => {
-    const { svc, client } = setup(null);
+    // The access token lapsed (24 h) but a refresh can re-park it: the app
+    // refreshes the session once and retries.
+    const { svc, client } = setup(null, 'marzi-refresh');
     await expect(svc.book('user-1', EVENT_ID)).rejects.toMatchObject({
       status: 503,
       response: { code: 'MARZI_SESSION_UNAVAILABLE' },
     });
+    expect(client.book).not.toHaveBeenCalled();
+  });
+
+  it('sends a resident who can never have a Marzi session to the website, not "try again"', async () => {
+    // No Marzi refresh token (the App Review number, a session from before
+    // Marzi sign-in): no refresh can ever produce one.
+    const { svc, client, redis } = setup(null, null);
+    await expect(svc.book('user-1', EVENT_ID)).rejects.toMatchObject({
+      status: 409,
+      response: {
+        code: 'BOOK_ON_WEBSITE',
+        details: {
+          bookingUrl: `https://marzi.life/events/${EVENT_ID}/register?utm_source=one_community_app&utm_medium=app`,
+        },
+      },
+    });
+    expect(redis.get).toHaveBeenCalledWith('marzi:refresh:user-1');
     expect(client.book).not.toHaveBeenCalled();
   });
 
