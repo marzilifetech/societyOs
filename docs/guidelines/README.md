@@ -10,6 +10,7 @@ repo in a different GitHub org and has its own rulebook.
 | [STRUCTURE.md](STRUCTURE.md)         | Where does this file go?                                                                      |
 | [ARCHITECTURE.md](ARCHITECTURE.md)   | What may import what — and the five hard constraints you cannot design around.                |
 | [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md) | What colour, size, radius, easing? The source of truth for every visual value.                |
+| [COMPONENTS.md](COMPONENTS.md)       | Which component do I use, and what rules does it carry? Screen patterns.                      |
 | [TESTING.md](TESTING.md)             | What must be tested, with which runner, and how to tell a real test from theatre.             |
 
 Start with [RULEBOOK.md](RULEBOOK.md). If you are an agent, read
@@ -34,4 +35,10 @@ this way.
 | 0     | Backend safety net: committed route snapshot, real e2e harness, CI gates           | ✅ done        |
 | 1     | This framework: guidelines, `@marzi/eslint-config`, `@marzi/tokens`, real CI gates | ✅ done        |
 | 2     | `@marzi/ui-core` / `ui-web` / `ui-native` + per-app strangler migration            | 🚧 in progress |
+| 2a    | Design system v2: tokens, the three libraries, admin-web wired (invisibly)         | ✅ done        |
+| 2b    | v2 switched on in each app, behind screenshot approval; then screen migration      | ⏳             |
 | 3     | Backend: tenancy fail-closed, platform libraries, OpenAPI contract, `admin` split  | ⏳             |
+
+`node scripts/check-docs.mjs` (`pnpm docs:check`, and a CI job) fails when code
+cites a section here that does not exist, a guideline links to a missing file,
+or a library component has no entry in COMPONENTS.md.

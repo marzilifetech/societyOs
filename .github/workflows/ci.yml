@@ -351,6 +351,21 @@ jobs:
         working-directory: backend
         run: pnpm contract:check
 
+  docs:
+    name: Guidelines (section references, links, component coverage)
+    runs-on: ubuntu-latest
+    # Plain Node and no dependencies: it reads docs/guidelines and the ui-*
+    # package exports. Fails when code cites a section that does not exist, a
+    # guideline links to a missing file, or a component has no COMPONENTS.md entry.
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - run: node scripts/check-docs.mjs
+
   typecheck-specs:
     name: Typecheck specs (backend)
     runs-on: ubuntu-latest

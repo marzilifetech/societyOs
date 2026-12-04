@@ -12,7 +12,8 @@
     "knip": "knip",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "prepare": "husky"
+    "prepare": "husky",
+    "docs:check": "node scripts/check-docs.mjs"
   },
   "devDependencies": {
     "@sentry/cli": "^2.39.0",

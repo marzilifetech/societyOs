@@ -19,8 +19,9 @@
  * staff-app that bypass tokens entirely. Those screens keep their old colours
  * until each is migrated, so expect a mixed palette until that work lands.
  *
- * `@marzi/tokens/legacy` is still there, and is the thing to diff against when
- * a screen looks wrong.
+ * `@marzi/tokens/legacy` has since been deleted; compat.ts in @marzi/tokens
+ * is the bridge now, and git history holds the Brandbook-V4 values to diff
+ * against when a screen looks wrong.
  */
 
 import { colors, fontSize, radius, spacing, tailwindFontFamily } from '@marzi/tokens';
