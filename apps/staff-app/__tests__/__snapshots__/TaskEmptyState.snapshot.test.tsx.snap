@@ -9,17 +9,44 @@ exports[`TaskEmptyState renders default empty state 1`] = `
   >
     <Text
       className="text-5xl"
+      maxFontSizeMultiplier={2}
+      style={
+        [
+          {},
+          null,
+          undefined,
+          {},
+        ]
+      }
     >
       🛠️
     </Text>
   </View>
   <Text
     className="text-base font-semibold text-gray-700 dark:text-gray-300 mb-1 text-center"
+    maxFontSizeMultiplier={2}
+    style={
+      [
+        {},
+        null,
+        undefined,
+        {},
+      ]
+    }
   >
     tasks.emptyTitle
   </Text>
   <Text
     className="text-xs text-gray-400 dark:text-gray-500 text-center"
+    maxFontSizeMultiplier={2}
+    style={
+      [
+        {},
+        null,
+        undefined,
+        {},
+      ]
+    }
   >
     tasks.emptySubtitle
   </Text>
