@@ -6,6 +6,15 @@ exports[`ElapsedChip renders the chip when a timer is running 1`] = `
 >
   <Text
     className="text-[10px] font-semibold text-amber-700 dark:text-amber-400"
+    maxFontSizeMultiplier={2}
+    style={
+      [
+        {},
+        null,
+        undefined,
+        {},
+      ]
+    }
   >
     ⏱ 
     5s
