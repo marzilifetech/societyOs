@@ -13,6 +13,7 @@ import { QrScanner, nativeScannerAvailable } from '../../src/components/QrScanne
 import { AppHeader, Card } from '../../src/components/ui';
 import { api } from '../../src/lib/api';
 import { checkPermission, ensurePermission } from '../../src/lib/permissions';
+import { approvalLabel, visitStatusLabel } from '../../src/lib/status-theme';
 
 type Visitor = {
   id: string;
@@ -383,9 +384,11 @@ function VisitorDecision({
         {visitor.validUntil ? (
           <DetailRow label="Expires" value={new Date(visitor.validUntil).toLocaleString('en-IN')} />
         ) : null}
-        {visitor.status ? <DetailRow label="Visit status" value={visitor.status} /> : null}
+        {visitor.status ? (
+          <DetailRow label="Visit status" value={visitStatusLabel(visitor.status)} />
+        ) : null}
         {visitor.approvalStatus ? (
-          <DetailRow label="Approval" value={visitor.approvalStatus} />
+          <DetailRow label="Approval" value={approvalLabel(visitor.approvalStatus)} />
         ) : null}
       </Card>
 

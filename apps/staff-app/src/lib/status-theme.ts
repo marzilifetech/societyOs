@@ -61,6 +61,25 @@ export const TASK_STATUS_TONES: Record<TaskStatus, StatusTone> = {
   },
 };
 
+/**
+ * Chips for finished jobs a guard can still see: the resident cancelled it
+ * (CANCELLED) or the office closed it (CLOSED). Kept apart from
+ * TASK_STATUS_TONES, whose keys a snapshot test iterates. Read through
+ * taskTone() in src/lib/task-status.ts.
+ */
+export const FINISHED_TASK_TONES: Record<'CLOSED' | 'CANCELLED', StatusTone> = {
+  CLOSED: {
+    bg: 'bg-green-100 dark:bg-green-950/60',
+    text: 'text-green-700 dark:text-green-300',
+    label: 'Closed',
+  },
+  CANCELLED: {
+    bg: 'bg-gray-100 dark:bg-gray-800',
+    text: 'text-gray-600 dark:text-gray-300',
+    label: 'Cancelled',
+  },
+};
+
 export type VisitorApprovalStatus =
   | 'PENDING'
   | 'APPROVED'
@@ -179,6 +198,36 @@ export const PRIORITY_TONES: Record<Priority, StatusTone> = {
 };
 
 /** Look up a tone with a safe fallback so unknown backend values never crash a chip. */
+/** An enum code in words: "SOMETHING_NEW" → "Something new". */
+function inWords(code: string | null | undefined): string {
+  if (!code) return '';
+  const words = code.toLowerCase().replace(/_/g, ' ').trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+const VISIT_STATUS_LABELS: Record<string, string> = {
+  EXPECTED: 'Expected',
+  CHECKED_IN: 'Inside',
+  CHECKED_OUT: 'Left',
+  DENIED: 'Denied',
+  EXPIRED: 'Expired',
+};
+
+/**
+ * A visit's status in words, for the gate-pass scan. Not VISITOR_STATUS_TONES:
+ * that map has no EXPECTED and calls CHECKED_IN "Approved". An unknown status
+ * is shown in words — never as a code, and never as a claim like "Awaiting".
+ */
+export function visitStatusLabel(status: string | null | undefined): string {
+  return VISIT_STATUS_LABELS[status ?? ''] ?? inWords(status);
+}
+
+/** A visit's approval in words ("Awaiting", "At security"); unknown ones in words. */
+export function approvalLabel(status: string | null | undefined): string {
+  const tone = (VISITOR_STATUS_TONES as Record<string, StatusTone>)[status ?? ''];
+  return tone?.label ?? inWords(status);
+}
+
 export function toneFor<K extends string>(
   map: Record<K, StatusTone>,
   key: string | null | undefined,

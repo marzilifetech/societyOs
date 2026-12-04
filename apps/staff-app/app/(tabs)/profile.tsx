@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
 import { router } from 'expo-router';
-import { useState, type ComponentProps } from 'react';
+import { useEffect, useState, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   View,
@@ -445,6 +445,21 @@ function EmergencyContactSheet({
   const [relation, setRelation] = useState(initial.relation ?? '');
   const [saving, setSaving] = useState(false);
 
+  // The sheet mounts with the screen, usually before the saved contact has
+  // loaded, so its first values are empty. Fill the fields each time it opens:
+  // "Edit" shows the saved contact, and Save can never write a blank form over
+  // it. Only on open — a refetch never overwrites what is being typed, and
+  // Cancel drops unsaved edits.
+  useEffect(() => {
+    if (!visible) return;
+    setName(initial.name ?? '');
+    setPhone(initial.phone ?? '');
+    setRelation(initial.relation ?? '');
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- refill on open only (see above)
+  }, [visible]);
+
+  const canSave = name.trim().length > 0 && phone.trim().length > 0;
+
   const save = async () => {
     setSaving(true);
     try {
@@ -501,9 +516,12 @@ function EmergencyContactSheet({
               <Text className="text-gray-700 dark:text-gray-200 font-semibold">Cancel</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              className="flex-1 bg-primary-500 dark:bg-primary-600 rounded-full py-3 items-center"
+              className={`flex-1 bg-primary-500 dark:bg-primary-600 rounded-full py-3 items-center ${canSave ? '' : 'opacity-50'}`}
               onPress={save}
-              disabled={saving}
+              disabled={saving || !canSave}
+              accessibilityRole="button"
+              accessibilityLabel="Save emergency contact"
+              accessibilityState={{ disabled: saving || !canSave, busy: saving }}
             >
               {saving ? (
                 <ActivityIndicator color="#fff" />

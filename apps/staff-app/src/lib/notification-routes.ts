@@ -78,6 +78,25 @@ export function hrefForNotification(
   }
 }
 
+/**
+ * Where tapping an INBOX row goes. A row's `type` is its category key, and its
+ * `data.type` is sometimes a more specific legacy event: an SOS row is
+ * emergency_sos + SOS_TRIGGERED, an emergency broadcast is emergency_sos +
+ * EMERGENCY_BROADCAST. A known legacy name wins, being the more specific; any
+ * other data.type (SERVICE_REQUEST_ASSIGNED…) is not a route, so the row's
+ * category decides. The inbox used its own copy of this table, and sent SOS
+ * rows to a help-request screen that could never find them.
+ */
+export function inboxHref(item: {
+  type?: string | null;
+  data?: Record<string, unknown> | null;
+}): string {
+  const dataType = item.data?.type;
+  const legacy =
+    typeof dataType === 'string' && categoryOf(dataType) !== dataType ? dataType : null;
+  return hrefForNotification(legacy ?? item.type, (item.data ?? {}) as NotificationData);
+}
+
 export type NotificationVisual = {
   icon: keyof typeof Ionicons.glyphMap;
   tint: string;

@@ -117,7 +117,9 @@
       "ASSIGNED": "नियुक्त",
       "IN_PROGRESS": "प्रगति में",
       "COMPLETED": "पूर्ण",
-      "REJECTED": "अस्वीकृत"
+      "REJECTED": "अस्वीकृत",
+      "CLOSED": "बंद",
+      "CANCELLED": "रद्द"
     }
   },
   "settings": {

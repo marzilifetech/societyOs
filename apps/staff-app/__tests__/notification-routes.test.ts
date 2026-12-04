@@ -11,6 +11,7 @@ import {
   actionsForGroup,
   categoryOf,
   hrefForNotification,
+  inboxHref,
   isEmergencyNotification,
   performNotificationAction,
   visualForNotification,
@@ -107,5 +108,36 @@ describe('entryRoute', () => {
     expect(entryRoute(null, true)).toBe('/(auth)/society-select');
     expect(entryRoute('tok', false)).toBe('/(auth)/pin-setup');
     expect(entryRoute('tok', true)).toBe('/(tabs)');
+  });
+});
+
+describe('inboxHref', () => {
+  it('an SOS row opens the active-SOS screen on that alert — never "Help request not found"', () => {
+    expect(
+      inboxHref({
+        type: 'emergency_sos',
+        data: { type: 'SOS_TRIGGERED', entityId: 'a1', alertId: 'a1' },
+      }),
+    ).toBe('/sos/alerts?focus=a1');
+  });
+
+  it("a known legacy event in the row's data wins: an emergency broadcast opens the notices", () => {
+    expect(inboxHref({ type: 'emergency_sos', data: { type: 'EMERGENCY_BROADCAST' } })).toBe(
+      '/community/notices',
+    );
+  });
+
+  it('any other data.type is not a route — the row category decides', () => {
+    expect(
+      inboxHref({
+        type: 'staff_tasks',
+        data: { type: 'SERVICE_REQUEST_ASSIGNED', entityId: 't1' },
+      }),
+    ).toBe('/tasks/t1');
+  });
+
+  it('a row with no data still goes somewhere sensible', () => {
+    expect(inboxHref({ type: 'notices', data: null })).toBe('/community/notices');
+    expect(inboxHref({ type: null })).toBe('/notifications');
   });
 });

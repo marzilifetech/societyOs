@@ -16,7 +16,7 @@ import { PriorityBadge } from '../../src/components/task/PriorityBadge';
 import { TaskEmptyState } from '../../src/components/task/TaskEmptyState';
 import { Card, FilterChips, StatusChip } from '../../src/components/ui';
 import i18nInstance from '../../src/lib/i18n';
-import { TASK_STATUS_TONES, toneFor } from '../../src/lib/status-theme';
+import { taskStatusKey, taskTone } from '../../src/lib/task-status';
 import { getUnwrappedArray } from '../../src/lib/unwrapped-get';
 
 const FILTER_IDS = ['all', 'pending', 'inProgress', 'completed'] as const;
@@ -35,7 +35,7 @@ const FILTER_MAP: Record<FilterId, string[]> = {
   all: [],
   pending: ['PENDING', 'ASSIGNED'],
   inProgress: ['IN_PROGRESS'],
-  completed: ['COMPLETED'],
+  completed: ['COMPLETED', 'CLOSED'],
 };
 
 type TaskListItem = ServiceRequest;
@@ -126,12 +126,8 @@ export default function TasksScreen() {
 const TaskRow = memo(function TaskRow({ item }: { item: TaskListItem }) {
   const { t } = useTranslation(undefined, { i18n: i18nInstance });
   const loc = localeTag(i18nInstance.language);
-  const statusKey = ['PENDING', 'ASSIGNED', 'IN_PROGRESS', 'COMPLETED', 'REJECTED'].includes(
-    item.status,
-  )
-    ? item.status
-    : 'PENDING';
-  const statusLabel = t(`tasks.status.${statusKey}`);
+  // CLOSED and CANCELLED keep their own label — they read "Pending" before.
+  const statusLabel = t(`tasks.status.${taskStatusKey(item.status)}`);
 
   return (
     <TouchableOpacity activeOpacity={0.85} onPress={() => router.push(`/tasks/${item.id}` as any)}>
@@ -148,7 +144,7 @@ const TaskRow = memo(function TaskRow({ item }: { item: TaskListItem }) {
               </Text>
             ) : null}
           </View>
-          <StatusChip tone={toneFor(TASK_STATUS_TONES, statusKey, 'PENDING')} label={statusLabel} />
+          <StatusChip tone={taskTone(item.status)} label={statusLabel} />
         </View>
 
         <Text className="mb-3 text-sm leading-5 text-gray-600 dark:text-gray-400" numberOfLines={2}>

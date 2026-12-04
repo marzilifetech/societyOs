@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { Text } from '@marzi/ui-native';
 
 import i18nInstance from '../../lib/i18n';
+import { isFinishedTask } from '../../lib/task-status';
 
 type Props = {
   createdAt?: string;
@@ -14,7 +15,8 @@ type Props = {
 export function PriorityBadge({ createdAt, slaHours = 24, status }: Props) {
   const { t } = useTranslation(undefined, { i18n: i18nInstance });
 
-  if (!createdAt || status === 'COMPLETED' || status === 'REJECTED') return null;
+  // A finished job — completed, closed, cancelled or rejected — has no SLA.
+  if (!createdAt || isFinishedTask(status)) return null;
   const ageHrs = (Date.now() - new Date(createdAt).getTime()) / 36e5;
   if (ageHrs > slaHours) {
     return (

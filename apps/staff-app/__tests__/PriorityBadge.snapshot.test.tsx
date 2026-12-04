@@ -34,6 +34,14 @@ describe('PriorityBadge', () => {
     expect(render(<PriorityBadge createdAt={hoursAgo(1)} status="REJECTED" />).toJSON()).toBeNull();
   });
 
+  it('renders nothing for a job the resident cancelled or the office closed — never "SLA Breach"', () => {
+    // Not snapshot assertions: a finished job has no badge at all.
+    expect(
+      render(<PriorityBadge createdAt={hoursAgo(48)} status="CANCELLED" />).toJSON(),
+    ).toBeNull();
+    expect(render(<PriorityBadge createdAt={hoursAgo(48)} status="CLOSED" />).toJSON()).toBeNull();
+  });
+
   it('renders nothing when createdAt is undefined', () => {
     expect(render(<PriorityBadge status="OPEN" />).toJSON()).toBeNull();
   });

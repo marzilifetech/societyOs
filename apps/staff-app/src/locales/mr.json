@@ -117,7 +117,9 @@
       "ASSIGNED": "नेमलेले",
       "IN_PROGRESS": "प्रगतीत",
       "COMPLETED": "पूर्ण",
-      "REJECTED": "नाकारलेले"
+      "REJECTED": "नाकारलेले",
+      "CLOSED": "बंद",
+      "CANCELLED": "रद्द"
     }
   },
   "settings": {

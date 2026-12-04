@@ -23,6 +23,7 @@ import { Text } from '@marzi/ui-native';
 
 import { SkeletonCard } from '../../src/components/ui/Skeleton';
 import { api } from '../../src/lib/api';
+import { inboxHref } from '../../src/lib/notification-routes';
 
 const BRAND = '#821A52'; // berry primary-500 (was legacy navy)
 const INBOX_KEY = ['notifications', 'inbox'] as const;
@@ -101,50 +102,6 @@ const LEGACY_TO_CATEGORY: Record<string, string> = {
 function visualFor(item: InboxItem): CategoryVisual {
   const key = item.type ?? '';
   return CATEGORY_VISUALS[key] ?? CATEGORY_VISUALS[LEGACY_TO_CATEGORY[key] ?? ''] ?? DEFAULT_VISUAL;
-}
-
-function deepLinkFor(item: InboxItem): string {
-  const data = item.data ?? {};
-  const id =
-    (typeof data.entityId === 'string' && data.entityId) ||
-    (typeof data.id === 'string' && data.id) ||
-    (typeof data.visitId === 'string' && data.visitId) ||
-    undefined;
-  switch (item.type) {
-    // ── Category registry keys — the backend always sets these now ─────────
-    case 'visitor_approvals':
-    case 'visitors_gate':
-    case 'deliveries':
-    case 'approval_results':
-      return '/visitors';
-    case 'staff_tasks':
-      return id ? `/tasks/${id}` : '/(tabs)/tasks';
-    case 'staff_help_requests':
-      return id ? `/help-requests/${id}` : '/help-requests';
-    case 'notices':
-    case 'notices_urgent':
-    case 'community':
-      return '/community/notices';
-    case 'emergency_sos':
-      return id ? `/help-requests/${id}` : '/help-requests';
-    // ── Legacy aliases — rows written by older backend builds ──────────────
-    case 'VISITOR_APPROVAL_REQUEST':
-      return '/visitors';
-    case 'TASK_ASSIGNED':
-    case 'task':
-      return id ? `/tasks/${id}` : '/(tabs)/tasks';
-    case 'HELP_REQUEST':
-    case 'help':
-      return id ? `/help-requests/${id}` : '/help-requests';
-    case 'NOTICE_PUBLISHED':
-    case 'notice':
-      return '/community/notices';
-    case 'SOS_TRIGGERED':
-    case 'sos':
-      return '/help-requests';
-    default:
-      return '/notifications';
-  }
 }
 
 // ---------------------------------------------------------------------------
@@ -263,7 +220,8 @@ export default function StaffNotificationsInbox() {
   const handlePress = useCallback(
     (item: InboxItem) => {
       if (!item.readAt) markRead.mutate(item.id);
-      router.push(deepLinkFor(item) as any);
+      // The shared table — the same place a lockscreen tap goes.
+      router.push(inboxHref(item) as never);
     },
     [markRead],
   );

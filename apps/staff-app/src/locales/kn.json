@@ -117,7 +117,9 @@
       "ASSIGNED": "ನಿಯೋಜಿಸಲಾಗಿದೆ",
       "IN_PROGRESS": "ಪ್ರಗತಿಯಲ್ಲಿ",
       "COMPLETED": "ಪೂರ್ಣ",
-      "REJECTED": "ತಿರಸ್ಕರಿಸಲಾಗಿದೆ"
+      "REJECTED": "ತಿರಸ್ಕರಿಸಲಾಗಿದೆ",
+      "CLOSED": "ಮುಚ್ಚಲಾಗಿದೆ",
+      "CANCELLED": "ರದ್ದುಗೊಂಡಿದೆ"
     }
   },
   "settings": {

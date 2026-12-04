@@ -9,7 +9,7 @@ import { QueryScreen } from '../../../src/components/QueryScreen';
 import { TaskSummaryCard } from '../../../src/components/task/TaskSummaryCard';
 import { AppHeader, Card, StatusChip } from '../../../src/components/ui';
 import { useTask } from '../../../src/hooks/useTask';
-import { TASK_STATUS_TONES, toneFor } from '../../../src/lib/status-theme';
+import { taskTone } from '../../../src/lib/task-status';
 
 const TIMELINE = ['PENDING', 'ASSIGNED', 'IN_PROGRESS', 'COMPLETED'];
 
@@ -21,11 +21,12 @@ export default function TaskDetailScreen() {
   return (
     <QueryScreen query={query} title="Task">
       {(task) => {
-        const tone = toneFor(TASK_STATUS_TONES, task.status, 'PENDING');
+        const tone = taskTone(task.status);
         const photos = task.photos ?? [];
         const isPending = task.status === 'PENDING' || task.status === 'ASSIGNED';
         const isInProgress = task.status === 'IN_PROGRESS';
-        const timelineStep = TIMELINE.indexOf(task.status);
+        // A job the office closed has reached the end of the timeline too.
+        const timelineStep = TIMELINE.indexOf(task.status === 'CLOSED' ? 'COMPLETED' : task.status);
 
         return (
           <SafeAreaView edges={['top']} className="flex-1 bg-gray-50 dark:bg-gray-950">

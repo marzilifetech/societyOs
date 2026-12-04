@@ -20,6 +20,7 @@ import i18nInstance from '../../src/lib/i18n';
 import { isSecurityStaff } from '../../src/lib/security-staff';
 import { SOS_ACTIVE_KEY, fetchActiveSos } from '../../src/lib/sos';
 import { TASK_STATUS_TONES, toneFor } from '../../src/lib/status-theme';
+import { isActiveTask } from '../../src/lib/task-status';
 import { getUnwrapped, getUnwrappedArray } from '../../src/lib/unwrapped-get';
 import { useAuthStore } from '../../src/store/auth.store';
 
@@ -152,9 +153,9 @@ export default function StaffHomeScreen() {
     (j) => j.status !== 'COMPLETED' && j.status !== 'CANCELLED',
   ).length;
 
-  const pendingTasks = myTasks.filter(
-    (task) => task.status !== 'COMPLETED' && task.status !== 'REJECTED',
-  );
+  // Work still to do. A job the resident cancelled or the office closed is
+  // not — it counted as "Pending" here for good.
+  const pendingTasks = myTasks.filter((task) => isActiveTask(task.status));
   const doneToday = myTasks.filter((task) => {
     // `resolvedAt` is the completion time the API sends; this read
     // `completedAt`, which it never did, so "done today" was always 0.

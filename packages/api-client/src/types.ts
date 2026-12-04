@@ -131,7 +131,9 @@ export type ServiceRequestStatus =
   | 'IN_PROGRESS'
   | 'COMPLETED'
   | 'REJECTED'
-  | 'CLOSED';
+  | 'CLOSED'
+  // The resident cancelled it; the guard stays assigned, so it still arrives.
+  | 'CANCELLED';
 
 /** A flat as the API attaches it to records. */
 export interface FlatBrief {

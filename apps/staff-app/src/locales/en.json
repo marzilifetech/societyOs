@@ -135,7 +135,9 @@
       "ASSIGNED": "Assigned",
       "IN_PROGRESS": "In Progress",
       "COMPLETED": "Completed",
-      "REJECTED": "Rejected"
+      "REJECTED": "Rejected",
+      "CLOSED": "Closed",
+      "CANCELLED": "Cancelled"
     }
   },
   "settings": {
