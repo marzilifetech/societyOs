@@ -1,6 +1,6 @@
 /**
- * Swapping the Android window background from the launch splash to plain
- * white once a real screen is up — exactly once, never on iOS, and never
+ * Swapping the Android window background from the launch splash to the app's
+ * canvas once a real screen is up — exactly once, never on iOS, and never
  * before the screen has had time to draw.
  */
 
@@ -10,6 +10,8 @@ jest.mock('expo-system-ui', () => ({
 }));
 
 import { Platform } from 'react-native';
+
+import { palette } from '@marzi/tokens/native';
 
 import {
   settleWindowBackground,
@@ -31,7 +33,13 @@ describe('settleWindowBackground', () => {
     jest.restoreAllMocks();
   });
 
-  it('turns the window white after the screen has had time to draw', () => {
+  // Android 13+ transitions show the window background through both screens:
+  // anything but the canvas flashes between them.
+  it('is the canvas the screens are painted on', () => {
+    expect(APP_WINDOW_BACKGROUND).toBe(palette.background);
+  });
+
+  it('settles after the screen has had time to draw', () => {
     settleWindowBackground();
     jest.advanceTimersByTime(SETTLE_AFTER_SCREEN_MS - 1);
     expect(mockSetBackground).not.toHaveBeenCalled();

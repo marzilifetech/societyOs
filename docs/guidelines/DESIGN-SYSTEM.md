@@ -495,11 +495,14 @@ read `nativewindThemeExtend`. ui-native reads `@marzi/tokens/native`.
 
 **`compat.ts` and `packages/theme`.** The apps' 56 `useTheme()` call sites and
 staff-app's `colors` import still read v1's key shape (`accentPrimary`,
-`bgCard`, …) through `packages/theme`. `compat.ts` serves that shape with the
-canonical brand values — but pins the canvas and ink to v1's white and black,
-because v2's ivory would repaint every screen before the screens are migrated.
-A snapshot test pins it. It is deleted when the last call site moves to
-`useDesignSystem()` (plan §4.7).
+`bgCard`, …) through `packages/theme`. Since the colour switch, `compat.ts`
+serves that shape from the v2 palette — `bgPrimary` is the ivory `background`,
+`bgCard` the white `card`, `textPrimary` the warm `foreground`, and both
+secondary text keys the AA-safe `muted-foreground` (senior mode reads
+`lightSenior`) — so unmigrated screens wear the new look. A snapshot guards
+the rest of the bridge. New code reads palette roles through
+`useDesignSystem()`, never compat keys; compat is deleted when the last call
+site moves (plan §4.7).
 
 ## 12. The drift this replaces
 

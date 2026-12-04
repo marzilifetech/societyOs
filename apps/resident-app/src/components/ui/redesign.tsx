@@ -9,7 +9,7 @@ import {
   type StyleProp,
 } from 'react-native';
 
-import { BRICOLAGE } from '@marzi/tokens/native';
+import { BRICOLAGE, palette, tones } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { useTheme } from '../../hooks/useTheme';
@@ -42,16 +42,20 @@ export const rd = {
   radiusInput: 14,
   radiusPill: 999,
 
-  ink: '#141414', // primary CTA (black pill) + Track Request
-  inkSoft: '#F2F2F3', // light pill / neutral surface
-  crimson: '#C42847', // emergency red — SOS core, danger CTA, "Emergency SOS"
-  crimsonSoft: '#FCE9EE', // soft pink behind responder icons + SOS banner
-  green: '#2E9E5B', // sent / resolved / acknowledged
-  greenSoft: '#E7F4EC',
-  amberSoft: '#FBF1D9', // "In Progress" / "Under Review" chips
-  amberInk: '#9A6B00',
+  // Design system v2: the kit reads tokens. Primary actions and selections
+  // are the brand maroon — they were near-black (#141414) — as on the website.
+  ink: palette.primary, // primary CTA pill, selected chips, Track Request
+  inkSoft: palette.muted, // light pill / neutral surface (warm sand)
+  // Danger and success as INK, not fill: these are also used as text, and
+  // the tone inks read on white and on their own soft surfaces (≥ 4.5:1).
+  crimson: tones.danger.ink, // SOS core, danger CTA, "Emergency SOS"
+  crimsonSoft: tones.danger.surface, // behind responder icons + the SOS banner
+  green: tones.success.ink, // sent / resolved / acknowledged
+  greenSoft: tones.success.surface,
+  amberSoft: tones.progress.surface, // "In Progress" / "Under Review" chips
+  amberInk: tones.progress.ink,
 
-  cardBorder: 'rgba(0,0,0,0.07)',
+  cardBorder: palette['card-border'],
   cardShadow: 'rgba(17,17,17,0.06)',
 } as const;
 
@@ -133,14 +137,14 @@ export function RoundCard({
   const t = useTheme();
   const toneStyle: Record<CardTone, ViewStyle> = {
     white: {
-      backgroundColor: '#FFFFFF',
+      backgroundColor: palette.card,
       borderWidth: 1,
       borderColor: rd.cardBorder,
       ...softShadow,
     },
-    gray: { backgroundColor: '#F5F5F6' },
-    pink: { backgroundColor: rd.crimsonSoft, borderWidth: 1, borderColor: 'rgba(196,40,71,0.18)' },
-    green: { backgroundColor: rd.greenSoft, borderWidth: 1, borderColor: 'rgba(46,158,91,0.22)' },
+    gray: { backgroundColor: palette['band-subtle'] },
+    pink: { backgroundColor: rd.crimsonSoft, borderWidth: 1, borderColor: tones.danger.border },
+    green: { backgroundColor: rd.greenSoft, borderWidth: 1, borderColor: tones.success.border },
   };
   const base: ViewStyle = {
     borderRadius: radius ?? rd.radiusCard,
@@ -195,11 +199,11 @@ export function PillButton({
     dark: rd.ink,
     danger: rd.crimson,
     light: rd.inkSoft,
-    ghost: '#FFFFFF',
+    ghost: palette.card,
   };
   const fg: Record<PillTone, string> = {
-    dark: '#FFFFFF',
-    danger: '#FFFFFF',
+    dark: palette['primary-foreground'],
+    danger: palette['destructive-foreground'],
     light: rd.ink,
     ghost: textColor ?? rd.crimson,
   };
@@ -220,7 +224,7 @@ export function PillButton({
           borderRadius: rd.radiusPill,
           backgroundColor: bg[tone],
           borderWidth: tone === 'ghost' ? 1 : 0,
-          borderColor: tone === 'ghost' ? 'rgba(0,0,0,0.12)' : 'transparent',
+          borderColor: tone === 'ghost' ? palette.border : 'transparent',
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',
@@ -326,14 +330,14 @@ export function SegmentedTabs<T extends string>({
               borderRadius: rd.radiusPill,
               alignItems: 'center',
               justifyContent: 'center',
-              backgroundColor: active ? t.accentPrimary : '#FFFFFF',
+              backgroundColor: active ? t.accentPrimary : palette.card,
               borderWidth: 1,
-              borderColor: active ? t.accentPrimary : 'rgba(0,0,0,0.12)',
+              borderColor: active ? t.accentPrimary : palette.border,
             }}
           >
             <Text
               style={{
-                color: active ? '#FFFFFF' : t.textPrimary,
+                color: active ? palette['primary-foreground'] : t.textPrimary,
                 fontSize: t.fontSm,
                 fontWeight: '600',
               }}
@@ -403,7 +407,7 @@ export function StatusPill({ label, tone = 'neutral' }: { label: string; tone?: 
   const colors: Record<RdStatusTone, { bg: string; fg: string }> = {
     active: { bg: rd.amberSoft, fg: rd.amberInk },
     pending: { bg: rd.amberSoft, fg: rd.amberInk },
-    resolved: { bg: rd.greenSoft, fg: '#1F7A45' },
+    resolved: { bg: rd.greenSoft, fg: tones.success.ink },
     cancelled: { bg: rd.crimsonSoft, fg: rd.crimson },
     neutral: { bg: rd.inkSoft, fg: t.textSecondary },
   };

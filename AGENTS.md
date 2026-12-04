@@ -145,9 +145,10 @@ including the live dev `societyos`. Do not weaken that guard.
 - **Tailwind compiles only what is in `content`.** A package that ships class
   names (`ui-web`, `ui-native`) must be in every consuming app's `content`
   globs, or its classes vanish without an error.
-- **`compat.ts` is pinned on purpose.** The apps' `useTheme` reads
-  `COMPAT_CANVAS`/`COMPAT_INK`; changing them repaints every unmigrated screen.
-  Only the planned visible switch changes them.
+- **`compat.ts` is a bridge, not a source.** Resident's `useTheme()` keys
+  (`bgPrimary`, `textSecondary`, …) read the v2 palette through it, so a
+  change there repaints every unmigrated screen at once — snapshot-guarded.
+  New code reads palette roles via `useDesignSystem()`, never compat keys.
 - **NativeWind drops a `Pressable`'s function `style`.**
   `style={({ pressed }) => …}` is never applied under NativeWind 4.1. Use
   `Tappable` from `@marzi/ui-native`.

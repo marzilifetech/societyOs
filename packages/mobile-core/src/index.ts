@@ -38,3 +38,4 @@ export {
 } from './push-self-test';
 export { describeSelfTest, type SelfTestCopyOptions } from './push-self-test-copy';
 export { BRAND_FONTS } from './fonts';
+export { navigationTheme } from './navigation-theme';

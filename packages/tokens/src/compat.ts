@@ -24,19 +24,9 @@
 
 import { PRIMARY, SECONDARY, primary, secondary, status } from './brand';
 import { hexToHsl } from './color';
+import { light, lightSenior, type SemanticPalette } from './semantic';
 import { defaultSpaceScale, radius, seniorSpaceScale } from './space';
 import { defaultFontScale, nativeFontClasses, seniorFontScale, weights } from './typography';
-
-/**
- * The pre-v2 canvas and ink, pinned. compat.ts is the bridge the apps' 56
- * `useTheme()` call sites and staff's `colors` import read; v2 moved the
- * semantic background to ivory and the foreground to warm near-black, and
- * reading those here would have repainted every screen before the apps are
- * migrated. The app-wiring step replaces compat; until then it does not move.
- * Pinned by compat.test.ts.
- */
-const COMPAT_CANVAS = '#FFFFFF';
-const COMPAT_INK = '#000000';
 
 /**
  * `rgba()` from a hex, for the glow/shadow tokens that want transparency.
@@ -51,24 +41,13 @@ function alpha(hex: string, a: number): string {
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a.toFixed(2)})`;
 }
 
-/** Same reasoning: black at a given opacity, two decimals. */
-function ink(a: number): string {
-  return `rgba(0,0,0,${a.toFixed(2)})`;
-}
-
 type Scale = {
   fonts: typeof defaultFontScale;
   space: typeof defaultSpaceScale;
-  /** Senior mode raises contrast as well as size. */
-  secondaryTextAlpha: number;
-  mutedTextAlpha: number;
+  /** light or lightSenior: senior mode raises secondary text and borders too. */
+  palette: SemanticPalette;
   disabledTextAlpha: number;
-  borderSubtleAlpha: number;
-  borderDefaultAlpha: number;
   glowAlpha: number;
-  card: string;
-  cardHover: string;
-  cardStrong: string;
 };
 
 function build(s: Scale) {
@@ -97,28 +76,27 @@ function build(s: Scale) {
     radiusLg: radius.lg,
     radiusXl: radius.xl,
 
-    bgPrimary: COMPAT_CANVAS,
-    bgCard: s.card,
-    bgCardHover: s.cardHover,
-    bgCardStrong: s.cardStrong,
-    borderSubtle: ink(s.borderSubtleAlpha),
-    borderDefault: ink(s.borderDefaultAlpha),
-
-    textPrimary: COMPAT_INK,
-    textSecondary: ink(s.secondaryTextAlpha),
-    textMuted: ink(s.mutedTextAlpha),
-    textDisabled: ink(s.disabledTextAlpha),
-
-    // The canonical brand. This is the line that repaints the app.
-    accentPrimary: PRIMARY,
-    accentSecondary: SECONDARY,
-    accentEmergency: status.danger,
-    accentSuccess: status.success,
-    accentWarning: status.warning,
-
-    glowPrimary: alpha(PRIMARY, s.glowAlpha),
-    glowEmergency: alpha(status.danger, s.glowAlpha + 0.1),
-
+    // Design system v2 — the colour switch. Each key reads a palette role, so
+    // every screen still on useTheme() wears the website's look: ivory
+    // canvas, white cards with warm hairlines, warm ink.
+    bgPrimary: s.palette.background,
+    bgCard: s.palette.card,
+    bgCardHover: s.palette['band-subtle'],
+    bgCardStrong: s.palette.muted,
+    borderSubtle: s.palette['card-border'],
+    borderDefault: s.palette.border,
+    textPrimary: s.palette.foreground,
+    // Both were black at 70% / 45%; 45% failed WCAG AA on white (3.4:1).
+    textSecondary: s.palette['muted-foreground'],
+    textMuted: s.palette['muted-foreground'],
+    textDisabled: alpha(s.palette.foreground, s.disabledTextAlpha),
+    accentPrimary: s.palette.primary,
+    accentSecondary: s.palette.secondary,
+    accentEmergency: s.palette.destructive,
+    accentSuccess: s.palette.success,
+    accentWarning: s.palette.warning,
+    glowPrimary: alpha(s.palette.primary, s.glowAlpha),
+    glowEmergency: alpha(s.palette.destructive, s.glowAlpha + 0.1),
     lineHeightTight: s.fonts.lineHeightTight,
     lineHeightBase: s.fonts.lineHeightBase,
     lineHeightRelaxed: s.fonts.lineHeightRelaxed,
@@ -134,17 +112,10 @@ function build(s: Scale) {
 export const defaultTokens = build({
   fonts: defaultFontScale,
   space: defaultSpaceScale,
-  secondaryTextAlpha: 0.7,
-  mutedTextAlpha: 0.45,
-  disabledTextAlpha: 0.25,
-  borderSubtleAlpha: 0.08,
-  borderDefaultAlpha: 0.12,
+  palette: light,
+  disabledTextAlpha: 0.35,
   glowAlpha: 0.3,
-  card: '#F7F7F8',
-  cardHover: '#F1F1F3',
-  cardStrong: '#E8E8EC',
 });
-
 export type AppTokens = typeof defaultTokens;
 
 /**
@@ -155,15 +126,9 @@ export type AppTokens = typeof defaultTokens;
 export const seniorTokens: AppTokens = build({
   fonts: seniorFontScale,
   space: seniorSpaceScale,
-  secondaryTextAlpha: 0.8,
-  mutedTextAlpha: 0.55,
-  disabledTextAlpha: 0.35,
-  borderSubtleAlpha: 0.12,
-  borderDefaultAlpha: 0.18,
+  palette: lightSenior,
+  disabledTextAlpha: 0.45,
   glowAlpha: 0.4,
-  card: '#F4F4F6',
-  cardHover: '#ECECEF',
-  cardStrong: '#DDDDE3',
 });
 
 /** The ramps and status colours, in the shape `colors` consumers expect. */
@@ -171,8 +136,10 @@ export const colors = {
   primary,
   secondary,
   accent: secondary,
-  white: COMPAT_CANVAS,
-  black: COMPAT_INK,
+  // Literal white and black — staff's `colors.white` is a text and icon colour
+  // on dark fills, not the canvas.
+  white: '#FFFFFF',
+  black: '#000000',
   success: status.success,
   warning: status.warning,
   error: status.danger,

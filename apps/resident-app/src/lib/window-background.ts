@@ -1,6 +1,8 @@
 import * as SystemUI from 'expo-system-ui';
 import { Platform } from 'react-native';
 
+import { palette } from '@marzi/tokens/native';
+
 /**
  * Android's window background is the splash (colour + logo, see
  * plugins/withAndroidNoSystemSplash.js) so the logo stays on screen between
@@ -8,10 +10,10 @@ import { Platform } from 'react-native';
  *
  * Once a real screen is up it must become plain: Android 13+ screen
  * transitions briefly show the window background through BOTH screens, so
- * every navigation flashed maroon — and would now flash the logo. White
- * blends invisibly between the app's white screens.
+ * every navigation flashed maroon — and would now flash the logo. The canvas
+ * (design system v2's ivory) blends invisibly between the app's screens.
  */
-export const APP_WINDOW_BACKGROUND = '#FFFFFF';
+export const APP_WINDOW_BACKGROUND = palette.background;
 
 /** After a real screen mounts: long enough for it to have drawn. */
 export const SETTLE_AFTER_SCREEN_MS = 500;
