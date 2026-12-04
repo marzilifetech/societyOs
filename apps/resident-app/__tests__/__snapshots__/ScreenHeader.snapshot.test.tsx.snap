@@ -85,26 +85,38 @@ exports[`ScreenHeader renders title + subtitle 1`] = `
     >
       <Text
         accessibilityRole="header"
+        maxFontSizeMultiplier={2}
         numberOfLines={1}
         style={
-          {
-            "color": "#000000",
-            "fontSize": 20,
-            "fontWeight": "700",
-            "letterSpacing": 0.2,
-          }
+          [
+            {},
+            null,
+            {
+              "color": "#000000",
+              "fontSize": 20,
+              "fontWeight": "700",
+              "letterSpacing": 0.2,
+            },
+            {},
+          ]
         }
       >
         Medical SOS
       </Text>
       <Text
+        maxFontSizeMultiplier={2}
         numberOfLines={1}
         style={
-          {
-            "color": "rgba(0,0,0,0.70)",
-            "fontSize": 14,
-            "marginTop": 2,
-          }
+          [
+            {},
+            null,
+            {
+              "color": "rgba(0,0,0,0.70)",
+              "fontSize": 14,
+              "marginTop": 2,
+            },
+            {},
+          ]
         }
       >
         Tap to send alert
@@ -199,14 +211,20 @@ exports[`ScreenHeader renders title only (default) 1`] = `
     >
       <Text
         accessibilityRole="header"
+        maxFontSizeMultiplier={2}
         numberOfLines={1}
         style={
-          {
-            "color": "#000000",
-            "fontSize": 20,
-            "fontWeight": "700",
-            "letterSpacing": 0.2,
-          }
+          [
+            {},
+            null,
+            {
+              "color": "#000000",
+              "fontSize": 20,
+              "fontWeight": "700",
+              "letterSpacing": 0.2,
+            },
+            {},
+          ]
         }
       >
         Medical SOS
