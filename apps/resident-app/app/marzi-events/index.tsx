@@ -3,7 +3,9 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 
+import { STATE_COPY } from '@marzi/ui-core';
 import {
+  Banner,
   ChipGroup,
   EmptyState,
   ErrorState,
@@ -104,17 +106,27 @@ export default function MarziEventsScreen() {
         )}
         contentContainerStyle={listGap}
         ListHeaderComponent={
-          cities.length > 1 ? (
-            <ChipGroup
-              accessibilityLabel="City"
-              options={[
-                { value: ALL, label: 'All cities' },
-                ...cities.map((c) => ({ value: c, label: c })),
-              ]}
-              value={[city]}
-              onChange={(next) => setCity(next[0] ?? ALL)}
-            />
-          ) : null
+          <View style={[styles.header, { gap: ds.sizes.sectionGap }]}>
+            {query.isError ? (
+              // A refresh failed: keep the events on screen, and say so.
+              <Banner
+                tone="warning"
+                title={STATE_COPY.stale}
+                action={{ label: STATE_COPY.retry, onPress: () => void query.refetch() }}
+              />
+            ) : null}
+            {cities.length > 1 ? (
+              <ChipGroup
+                accessibilityLabel="City"
+                options={[
+                  { value: ALL, label: 'All cities' },
+                  ...cities.map((c) => ({ value: c, label: c })),
+                ]}
+                value={[city]}
+                onChange={(next) => setCity(next[0] ?? ALL)}
+              />
+            ) : null}
+          </View>
         }
         ListEmptyComponent={
           city === ALL ? (
@@ -151,6 +163,9 @@ export default function MarziEventsScreen() {
 }
 
 const styles = StyleSheet.create({
+  header: {
+    flexDirection: 'column',
+  },
   skeleton: {
     borderRadius: 16,
     borderWidth: 1,

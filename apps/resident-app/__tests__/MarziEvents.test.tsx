@@ -5,12 +5,14 @@
  * paid for on the Marzi website. This app never takes a payment.
  *
  * These run against a real QueryClient, so the list, the booking mutation and
- * its retry behave as they do in the app.
+ * the refetches behave as they do in the app. (The session reconnect runs
+ * through the real API client, over the wire, in MarziBookingSession.test.)
  *
  * What would make these fail: a paid event offered a one-tap booking; a free
  * event sent away to the website; the booking reference not shown after
- * booking; a lapsed Marzi session ending in an error instead of one quiet
- * reconnect; the city chips not filtering.
+ * booking; a booking made on the website not shown on return; a refusal
+ * leaving a dead "Book my seat"; a failed refresh blanking the page; the city
+ * chips not filtering.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
@@ -226,22 +228,6 @@ describe('Marzi tab — an event', () => {
     expect(mockPost).not.toHaveBeenCalled();
   });
 
-  it('reconnects a lapsed Marzi session once, quietly, and books', async () => {
-    mockGet.mockResolvedValue(detail(FREE));
-    mockPost
-      .mockRejectedValueOnce(marziError('MARZI_SESSION_UNAVAILABLE', 503))
-      .mockResolvedValueOnce({ bookingRef: 'SCM-1', status: 'CONFIRMED' });
-    mockRefreshSession.mockResolvedValueOnce(true);
-    renderWithClient(<MarziEventDetailScreen />);
-
-    fireEvent.press(await screen.findByText('Book my seat'));
-    fireEvent.press(await screen.findByText('Yes, book my seat'));
-
-    expect(await screen.findByText('Booking confirmed')).toBeTruthy();
-    expect(mockRefreshSession).toHaveBeenCalledTimes(1);
-    expect(mockPost).toHaveBeenCalledTimes(2);
-  });
-
   it('explains a refusal in plain words', async () => {
     mockGet.mockResolvedValue(detail(FREE));
     mockPost.mockRejectedValueOnce(marziError('SOLD_OUT'));
@@ -251,5 +237,46 @@ describe('Marzi tab — an event', () => {
     fireEvent.press(await screen.findByText('Yes, book my seat'));
 
     expect(await screen.findByText('This event just filled up.')).toBeTruthy();
+  });
+
+  it('when Marzi says the event now needs paying, shows it fresh with the website button', async () => {
+    mockGet
+      .mockResolvedValueOnce(detail(FREE))
+      .mockResolvedValue(detail({ free: false, priceRupees: 699 }));
+    mockPost.mockRejectedValueOnce(marziError('PAYMENT_ON_WEBSITE'));
+    renderWithClient(<MarziEventDetailScreen />);
+
+    fireEvent.press(await screen.findByText('Book my seat'));
+    fireEvent.press(await screen.findByText('Yes, book my seat'));
+
+    expect(
+      await screen.findByText('This event is booked and paid for on the Marzi website.'),
+    ).toBeTruthy();
+    expect(await screen.findByText('Book on Marzi website')).toBeTruthy();
+    expect(screen.queryByText('Book my seat')).toBeNull();
+  });
+
+  it('shows a booking made on the Marzi website once the resident is back', async () => {
+    mockGet
+      .mockResolvedValueOnce(detail())
+      .mockResolvedValue(detail({ booked: true, bookingRef: 'SCM-WEB-7' }));
+    renderWithClient(<MarziEventDetailScreen />);
+
+    fireEvent.press(await screen.findByText('Book on Marzi website'));
+
+    expect(await screen.findByText("You're booked")).toBeTruthy();
+    expect(screen.getByText('SCM-WEB-7')).toBeTruthy();
+  });
+
+  it('a failed refresh keeps the event on screen, under a banner — never a blank page', async () => {
+    mockGet.mockResolvedValueOnce(detail()).mockRejectedValue(new Error('offline'));
+    renderWithClient(<MarziEventDetailScreen />);
+
+    // Returning from the website refreshes; this time the refresh fails.
+    fireEvent.press(await screen.findByText('Book on Marzi website'));
+
+    expect(await screen.findByText('Couldn’t refresh — showing what we had')).toBeTruthy();
+    expect(screen.getByText('Karaoke Night')).toBeTruthy();
+    expect(screen.queryByText('Couldn’t load this')).toBeNull();
   });
 });

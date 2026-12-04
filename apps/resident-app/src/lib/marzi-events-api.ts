@@ -42,22 +42,49 @@ const REFUSALS: Record<string, string> = {
   SOLD_OUT: 'This event just filled up.',
   BOOKING_CLOSED: 'Booking has closed for this event.',
   PAYMENT_ON_WEBSITE: 'This event is booked and paid for on the Marzi website.',
+  BOOK_ON_WEBSITE: 'Please book this event on the Marzi website.',
   MARZI_SESSION_UNAVAILABLE:
-    "We couldn't reach your Marzi account just now. Please try again in a moment.",
+    "We couldn't reach your Marzi account just now. You can book on the Marzi website instead.",
   MARZI_UNAVAILABLE: "Marzi isn't responding right now. Please try again in a moment.",
   MARZI_EVENT_NOT_FOUND: 'This event is no longer available.',
 };
 
-/** A booking failure in plain words. */
-export function bookingErrorMessage(err: unknown): string {
-  const code = errorCode(err);
-  if (code && REFUSALS[code]) return REFUSALS[code];
-  const message = (err as { message?: unknown } | null)?.message;
-  return typeof message === 'string' && message
-    ? message
-    : 'Something went wrong. Please try again.';
+/** Refusals that mean the event changed: show it again, fresh. */
+const REFETCH_ON = new Set(['ALREADY_BOOKED', 'SOLD_OUT', 'BOOKING_CLOSED', 'PAYMENT_ON_WEBSITE']);
+
+/** Refusals the Marzi website can still get past — offer it. */
+const WEBSITE_ON = new Set([
+  'PAYMENT_ON_WEBSITE',
+  'BOOK_ON_WEBSITE',
+  'MARZI_SESSION_UNAVAILABLE',
+  'MARZI_UNAVAILABLE',
+]);
+
+export interface BookingProblem {
+  /** What to tell the resident, in plain words. */
+  message: string;
+  /** Whether the event should be fetched again (it changed under them). */
+  refetch: boolean;
+  /** Whether to offer booking on the Marzi website instead. */
+  offerWebsite: boolean;
+  /** The register page the server named, if it named one. */
+  websiteUrl: string | null;
 }
 
-export function isAlreadyBooked(err: unknown): boolean {
-  return errorCode(err) === 'ALREADY_BOOKED';
+/** A booking failure: what to say, and what the resident can do next. */
+export function bookingProblem(err: unknown): BookingProblem {
+  const code = errorCode(err);
+  const url = (err as { body?: { error?: { details?: { bookingUrl?: unknown } } } } | null)?.body
+    ?.error?.details?.bookingUrl;
+  const message = (err as { message?: unknown } | null)?.message;
+  return {
+    message:
+      (code && REFUSALS[code]) ||
+      (typeof message === 'string' && message
+        ? message
+        : 'Something went wrong. Please try again.'),
+    refetch: Boolean(code && REFETCH_ON.has(code)),
+    offerWebsite: Boolean(code && WEBSITE_ON.has(code)),
+    websiteUrl: typeof url === 'string' && url.startsWith('https://') ? url : null,
+  };
 }

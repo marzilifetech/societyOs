@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState, type ReactNode } from 'react';
-import { Image, Linking, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { AppState, Image, Linking, Platform, StyleSheet, View } from 'react-native';
 
 import { radiusRoles } from '@marzi/tokens/native';
+import { STATE_COPY } from '@marzi/ui-core';
 import {
   Badge,
   Banner,
@@ -32,9 +33,9 @@ import {
 } from '../../src/lib/marzi-events';
 import {
   bookMarziEvent,
-  bookingErrorMessage,
+  bookingProblem,
   fetchMarziEvent,
-  isAlreadyBooked,
+  type BookingProblem,
 } from '../../src/lib/marzi-events-api';
 
 /** Longer than this, "About" opens collapsed with "Show more". */
@@ -131,47 +132,75 @@ export default function MarziEventDetailScreen() {
   const qc = useQueryClient();
   const [confirming, setConfirming] = useState(false);
   const [booking, setBooking] = useState<MarziBooking | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<BookingProblem | null>(null);
   const [aboutOpen, setAboutOpen] = useState(false);
 
   const query = useQuery({
     queryKey: ['marzi-event', id],
     queryFn: () => fetchMarziEvent(String(id)),
     enabled: Boolean(id),
-    // Back from the Marzi website (a custom tab on Android): show a booking made there.
+    // Always fresh when the app comes back to the front — whether a booking
+    // was made on the Marzi website is exactly what the resident returns for.
+    staleTime: 0,
     refetchOnWindowFocus: true,
   });
+  const { refetch } = query;
+
+  // Back from the Marzi website: show a booking made there, here and on the
+  // list. iOS resolves openBrowserAsync when its sheet closes; Android
+  // resolves at once, so there the return is the app becoming active again.
+  const awayOnWebsite = useRef(false);
+  const refreshAfterWebsite = useCallback(() => {
+    void refetch();
+    void qc.invalidateQueries({ queryKey: ['marzi-events'] });
+  }, [qc, refetch]);
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active' && awayOnWebsite.current) {
+        awayOnWebsite.current = false;
+        refreshAfterWebsite();
+      }
+    });
+    return () => sub.remove();
+  }, [refreshAfterWebsite]);
 
   const book = useMutation({
     mutationFn: () => bookMarziEvent(String(id)),
     onSuccess: (result) => {
       setBooking(result);
       setProblem(null);
+      // The cached event says booked, so a refetch can never show "Book" again.
+      qc.setQueryData<MarziEventDetail>(['marzi-event', id], (old) =>
+        old ? { ...old, booked: true, bookingRef: result.bookingRef ?? old.bookingRef } : old,
+      );
       void qc.invalidateQueries({ queryKey: ['marzi-events'] });
     },
     onError: (err) => {
-      setProblem(bookingErrorMessage(err));
-      if (isAlreadyBooked(err)) void query.refetch();
+      const next = bookingProblem(err);
+      setProblem(next);
+      // The event changed under the resident (full, priced, closed): show it fresh.
+      if (next.refetch) void refetch();
     },
   });
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)/marzi'));
   const header = <ScreenHeader title="Marzi event" onBack={goBack} />;
 
-  if (query.isPending) {
+  // Only a first load that failed replaces the page. A failed refresh keeps
+  // what is on screen (a "Booking confirmed" included) under a banner.
+  if (!query.data) {
+    if (query.isPending && id) {
+      return (
+        <Screen header={header}>
+          <Skeleton width="100%" height={220} radius={radiusRoles.card} />
+          <Skeleton width="85%" height={ds.sizes.font3xl} />
+          <Skeleton width="60%" height={ds.sizes.fontBase} />
+        </Screen>
+      );
+    }
     return (
       <Screen header={header}>
-        <Skeleton width="100%" height={220} radius={radiusRoles.card} />
-        <Skeleton width="85%" height={ds.sizes.font3xl} />
-        <Skeleton width="60%" height={ds.sizes.fontBase} />
-      </Screen>
-    );
-  }
-
-  if (query.isError || !query.data) {
-    return (
-      <Screen header={header}>
-        <ErrorState onRetry={() => void query.refetch()} />
+        <ErrorState onRetry={() => void refetch()} />
       </Screen>
     );
   }
@@ -186,14 +215,25 @@ export default function MarziEventDetailScreen() {
       ? event.seatsLeft
       : null;
 
-  const openWebsite = async () => {
-    await openWebPage(event.bookingUrl);
-    // Back from the website (iOS closes its sheet here): show a booking made there.
-    void query.refetch();
+  const openWebsite = async (url: string = event.bookingUrl) => {
+    awayOnWebsite.current = true;
+    await openWebPage(url);
+    if (Platform.OS === 'ios') {
+      // iOS: the sheet has closed and the app never left the front.
+      awayOnWebsite.current = false;
+      refreshAfterWebsite();
+    }
   };
 
   const openMaps = (url: string) => {
-    Linking.openURL(url).catch(() => setProblem("Couldn't open the map. Please try again."));
+    Linking.openURL(url).catch(() =>
+      setProblem({
+        message: "Couldn't open the map. Please try again.",
+        refetch: false,
+        offerWebsite: false,
+        websiteUrl: null,
+      }),
+    );
   };
 
   let actionButton: ReactNode = null;
@@ -219,17 +259,36 @@ export default function MarziEventDetailScreen() {
     );
   }
 
+  const problemBanner = problem ? (
+    <Banner
+      tone="danger"
+      title={problem.message}
+      action={
+        problem.offerWebsite && action !== 'book-on-website'
+          ? {
+              label: 'Book on Marzi website',
+              onPress: () => void openWebsite(problem.websiteUrl ?? event.bookingUrl),
+            }
+          : undefined
+      }
+      onDismiss={() => setProblem(null)}
+    />
+  ) : null;
+
   let footer: ReactNode;
   if (booking) {
     footer = <Button onPress={goBack}>Back to Marzi events</Button>;
   } else if (action === 'booked') {
-    footer = <BookedPanel bookingRef={event.bookingRef} />;
+    footer = (
+      <>
+        {problemBanner}
+        <BookedPanel bookingRef={event.bookingRef} />
+      </>
+    );
   } else {
     footer = (
       <>
-        {problem ? (
-          <Banner tone="danger" title={problem} onDismiss={() => setProblem(null)} />
-        ) : null}
+        {problemBanner}
         <View style={styles.bar}>
           <Price event={event} />
           <View style={styles.flex}>{actionButton}</View>
@@ -247,9 +306,16 @@ export default function MarziEventDetailScreen() {
     <Screen
       header={header}
       footer={footer}
-      onRefresh={() => void query.refetch()}
+      onRefresh={() => void refetch()}
       refreshing={query.isRefetching}
     >
+      {query.isError ? (
+        <Banner
+          tone="warning"
+          title={STATE_COPY.stale}
+          action={{ label: STATE_COPY.retry, onPress: () => void refetch() }}
+        />
+      ) : null}
       {booking ? <BookingConfirmed event={event} booking={booking} /> : null}
 
       <View style={[styles.hero, { backgroundColor: ds.colors.band }]}>
@@ -273,7 +339,7 @@ export default function MarziEventDetailScreen() {
       <View style={styles.titleBlock}>
         <View style={styles.badges}>
           {event.eyebrow ? <Badge>{event.eyebrow}</Badge> : null}
-          {event.badge && !event.soldOut ? <Badge tone="warning">{event.badge}</Badge> : null}
+          {event.badge && !event.soldOut ? <Badge>{event.badge}</Badge> : null}
           {event.soldOut ? <Badge tone="neutral">Sold out</Badge> : null}
           {fewLeft ? (
             <Badge tone="warning">{`Only ${fewLeft} ${fewLeft === 1 ? 'seat' : 'seats'} left`}</Badge>
