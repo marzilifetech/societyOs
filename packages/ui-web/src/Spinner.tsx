@@ -35,7 +35,7 @@ export function Spinner({ label = 'Loading', className, testID }: SpinnerProps) 
       role="status"
       aria-label={label}
       data-testid={testID}
-      className={cn('inline-flex text-primary', className)}
+      className={cn('inline-flex text-primary-ink', className)}
     >
       <SpinnerGlyph />
     </span>

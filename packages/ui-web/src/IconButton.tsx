@@ -11,7 +11,7 @@ const ICON_TONE: Record<Tone, string> = {
   primary: 'bg-primary text-primary-foreground hover:bg-emphasis',
   secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/90',
   outline: 'border-2 border-border-strong text-foreground hover:bg-muted',
-  inverse: 'bg-background text-primary hover:bg-band',
+  inverse: 'bg-background text-primary-ink hover:bg-band',
   platform: 'bg-platform text-platform-foreground hover:bg-platform/90',
   destructive: 'text-tone-danger-ink hover:bg-tone-danger',
   ghost: 'text-foreground hover:bg-muted',

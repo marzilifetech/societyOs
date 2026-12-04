@@ -126,7 +126,7 @@ export function Hero({
           <Ionicons
             name={icon as ComponentProps<typeof Ionicons>['name']}
             size={ds.sizes.iconLg}
-            color={onMaroon ? fg : ds.colors.primary}
+            color={onMaroon ? fg : ds.colors['primary-ink']}
           />
         </View>
       ) : null}

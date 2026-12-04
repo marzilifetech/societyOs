@@ -146,6 +146,19 @@ describe('Button', () => {
     expect(band).not.toHaveClass('bg-primary');
   });
 
+  it('writes a maroon label in primary-ink, which stays readable in dark mode', () => {
+    render(
+      <>
+        <Button tone="outline">Outline</Button>
+        <Button tone="ghost">Ghost</Button>
+        <Button tone="inverse">Inverse</Button>
+      </>,
+    );
+    for (const name of ['Outline', 'Ghost', 'Inverse']) {
+      expect(screen.getByRole('button', { name })).toHaveClass('text-primary-ink');
+    }
+  });
+
   it('hides its icon from screen readers; the label names the button', () => {
     render(<Button icon={<Glyph />}>Add resident</Button>);
     expect(screen.getByTestId('glyph').closest('[aria-hidden="true"]')).not.toBeNull();
@@ -159,7 +172,7 @@ describe('Button', () => {
       </Button>,
     );
     const link = screen.getByRole('link', { name: 'Residents' });
-    expect(link).toHaveClass('rounded-pill', 'border-primary');
+    expect(link).toHaveClass('rounded-pill', 'border-primary-ink');
     expect(screen.queryByRole('button')).toBeNull();
   });
 

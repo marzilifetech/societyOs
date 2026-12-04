@@ -25,10 +25,10 @@ function toneStyle(ds: DesignSystem, tone: Tone): ToneStyle {
     case 'secondary':
       return { bg: c.secondary, fg: c['secondary-foreground'], border: c.secondary, raised: false };
     case 'outline':
-      return { bg: 'transparent', fg: c.primary, border: c.primary, raised: false };
+      return { bg: 'transparent', fg: c['primary-ink'], border: c['primary-ink'], raised: false };
     case 'inverse':
       // The website's ivory pill with a maroon label, for maroon bands.
-      return { bg: c.background, fg: c.primary, border: c.background, raised: true };
+      return { bg: c.background, fg: c['primary-ink'], border: c.background, raised: true };
     case 'platform':
       return { bg: c.platform, fg: c['platform-foreground'], border: c.platform, raised: false };
     case 'destructive':
@@ -39,7 +39,7 @@ function toneStyle(ds: DesignSystem, tone: Tone): ToneStyle {
         raised: true,
       };
     case 'ghost':
-      return { bg: 'transparent', fg: c.primary, border: 'transparent', raised: false };
+      return { bg: 'transparent', fg: c['primary-ink'], border: 'transparent', raised: false };
     default:
       return { bg: c.primary, fg: c['primary-foreground'], border: c.primary, raised: true };
   }

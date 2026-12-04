@@ -27,7 +27,8 @@ function toneColor(ds: DesignSystem, tone: TextTone): string {
     case 'muted':
       return c['muted-foreground'];
     case 'primary':
-      return c.primary;
+      // Maroon as text: `primary` is a fill, too dim for words in dark mode.
+      return c['primary-ink'];
     case 'emphasis':
       return c.emphasis;
     case 'inverse':

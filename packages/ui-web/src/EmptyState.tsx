@@ -16,7 +16,7 @@ export function EmptyState({ title, body, icon, action, testID, className }: Emp
     >
       <span
         aria-hidden="true"
-        className="inline-flex size-16 items-center justify-center rounded-full bg-band text-primary [&_svg]:size-7"
+        className="inline-flex size-16 items-center justify-center rounded-full bg-band text-primary-ink [&_svg]:size-7"
       >
         {/* The contract types the glyph as `unknown` (an Ionicons name on native); on the web it is a node. */}
         {(icon as ReactNode) ?? <Leaf />}

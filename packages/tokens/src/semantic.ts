@@ -52,6 +52,13 @@ export const light: SemanticPalette = {
   'primary-foreground': '#FFFFFF',
   /** Headings and text on a maroon band (the website's cream-on-maroon). */
   'primary-band-foreground': WARM.cream,
+  /**
+   * Maroon as TEXT or an icon on a surface: an outline button's label, a
+   * tagline, the current page in a nav. `primary` is a FILL — in dark mode it
+   * is lifted to carry a white label and sits near 3:1 on the canvas, too low
+   * for words. This is the brand maroon in light and lifts in dark.
+   */
+  'primary-ink': primary[500],
   emphasis: ROSE,
   'emphasis-foreground': '#FFFFFF',
   link: primary[500],
@@ -131,6 +138,7 @@ export const dark: SemanticPalette = {
 
   primary: DARK_PRIMARY_FILL,
   'primary-foreground': '#FFFFFF',
+  'primary-ink': primary[300],
   // Cream measures 4.44:1 on the lifted fill; white clears 4.5.
   'primary-band-foreground': '#FFFFFF',
   emphasis: primary[300],

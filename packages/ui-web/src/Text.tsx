@@ -23,7 +23,7 @@ export const TEXT_VARIANT: Record<TextVariant, string> = {
 export const TEXT_TONE: Record<TextTone, string> = {
   default: 'text-foreground',
   muted: 'text-muted-foreground',
-  primary: 'text-primary',
+  primary: 'text-primary-ink',
   emphasis: 'text-emphasis',
   inverse: 'text-primary-foreground',
   link: 'text-link',

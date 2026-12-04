@@ -35,7 +35,7 @@ export function EmptyState({
         <Ionicons
           name={icon as ComponentProps<typeof Ionicons>['name']}
           size={ds.sizes.iconLg}
-          color={ds.colors.primary}
+          color={ds.colors['primary-ink']}
         />
       </View>
       <Text variant="title3" style={{ textAlign: 'center' }}>

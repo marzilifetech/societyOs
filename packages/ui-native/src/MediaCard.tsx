@@ -47,7 +47,7 @@ export function MediaCard({
       <View style={{ padding: ds.sizes.cardPadding, gap: 4 }}>
         <Text variant="title3">{title}</Text>
         {tagline ? (
-          <Text variant="bodyStrong" style={{ color: ds.colors.primary }}>
+          <Text variant="bodyStrong" style={{ color: ds.colors['primary-ink'] }}>
             {tagline}
           </Text>
         ) : null}

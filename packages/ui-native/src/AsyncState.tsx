@@ -25,7 +25,7 @@ export function AsyncState({ state, children, loading, empty, onRetry, testID }:
         >
           {loading ?? (
             <View style={{ alignItems: 'center', gap: 8, paddingVertical: ds.sizes.bandPaddingY }}>
-              <ActivityIndicator color={ds.colors.primary} />
+              <ActivityIndicator color={ds.colors['primary-ink']} />
               <Text variant="caption" tone="muted">
                 {STATE_COPY.loading}
               </Text>

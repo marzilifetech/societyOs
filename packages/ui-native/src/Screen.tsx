@@ -83,8 +83,8 @@ export function Screen({
               <RefreshControl
                 refreshing={refreshing}
                 onRefresh={onRefresh}
-                tintColor={ds.colors.primary}
-                colors={[ds.colors.primary]}
+                tintColor={ds.colors['primary-ink']}
+                colors={[ds.colors['primary-ink']]}
               />
             ) : undefined
           }

@@ -57,7 +57,7 @@ export function OtpField({
           const char = value[i] ?? '';
           const active = focused && !disabled && i === activeIndex;
           let borderColor: string = ds.colors['border-strong'];
-          if (active || char) borderColor = ds.colors.primary;
+          if (active || char) borderColor = ds.colors.ring;
           if (error) borderColor = danger.ink;
           let borderWidth = 1;
           if (active) borderWidth = error ? 3 : 2;

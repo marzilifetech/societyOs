@@ -12,13 +12,13 @@ import { SpinnerGlyph } from './Spinner';
 export const BUTTON_TONE: Record<Tone, string> = {
   primary: 'bg-primary text-primary-foreground shadow-cta hover:bg-emphasis',
   secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/90',
-  outline: 'border-2 border-primary bg-transparent text-primary hover:bg-primary/5',
+  outline: 'border-2 border-primary-ink bg-transparent text-primary-ink hover:bg-primary/5',
   // The website's ivory pill with a maroon label, for a maroon band.
-  inverse: 'bg-background text-primary shadow-cta hover:bg-band',
+  inverse: 'bg-background text-primary-ink shadow-cta hover:bg-band',
   // Platform actions in the admin console (delete a society): black, not brand.
   platform: 'bg-platform text-platform-foreground hover:bg-platform/90',
   destructive: 'bg-destructive text-destructive-foreground shadow-cta hover:bg-destructive/90',
-  ghost: 'bg-transparent text-primary hover:bg-primary/5',
+  ghost: 'bg-transparent text-primary-ink hover:bg-primary/5',
 };
 
 /** Size changes padding and type, never the target: 48px, or 56px when large. */

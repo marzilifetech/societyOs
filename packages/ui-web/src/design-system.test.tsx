@@ -544,4 +544,11 @@ describe.each([
     const { container } = await mount();
     await expect(a11yViolations(container)).resolves.toEqual([]);
   });
+
+  it('never uses the maroon FILL as text — maroon text is primary-ink', async () => {
+    // In dark mode the fill sits near 3:1 on the canvas: fine behind a white
+    // label, unreadable as the label. The contrast matrix checks primary-ink.
+    const { container } = await mount();
+    expect(renderedClasses(container).filter((c) => /(^|:)text-primary$/.test(c))).toEqual([]);
+  });
 });

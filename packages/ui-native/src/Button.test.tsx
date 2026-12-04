@@ -64,6 +64,24 @@ describe('Button', () => {
     );
   });
 
+  it('writes a maroon label in primary-ink, which stays readable in dark mode', () => {
+    render(
+      <TokensProvider scheme="dark">
+        {(['outline', 'ghost', 'inverse'] as const).map((tone) => (
+          <Button key={tone} tone={tone} onPress={jest.fn()}>
+            {tone}
+          </Button>
+        ))}
+      </TokensProvider>,
+    );
+    for (const tone of ['outline', 'ghost', 'inverse']) {
+      // The dark FILL sits near 3:1 on the canvas — a fill, never a label.
+      const { color } = StyleSheet.flatten(screen.getByText(tone).props.style);
+      expect(color).toBe(palettes.dark['primary-ink']);
+      expect(color).not.toBe(palettes.dark.primary);
+    }
+  });
+
   it('while loading: busy, not pressable, and says so', () => {
     const onPress = jest.fn();
     render(

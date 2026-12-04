@@ -65,11 +65,18 @@ describe.each(Object.entries(palettes))('contrast — %s palette', (_name, p) =>
     expect(contrast(p['muted-foreground'], p[surface])).toBeGreaterThanOrEqual(AA_TEXT);
   });
 
-  it.each(['background', 'card', 'band'] as const)('links are readable on %s', (surface) => {
-    expect(contrast(p.link, p[surface])).toBeGreaterThanOrEqual(AA_TEXT);
-    expect(contrast(p['link-hover'], p[surface])).toBeGreaterThanOrEqual(AA_TEXT);
-    expect(contrast(p['secondary-ink'], p[surface])).toBeGreaterThanOrEqual(AA_TEXT);
-  });
+  it.each(['background', 'card', 'band'] as const)(
+    'links and brand-coloured text are readable on %s',
+    (surface) => {
+      expect(contrast(p.link, p[surface])).toBeGreaterThanOrEqual(AA_TEXT);
+      expect(contrast(p['link-hover'], p[surface])).toBeGreaterThanOrEqual(AA_TEXT);
+      expect(contrast(p['secondary-ink'], p[surface])).toBeGreaterThanOrEqual(AA_TEXT);
+      // Maroon as TEXT (an outline button's label, a tagline). The primary
+      // FILL is lifted in dark mode to carry a white label, which leaves it
+      // near 3:1 against the dark canvas — fine for a fill, not for words.
+      expect(contrast(p['primary-ink'], p[surface])).toBeGreaterThanOrEqual(AA_TEXT);
+    },
+  );
 
   it.each(['background', 'card', 'band'] as const)(
     'control borders and the focus ring are visible on %s (3:1)',
@@ -90,6 +97,11 @@ describe.each(Object.entries(palettes))('contrast — %s palette', (_name, p) =>
 });
 
 describe('contrast rules that are easy to break', () => {
+  it('maroon text uses primary-ink: the brand maroon in light, lifted in dark', () => {
+    expect(light['primary-ink']).toBe(light.primary);
+    expect(dark['primary-ink']).not.toBe(dark.primary);
+  });
+
   it('teal is never text on a light surface — secondary-ink is', () => {
     // Teal measures about 2.4:1 on white; text in it is unreadable.
     expect(contrast(secondary[500], '#FFFFFF')).toBeLessThan(AA_TEXT);

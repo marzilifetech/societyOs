@@ -51,7 +51,7 @@ export function AsyncState({
   switch (state) {
     case 'loading':
       body = loading ?? (
-        <div aria-hidden="true" className="flex flex-col items-center gap-2 py-8 text-primary">
+        <div aria-hidden="true" className="flex flex-col items-center gap-2 py-8 text-primary-ink">
           <SpinnerGlyph />
           <Text as="span" variant="caption" tone="muted">
             {STATE_COPY.loading}

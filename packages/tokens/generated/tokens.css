@@ -22,6 +22,7 @@
   --primary: 324.5 100% 20.2%;
   --primary-foreground: 0 0% 100%;
   --primary-band-foreground: 40 63.9% 88%;
+  --primary-ink: 324.5 100% 20.2%;
   --emphasis: 336.9 70.7% 37.5%;
   --emphasis-foreground: 0 0% 100%;
   --link: 324.5 100% 20.2%;
@@ -126,6 +127,7 @@
   --primary: 324.6 70.3% 44.9%;
   --primary-foreground: 0 0% 100%;
   --primary-band-foreground: 0 0% 100%;
+  --primary-ink: 324 51.7% 65.9%;
   --emphasis: 324 51.7% 65.9%;
   --emphasis-foreground: 325.7 13.7% 10%;
   --link: 324 51.7% 65.9%;
