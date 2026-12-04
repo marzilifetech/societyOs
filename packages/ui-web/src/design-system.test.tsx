@@ -13,6 +13,7 @@
  */
 
 import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import type {
@@ -27,14 +28,18 @@ import type {
 import { AsyncState } from './AsyncState';
 import { Badge, StatusChip } from './Badge';
 import { Banner } from './Banner';
+import { BottomSheet } from './BottomSheet';
 import { Button } from './Button';
 import { Card } from './Card';
 import { Checkbox } from './Checkbox';
 import { ChipGroup } from './ChipGroup';
+import { ConfirmDialog } from './ConfirmDialog';
+import { Dialog } from './Dialog';
 import { EmptyState } from './EmptyState';
 import { ErrorState } from './ErrorState';
 import { Heading } from './Heading';
 import { IconButton } from './IconButton';
+import { Popover } from './Popover';
 import { SegmentedControl } from './SegmentedControl';
 import { Select } from './Select';
 import { Skeleton } from './Skeleton';
@@ -50,6 +55,7 @@ import { Text } from './Text';
 import { TextField } from './TextField';
 import { TextLink } from './TextLink';
 import { showToast, ToastHost } from './Toast';
+import { Tooltip } from './Tooltip';
 
 const TONES: Tone[] = [
   'primary',
@@ -311,11 +317,85 @@ async function renderToasts() {
   return view;
 }
 
+/** Overlays render into a portal on <body>, so they are checked there. */
+const onBody = () => ({ container: document.body });
+
+async function renderDialog() {
+  render(
+    <Dialog
+      open
+      onClose={noop}
+      title="Edit notice"
+      description="Residents see the change at once."
+      size="lg"
+      footer={
+        <>
+          <Button onPress={noop}>Save</Button>
+          <Button tone="outline" onPress={noop}>
+            Cancel
+          </Button>
+        </>
+      }
+    >
+      <TextField label="Title" value="" onChangeText={noop} />
+    </Dialog>,
+  );
+  return onBody();
+}
+
+async function renderConfirmation() {
+  render(
+    <ConfirmDialog
+      visible
+      title="Remove this resident?"
+      body="They will be signed out on every phone."
+      confirmLabel="Remove"
+      destructive
+      onConfirm={noop}
+      onCancel={noop}
+    />,
+  );
+  return onBody();
+}
+
+async function renderSheet() {
+  render(
+    <BottomSheet visible title="Choose a flat" onClose={noop}>
+      <p>Flats</p>
+    </BottomSheet>,
+  );
+  return onBody();
+}
+
+async function renderPopoverAndTooltip() {
+  render(
+    <main>
+      <Popover title="Filters" trigger={<Button tone="outline">Filters</Button>}>
+        <p>Choose filters</p>
+      </Popover>
+      <Tooltip content="Sends a test notification">
+        <Button tone="ghost">Test</Button>
+      </Tooltip>
+    </main>,
+  );
+  await userEvent.click(screen.getByRole('button', { name: 'Filters' }));
+  await userEvent.keyboard('{Escape}');
+  await userEvent.tab();
+  await screen.findByRole('tooltip');
+  await userEvent.click(screen.getByRole('button', { name: 'Filters' }));
+  await screen.findByRole('dialog', { name: 'Filters' });
+  return onBody();
+}
+
 describe.each([
   ['components', async () => render(<Gallery />)],
   ['form controls', async () => render(<Forms />)],
   ['screen states', async () => render(<States />)],
   ['toasts', renderToasts],
+  ['dialog', renderDialog],
+  ['confirmation', renderConfirmation],
+  ['sheet', renderSheet],
+  ['popover and tooltip', renderPopoverAndTooltip],
 ])('the design system — %s', (_name, mount) => {
   it('uses only classes the tokens define', async () => {
     const { container } = await mount();

@@ -15,3 +15,14 @@ for (const method of ['setPointerCapture', 'releasePointerCapture'] as const) {
 if (!('hasPointerCapture' in Element.prototype)) {
   Object.defineProperty(Element.prototype, 'hasPointerCapture', { value: () => false });
 }
+
+// jsdom has no ResizeObserver; Radix's popper (Popover, Tooltip) measures with
+// it. Nothing is laid out in jsdom, so observing can safely do nothing.
+if (!('ResizeObserver' in globalThis)) {
+  class ResizeObserverStub {
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+  }
+  Object.defineProperty(globalThis, 'ResizeObserver', { value: ResizeObserverStub });
+}
