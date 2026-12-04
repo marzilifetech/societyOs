@@ -6,8 +6,8 @@
  * consumable forms in `generated/` are produced by `pnpm generate` and
  * committed; CI re-runs the generator and fails on a diff.
  *
- * `./legacy` is the frozen Brandbook-V4 surface that packages/theme re-exports
- * so nothing moves visually until Phase 2. It is not part of this entry point.
+ * The frozen Brandbook-V4 surface (`./legacy`) was deleted once packages/theme
+ * moved to `compat.ts` and nothing imported it any more.
  */
 
 export * from './color';

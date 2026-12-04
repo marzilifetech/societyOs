@@ -27,14 +27,6 @@ import { dirname, join } from 'node:path';
 import { PLATFORM, primary, secondary, status } from '../src/brand';
 import { hslTriplet } from '../src/color';
 import {
-  legacyColors,
-  legacyFontFamilies,
-  legacyRadius,
-  legacySemantic,
-  legacySpacing,
-  legacyTailwindFontFamily,
-} from '../src/legacy';
-import {
   EASE_OUT,
   EASE_OUT_CSS,
   REVEAL_DISTANCE,
@@ -377,52 +369,10 @@ export const seniorTokens: TokenScale = ${j(scale(seniorFontScale, seniorSpaceSc
 `;
 }
 
-/**
- * The frozen Brandbook-V4 values, as CommonJS.
- *
- * `packages/theme/tailwind.js` is loaded by plain `require` from a Tailwind
- * config, before any transpiler is in play, so it cannot read src/legacy.ts.
- * Rather than let that file go back to being a hand-copied mirror — which is
- * exactly how it drifted the first time — the legacy surface is emitted here
- * from the same source the TypeScript consumers use.
- *
- * This file disappears with src/legacy.ts, once the last #821A52 call site is
- * migrated.
- */
-function emitLegacyCjs(): string {
-  return `${BANNER('cjs')}
-
-// The frozen Brandbook-V4 surface. Burgundy #821A52 / aqua #49CDAD.
-// New code wants ./tailwind (canonical #67003D / #51B7A2), not this.
-
-const legacyColors = ${j(legacyColors)};
-
-const legacySemantic = ${j(legacySemantic)};
-
-const legacyFontFamilies = ${j(legacyFontFamilies)};
-
-const legacyTailwindFontFamily = ${j(legacyTailwindFontFamily)};
-
-const legacySpacing = ${j(legacySpacing)};
-
-const legacyRadius = ${j(legacyRadius)};
-
-module.exports = {
-  legacyColors,
-  legacySemantic,
-  legacyFontFamilies,
-  legacyTailwindFontFamily,
-  legacySpacing,
-  legacyRadius,
-};
-`;
-}
-
 const OUTPUTS: Record<string, () => string> = {
   'tokens.css': emitCss,
   'tailwind.cjs': emitTailwind,
   'native.ts': emitNative,
-  'legacy.cjs': emitLegacyCjs,
 };
 
 function main(): void {

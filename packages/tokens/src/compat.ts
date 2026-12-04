@@ -4,7 +4,7 @@
  * resident-app reads ~40 token keys (`accentPrimary`, `bgCard`, `textPrimary`,
  * `glowPrimary`, `touchTarget`, `fontBase`, …) through
  * `@societyos/theme`'s `defaultTokens` / `seniorTokens`. That shape came from
- * Brandbook V4 and is frozen in `legacy.ts`.
+ * Brandbook V4 (the frozen `legacy.ts` copy has since been deleted).
  *
  * This file is the same shape with the CANONICAL values — maroon #67003D, teal
  * #51B7A2, the contrast-tested semantic palette. So moving an app onto the new

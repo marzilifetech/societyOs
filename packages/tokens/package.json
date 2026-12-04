@@ -7,11 +7,9 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./legacy": "./src/legacy.ts",
     "./native": "./generated/native.ts",
     "./tailwind": "./generated/tailwind.cjs",
-    "./css": "./generated/tokens.css",
-    "./legacy-cjs": "./generated/legacy.cjs"
+    "./css": "./generated/tokens.css"
   },
   "files": [
     "src/",
