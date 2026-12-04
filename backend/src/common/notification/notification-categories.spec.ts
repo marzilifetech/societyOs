@@ -1,10 +1,13 @@
 import {
-  NOTIFICATION_CATEGORIES,
+  canonicalCategory,
   categoriesForAudience,
+  CATEGORY_KEYS,
+  type CategoryKey,
   getCategory,
   getNotificationType,
   isCategoryMutable,
   isForceOn,
+  NOTIFICATION_CATEGORIES,
 } from './notification-categories';
 
 /**
@@ -153,5 +156,33 @@ describe('notification-categories', () => {
     it('returns undefined for unknown keys', () => {
       expect(getCategory('totally_made_up')).toBeUndefined();
     });
+  });
+});
+
+/**
+ * A category a caller sends must exist in the registry.
+ *
+ * Callers used `billing`, `events`, `admin_push`, `service_requests` and
+ * `SERVICE_REQUEST`, none of which were registered. Each fell back to the
+ * MARKETING type: lowest priority, the community channel, held overnight by
+ * quiet hours, and impossible to mute in settings. `CategoryKey` now makes an
+ * unregistered key a compile error (checked by `pnpm typecheck:spec`).
+ */
+describe('category keys', () => {
+  it('rejects an unregistered category at compile time', () => {
+    // @ts-expect-error — not a registered category
+    const bad: CategoryKey = 'admin_push';
+    const good: CategoryKey = 'payments_dues';
+    expect([bad, good]).toHaveLength(2);
+  });
+
+  it('lists exactly the registered keys', () => {
+    expect([...CATEGORY_KEYS].sort()).toEqual(NOTIFICATION_CATEGORIES.map((c) => c.key).sort());
+  });
+
+  it('maps the legacy `billing` key to payments_dues, in priority and opt-outs alike', () => {
+    expect(canonicalCategory('billing')).toBe('payments_dues');
+    expect(getCategory('billing')?.key).toBe('payments_dues');
+    expect(getNotificationType('billing')).toBe(getCategory('payments_dues')!.type);
   });
 });

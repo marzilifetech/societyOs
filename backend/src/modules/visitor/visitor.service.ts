@@ -5,13 +5,14 @@ import {
   ForbiddenException,
   GoneException,
   ConflictException,
+  Logger,
 } from '@nestjs/common';
 import { UserStatus, VisitorStatus, VisitorType } from '@prisma/client';
 import { randomBytes } from 'crypto';
 
 import { CreateAtGateVisitorDto, CreateVisitorDto, CheckInVisitorDto } from './dto/visitor.dto';
 import { VisitorGateway } from './visitor.gateway';
-import { PushService } from '../../common/notification/push.service';
+import { PushService, type PushNotification } from '../../common/notification/push.service';
 import { RESIDENT_BRIEF } from '../../common/prisma-selects';
 import { requireResidentByUserId } from '../../common/utils/resident-context';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -98,6 +99,8 @@ function recurringDaysOf(visitor: {
 
 @Injectable()
 export class VisitorService {
+  private readonly logger = new Logger(VisitorService.name);
+
   constructor(
     private prisma: PrismaService,
     private visitorGateway: VisitorGateway,
@@ -125,23 +128,22 @@ export class VisitorService {
         minute: '2-digit',
         timeZone: 'Asia/Kolkata',
       });
-      void this.push
-        .send(
-          userId,
-          {
-            title: 'Visitor at the gate',
-            body: `${visitor.name} · ${time}`,
-            category: 'visitors_gate',
-            ...(visitor.photoUrl ? { imageUrl: visitor.photoUrl } : {}),
-            collapseKey: `visitor:${visitor.id}`,
-          },
-          { type: 'VISITOR_ARRIVAL', visitId: visitor.id, visitorName: visitor.name },
-        )
-        .catch(() => {
-          /* best-effort; gate flow must not depend on push delivery */
-        });
-    } catch {
-      /* never let an arrival push break the gate check-in */
+      void this.push.send(
+        userId,
+        {
+          title: 'Visitor at the gate',
+          body: `${visitor.name} · ${time}`,
+          category: 'visitors_gate',
+          ...(visitor.photoUrl ? { imageUrl: visitor.photoUrl } : {}),
+          collapseKey: `visitor:${visitor.id}`,
+        },
+        { type: 'VISITOR_ARRIVAL', visitId: visitor.id, visitorName: visitor.name },
+      ); // PushService.send/sendToSociety never reject (they log failures).
+    } catch (err) {
+      // Never let an arrival push break the gate check-in, but say so.
+      this.logger.warn(
+        `arrival push not sent for visitor ${visitor?.id}: ${(err as Error).message}`,
+      );
     }
   }
 
@@ -191,7 +193,7 @@ export class VisitorService {
           { id: 'REJECT', title: 'Reject', destructive: true },
         ];
 
-    const notification = {
+    const notification: PushNotification = {
       title,
       body,
       category: isDelivery ? 'deliveries' : 'visitors_gate',
@@ -258,27 +260,26 @@ export class VisitorService {
           : 'rejected the entry';
     const label = visitor.type === VisitorType.DELIVERY ? 'delivery' : 'visitor';
     try {
-      void this.push
-        .send(
-          staffUserId,
-          {
-            title: 'Resident decision',
-            body: `Resident ${outcome} for ${label} "${visitor.name}".`,
-            category: 'approval_results',
-            collapseKey: `visitor-decision:${visitor.id}`,
-          },
-          {
-            type: 'VISITOR_DECISION_RESULT',
-            visitId: visitor.id,
-            entityId: visitor.id,
-            approvalStatus: visitor.approvalStatus,
-          },
-        )
-        .catch(() => {
-          /* best-effort */
-        });
-    } catch {
-      /* never let a feedback push break the decide flow */
+      void this.push.send(
+        staffUserId,
+        {
+          title: 'Resident decision',
+          body: `Resident ${outcome} for ${label} "${visitor.name}".`,
+          category: 'approval_results',
+          collapseKey: `visitor-decision:${visitor.id}`,
+        },
+        {
+          type: 'VISITOR_DECISION_RESULT',
+          visitId: visitor.id,
+          entityId: visitor.id,
+          approvalStatus: visitor.approvalStatus,
+        },
+      ); // PushService.send/sendToSociety never reject (they log failures).
+    } catch (err) {
+      // Never let a feedback push break the decide flow, but say so.
+      this.logger.warn(
+        `decision push not sent for visitor ${visitor.id}: ${(err as Error).message}`,
+      );
     }
   }
 

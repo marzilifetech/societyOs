@@ -21,7 +21,11 @@ import {
 import { randomUUID } from 'node:crypto';
 
 import { AuditService } from '../../common/audit/audit.service';
-import { MAX_SCHEDULE_AHEAD_MS, PushService } from '../../common/notification/push.service';
+import {
+  MAX_SCHEDULE_AHEAD_MS,
+  PushService,
+  type PushNotification,
+} from '../../common/notification/push.service';
 import { RESIDENT_BRIEF } from '../../common/prisma-selects';
 import { MarziMediaSigner } from '../../common/storage/marzi-media-signer.service';
 import { runWithTenantContext, getTenantContext } from '../../common/tenancy/tenant.context';
@@ -1203,7 +1207,9 @@ export class AdminService {
             {
               title: `Update: ${event.title}`,
               body: message,
-              category: 'events',
+              // Event updates live under Community ("events" was never registered,
+              // so these were held overnight and could not be muted).
+              category: 'community',
             },
             { type: 'EVENT_NOTIFY', eventId },
           );
@@ -2490,7 +2496,9 @@ export class AdminService {
     },
   ) {
     const { title, body, targetType, targetIds, scheduledAt } = dto;
-    const notification = { title, body, category: 'admin_push' };
+    // Admin messages are announcements: the Notices category ("admin_push"
+    // was never registered — lowest priority, held overnight, not mutable).
+    const notification: PushNotification = { title, body, category: 'notices' };
     const data = { type: 'ADMIN_PUSH' };
 
     const at = scheduledAt ? new Date(scheduledAt) : null;
@@ -2697,7 +2705,7 @@ export class AdminService {
     const notification = {
       title: 'Message from Society Admin',
       body: message,
-      category: 'admin_push',
+      category: 'notices' as const,
     };
     let sent = 0;
 

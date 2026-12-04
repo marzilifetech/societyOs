@@ -2075,7 +2075,7 @@ describe('AdminService', () => {
       expect(mockPush.scheduleAt).toHaveBeenCalledWith(
         expect.any(Date),
         { societyId: 'soc-a', role: null },
-        expect.objectContaining({ title: 'Water cut', category: 'admin_push' }),
+        expect.objectContaining({ title: 'Water cut', category: 'notices' }),
         { type: 'ADMIN_PUSH' },
       );
       expect(mockPrisma.notice.create).not.toHaveBeenCalled();

@@ -34,3 +34,25 @@ export function formatIst(value: Date | string | null | undefined): string {
 export function formatIstDate(value: Date | string | null | undefined): string {
   return formatIst(value).slice(0, 10);
 }
+
+/**
+ * `Fri, 4 Dec, 10:30 am` in IST, for text people read (push messages,
+ * reminders); '' for null/invalid input. Built from parts so the punctuation
+ * does not depend on the ICU version.
+ */
+export function formatIstFriendly(value: Date | string | null | undefined): string {
+  if (!value) return '';
+  const d = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(d.getTime())) return '';
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: SOCIETY_TIME_ZONE,
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  }).formatToParts(d);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+  return `${get('weekday')}, ${get('day')} ${get('month')}, ${get('hour')}:${get('minute')} ${get('dayPeriod').toLowerCase()}`;
+}

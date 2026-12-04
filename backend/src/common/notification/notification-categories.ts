@@ -49,8 +49,50 @@ export type NotificationChannelId =
   | 'payments'
   | 'system';
 
+/**
+ * Every category a push may carry. A caller passing anything else is a
+ * compile error: unregistered keys used to fall back to MARKETING (lowest
+ * priority, held overnight, impossible to mute). Keep in step with the
+ * registry below — a spec checks they match.
+ */
+export const CATEGORY_KEYS = [
+  'visitors_gate',
+  'deliveries',
+  'daily_help',
+  'family_vehicle',
+  'complaints',
+  'notices',
+  'notices_urgent',
+  'community',
+  'payments_dues',
+  'emergency_sos',
+  'staff_tasks',
+  'staff_help_requests',
+  'approval_results',
+  'account_auth',
+] as const;
+
+export type CategoryKey = (typeof CATEGORY_KEYS)[number];
+
+/**
+ * Old keys still sent by code that is not changed here, mapped to their
+ * registered category. `billing` comes from the maintenance-payment reminder
+ * (payments code is changed only with explicit approval).
+ */
+const CATEGORY_ALIASES: Readonly<Record<string, CategoryKey>> = {
+  billing: 'payments_dues',
+};
+
+/** A key a push may be sent with: a registered category or a legacy alias. */
+export type SendableCategory = CategoryKey | 'billing';
+
+/** The registered category a key resolves to (aliases mapped); unknown keys pass through. */
+export function canonicalCategory(key: string): string {
+  return CATEGORY_ALIASES[key] ?? key;
+}
+
 export interface NotificationCategory {
-  key: string;
+  key: CategoryKey;
   /**
    * Coarse-grained type the apps map to an Android channel / iOS interruption
    * level. See the {@link NotificationType} doc for behavior per type.
@@ -259,20 +301,22 @@ export const NOTIFICATION_CATEGORIES: NotificationCategory[] = [
   },
 ];
 
-const BY_KEY = new Map(NOTIFICATION_CATEGORIES.map((c) => [c.key, c]));
+const BY_KEY = new Map<string, NotificationCategory>(
+  NOTIFICATION_CATEGORIES.map((c) => [c.key, c]),
+);
 
 export function getCategory(key: string): NotificationCategory | undefined {
-  return BY_KEY.get(key);
+  return BY_KEY.get(canonicalCategory(key));
 }
 
 /** A category is mutable only if it exists in the registry and is flagged mutable. */
 export function isCategoryMutable(key: string): boolean {
-  return BY_KEY.get(key)?.mutable ?? true;
+  return getCategory(key)?.mutable ?? true;
 }
 
 /** Force-on categories must never be suppressed by a stored preference. */
 export function isForceOn(key: string): boolean {
-  const c = BY_KEY.get(key);
+  const c = getCategory(key);
   return c ? !c.mutable : false;
 }
 
@@ -290,7 +334,7 @@ export function categoriesForAudience(audience: NotificationAudience): Notificat
  */
 export function getNotificationType(key: string | undefined | null): NotificationType {
   if (!key) return 'MARKETING';
-  const exact = BY_KEY.get(key);
+  const exact = getCategory(key);
   if (exact) return exact.type;
   // Allow callers to pass legacy/aliased strings (e.g. 'sos', 'SOS_TRIGGERED')
   // that don't appear in the registry but clearly belong to one type.

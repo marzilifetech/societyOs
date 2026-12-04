@@ -1103,3 +1103,36 @@ describe('PushService — orphan sweep', () => {
     expect(args.where.userId).toEqual({ not: null });
   });
 });
+
+/**
+ * `send` and `sendToSociety` never reject.
+ *
+ * About thirty callers fire pushes as `void this.push.send(...)`, several with
+ * an empty `.catch(() => {})` and a comment. A database error inside the send
+ * path became an unhandled rejection or vanished without a trace. The service
+ * now owns that: it logs the failure with context and resolves.
+ */
+describe('PushService — never rejects', () => {
+  it('send resolves with reason "error" and logs it when the database fails', async () => {
+    const prisma = makePrisma();
+    prisma.user.findUnique.mockRejectedValue(new Error('connection reset'));
+    const svc = new PushService(makeConfig(), prisma as any, null);
+    const logged = jest.spyOn((svc as any).logger, 'error').mockImplementation(() => undefined);
+
+    await expect(svc.send('u1', baseNotification)).resolves.toEqual({ ok: false, reason: 'error' });
+    expect(logged).toHaveBeenCalledWith(expect.stringContaining('connection reset'));
+    expect(logged).toHaveBeenCalledWith(expect.stringContaining('user=u1'));
+  });
+
+  it('sendToSociety resolves with zero counts and logs it when the database fails', async () => {
+    const prisma = makePrisma();
+    prisma.user.findMany.mockRejectedValue(new Error('timeout'));
+    const svc = new PushService(makeConfig(), prisma as any, null);
+    const logged = jest.spyOn((svc as any).logger, 'error').mockImplementation(() => undefined);
+
+    await expect(
+      svc.sendToSociety('soc1', null, { title: 'SOS', body: 'Help', critical: true }),
+    ).resolves.toEqual({ sent: 0, failed: 0, cleaned: 0, queued: false });
+    expect(logged).toHaveBeenCalledWith(expect.stringContaining('society=soc1'));
+  });
+});

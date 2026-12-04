@@ -413,10 +413,11 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
     let swept = 0;
     for (const row of rows) {
       if (!row.userId || pending.has(row.id)) continue;
+      const category = row.category ? getCategory(row.category)?.key : undefined;
       const notification: PushNotification = {
         title: row.title,
         body: row.body,
-        ...(row.category && row.category !== 'uncategorized' ? { category: row.category } : {}),
+        ...(category ? { category } : {}),
       };
       await this.sendNow(
         row.userId,
@@ -1149,7 +1150,28 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
     return this.deferQueue !== null;
   }
 
+  /**
+   * Push one user. Never rejects: about thirty callers fire this as
+   * `void this.push.send(...)`, several with an empty catch, so a database
+   * error here used to vanish. It is logged with context and reported as
+   * `reason: 'error'` instead.
+   */
   async send(
+    userId: string,
+    notification: PushNotification,
+    data?: Record<string, string>,
+  ): Promise<PushSendResult> {
+    try {
+      return await this.sendUnguarded(userId, notification, data);
+    } catch (e) {
+      this.logger.error(
+        `[push] send failed user=${userId} category=${notification.category ?? '-'}: ${(e as Error).message}`,
+      );
+      return { ok: false, reason: 'error' };
+    }
+  }
+
+  private async sendUnguarded(
     userId: string,
     notification: PushNotification,
     data?: Record<string, string>,
@@ -1366,6 +1388,23 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
    * Splits into 500-token chunks (FCM hard limit).
    */
   async sendToSociety(
+    societyId: string,
+    role: SocietyRoleFilter,
+    notification: PushNotification,
+    data?: Record<string, string>,
+  ): Promise<{ sent: number; failed: number; cleaned: number; queued?: boolean }> {
+    // Never rejects, like `send`: a failure is logged with context instead.
+    try {
+      return await this.sendToSocietyUnguarded(societyId, role, notification, data);
+    } catch (e) {
+      this.logger.error(
+        `[push] society send failed society=${societyId} role=${JSON.stringify(role)} category=${notification.category ?? '-'}: ${(e as Error).message}`,
+      );
+      return { sent: 0, failed: 0, cleaned: 0, queued: false };
+    }
+  }
+
+  private async sendToSocietyUnguarded(
     societyId: string,
     role: SocietyRoleFilter,
     notification: PushNotification,

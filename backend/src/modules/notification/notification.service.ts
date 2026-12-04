@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 
+import type { SendableCategory } from '../../common/notification/notification-categories';
 import { PushService } from '../../common/notification/push.service';
 
 /**
@@ -21,7 +22,7 @@ export class NotificationService {
     userId: string,
     title: string,
     body: string,
-    opts?: { category?: string; critical?: boolean; data?: Record<string, string> },
+    opts?: { category?: SendableCategory; critical?: boolean; data?: Record<string, string> },
   ) {
     return this.push.send(
       userId,

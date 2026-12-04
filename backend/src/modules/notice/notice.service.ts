@@ -86,16 +86,12 @@ export class NoticeService {
     // Normal published notices get a standard push; guard against EMERGENCY to avoid double-send.
     if (category !== 'EMERGENCY') {
       const body = (notice.body ?? notice.title ?? '').slice(0, 140);
-      void this.push
-        .sendToSociety(
-          societyId,
-          NOTICE_AUDIENCE,
-          { title: notice.title, body, category: 'notices' },
-          { type: 'NOTICE_PUBLISHED', entityId: String(notice.id) },
-        )
-        .catch(() => {
-          /* best-effort: notice publish must not fail on push */
-        });
+      void this.push.sendToSociety(
+        societyId,
+        NOTICE_AUDIENCE,
+        { title: notice.title, body, category: 'notices' },
+        { type: 'NOTICE_PUBLISHED', entityId: String(notice.id) },
+      ); // PushService.send/sendToSociety never reject (they log failures).
     }
 
     // WhatsApp copy, only once a WhatsApp provider is actually integrated.

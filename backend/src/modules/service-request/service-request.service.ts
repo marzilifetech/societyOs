@@ -17,11 +17,12 @@ import {
 } from './dto/service-request.dto';
 import { ServiceRequestGateway } from './service-request.gateway';
 import { SERVICE_REQUEST_TRANSITIONS } from './service-request.transitions';
+import type { CategoryKey } from '../../common/notification/notification-categories';
 import { PushService } from '../../common/notification/push.service';
 import { RESIDENT_BRIEF, PERSON_BRIEF_SELECT } from '../../common/prisma-selects';
 import { S3Service } from '../../common/storage/s3.service';
 import { toCsvRow } from '../../common/utils/csv.util';
-import { formatIst } from '../../common/utils/ist-time.util';
+import { formatIst, formatIstFriendly } from '../../common/utils/ist-time.util';
 import { requireResidentByUserId } from '../../common/utils/resident-context';
 import { PrismaService } from '../../prisma/prisma.service';
 import { NotificationService } from '../notification/notification.service';
@@ -579,7 +580,7 @@ export class ServiceRequestService {
       {
         title: 'Your request was accepted',
         body: `A staff member has accepted your ${sr.category} request and will be on the way.`,
-        category: 'service_requests',
+        category: 'complaints',
         collapseKey: `service-request:${sr.id}`,
       },
       { type: 'SERVICE_REQUEST_ACCEPTED', entityId: sr.id, serviceRequestId: sr.id },
@@ -754,7 +755,7 @@ export class ServiceRequestService {
   /** Best-effort push to the request's resident. Never awaits, never throws. */
   private async pushResident(
     requestId: string,
-    notification: { title: string; body: string; category: string },
+    notification: { title: string; body: string; category: CategoryKey },
     data: Record<string, string>,
   ): Promise<void> {
     try {
@@ -1093,8 +1094,11 @@ export class ServiceRequestService {
       await this.notificationService.notifyUser(
         residentUserId,
         'Service visit reminder',
-        `Your ${req.category} service is scheduled at ${req.scheduledTime.toLocaleString('en-IN')}`,
-        { category: 'SERVICE_REQUEST', data: { serviceRequestId: req.id } },
+        `Your ${req.category} service is scheduled at ${formatIstFriendly(req.scheduledTime)}`,
+        {
+          category: 'complaints',
+          data: { type: 'SERVICE_REQUEST_REMINDER', entityId: req.id, serviceRequestId: req.id },
+        },
       );
 
       // Batch-load all assignees in one query instead of N findUniques. The
@@ -1112,8 +1116,15 @@ export class ServiceRequestService {
             await this.notificationService.notifyUser(
               staff.userId,
               'Upcoming service task',
-              `${req.category} at ${req.scheduledTime.toLocaleString('en-IN')}`,
-              { category: 'SERVICE_REQUEST', data: { serviceRequestId: req.id } },
+              `${req.category} at ${formatIstFriendly(req.scheduledTime)}`,
+              {
+                category: 'staff_tasks',
+                data: {
+                  type: 'SERVICE_REQUEST_REMINDER',
+                  entityId: req.id,
+                  serviceRequestId: req.id,
+                },
+              },
             );
           }
         }

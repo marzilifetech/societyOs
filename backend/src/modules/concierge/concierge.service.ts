@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 
 import { RateConciergeDto, normaliseConciergeType } from './dto/concierge.dto';
-import { PushService } from '../../common/notification/push.service';
+import { PushService, type PushNotification } from '../../common/notification/push.service';
 import { requireOwnedById } from '../../common/tenancy/require-owned.util';
 import { PrismaService } from '../../prisma/prisma.service';
 
@@ -91,7 +91,7 @@ export class ConciergeService {
       ? `${req.resident.flat.block}-${req.resident.flat.number}`
       : null;
     const who = [req.resident?.user?.name, flat ? `Flat ${flat}` : null].filter(Boolean).join(', ');
-    const notification = {
+    const notification: PushNotification = {
       title: 'Resident needs help',
       body: `${who ? `${who}: ` : ''}${req.description}`.slice(0, 300),
       category: 'staff_help_requests',

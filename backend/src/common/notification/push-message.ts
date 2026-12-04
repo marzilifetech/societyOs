@@ -1,6 +1,11 @@
 import { createHash } from 'node:crypto';
 
-import { getCategory, getNotificationType, type NotificationType } from './notification-categories';
+import {
+  getCategory,
+  getNotificationType,
+  type NotificationType,
+  type SendableCategory,
+} from './notification-categories';
 
 /**
  * Provider-neutral rendering of a push, and its APNs form.
@@ -20,8 +25,11 @@ export interface PushNotificationAction {
 export interface PushNotification {
   title: string;
   body: string;
-  /** Category key matched against the NotificationPreference table (default true). */
-  category?: string;
+  /**
+   * Registered category (see CATEGORY_KEYS): drives channel, priority, quiet
+   * hours and the user's opt-out. An unregistered key does not compile.
+   */
+  category?: SendableCategory;
   /** Critical messages (e.g. SOS) bypass quiet hours and category opt-out. */
   critical?: boolean;
   /** Optional rich image (Android BigPicture / iOS NSE attachment). */
