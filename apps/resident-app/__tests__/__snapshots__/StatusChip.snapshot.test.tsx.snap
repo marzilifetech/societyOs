@@ -25,14 +25,20 @@ exports[`StatusChip renders icon when provided 1`] = `
     size={12}
   />
   <Text
+    maxFontSizeMultiplier={2}
     numberOfLines={1}
     style={
-      {
-        "color": "#15803d",
-        "fontSize": 12,
-        "fontWeight": "600",
-        "letterSpacing": 0.2,
-      }
+      [
+        {},
+        null,
+        {
+          "color": "#15803d",
+          "fontSize": 12,
+          "fontWeight": "600",
+          "letterSpacing": 0.2,
+        },
+        {},
+      ]
     }
   >
     Dispatched
@@ -60,14 +66,20 @@ exports[`StatusChip sm vs md size snapshots: md 1`] = `
   }
 >
   <Text
+    maxFontSizeMultiplier={2}
     numberOfLines={1}
     style={
-      {
-        "color": "rgba(0,0,0,0.80)",
-        "fontSize": 14,
-        "fontWeight": "600",
-        "letterSpacing": 0.2,
-      }
+      [
+        {},
+        null,
+        {
+          "color": "rgba(0,0,0,0.80)",
+          "fontSize": 14,
+          "fontWeight": "600",
+          "letterSpacing": 0.2,
+        },
+        {},
+      ]
     }
   >
     A
@@ -95,14 +107,20 @@ exports[`StatusChip sm vs md size snapshots: sm 1`] = `
   }
 >
   <Text
+    maxFontSizeMultiplier={2}
     numberOfLines={1}
     style={
-      {
-        "color": "rgba(0,0,0,0.80)",
-        "fontSize": 12,
-        "fontWeight": "600",
-        "letterSpacing": 0.2,
-      }
+      [
+        {},
+        null,
+        {
+          "color": "rgba(0,0,0,0.80)",
+          "fontSize": 12,
+          "fontWeight": "600",
+          "letterSpacing": 0.2,
+        },
+        {},
+      ]
     }
   >
     A
@@ -130,14 +148,20 @@ exports[`StatusChip tone="cancelled" snapshot 1`] = `
   }
 >
   <Text
+    maxFontSizeMultiplier={2}
     numberOfLines={1}
     style={
-      {
-        "color": "rgba(0,0,0,0.55)",
-        "fontSize": 12,
-        "fontWeight": "600",
-        "letterSpacing": 0.2,
-      }
+      [
+        {},
+        null,
+        {
+          "color": "rgba(0,0,0,0.55)",
+          "fontSize": 12,
+          "fontWeight": "600",
+          "letterSpacing": 0.2,
+        },
+        {},
+      ]
     }
   >
     CANCELLED
@@ -165,14 +189,20 @@ exports[`StatusChip tone="danger" snapshot 1`] = `
   }
 >
   <Text
+    maxFontSizeMultiplier={2}
     numberOfLines={1}
     style={
-      {
-        "color": "#B91C1C",
-        "fontSize": 12,
-        "fontWeight": "600",
-        "letterSpacing": 0.2,
-      }
+      [
+        {},
+        null,
+        {
+          "color": "#B91C1C",
+          "fontSize": 12,
+          "fontWeight": "600",
+          "letterSpacing": 0.2,
+        },
+        {},
+      ]
     }
   >
     DANGER
@@ -200,14 +230,20 @@ exports[`StatusChip tone="info" snapshot 1`] = `
   }
 >
   <Text
+    maxFontSizeMultiplier={2}
     numberOfLines={1}
     style={
-      {
-        "color": "#1565C0",
-        "fontSize": 12,
-        "fontWeight": "600",
-        "letterSpacing": 0.2,
-      }
+      [
+        {},
+        null,
+        {
+          "color": "#1565C0",
+          "fontSize": 12,
+          "fontWeight": "600",
+          "letterSpacing": 0.2,
+        },
+        {},
+      ]
     }
   >
     INFO
@@ -235,14 +271,20 @@ exports[`StatusChip tone="neutral" snapshot 1`] = `
   }
 >
   <Text
+    maxFontSizeMultiplier={2}
     numberOfLines={1}
     style={
-      {
-        "color": "rgba(0,0,0,0.80)",
-        "fontSize": 12,
-        "fontWeight": "600",
-        "letterSpacing": 0.2,
-      }
+      [
+        {},
+        null,
+        {
+          "color": "rgba(0,0,0,0.80)",
+          "fontSize": 12,
+          "fontWeight": "600",
+          "letterSpacing": 0.2,
+        },
+        {},
+      ]
     }
   >
     NEUTRAL
@@ -270,14 +312,20 @@ exports[`StatusChip tone="pending" snapshot 1`] = `
   }
 >
   <Text
+    maxFontSizeMultiplier={2}
     numberOfLines={1}
     style={
-      {
-        "color": "#8A5A00",
-        "fontSize": 12,
-        "fontWeight": "600",
-        "letterSpacing": 0.2,
-      }
+      [
+        {},
+        null,
+        {
+          "color": "#8A5A00",
+          "fontSize": 12,
+          "fontWeight": "600",
+          "letterSpacing": 0.2,
+        },
+        {},
+      ]
     }
   >
     PENDING
@@ -305,14 +353,20 @@ exports[`StatusChip tone="progress" snapshot 1`] = `
   }
 >
   <Text
+    maxFontSizeMultiplier={2}
     numberOfLines={1}
     style={
-      {
-        "color": "#821A52",
-        "fontSize": 12,
-        "fontWeight": "600",
-        "letterSpacing": 0.2,
-      }
+      [
+        {},
+        null,
+        {
+          "color": "#821A52",
+          "fontSize": 12,
+          "fontWeight": "600",
+          "letterSpacing": 0.2,
+        },
+        {},
+      ]
     }
   >
     PROGRESS
@@ -340,14 +394,20 @@ exports[`StatusChip tone="success" snapshot 1`] = `
   }
 >
   <Text
+    maxFontSizeMultiplier={2}
     numberOfLines={1}
     style={
-      {
-        "color": "#15803d",
-        "fontSize": 12,
-        "fontWeight": "600",
-        "letterSpacing": 0.2,
-      }
+      [
+        {},
+        null,
+        {
+          "color": "#15803d",
+          "fontSize": 12,
+          "fontWeight": "600",
+          "letterSpacing": 0.2,
+        },
+        {},
+      ]
     }
   >
     SUCCESS
@@ -375,14 +435,20 @@ exports[`StatusChip tone="warning" snapshot 1`] = `
   }
 >
   <Text
+    maxFontSizeMultiplier={2}
     numberOfLines={1}
     style={
-      {
-        "color": "#9A3412",
-        "fontSize": 12,
-        "fontWeight": "600",
-        "letterSpacing": 0.2,
-      }
+      [
+        {},
+        null,
+        {
+          "color": "#9A3412",
+          "fontSize": 12,
+          "fontWeight": "600",
+          "letterSpacing": 0.2,
+        },
+        {},
+      ]
     }
   >
     WARNING
