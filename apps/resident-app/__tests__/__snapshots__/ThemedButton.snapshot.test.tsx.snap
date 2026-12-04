@@ -47,15 +47,21 @@ exports[`ThemedButton danger variant snapshot 1`] = `
   }
 >
   <Text
+    maxFontSizeMultiplier={2}
     style={
       [
-        {
-          "color": "#FFFFFF",
-          "fontSize": 16,
-          "fontWeight": "700",
-          "letterSpacing": 0.3,
-        },
-        undefined,
+        {},
+        null,
+        [
+          {
+            "color": "#FFFFFF",
+            "fontSize": 16,
+            "fontWeight": "700",
+            "letterSpacing": 0.3,
+          },
+          undefined,
+        ],
+        {},
       ]
     }
   >
@@ -111,15 +117,21 @@ exports[`ThemedButton disabled danger renders with dimmed background 1`] = `
   }
 >
   <Text
+    maxFontSizeMultiplier={2}
     style={
       [
-        {
-          "color": "#FFFFFF",
-          "fontSize": 16,
-          "fontWeight": "700",
-          "letterSpacing": 0.3,
-        },
-        undefined,
+        {},
+        null,
+        [
+          {
+            "color": "#FFFFFF",
+            "fontSize": 16,
+            "fontWeight": "700",
+            "letterSpacing": 0.3,
+          },
+          undefined,
+        ],
+        {},
       ]
     }
   >
@@ -175,15 +187,21 @@ exports[`ThemedButton disabled primary renders with dimmed background 1`] = `
   }
 >
   <Text
+    maxFontSizeMultiplier={2}
     style={
       [
-        {
-          "color": "#FFFFFF",
-          "fontSize": 16,
-          "fontWeight": "700",
-          "letterSpacing": 0.3,
-        },
-        undefined,
+        {},
+        null,
+        [
+          {
+            "color": "#FFFFFF",
+            "fontSize": 16,
+            "fontWeight": "700",
+            "letterSpacing": 0.3,
+          },
+          undefined,
+        ],
+        {},
       ]
     }
   >
@@ -239,15 +257,21 @@ exports[`ThemedButton ghost variant snapshot 1`] = `
   }
 >
   <Text
+    maxFontSizeMultiplier={2}
     style={
       [
-        {
-          "color": "#67003D",
-          "fontSize": 16,
-          "fontWeight": "700",
-          "letterSpacing": 0.3,
-        },
-        undefined,
+        {},
+        null,
+        [
+          {
+            "color": "#67003D",
+            "fontSize": 16,
+            "fontWeight": "700",
+            "letterSpacing": 0.3,
+          },
+          undefined,
+        ],
+        {},
       ]
     }
   >
@@ -303,15 +327,21 @@ exports[`ThemedButton lg size snapshot 1`] = `
   }
 >
   <Text
+    maxFontSizeMultiplier={2}
     style={
       [
-        {
-          "color": "#FFFFFF",
-          "fontSize": 18,
-          "fontWeight": "700",
-          "letterSpacing": 0.3,
-        },
-        undefined,
+        {},
+        null,
+        [
+          {
+            "color": "#FFFFFF",
+            "fontSize": 18,
+            "fontWeight": "700",
+            "letterSpacing": 0.3,
+          },
+          undefined,
+        ],
+        {},
       ]
     }
   >
@@ -367,15 +397,21 @@ exports[`ThemedButton primary variant (default) snapshot 1`] = `
   }
 >
   <Text
+    maxFontSizeMultiplier={2}
     style={
       [
-        {
-          "color": "#FFFFFF",
-          "fontSize": 16,
-          "fontWeight": "700",
-          "letterSpacing": 0.3,
-        },
-        undefined,
+        {},
+        null,
+        [
+          {
+            "color": "#FFFFFF",
+            "fontSize": 16,
+            "fontWeight": "700",
+            "letterSpacing": 0.3,
+          },
+          undefined,
+        ],
+        {},
       ]
     }
   >
@@ -431,15 +467,21 @@ exports[`ThemedButton secondary variant snapshot 1`] = `
   }
 >
   <Text
+    maxFontSizeMultiplier={2}
     style={
       [
-        {
-          "color": "#000000",
-          "fontSize": 16,
-          "fontWeight": "700",
-          "letterSpacing": 0.3,
-        },
-        undefined,
+        {},
+        null,
+        [
+          {
+            "color": "#000000",
+            "fontSize": 16,
+            "fontWeight": "700",
+            "letterSpacing": 0.3,
+          },
+          undefined,
+        ],
+        {},
       ]
     }
   >
@@ -495,15 +537,21 @@ exports[`ThemedButton sm size snapshot 1`] = `
   }
 >
   <Text
+    maxFontSizeMultiplier={2}
     style={
       [
-        {
-          "color": "#FFFFFF",
-          "fontSize": 14,
-          "fontWeight": "700",
-          "letterSpacing": 0.2,
-        },
-        undefined,
+        {},
+        null,
+        [
+          {
+            "color": "#FFFFFF",
+            "fontSize": 14,
+            "fontWeight": "700",
+            "letterSpacing": 0.2,
+          },
+          undefined,
+        ],
+        {},
       ]
     }
   >
