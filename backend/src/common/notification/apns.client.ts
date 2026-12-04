@@ -198,12 +198,12 @@ export class ApnsClient {
       this.active += 1;
       return Promise.resolve();
     }
-    return new Promise((resolve) =>
+    return new Promise((resolve) => {
       this.waiting.push(() => {
         this.active += 1;
         resolve();
-      }),
-    );
+      });
+    });
   }
 
   private release(): void {

@@ -16,6 +16,30 @@ import { PushService } from '../notification/push.service';
 // Lambdas don't use this (no long-running server to drain).
 export const shutdownState = { draining: false };
 
+/** What is missing for push, in words an operator can act on; undefined when it is all up. */
+function pushProblem(
+  loaded: boolean,
+  configured: boolean,
+  providers: { fcm: string; apns: string } | undefined,
+): string | undefined {
+  if (!loaded) return 'Push module not loaded — no push will be delivered';
+  if (!configured) {
+    return 'FIREBASE_SA_BASE64 / FIREBASE_SERVICE_ACCOUNT not set — no push will be delivered';
+  }
+  if (!providers) return undefined;
+  if (providers.fcm !== 'up') {
+    return 'FIREBASE_SA_BASE64 / FIREBASE_SERVICE_ACCOUNT not set — Android phones get in-app only';
+  }
+  if (providers.apns === 'invalid_key') {
+    return 'APNS_KEY_P8_BASE64 does not parse — iPhones get in-app only';
+  }
+  if (providers.apns === 'disabled') return 'PUSH_APNS_ENABLED=false — iPhones get in-app only';
+  if (providers.apns !== 'up') {
+    return 'APNS_KEY_P8_BASE64 / APNS_KEY_ID not set — iPhones get in-app only';
+  }
+  return undefined;
+}
+
 @ApiExcludeController()
 @SkipThrottle()
 @Controller()
@@ -74,19 +98,7 @@ export class HealthController {
       // on its own, and "configured" alone hid that no iPhone ever got a push.
       const providers = this.push?.providerStatus?.();
       const bothUp = providers ? providers.fcm === 'up' && providers.apns === 'up' : configured;
-      const message = !this.push
-        ? 'Push module not loaded — no push will be delivered'
-        : !configured
-          ? 'FIREBASE_SA_BASE64 / FIREBASE_SERVICE_ACCOUNT not set — no push will be delivered'
-          : providers && providers.fcm !== 'up'
-            ? 'FIREBASE_SA_BASE64 / FIREBASE_SERVICE_ACCOUNT not set — Android phones get in-app only'
-            : providers?.apns === 'invalid_key'
-              ? 'APNS_KEY_P8_BASE64 does not parse — iPhones get in-app only'
-              : providers?.apns === 'disabled'
-                ? 'PUSH_APNS_ENABLED=false — iPhones get in-app only'
-                : providers && providers.apns !== 'up'
-                  ? 'APNS_KEY_P8_BASE64 / APNS_KEY_ID not set — iPhones get in-app only'
-                  : undefined;
+      const message = pushProblem(!!this.push, configured, providers);
       return {
         push: {
           status: (bothUp ? 'up' : 'degraded') as 'up' | 'down',

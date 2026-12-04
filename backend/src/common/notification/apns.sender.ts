@@ -142,8 +142,11 @@ export class ApnsSender {
     for (const topic of topics) {
       let wrongTopic = false;
       for (const env of envs) {
+        // In order, on purpose: the first environment that accepts the token wins.
+        // eslint-disable-next-line no-await-in-loop
         const res = await this.client.send(env, { token, topic, payload, headers });
         if (res.status === 200) {
+          // eslint-disable-next-line no-await-in-loop -- one write, then we return
           if (env !== remembered) await this.envStore.set(token, env);
           return { ok: true, env };
         }

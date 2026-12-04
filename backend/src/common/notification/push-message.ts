@@ -109,6 +109,13 @@ export interface RenderedPush {
   data: Record<string, string>;
 }
 
+/** The Android channel a coarse type falls back to when its category names none. */
+const CHANNEL_FOR_TYPE: Record<NotificationType, string> = {
+  EMERGENCY: 'emergency_sos',
+  DELIVERY: 'deliveries',
+  MARKETING: 'community',
+};
+
 export function renderPush(
   full: PushNotification,
   data?: Record<string, string>,
@@ -127,8 +134,7 @@ export function renderPush(
   const category = full.category ? getCategory(full.category) : undefined;
   const channelId: string = full.critical
     ? 'emergency_sos'
-    : (category?.channelId ??
-      (type === 'EMERGENCY' ? 'emergency_sos' : type === 'DELIVERY' ? 'deliveries' : 'community'));
+    : (category?.channelId ?? CHANNEL_FOR_TYPE[type]);
 
   const hasActions = requiresResponse(full);
   const dataOnly = !!full.dataOnly || hasActions;
@@ -216,19 +222,25 @@ export interface ApnsMessage {
  * - `content-available` is not sent: nothing on the phone handles background
  *   wakes, and the resident app lacks the remote-notification background mode.
  */
+/**
+ * How hard an iPhone interrupts: an emergency is `critical` only once Apple has
+ * granted the entitlement, else `time-sensitive`, as is a delivery; the rest
+ * are `active`.
+ */
+function interruptionLevel(
+  type: NotificationType,
+  criticalAlerts: boolean,
+): ApnsPayload['aps']['interruption-level'] {
+  if (type === 'EMERGENCY') return criticalAlerts ? 'critical' : 'time-sensitive';
+  return type === 'DELIVERY' ? 'time-sensitive' : 'active';
+}
+
 export function toApns(
   push: RenderedPush,
   opts: { badge?: number; criticalAlerts: boolean; now?: number },
 ): ApnsMessage {
   const now = opts.now ?? Date.now();
-  const level: ApnsPayload['aps']['interruption-level'] =
-    push.type === 'EMERGENCY'
-      ? opts.criticalAlerts
-        ? 'critical'
-        : 'time-sensitive'
-      : push.type === 'DELIVERY'
-        ? 'time-sensitive'
-        : 'active';
+  const level = interruptionLevel(push.type, opts.criticalAlerts);
 
   const headers: Record<string, string> = {
     'apns-push-type': 'alert',

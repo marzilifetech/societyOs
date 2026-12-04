@@ -13,7 +13,7 @@ import IORedis from 'ioredis';
 
 import { ApnsClient, type ApnsEnvironment } from './apns.client';
 import { ApnsSender, classifyToken, RedisTokenEnvStore } from './apns.sender';
-import { getCategory, isForceOn } from './notification-categories';
+import { getCategory, isForceOn, type NotificationType } from './notification-categories';
 import {
   GATE_PROMPT_TTL_MS,
   INBOX_VISIBLE_STATUSES,
@@ -80,6 +80,22 @@ const MAX_RETRIES = 5;
 function retryDelayMs(notification: PushNotification, attempt: number): number {
   return notification.critical ? 1000 * 2 ** attempt : 5000 * 3 ** attempt;
 }
+
+/** The `error` an inbox row carries: no phone at all, or what the providers said. */
+function deliveryError(deviceCount: number, failures: string[]): string | null {
+  if (deviceCount === 0) return 'no_device';
+  return failures.length ? summarizeErrors(failures) : null;
+}
+
+/**
+ * The iOS interruption level on the FCM path (Android tokens never use it; it
+ * matters for iPhones only when Firebase sends to them).
+ */
+const FCM_APNS_LEVEL: Record<NotificationType, 'critical' | 'time-sensitive' | 'active'> = {
+  EMERGENCY: 'critical',
+  DELIVERY: 'time-sensitive',
+  MARKETING: 'active',
+};
 
 /** One process at a time runs the orphan sweep (Redis lock, renewed each minute). */
 const SWEEP_LOCK_KEY = 'push:sweep:lock';
@@ -491,8 +507,7 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
       notification,
       data,
       status: devices.some((d) => d.ok) || devices.length === 0 ? 'SENT' : 'FAILED',
-      error:
-        devices.length === 0 ? 'no_device' : failures.length ? summarizeErrors(failures) : null,
+      error: deliveryError(devices.length, failures),
     });
     return { devices };
   }
@@ -758,12 +773,7 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
     // EMERGENCY uses 'critical' here (needs the critical-alerts entitlement to
     // break through silent mode; harmless otherwise). DELIVERY uses
     // 'time-sensitive', MARKETING stays 'active'.
-    const apnsInterruptionLevel: 'critical' | 'time-sensitive' | 'active' =
-      push.type === 'EMERGENCY'
-        ? 'critical'
-        : push.type === 'DELIVERY'
-          ? 'time-sensitive'
-          : 'active';
+    const apnsInterruptionLevel = FCM_APNS_LEVEL[push.type];
 
     const android: admin.messaging.AndroidConfig = {
       priority: push.highPriority ? 'high' : 'normal',
@@ -1156,10 +1166,10 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
     fcm: 'up' | 'not_configured';
     apns: 'up' | 'not_configured' | 'disabled' | 'invalid_key';
   } {
-    return {
-      fcm: this.initialized ? 'up' : 'not_configured',
-      apns: this.apns ? 'up' : this.apnsStatus === 'up' ? 'not_configured' : this.apnsStatus,
-    };
+    let apns = this.apnsStatus;
+    if (this.apns) apns = 'up';
+    else if (apns === 'up') apns = 'not_configured';
+    return { fcm: this.initialized ? 'up' : 'not_configured', apns };
   }
 
   /**
