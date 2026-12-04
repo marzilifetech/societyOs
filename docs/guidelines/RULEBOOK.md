@@ -356,8 +356,11 @@ and NativeWind compiles class names statically.
   without HTTP.
 - **Every request body is a class-validator DTO.** Inline
   `@Body() body: { a: string }` makes the global `ValidationPipe` a no-op —
-  nothing is validated, because there is no class to validate against. 24 routes
-  do this today and each one is an open hole.
+  nothing is validated, because there is no class to validate against. 52
+  parameters do this today, each an open hole, counted per file in
+  `backend/eslint-suppressions.json` — a list that may only shrink; a new one is
+  a lint error. (The lint rule meant to catch them matched nothing until
+  December 2026; its RuleTester cases now pin it.)
 - **Every route declares its guard explicitly.** `@UseGuards(JwtAuthGuard)` plus
   `@Roles(...)` / `@RequirePermission(...)` as needed. A route that is
   deliberately public carries `@Public()` **and a comment saying why**, so that

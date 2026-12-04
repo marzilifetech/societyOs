@@ -67,8 +67,9 @@ These are properties of the deploy pipeline. Each has already broken something.
 4. No empty `catch {}`. An empty catch is how this repo's optional-module loader
    became able to silently disable tenant isolation.
 5. Every backend request body is a class-validator DTO. An inline
-   `@Body() body: { … }` makes the global `ValidationPipe` a no-op — 24 routes
-   do this today and each is an open hole.
+   `@Body() body: { … }` makes the global `ValidationPipe` a no-op — 52 do this
+   today, each an open hole, counted in `backend/eslint-suppressions.json` (may
+   only shrink). A new one is a lint error.
 6. Every backend route declares its guard. A deliberately public route carries
    `@Public()` **and a comment saying why**.
 7. Server Components by default in `admin-web`. `'use client'` goes on the

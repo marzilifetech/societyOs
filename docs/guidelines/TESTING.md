@@ -156,7 +156,12 @@ fixed them:
   passed with the protection removed, because jsdom never delivers an outside
   press to Radix — it was deleted and the gap written down (§11);
 - a docs check that skipped references to a document it did not know — it now
-  fails on them.
+  fails on them;
+- the backend's ban on inline `@Body()` types, whose selector looked for the
+  decorator beside the parameter instead of inside it and matched nothing: 52
+  inline bodies had passed lint while the rulebook called it an error. RuleTester
+  cases now pin the selector, and the 52 are counted in
+  `backend/eslint-suppressions.json`.
 
 ## 4. Snapshots are the visual contract
 

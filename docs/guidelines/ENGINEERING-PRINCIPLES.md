@@ -215,7 +215,9 @@ The rules that keep a multi-tenant NestJS backend safe; the detail is in
 RULEBOOK.md and ARCHITECTURE.md.
 
 - **Every request body is a class-validator DTO.** An inline
-  `@Body() body: { … }` makes the global `ValidationPipe` a no-op (lint error).
+  `@Body() body: { … }` makes the global `ValidationPipe` a no-op. A new one is
+  a lint error; the 52 that predate the working rule are counted in
+  `backend/eslint-suppressions.json`, which may only shrink.
 - **Every route declares its guard**; a deliberately public route carries
   `@Public()` and a comment saying why.
 - **Tenant data goes through the tenant-scoped Prisma client** — never the raw
