@@ -92,15 +92,21 @@ exports[`BottomActionBar primary + secondary snapshot 1`] = `
           }
         >
           <Text
+            maxFontSizeMultiplier={2}
             style={
               [
-                {
-                  "color": "#000000",
-                  "fontSize": 16,
-                  "fontWeight": "700",
-                  "letterSpacing": 0.3,
-                },
-                undefined,
+                {},
+                null,
+                [
+                  {
+                    "color": "#000000",
+                    "fontSize": 16,
+                    "fontWeight": "700",
+                    "letterSpacing": 0.3,
+                  },
+                  undefined,
+                ],
+                {},
               ]
             }
           >
@@ -161,15 +167,21 @@ exports[`BottomActionBar primary + secondary snapshot 1`] = `
           }
         >
           <Text
+            maxFontSizeMultiplier={2}
             style={
               [
-                {
-                  "color": "#FFFFFF",
-                  "fontSize": 16,
-                  "fontWeight": "700",
-                  "letterSpacing": 0.3,
-                },
-                undefined,
+                {},
+                null,
+                [
+                  {
+                    "color": "#FFFFFF",
+                    "fontSize": 16,
+                    "fontWeight": "700",
+                    "letterSpacing": 0.3,
+                  },
+                  undefined,
+                ],
+                {},
               ]
             }
           >
@@ -274,15 +286,21 @@ exports[`BottomActionBar primary-only snapshot 1`] = `
           }
         >
           <Text
+            maxFontSizeMultiplier={2}
             style={
               [
-                {
-                  "color": "#FFFFFF",
-                  "fontSize": 16,
-                  "fontWeight": "700",
-                  "letterSpacing": 0.3,
-                },
-                undefined,
+                {},
+                null,
+                [
+                  {
+                    "color": "#FFFFFF",
+                    "fontSize": 16,
+                    "fontWeight": "700",
+                    "letterSpacing": 0.3,
+                  },
+                  undefined,
+                ],
+                {},
               ]
             }
           >
