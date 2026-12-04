@@ -352,8 +352,21 @@ export class ApiClient {
     }
 
     if (res.status >= 500) {
+      // The friendly message stays, but the server's code (its exception
+      // filter keeps it on a 5xx for exactly this) travels with the error, so
+      // a caller can act on a specific failure — e.g. 503
+      // MARZI_SESSION_UNAVAILABLE: refresh the session and retry once.
       const e: any = new Error('Something went wrong. Please try again in a moment.');
       e.status = res.status;
+      let serverBody: unknown;
+      try {
+        serverBody = await res.json();
+      } catch {
+        /* a non-JSON (or bodiless) 5xx: the friendly message alone */
+      }
+      if (serverBody !== undefined) e.body = serverBody;
+      const code = (serverBody as { error?: { code?: unknown } } | undefined)?.error?.code;
+      if (typeof code === 'string') e.code = code;
       throw e;
     }
 
