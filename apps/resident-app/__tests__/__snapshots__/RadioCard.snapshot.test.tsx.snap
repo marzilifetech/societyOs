@@ -34,8 +34,8 @@ exports[`RadioCard disabled snapshot 1`] = `
   style={
     {
       "alignItems": "center",
-      "backgroundColor": "#FFFFFF",
-      "borderColor": "rgba(0,0,0,0.12)",
+      "backgroundColor": "#FEF9F1",
+      "borderColor": "#DFD8DC",
       "borderRadius": 12,
       "borderWidth": 1,
       "flexDirection": "row",
@@ -61,7 +61,7 @@ exports[`RadioCard disabled snapshot 1`] = `
           {},
           null,
           {
-            "color": "#000000",
+            "color": "#1D161A",
             "fontSize": 16,
             "fontWeight": "600",
           },
@@ -76,7 +76,7 @@ exports[`RadioCard disabled snapshot 1`] = `
     style={
       {
         "alignItems": "center",
-        "borderColor": "rgba(0,0,0,0.12)",
+        "borderColor": "#DFD8DC",
         "borderRadius": 4,
         "borderWidth": 2,
         "height": 22,
@@ -167,7 +167,7 @@ exports[`RadioCard selected snapshot 1`] = `
           {},
           null,
           {
-            "color": "#000000",
+            "color": "#1D161A",
             "fontSize": 16,
             "fontWeight": "600",
           },
@@ -184,7 +184,7 @@ exports[`RadioCard selected snapshot 1`] = `
           {},
           null,
           {
-            "color": "rgba(0,0,0,0.70)",
+            "color": "#5D5158",
             "fontSize": 14,
             "marginTop": 2,
           },
@@ -256,8 +256,8 @@ exports[`RadioCard unselected snapshot 1`] = `
   style={
     {
       "alignItems": "center",
-      "backgroundColor": "#FFFFFF",
-      "borderColor": "rgba(0,0,0,0.12)",
+      "backgroundColor": "#FEF9F1",
+      "borderColor": "#DFD8DC",
       "borderRadius": 12,
       "borderWidth": 1,
       "flexDirection": "row",
@@ -273,7 +273,7 @@ exports[`RadioCard unselected snapshot 1`] = `
     style={
       {
         "alignItems": "center",
-        "backgroundColor": "#E8E8EC",
+        "backgroundColor": "#F2E7DA",
         "borderRadius": 12,
         "height": 40,
         "justifyContent": "center",
@@ -282,7 +282,7 @@ exports[`RadioCard unselected snapshot 1`] = `
     }
   >
     <Icon
-      color="#000000"
+      color="#1D161A"
       name="water"
       size={20}
     />
@@ -301,7 +301,7 @@ exports[`RadioCard unselected snapshot 1`] = `
           {},
           null,
           {
-            "color": "#000000",
+            "color": "#1D161A",
             "fontSize": 16,
             "fontWeight": "600",
           },
@@ -318,7 +318,7 @@ exports[`RadioCard unselected snapshot 1`] = `
           {},
           null,
           {
-            "color": "rgba(0,0,0,0.70)",
+            "color": "#5D5158",
             "fontSize": 14,
             "marginTop": 2,
           },
@@ -333,7 +333,7 @@ exports[`RadioCard unselected snapshot 1`] = `
     style={
       {
         "alignItems": "center",
-        "borderColor": "rgba(0,0,0,0.12)",
+        "borderColor": "#DFD8DC",
         "borderRadius": 4,
         "borderWidth": 2,
         "height": 22,
