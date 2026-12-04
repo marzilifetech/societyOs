@@ -7,6 +7,7 @@
 const tsPlugin = require('@typescript-eslint/eslint-plugin');
 
 const base = require('./base');
+const { INLINE_BODY_SELECTOR } = require('./lib/rules');
 
 /**
  * @param {{ tsconfigRootDir?: string, ignores?: string[] }} [options]
@@ -62,10 +63,10 @@ function nest(options = {}) {
           'error',
           {
             // The global ValidationPipe can only validate a class. An inline
-            // body type means nothing is validated — 24 routes do this today
-            // and each one is an open hole. See RULEBOOK.md §12.
-            selector:
-              'MethodDefinition Decorator[expression.callee.name="Body"] ~ Identifier TSTypeAnnotation > TSTypeLiteral',
+            // body type means nothing is validated — each one is an open hole.
+            // See RULEBOOK.md §12. The existing ones are grandfathered, per
+            // file, in backend/eslint.config.mjs.
+            selector: INLINE_BODY_SELECTOR,
             message:
               'Inline @Body() type makes the global ValidationPipe a no-op. Use a class-validator DTO.',
           },

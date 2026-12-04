@@ -1,0 +1,92 @@
+{
+  "src/modules/admin/admin.controller.ts": {
+    "no-restricted-syntax": {
+      "count": 17
+    }
+  },
+  "src/modules/canteen/canteen.controller.ts": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "src/modules/community/community.controller.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/modules/compliance/compliance.controller.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/modules/document-request/document-request.controller.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/modules/event/event.controller.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/modules/help-request/help-request.controller.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/modules/laundry/laundry.controller.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/modules/media/media.controller.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/modules/medical/medical.controller.ts": {
+    "no-restricted-syntax": {
+      "count": 6
+    }
+  },
+  "src/modules/notice/notice.controller.ts": {
+    "no-restricted-syntax": {
+      "count": 7
+    }
+  },
+  "src/modules/package/package.controller.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/modules/resident/resident.controller.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/modules/security/security.controller.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "src/modules/service-request/service-request.controller.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/modules/staff-community/staff-community.controller.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/modules/staff/staff.controller.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "src/modules/upload/upload.controller.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  }
+}

@@ -12,6 +12,13 @@
 // `--max-warnings` at the measured baseline. The count may only go DOWN.
 //
 // A gate that is red on day one gets switched off. A ratchet does not.
+//
+// The second ratchet is eslint-suppressions.json (ESLint's bulk suppressions,
+// read automatically): the 52 inline `@Body()` types that existed when the
+// rule against them first actually matched (2026-12-04 — its selector had
+// matched nothing). Each file's count may only go down; a new one in any file
+// is an error. After fixing some, run `eslint . --prune-suppressions` and
+// commit the smaller file.
 
 const nest = require('@marzi/eslint-config/nest');
 

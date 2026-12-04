@@ -31,6 +31,18 @@ const NO_COLOUR_LITERALS = [
   },
 ];
 
+/**
+ * An inline type on an `@Body()` parameter. The global ValidationPipe can only
+ * validate a class, so `@Body() body: { status: string }` validates nothing.
+ * Shared with nest.js; its RuleTester cases are in nest-rules.test.js.
+ *
+ * A parameter's decorators are CHILDREN of the parameter node. The first
+ * version of this selector looked for the decorator as a sibling, matched
+ * nothing, and let 42 inline bodies through while documented as an error.
+ */
+const INLINE_BODY_SELECTOR =
+  'Identifier:has(> Decorator[expression.callee.name="Body"]) > TSTypeAnnotation > TSTypeLiteral';
+
 /** Airbnb core rules that change code in this repo. */
 const airbnbCore = {
   // Mutating a parameter makes a function's effect invisible at the call site.
@@ -295,6 +307,7 @@ const prettierCompat = {
 };
 
 module.exports = {
+  INLINE_BODY_SELECTOR,
   NO_COLOUR_LITERALS,
   NO_PARENT_IMPORTS,
   DEPRECATED_PACKAGES,

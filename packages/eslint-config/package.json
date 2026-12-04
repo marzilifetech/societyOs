@@ -13,7 +13,7 @@
     "./nest": "./nest.js"
   },
   "scripts": {
-    "test": "node lib/marzi-plugin.test.js"
+    "test": "node lib/marzi-plugin.test.js && node lib/nest-rules.test.js"
   },
   "files": [
     "*.js",

@@ -7,6 +7,8 @@
 #   packages/tokens/generated/   ← packages/tokens/build/emit.ts, `tokens verify`
 backend/contract/
 packages/tokens/generated/
+# Written by `eslint --suppress-rule` / `--prune-suppressions` in its own format.
+backend/eslint-suppressions.json
 backend/dist/
 backend/POSTMAN.json
 
