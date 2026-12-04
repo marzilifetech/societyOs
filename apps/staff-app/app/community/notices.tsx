@@ -10,6 +10,7 @@ import { noticeAuthor, type NoticeAuthorFields } from '@societyos/mobile-core';
 import { CategoryPill } from '../../src/components/community/CategoryPill';
 import { ErrorCard } from '../../src/components/ErrorCard';
 import { api } from '../../src/lib/api';
+import { NOTICE_CATEGORY_TONES, type NoticeCategory } from '../../src/lib/status-theme';
 
 type Notice = NoticeAuthorFields & {
   id: string;
@@ -54,7 +55,7 @@ export default function NoticesScreen() {
                 <Text
                   className={`text-xs font-medium ${cat === c ? 'text-white' : 'text-gray-600'}`}
                 >
-                  {c}
+                  {c === 'All' ? 'All' : NOTICE_CATEGORY_TONES[c].label}
                 </Text>
               </TouchableOpacity>
             ))}
@@ -101,7 +102,11 @@ export default function NoticesScreen() {
                   </View>
                 )}
                 <View className="flex-row items-center justify-between mb-2">
-                  <CategoryPill category={item.category} />
+                  <CategoryPill
+                    category={
+                      NOTICE_CATEGORY_TONES[item.category as NoticeCategory]?.label ?? item.category
+                    }
+                  />
                   <Text className="text-[10px] text-gray-400">
                     {formatDay(item.publishedAt ?? item.createdAt)}
                   </Text>

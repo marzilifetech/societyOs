@@ -37,7 +37,14 @@
     "statPresentDays": "హాజరైన రోజులు",
     "statLeaveBalance": "సెలవు బ్యాలెన్స్",
     "statTasksDone": "పూర్తైన పనులు",
-    "latestPeriod": "తాజా: {{period}}"
+    "latestPeriod": "తాజా: {{period}}",
+    "departments": {
+      "SECURITY": "భద్రత",
+      "HOUSEKEEPING": "హౌస్‌కీపింగ్",
+      "MAINTENANCE": "నిర్వహణ",
+      "ADMIN": "పరిపాలన",
+      "MEDICAL": "వైద్య"
+    }
   },
   "leave": {
     "requestTitle": "సెలవు అభ్యర్థన",

@@ -37,7 +37,14 @@
     "statPresentDays": "उपस्थित दिन",
     "statLeaveBalance": "अवकाश शेष",
     "statTasksDone": "पूर्ण कार्य",
-    "latestPeriod": "नवीनतम: {{period}}"
+    "latestPeriod": "नवीनतम: {{period}}",
+    "departments": {
+      "SECURITY": "सुरक्षा",
+      "HOUSEKEEPING": "हाउसकीपिंग",
+      "MAINTENANCE": "रखरखाव",
+      "ADMIN": "प्रशासन",
+      "MEDICAL": "चिकित्सा"
+    }
   },
   "leave": {
     "requestTitle": "अवकाश का अनुरोध",

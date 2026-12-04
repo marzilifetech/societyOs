@@ -45,3 +45,16 @@ it('a notice without an author is from the society office, never blank', () => {
   expect(screen.getByText('Posted by Society office')).toBeTruthy();
   expect(screen.queryByText(/undefined|null/)).toBeNull();
 });
+
+it('categories read as words on the chips and the pills — never codes', () => {
+  mockNotices = [
+    { ...base, id: 'n-1', title: 'Fire drill', category: 'SAFETY' },
+    { ...base, id: 's-1', title: 'Uniform policy', category: 'POLICY' },
+  ];
+  render(<NoticesScreen />);
+  // Each reads once on its filter chip and once on its notice's pill.
+  expect(screen.getAllByText('Safety')).toHaveLength(2);
+  expect(screen.getAllByText('Policy')).toHaveLength(2);
+  expect(screen.queryByText('SAFETY')).toBeNull();
+  expect(screen.queryByText('POLICY')).toBeNull();
+});

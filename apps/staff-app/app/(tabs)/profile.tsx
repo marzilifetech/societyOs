@@ -28,6 +28,7 @@ import { APP_VERSION_LABEL } from '../../src/lib/app-version';
 import i18nInstance from '../../src/lib/i18n';
 import { unregisterDeviceToken } from '../../src/lib/notifications';
 import { uploadViaMedia } from '../../src/lib/photo-upload';
+import { codeInWords, designationLabel } from '../../src/lib/staff-labels';
 import { useAuthStore } from '../../src/store/auth.store';
 
 type QuickLinkIcon = ComponentProps<typeof Ionicons>['name'];
@@ -210,10 +211,12 @@ export default function StaffProfileScreen() {
             </TouchableOpacity>
             <View>
               <Text className="text-white text-lg font-semibold">{user?.name ?? '—'}</Text>
-              <Text className="text-primary-100 text-sm">{user?.role?.replace('_', ' ')}</Text>
-              {user?.department && (
-                <Text className="text-primary-200 text-xs mt-0.5">{user.department}</Text>
-              )}
+              {/* What they do — not the sign-in role ("STAFF" for everyone). */}
+              {designationLabel(profile?.designation) ? (
+                <Text className="text-primary-100 text-sm">
+                  {designationLabel(profile?.designation)}
+                </Text>
+              ) : null}
             </View>
           </View>
         </View>
@@ -257,8 +260,20 @@ export default function StaffProfileScreen() {
 
         {/* Details */}
         <View className="mx-6 bg-white dark:bg-gray-900 rounded-2xl overflow-hidden mb-4 border border-transparent dark:border-gray-800">
-          <InfoRow label={t('profile.designation')} value={profile?.designation ?? '—'} />
-          <InfoRow label={t('profile.team')} value={profile?.team ?? '—'} />
+          <InfoRow
+            label={t('profile.designation')}
+            value={designationLabel(profile?.designation) ?? '—'}
+          />
+          <InfoRow
+            label={t('profile.team')}
+            value={
+              profile?.team
+                ? t(`profile.departments.${profile.team}`, {
+                    defaultValue: codeInWords(profile.team),
+                  })
+                : '—'
+            }
+          />
           <InfoRow label={t('profile.phone')} value={user?.phone ?? '—'} />
           <InfoRow label={t('profile.employeeId')} value={profile?.employeeId ?? '—'} />
           <InfoRow

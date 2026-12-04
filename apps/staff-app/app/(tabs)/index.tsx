@@ -19,6 +19,7 @@ import { HOUSEKEEPING_KEY, fetchMyHousekeeping } from '../../src/lib/housekeepin
 import i18nInstance from '../../src/lib/i18n';
 import { isSecurityStaff } from '../../src/lib/security-staff';
 import { SOS_ACTIVE_KEY, fetchActiveSos } from '../../src/lib/sos';
+import { designationLabel } from '../../src/lib/staff-labels';
 import { TASK_STATUS_TONES, toneFor } from '../../src/lib/status-theme';
 import { isActiveTask } from '../../src/lib/task-status';
 import { getUnwrapped, getUnwrappedArray } from '../../src/lib/unwrapped-get';
@@ -233,9 +234,12 @@ export default function StaffHomeScreen() {
             <Text className="text-white text-2xl font-heading mt-0.5">
               {user?.name ?? t('home.staffFallback')}
             </Text>
-            <Text className="text-primary-200 text-sm font-body mt-1">
-              {user?.department ?? user?.role}
-            </Text>
+            {/* What they do; nothing while it loads — never the role "STAFF". */}
+            {designationLabel(staffProfile?.designation) ? (
+              <Text className="text-primary-200 text-sm font-body mt-1">
+                {designationLabel(staffProfile?.designation)}
+              </Text>
+            ) : null}
           </View>
           <TouchableOpacity
             onPress={() => router.push('/notifications' as any)}
@@ -455,7 +459,9 @@ export default function StaffHomeScreen() {
             <QuickAction
               icon="megaphone-outline"
               label="Notices"
-              onPress={() => router.push('/welfare' as any)}
+              // The notices list that has notices: staff notices and the society's
+              // emergency broadcasts. /welfare read only StaffNotice rows (none).
+              onPress={() => router.push('/community/notices' as any)}
             />
           </View>
         </View>

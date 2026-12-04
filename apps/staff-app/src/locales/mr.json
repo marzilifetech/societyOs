@@ -37,7 +37,14 @@
     "statPresentDays": "उपस्थित दिवस",
     "statLeaveBalance": "रजा शिल्लक",
     "statTasksDone": "पूर्ण कार्ये",
-    "latestPeriod": "अलीकडील: {{period}}"
+    "latestPeriod": "अलीकडील: {{period}}",
+    "departments": {
+      "SECURITY": "सुरक्षा",
+      "HOUSEKEEPING": "हाउसकीपिंग",
+      "MAINTENANCE": "देखभाल",
+      "ADMIN": "प्रशासन",
+      "MEDICAL": "वैद्यकीय"
+    }
   },
   "leave": {
     "requestTitle": "रजेची विनंती",

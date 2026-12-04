@@ -8,18 +8,19 @@ import { Text } from '@marzi/ui-native';
 import { TrendChart } from '../../src/components/review/TrendChart';
 import { api } from '../../src/lib/api';
 
+/**
+ * As GET /staff/performance returns it (StaffService.getMyPerformance). The
+ * screen read other fields — totalTasks, completionRate, a nested rank, a
+ * plain number array — and showed "#", "of", 0 tasks, 0% and a flat line.
+ */
 type Performance = {
   avgRating: number;
-  totalTasks: number;
-  completionRate: number;
-  trend30d: number[];
-  leaderboardRank?: { position: number; outOf: number };
-  monthlyGoals?: {
-    tasksTarget: number;
-    tasksDone: number;
-    ratingTarget: number;
-    ratingActual: number;
-  };
+  /** How many reviews the average is over. */
+  count: number;
+  trend30d: Array<{ day: string; avg: number }>;
+  /** 1-based rank by average rating in the society; 0 when there is none. */
+  leaderboardRank: number;
+  leaderboardSize: number;
 };
 
 const TIPS = [
@@ -74,14 +75,14 @@ export default function PerformanceScreen() {
                 <Text className="text-sm font-semibold text-gray-700 mb-3">
                   30-Day Rating Trend
                 </Text>
-                <TrendChart data={data.trend30d ?? []} />
+                <TrendChart data={(data.trend30d ?? []).map((d) => d.avg)} />
               </View>
 
               {/* Stat row */}
               <View className="flex-row gap-2 mb-4">
                 <View className="flex-1 bg-white rounded-2xl p-3 items-center">
-                  <Text className="text-xl font-bold text-gray-900">{data.totalTasks ?? 0}</Text>
-                  <Text className="text-[10px] text-gray-500 mt-1">Tasks</Text>
+                  <Text className="text-xl font-bold text-gray-900">{data.count ?? 0}</Text>
+                  <Text className="text-[10px] text-gray-500 mt-1">Reviews</Text>
                 </View>
                 <View className="flex-1 bg-white rounded-2xl p-3 items-center">
                   <Text className="text-xl font-bold text-gray-900">
@@ -89,55 +90,18 @@ export default function PerformanceScreen() {
                   </Text>
                   <Text className="text-[10px] text-gray-500 mt-1">Avg Rating</Text>
                 </View>
-                <View className="flex-1 bg-white rounded-2xl p-3 items-center">
-                  <Text className="text-xl font-bold text-gray-900">
-                    {Math.round((data.completionRate ?? 0) * 100)}%
-                  </Text>
-                  <Text className="text-[10px] text-gray-500 mt-1">Completion</Text>
-                </View>
-                {data.leaderboardRank && (
+                {/* A ternary, not &&: a rank of 0 would render a bare 0 outside <Text>. */}
+                {data.leaderboardRank > 0 ? (
                   <View className="flex-1 bg-white rounded-2xl p-3 items-center">
                     <Text className="text-xl font-bold text-primary-600">
-                      #{data.leaderboardRank.position}
+                      #{data.leaderboardRank}
                     </Text>
                     <Text className="text-[10px] text-gray-500 mt-1">
-                      of {data.leaderboardRank.outOf}
+                      of {data.leaderboardSize}
                     </Text>
                   </View>
-                )}
+                ) : null}
               </View>
-
-              {/* Monthly goals */}
-              {data.monthlyGoals && (
-                <View className="bg-white rounded-2xl p-4 mb-4">
-                  <Text className="text-sm font-semibold text-gray-700 mb-3">Monthly Goals</Text>
-
-                  <Text className="text-xs text-gray-500 mb-1">
-                    Tasks: {data.monthlyGoals.tasksDone} / {data.monthlyGoals.tasksTarget}
-                  </Text>
-                  <View className="bg-gray-100 rounded-full h-2 mb-3 overflow-hidden">
-                    <View
-                      className="bg-primary-500 h-2"
-                      style={{
-                        width: `${Math.min(100, (data.monthlyGoals.tasksDone / Math.max(1, data.monthlyGoals.tasksTarget)) * 100)}%`,
-                      }}
-                    />
-                  </View>
-
-                  <Text className="text-xs text-gray-500 mb-1">
-                    Rating: {data.monthlyGoals.ratingActual.toFixed(1)} /{' '}
-                    {data.monthlyGoals.ratingTarget.toFixed(1)}
-                  </Text>
-                  <View className="bg-gray-100 rounded-full h-2 overflow-hidden">
-                    <View
-                      className="bg-amber-500 h-2"
-                      style={{
-                        width: `${Math.min(100, (data.monthlyGoals.ratingActual / Math.max(0.1, data.monthlyGoals.ratingTarget)) * 100)}%`,
-                      }}
-                    />
-                  </View>
-                </View>
-              )}
             </>
           )}
 

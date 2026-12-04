@@ -5,6 +5,7 @@ import { useCallback } from 'react';
 import { Alert, FlatList, Linking, RefreshControl, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { timeAgo } from '@marzi/ui-core';
 import { Text } from '@marzi/ui-native';
 
 import { ErrorCard } from '../../src/components/ErrorCard';
@@ -12,11 +13,6 @@ import { AppHeader, Button, Card, EmptyState } from '../../src/components/ui';
 import { api } from '../../src/lib/api';
 import { SOS_ACTIVE_KEY, fetchActiveSos, flatLabel, type SosAlertRow } from '../../src/lib/sos';
 import { useAuthStore } from '../../src/store/auth.store';
-
-function minutesAgo(iso: string): string {
-  const mins = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60_000));
-  return mins < 1 ? 'just now' : `${mins} min ago`;
-}
 
 /**
  * Open SOS alerts for the society, for guards and other responders.
@@ -143,7 +139,8 @@ function SosAlertCard({
           </Text>
         </View>
         <Text className="text-xs text-gray-500 dark:text-gray-400">
-          {minutesAgo(alert.createdAt)}
+          {/* An alert from yesterday read "1440 min ago". */}
+          {timeAgo(alert.createdAt)}
         </Text>
       </View>
 

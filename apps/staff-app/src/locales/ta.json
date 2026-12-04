@@ -37,7 +37,14 @@
     "statPresentDays": "வந்த நாட்கள்",
     "statLeaveBalance": "விடுப்பு மீதம்",
     "statTasksDone": "முடிந்த பணிகள்",
-    "latestPeriod": "சமீபத்தியது: {{period}}"
+    "latestPeriod": "சமீபத்தியது: {{period}}",
+    "departments": {
+      "SECURITY": "பாதுகாப்பு",
+      "HOUSEKEEPING": "வீட்டுப் பராமரிப்பு",
+      "MAINTENANCE": "பராமரிப்பு",
+      "ADMIN": "நிர்வாகம்",
+      "MEDICAL": "மருத்துவம்"
+    }
   },
   "leave": {
     "requestTitle": "விடுப்பு கோரிக்கை",

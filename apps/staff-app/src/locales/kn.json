@@ -37,7 +37,14 @@
     "statPresentDays": "ಹಾಜರಿದ್ದ ದಿನಗಳು",
     "statLeaveBalance": "ರಜೆ ಬಾಕಿ",
     "statTasksDone": "ಮುಗಿದ ಕಾರ್ಯಗಳು",
-    "latestPeriod": "ಇತ್ತೀಚಿನದು: {{period}}"
+    "latestPeriod": "ಇತ್ತೀಚಿನದು: {{period}}",
+    "departments": {
+      "SECURITY": "ಭದ್ರತೆ",
+      "HOUSEKEEPING": "ಹೌಸ್‌ಕೀಪಿಂಗ್",
+      "MAINTENANCE": "ನಿರ್ವಹಣೆ",
+      "ADMIN": "ಆಡಳಿತ",
+      "MEDICAL": "ವೈದ್ಯಕೀಯ"
+    }
   },
   "leave": {
     "requestTitle": "ರಜೆ ವಿನಂತಿಸಿ",

@@ -55,7 +55,14 @@
     "statPresentDays": "Days Present",
     "statLeaveBalance": "Leave Balance",
     "statTasksDone": "Tasks Done",
-    "latestPeriod": "Latest: {{period}}"
+    "latestPeriod": "Latest: {{period}}",
+    "departments": {
+      "SECURITY": "Security",
+      "HOUSEKEEPING": "Housekeeping",
+      "MAINTENANCE": "Maintenance",
+      "ADMIN": "Admin",
+      "MEDICAL": "Medical"
+    }
   },
   "leave": {
     "requestTitle": "Request Leave",
