@@ -12,7 +12,7 @@ exports[`BottomActionBar primary + secondary snapshot 1`] = `
   }
   style={
     {
-      "backgroundColor": "#FFFFFF",
+      "backgroundColor": "#FEF9F1",
     }
   }
 >
@@ -20,8 +20,8 @@ exports[`BottomActionBar primary + secondary snapshot 1`] = `
     style={
       [
         {
-          "backgroundColor": "#FFFFFF",
-          "borderTopColor": "rgba(0,0,0,0.08)",
+          "backgroundColor": "#FEF9F1",
+          "borderTopColor": "#F0E6EC",
           "borderTopWidth": 1,
           "paddingBottom": 12,
           "paddingHorizontal": 20,
@@ -99,7 +99,7 @@ exports[`BottomActionBar primary + secondary snapshot 1`] = `
                 null,
                 [
                   {
-                    "color": "#000000",
+                    "color": "#1D161A",
                     "fontSize": 16,
                     "fontWeight": "700",
                     "letterSpacing": 0.3,
@@ -206,7 +206,7 @@ exports[`BottomActionBar primary-only snapshot 1`] = `
   }
   style={
     {
-      "backgroundColor": "#FFFFFF",
+      "backgroundColor": "#FEF9F1",
     }
   }
 >
@@ -214,8 +214,8 @@ exports[`BottomActionBar primary-only snapshot 1`] = `
     style={
       [
         {
-          "backgroundColor": "#FFFFFF",
-          "borderTopColor": "rgba(0,0,0,0.08)",
+          "backgroundColor": "#FEF9F1",
+          "borderTopColor": "#F0E6EC",
           "borderTopWidth": 1,
           "paddingBottom": 12,
           "paddingHorizontal": 20,
