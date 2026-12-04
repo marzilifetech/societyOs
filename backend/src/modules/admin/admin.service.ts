@@ -38,6 +38,7 @@ import { ComplianceService } from '../compliance/compliance.service';
 import { NotificationService } from '../notification/notification.service';
 import { SocietySeederService } from '../society/society-seeder.service';
 import { istDateOf } from '../staff/attendance-time';
+import type { BulkMessageDto } from './dto/admin.dto';
 
 // Concurrency ceiling for fan-out push delivery — keeps a 1k-resident society
 // from saturating FCM rate limits while still finishing well under a minute.
@@ -2697,26 +2698,59 @@ export class AdminService {
     return this.processResidentsCsvWithClient(this.prisma, societyId, csvText, previewOnly);
   }
 
-  async bulkMessageResidents(
-    societyId: string,
-    dto: { residentIds: string[]; message: string; channel: 'PUSH' | 'SMS' },
-  ) {
-    const { residentIds, message, channel } = dto;
-    const notification = {
-      title: 'Message from Society Admin',
-      body: message,
-      category: 'notices' as const,
-    };
-    let sent = 0;
-
-    if (channel === 'PUSH') {
-      for (const userId of residentIds) {
-        const result = await this.push.send(userId, notification, { type: 'BULK_MESSAGE' });
-        if (result.ok) sent++;
-      }
+  /**
+   * "Message residents". The ids are RESIDENT ids: they used to be passed to
+   * push.send as user ids, every lookup missed, and admins were told "sent to
+   * 0" — with no check that the residents were even in their society.
+   * Resident has no societyId column, so the society filter is explicit.
+   */
+  async bulkMessageResidents(societyId: string, dto: BulkMessageDto) {
+    const target = dto.target ?? 'SELECTED';
+    const requested = [...new Set(dto.residentIds ?? [])];
+    if (target === 'SELECTED' && requested.length === 0) {
+      throw new BadRequestException({
+        code: 'NO_RECIPIENTS',
+        message: 'Choose at least one resident to message.',
+      });
     }
 
-    return { sent, total: residentIds.length };
+    const rows = await this.prisma.resident.findMany({
+      where: {
+        deletedAt: null,
+        ...(target === 'SELECTED' ? { id: { in: requested } } : {}),
+        user: { societyId, status: UserStatus.ACTIVE },
+      },
+      select: { userId: true },
+    });
+    const userIds = [...new Set(rows.map((r) => r.userId))];
+
+    const notification: PushNotification = {
+      title: 'Message from Society Admin',
+      body: dto.message,
+      category: 'notices',
+    };
+    let pushed = 0;
+    let inAppOnly = 0;
+    let failed = 0;
+    const { results } = await asyncPool(userIds, 20, (uid) =>
+      this.push.send(uid, notification, { type: 'BULK_MESSAGE' }),
+    );
+    for (const r of results) {
+      if (r.status === 'fulfilled' && r.value.ok) pushed += 1;
+      else if (r.status === 'fulfilled' && r.value.deliveredInApp) inAppOnly += 1;
+      else failed += 1;
+    }
+
+    return {
+      recipients: userIds.length,
+      pushed,
+      inAppOnly,
+      failed,
+      notFound: target === 'SELECTED' ? requested.length - rows.length : 0,
+      // Kept for clients that still read the old shape.
+      sent: pushed + inAppOnly,
+      total: userIds.length,
+    };
   }
 
   // ── Building Admins ──────────────────────────────────────────────────────────

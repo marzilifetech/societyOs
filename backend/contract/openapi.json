@@ -177,6 +177,44 @@
         ],
         "type": "object"
       },
+      "BulkMessageDto": {
+        "properties": {
+          "channel": {
+            "description": "Only push is implemented.",
+            "enum": [
+              "PUSH"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "residentIds": {
+            "description": "Resident ids (not user ids).",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 5000,
+            "type": "array"
+          },
+          "target": {
+            "default": "SELECTED",
+            "description": "ALL_ACTIVE: every active resident of the society; residentIds is ignored.",
+            "enum": [
+              "SELECTED",
+              "ALL_ACTIVE"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "message",
+          "channel"
+        ],
+        "type": "object"
+      },
       "CancelSubscriptionDto": {
         "properties": {
           "reason": {
@@ -4630,6 +4668,16 @@
       "post": {
         "operationId": "AdminController_bulkMessageResidents_v1",
         "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkMessageDto"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "201": {
             "description": ""

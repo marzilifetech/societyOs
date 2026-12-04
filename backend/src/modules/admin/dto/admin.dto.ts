@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
   IsArray,
   IsBoolean,
   IsEmail,
@@ -319,4 +320,40 @@ export class UpdateMaintenanceRateDto {
   @IsOptional()
   @IsObject()
   overrides?: Record<string, number>;
+}
+
+/**
+ * POST /admin/residents/bulk-message. Was an inline `@Body() dto: {...}`, so
+ * nothing validated it; SMS was accepted and silently sent nothing.
+ */
+export class BulkMessageDto {
+  @ApiPropertyOptional({
+    enum: ['SELECTED', 'ALL_ACTIVE'],
+    default: 'SELECTED',
+    description: 'ALL_ACTIVE: every active resident of the society; residentIds is ignored.',
+  })
+  @IsOptional()
+  @IsIn(['SELECTED', 'ALL_ACTIVE'])
+  target?: 'SELECTED' | 'ALL_ACTIVE';
+
+  @ApiPropertyOptional({
+    type: [String],
+    maxItems: 5000,
+    description: 'Resident ids (not user ids).',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(5000)
+  @IsString({ each: true })
+  residentIds?: string[];
+
+  @ApiProperty({ minLength: 1, maxLength: 1000 })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(1000)
+  message!: string;
+
+  @ApiProperty({ enum: ['PUSH'], description: 'Only push is implemented.' })
+  @IsIn(['PUSH'])
+  channel!: 'PUSH';
 }

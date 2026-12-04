@@ -31,6 +31,7 @@ import {
 import { ServiceRequestService } from '../service-request/service-request.service';
 import {
   AddSosRecipientDto,
+  BulkMessageDto,
   CreateSocietyDto,
   CreateStaffDto,
   SendPushNotificationDto,
@@ -713,10 +714,7 @@ export class AdminController {
 
   @Post('residents/bulk-message')
   @RequirePermission(PERMISSIONS.NOTICES_PUBLISH)
-  bulkMessageResidents(
-    @SocietyId() societyId: string,
-    @Body() dto: { residentIds: string[]; message: string; channel: 'PUSH' | 'SMS' },
-  ) {
+  bulkMessageResidents(@SocietyId() societyId: string, @Body() dto: BulkMessageDto) {
     return this.adminService.bulkMessageResidents(societyId, dto);
   }
 

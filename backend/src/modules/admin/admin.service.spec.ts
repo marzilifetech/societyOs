@@ -2155,4 +2155,58 @@ describe('AdminService', () => {
       );
     });
   });
+
+  /**
+   * "Message residents" from admin-web.
+   *
+   * admin-web sends Resident ids; the service passed them to push.send as
+   * USER ids, every lookup missed, and the toast always said "sent to 0". It
+   * also never checked the ids belonged to the admin's society.
+   */
+  describe('bulkMessageResidents', () => {
+    it("maps resident ids to the residents' accounts, within this society only", async () => {
+      mockPrisma.resident.findMany.mockResolvedValue([{ userId: 'u-a' }, { userId: 'u-b' }]);
+      mockPush.send
+        .mockResolvedValueOnce({ ok: true })
+        .mockResolvedValueOnce({ ok: false, reason: 'no_token', deliveredInApp: true });
+
+      const res = await service.bulkMessageResidents('soc-1', {
+        target: 'SELECTED',
+        residentIds: ['r-a', 'r-b', 'r-other-society'],
+        message: 'Water off 2-4 pm',
+        channel: 'PUSH',
+      });
+
+      const { where } = mockPrisma.resident.findMany.mock.calls[0][0];
+      expect(where.id).toEqual({ in: ['r-a', 'r-b', 'r-other-society'] });
+      expect(where.user).toEqual(expect.objectContaining({ societyId: 'soc-1', status: 'ACTIVE' }));
+      expect(mockPush.send.mock.calls.map((c: unknown[]) => c[0])).toEqual(['u-a', 'u-b']);
+      expect(res).toEqual(
+        expect.objectContaining({ recipients: 2, pushed: 1, inAppOnly: 1, failed: 0, notFound: 1 }),
+      );
+    });
+
+    it('sends to every active resident of the society for ALL_ACTIVE, without an id list', async () => {
+      mockPrisma.resident.findMany.mockResolvedValue([{ userId: 'u-a' }]);
+      await service.bulkMessageResidents('soc-1', {
+        target: 'ALL_ACTIVE',
+        message: 'Hello',
+        channel: 'PUSH',
+      });
+      const { where } = mockPrisma.resident.findMany.mock.calls[0][0];
+      expect(where.id).toBeUndefined();
+      expect(where.user).toEqual(expect.objectContaining({ societyId: 'soc-1', status: 'ACTIVE' }));
+    });
+
+    it('refuses a selected-residents send with nobody selected', async () => {
+      await expect(
+        service.bulkMessageResidents('soc-1', {
+          target: 'SELECTED',
+          residentIds: [],
+          message: 'x',
+          channel: 'PUSH',
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
+  });
 });

@@ -69,6 +69,25 @@ function DocPip({ label, present }: { label: string; present: boolean }) {
   );
 }
 
+/** What POST /admin/residents/bulk-message reports. */
+interface BulkMessageResult {
+  recipients: number;
+  pushed: number;
+  inAppOnly: number;
+  failed: number;
+  notFound: number;
+}
+
+/** "Delivered to 40 phones; 12 will see it in the app." — never a bare "sent to 0". */
+function bulkMessageSummary(r: BulkMessageResult): string {
+  if (!r.recipients) return 'No active residents to message.';
+  const parts = [`Delivered to ${r.pushed} ${r.pushed === 1 ? 'phone' : 'phones'}`];
+  if (r.inAppOnly) parts.push(`${r.inAppOnly} will see it in the app`);
+  if (r.failed) parts.push(`${r.failed} could not be reached yet`);
+  if (r.notFound) parts.push(`${r.notFound} no longer active`);
+  return `${parts.join('; ')}.`;
+}
+
 export default function ResidentsPage() {
   const qc = useQueryClient();
   const router = useRouter();
@@ -120,14 +139,17 @@ export default function ResidentsPage() {
   };
 
   const bulkMutation = useMutation({
-    mutationFn: (residentIds: string[]) =>
-      api.post('/admin/residents/bulk-message', {
-        residentIds,
+    // 'ALL' is resolved on the server ('ALL_ACTIVE'): building the id list
+    // here only covered the residents this page had loaded.
+    mutationFn: (residentIds: string[] | null) =>
+      api.post<BulkMessageResult>('/admin/residents/bulk-message', {
+        target: residentIds ? 'SELECTED' : 'ALL_ACTIVE',
+        ...(residentIds ? { residentIds } : {}),
         message: bulkMessage,
         channel: 'PUSH',
       }),
-    onSuccess: (data: any) => {
-      toast.success(`Message sent to ${data?.sent ?? 0} residents`);
+    onSuccess: (data) => {
+      toast.success(bulkMessageSummary(data));
       setShowBulkModal(false);
       setBulkMessage('');
       setSelectedIds(new Set());
@@ -181,11 +203,12 @@ export default function ResidentsPage() {
     e.target.value = '';
   }
 
-  function handleBulkSend(allResidents: any[]) {
-    const ids =
-      bulkTarget === 'ALL'
-        ? allResidents.filter((r) => r.status === 'ACTIVE').map((r) => r.id)
-        : Array.from(selectedIds);
+  function handleBulkSend() {
+    if (bulkTarget === 'ALL') {
+      bulkMutation.mutate(null);
+      return;
+    }
+    const ids = Array.from(selectedIds);
     if (!ids.length) {
       toast.error('No residents selected');
       return;
@@ -984,7 +1007,7 @@ export default function ResidentsPage() {
                     bulkMutation.isPending ||
                     (bulkTarget === 'SELECTED' && selectedIds.size === 0)
                   }
-                  onClick={() => residents && handleBulkSend(residents)}
+                  onClick={handleBulkSend}
                 >
                   {bulkMutation.isPending ? 'Sending…' : 'Send Push'}
                 </button>
