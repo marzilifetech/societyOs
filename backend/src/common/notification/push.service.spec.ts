@@ -901,3 +901,121 @@ describe('PushService — routing between FCM and APNs', () => {
     expect(apns.send).toHaveBeenCalledTimes(1);
   });
 });
+
+/**
+ * A push that fails for a passing reason is tried again.
+ *
+ * Nothing retried before: one FCM hiccup or an Apple 503 and the push was
+ * gone for good (FAILED). Now a temporary failure keeps the inbox row QUEUED
+ * and books another attempt with backoff; only a final failure is FAILED. A
+ * dead token is never retried — retrying cannot fix it.
+ */
+describe('PushService — retrying temporary failures', () => {
+  const ANDROID = 'cXyz:APA91bFakeAndroidToken';
+
+  function setup(fcmError: string | null, attemptQueue = true) {
+    const prisma = makePrisma();
+    prisma.user.findUnique.mockResolvedValue({ id: 'u1', phone: '+91', fcmToken: null });
+    prisma.device.findMany.mockResolvedValue([{ token: ANDROID, appType: 'resident' }]);
+    if (fcmError) {
+      mockSendEachForMulticast.mockResolvedValue({
+        successCount: 0,
+        failureCount: 1,
+        responses: [{ success: false, error: { code: fcmError, message: 'x' } }],
+      });
+    } else {
+      mockSendEachForMulticast.mockResolvedValue(okResponse(1));
+    }
+    const svc = new PushService(makeConfig(), prisma as any, null);
+    const add = jest.fn().mockResolvedValue({ id: 'job' });
+    if (attemptQueue) (svc as any).deferQueue = { add };
+    return { prisma, svc, add };
+  }
+
+  beforeEach(() => jest.clearAllMocks());
+
+  it('keeps the row QUEUED and books another attempt after a temporary FCM failure', async () => {
+    const { prisma, svc, add } = setup('messaging/unavailable');
+
+    const res = await (svc as any).sendNow('u1', baseNotification, undefined);
+
+    expect(res).toEqual({ ok: false, reason: 'retrying', deliveredInApp: true });
+    expect(prisma.notificationLog.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: 'QUEUED', error: 'fcm:unavailable' }),
+      }),
+    );
+    expect(add).toHaveBeenCalledTimes(1);
+    const [, job, opts] = add.mock.calls[0];
+    expect(job).toEqual(
+      expect.objectContaining({ kind: 'retry', userId: 'u1', logId: 'log-1', attempt: 1 }),
+    );
+    expect(opts.jobId).toBe('log-1:1');
+    expect(opts.delay).toBeGreaterThanOrEqual(5_000);
+  });
+
+  it('retries an emergency within seconds, not minutes', async () => {
+    const { svc, add } = setup('messaging/internal-error');
+    await (svc as any).sendNow('u1', { title: 'SOS', body: 'Help', critical: true }, undefined);
+    expect(add.mock.calls[0][2].delay).toBeLessThanOrEqual(2_000);
+  });
+
+  it('does not retry a dead token', async () => {
+    const { prisma, svc, add } = setup('messaging/registration-token-not-registered');
+    const res = await (svc as any).sendNow('u1', baseNotification, undefined);
+    expect(res).toEqual({ ok: false, reason: 'all_failed' });
+    expect(add).not.toHaveBeenCalled();
+    expect(prisma.notificationLog.create).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ status: 'FAILED' }) }),
+    );
+  });
+
+  it('gives up as FAILED once the attempts are used up', async () => {
+    const { prisma, svc, add } = setup('messaging/unavailable');
+    const res = await (svc as any).sendNow('u1', baseNotification, undefined, 'log-9', 5);
+    expect(res).toEqual({ ok: false, reason: 'all_failed' });
+    expect(add).not.toHaveBeenCalled();
+    expect(prisma.notificationLog.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'log-9' },
+        data: expect.objectContaining({ status: 'FAILED', error: 'fcm:unavailable' }),
+      }),
+    );
+  });
+
+  it('marks FAILED straight away when there is no queue to retry from', async () => {
+    const { prisma, svc } = setup('messaging/unavailable', false);
+    const res = await (svc as any).sendNow('u1', baseNotification, undefined);
+    expect(res).toEqual({ ok: false, reason: 'all_failed' });
+    expect(prisma.notificationLog.create).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ status: 'FAILED' }) }),
+    );
+  });
+
+  it('a successful retry updates the same row to SENT instead of adding another', async () => {
+    const { prisma, svc } = setup(null);
+    const res = await (svc as any).sendNow('u1', baseNotification, undefined, 'log-7', 2);
+    expect(res).toEqual({ ok: true });
+    expect(prisma.notificationLog.create).not.toHaveBeenCalled();
+    expect(prisma.notificationLog.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'log-7' },
+        data: expect.objectContaining({ status: 'SENT' }),
+      }),
+    );
+  });
+
+  it('runs a retry job through the same send path', async () => {
+    const { svc } = setup(null);
+    const sendNow = jest.spyOn(svc as any, 'sendNow');
+    await (svc as any).runJob({
+      kind: 'retry',
+      userId: 'u1',
+      notification: baseNotification,
+      data: { type: 'X' },
+      logId: 'log-3',
+      attempt: 2,
+    });
+    expect(sendNow).toHaveBeenCalledWith('u1', baseNotification, { type: 'X' }, 'log-3', 2);
+  });
+});

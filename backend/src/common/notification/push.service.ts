@@ -43,6 +43,8 @@ interface DeliveryResult {
   deadTokens: string[];
   /** `provider:code` per failure, for NotificationLog.error and the logs. */
   errors: string[];
+  /** Failures worth another attempt (provider outage, throttling, network). */
+  transientFailures: number;
 }
 
 /**
@@ -67,6 +69,20 @@ const DEFER_QUEUE = 'push-deferred';
 
 /** Upper bound on queueing a deferred push, so a Redis outage can't stall callers. */
 const DEFER_ENQUEUE_TIMEOUT_MS = 2000;
+
+/**
+ * Retries after a temporary failure. Emergencies retry within seconds
+ * (1, 2, 4, 8, 16 s); everything else backs off 5 s, 15 s, 45 s, 2¼ min,
+ * 6¾ min — about 10 minutes in all, which the orphan sweep relies on.
+ */
+const MAX_RETRIES = 5;
+
+function retryDelayMs(notification: PushNotification, attempt: number): number {
+  return notification.critical ? 1000 * 2 ** attempt : 5000 * 3 ** attempt;
+}
+
+/** FCM error codes that are about the service or the network, not the token or message. */
+const FCM_TRANSIENT = /unavailable|internal-error|server-unavailable|quota-exceeded|timeout/i;
 
 /**
  * Users who must not receive society pushes: deactivated/suspended staff and
@@ -120,6 +136,16 @@ type DeferredJob =
       data?: Record<string, string>;
       /** DEFERRED NotificationLog row written at defer time; reconciled on delivery. */
       logId?: string | null;
+    }
+  | {
+      /** Another attempt after a temporary failure; see `scheduleRetry`. */
+      kind: 'retry';
+      userId: string;
+      notification: PushNotification;
+      data?: Record<string, string>;
+      /** The QUEUED inbox row this attempt resolves. */
+      logId: string;
+      attempt: number;
     }
   | {
       /** An admin push booked for a later time; see `scheduleAt`. */
@@ -282,27 +308,7 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
       this.deferQueue = new Queue(DEFER_QUEUE, { connection });
       this.deferWorker = new Worker(
         DEFER_QUEUE,
-        async (job) => {
-          const payload = job.data as DeferredJob;
-          if (payload.kind === 'scheduled') {
-            await this.deliverScheduled(payload.target, payload.notification, payload.data);
-          } else if (payload.kind === 'user') {
-            await this.sendNow(
-              payload.userId,
-              payload.notification,
-              payload.data,
-              payload.logId ?? undefined,
-            );
-          } else {
-            await this.sendToSocietyNow(
-              payload.societyId,
-              payload.role,
-              payload.notification,
-              payload.data,
-              payload.logId ?? undefined,
-            );
-          }
-        },
+        async (job) => this.runJob(job.data as DeferredJob),
         { connection: this.redisConn.duplicate() as unknown as ConnectionOptions },
       );
       this.deferWorker.on('failed', (job, err) => {
@@ -325,6 +331,36 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
       }
       this.redisConn = null;
       this.producerConn = null;
+    }
+  }
+
+  /** One queued job: a quiet-hours deferral, a scheduled push, or a retry. */
+  private async runJob(payload: DeferredJob): Promise<void> {
+    if (payload.kind === 'scheduled') {
+      await this.deliverScheduled(payload.target, payload.notification, payload.data);
+    } else if (payload.kind === 'retry') {
+      await this.sendNow(
+        payload.userId,
+        payload.notification,
+        payload.data,
+        payload.logId,
+        payload.attempt,
+      );
+    } else if (payload.kind === 'user') {
+      await this.sendNow(
+        payload.userId,
+        payload.notification,
+        payload.data,
+        payload.logId ?? undefined,
+      );
+    } else {
+      await this.sendToSocietyNow(
+        payload.societyId,
+        payload.role,
+        payload.notification,
+        payload.data,
+        payload.logId ?? undefined,
+      );
     }
   }
 
@@ -450,7 +486,13 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
     data: Record<string, string> | undefined,
     opts: { badge?: number } = {},
   ): Promise<DeliveryResult> {
-    const result: DeliveryResult = { successCount: 0, failureCount: 0, deadTokens: [], errors: [] };
+    const result: DeliveryResult = {
+      successCount: 0,
+      failureCount: 0,
+      deadTokens: [],
+      errors: [],
+      transientFailures: 0,
+    };
     const fcmTokens = targets.filter((t) => classifyToken(t.token) === 'fcm').map((t) => t.token);
     const apnsTargets = targets.filter((t) => classifyToken(t.token) === 'apns');
 
@@ -465,12 +507,15 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
           const code = String((r.error as any)?.errorInfo?.code ?? r.error.code ?? 'unknown');
           result.errors.push(`fcm:${code.replace(/^messaging\//, '')}`);
           if (isDeadTokenError(code, r.error.message)) result.deadTokens.push(fcmTokens[i]);
+          else if (FCM_TRANSIENT.test(code)) result.transientFailures += 1;
         });
       } catch (err) {
         const code = (err as any)?.errorInfo?.code || (err as Error).message;
         this.logger.warn(`FCM send failed: ${code}`);
         result.failureCount += fcmTokens.length;
         result.errors.push(`fcm:${String(code).replace(/^messaging\//, '')}`);
+        // A thrown multicast is a network or service failure, not a bad token.
+        result.transientFailures += fcmTokens.length;
       }
     }
 
@@ -490,6 +535,7 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
         result.failureCount += 1;
         result.errors.push(o.reason);
         if (o.dead) result.deadTokens.push(apnsTargets[i].token);
+        else if (o.transient) result.transientFailures += 1;
       });
     }
 
@@ -664,7 +710,7 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
     societyId?: string | null;
     notification: PushNotification;
     data?: Record<string, string>;
-    status: 'SENT' | 'FAILED' | 'SKIPPED' | 'DEFERRED';
+    status: 'SENT' | 'FAILED' | 'SKIPPED' | 'DEFERRED' | 'QUEUED';
     /** Why push delivery did not happen, e.g. `apns:BadDeviceToken(production,sandbox)`. */
     error?: string | null;
   }): Promise<string | null> {
@@ -767,6 +813,7 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
     notification: PushNotification,
     data?: Record<string, string>,
     deferredLogId?: string,
+    attempt = 0,
   ): Promise<PushSendResult> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
@@ -837,8 +884,73 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
       await this.writeLog({ id: deferredLogId, userId, notification, data, status: 'SENT', error });
       return { ok: true };
     }
+
+    // Nothing landed. If the failure was temporary, keep the inbox row QUEUED
+    // and book another attempt; it used to be FAILED for good on one hiccup.
+    if (res.transientFailures > 0 && this.canRetry(notification, attempt)) {
+      const logId = await this.writeLog({
+        id: deferredLogId,
+        userId,
+        notification,
+        data,
+        status: 'QUEUED',
+        error,
+      });
+      if (logId && (await this.scheduleRetry({ userId, notification, data, logId }, attempt))) {
+        return { ok: false, reason: 'retrying', deliveredInApp: true };
+      }
+      await this.writeLog({ id: logId, userId, notification, data, status: 'FAILED', error });
+      return { ok: false, reason: 'all_failed' };
+    }
+
     await this.writeLog({ id: deferredLogId, userId, notification, data, status: 'FAILED', error });
     return { ok: false, reason: 'all_failed' };
+  }
+
+  /** Whether another attempt is allowed and still useful. */
+  private canRetry(notification: PushNotification, attempt: number): boolean {
+    if (!this.deferQueue || attempt >= MAX_RETRIES) return false;
+    // A gate prompt is pointless once the visitor has stopped waiting.
+    const { expiresAt } = renderPush(notification);
+    return expiresAt === undefined || Date.now() + retryDelayMs(notification, attempt) < expiresAt;
+  }
+
+  /**
+   * Queue the next attempt. The job id is `<logId>:<attempt>`, so a job
+   * redelivered by BullMQ, or re-queued by a sweep, never sends twice.
+   */
+  private async scheduleRetry(
+    job: {
+      userId: string;
+      notification: PushNotification;
+      data?: Record<string, string>;
+      logId: string;
+    },
+    attempt: number,
+  ): Promise<boolean> {
+    if (!this.deferQueue) return false;
+    const next = attempt + 1;
+    try {
+      await rejectAfter(
+        this.deferQueue.add(
+          'retry',
+          { kind: 'retry', ...job, attempt: next } satisfies DeferredJob,
+          {
+            jobId: `${job.logId}:${next}`,
+            delay: retryDelayMs(job.notification, attempt),
+            removeOnComplete: { count: 500 },
+            removeOnFail: { count: 50 },
+          },
+        ),
+        DEFER_ENQUEUE_TIMEOUT_MS,
+      );
+      return true;
+    } catch (e) {
+      this.logger.warn(
+        `[push] could not queue a retry for log=${job.logId}: ${(e as Error).message}`,
+      );
+      return false;
+    }
   }
 
   /**
