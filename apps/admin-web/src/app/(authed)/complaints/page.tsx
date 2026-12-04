@@ -73,7 +73,13 @@ function TrendChart({ complaints }: { complaints: ComplaintWithResident[] }) {
             formatter={(v: number) => [v, 'complaints']}
             labelFormatter={(l: string) => l}
           />
-          <Line type="monotone" dataKey="count" stroke="#821A52" strokeWidth={2} dot={false} />
+          <Line
+            type="monotone"
+            dataKey="count"
+            stroke="hsl(var(--primary))"
+            strokeWidth={2}
+            dot={false}
+          />
         </LineChart>
       </ResponsiveContainer>
     </div>

@@ -8,7 +8,8 @@ export const metadata: Metadata = {
     'How to delete your account and personal data from One Community by Marzi and the Marzi Staff App.',
 };
 
-const ACCENT = '#821A52';
+// The brand maroon, from the design-system variables (@marzi/tokens/css).
+const ACCENT = 'hsl(var(--primary))';
 const MAILTO =
   'mailto:support@marzi.in?subject=Delete%20My%20Account%20Request&body=App%20(Resident%20or%20Staff)%3A%20%0ARegistered%20mobile%20number%3A%20%0AReason%20(optional)%3A%20';
 

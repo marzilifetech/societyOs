@@ -342,7 +342,7 @@ export default function PollsPage() {
                       <Tooltip />
                       <Bar dataKey="votes" radius={[4, 4, 0, 0]}>
                         {chartData.map((_, idx) => (
-                          <Cell key={idx} fill="#821A52" />
+                          <Cell key={idx} fill="hsl(var(--primary))" />
                         ))}
                       </Bar>
                     </BarChart>

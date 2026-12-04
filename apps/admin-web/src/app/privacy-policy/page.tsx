@@ -8,7 +8,8 @@ export const metadata: Metadata = {
     'How Marzi collects, uses, shares, and protects your personal data in One Community by Marzi and the Marzi Staff App.',
 };
 
-const ACCENT = '#821A52';
+// The brand maroon, from the design-system variables (@marzi/tokens/css).
+const ACCENT = 'hsl(var(--primary))';
 
 export default function PrivacyPolicyPage() {
   return (

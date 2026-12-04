@@ -10,7 +10,8 @@ export const metadata: Metadata = {
     'Get help with One Community by Marzi: signing in, visitors, maintenance bills, notifications and your account. Contact support@marzi.in.',
 };
 
-const ACCENT = '#821A52';
+// The brand maroon, from the design-system variables (@marzi/tokens/css).
+const ACCENT = 'hsl(var(--primary))';
 const MAILTO =
   'mailto:support@marzi.in?subject=One%20Community%20support&body=Society%3A%20%0ARegistered%20mobile%20number%3A%20%0AWhat%20happened%3A%20';
 

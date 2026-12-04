@@ -553,7 +553,7 @@ export default function DashboardPage() {
                     color: '#111827',
                   }}
                 />
-                <Bar dataKey="count" fill="#821A52" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="count" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           )}
@@ -595,7 +595,7 @@ export default function DashboardPage() {
                 <Area
                   type="monotone"
                   dataKey="count"
-                  stroke="#821A52"
+                  stroke="hsl(var(--primary))"
                   strokeWidth={2}
                   fill="rgba(130,26,82,0.10)"
                 />

@@ -4,27 +4,6 @@ import { tailwindThemeExtend } from '@marzi/tokens/tailwind';
 
 const { colors: tokenColors, ...tokenTheme } = tailwindThemeExtend;
 
-/**
- * The console's pre-v2 brand ramp (#821A52). Existing pages use its stops
- * (`bg-primary-500`, 208 classes and counting), and they keep them until the
- * visible switch to design system v2 (plan §4.5, with screenshots). The token
- * theme only ADDS roles beside it — bare `bg-primary`, `text-foreground`,
- * `rounded-card`, `text-body` — which nothing here used before, for
- * @marzi/ui-web. Verified: the public pages render pixel-identically.
- */
-const LEGACY_PRIMARY = {
-  50: '#FBE9F1',
-  100: '#F4C7DB',
-  200: '#E89BBC',
-  300: '#D86F9C',
-  400: '#C24E81',
-  500: '#821A52',
-  600: '#6E1645',
-  700: '#581238',
-  800: '#420D2A',
-  900: '#2C091C',
-};
-
 const config: Config = {
   content: [
     './src/**/*.{js,ts,jsx,tsx,mdx}',
@@ -36,19 +15,17 @@ const config: Config = {
   theme: {
     extend: {
       ...tokenTheme,
-      colors: {
-        ...tokenColors,
-        primary: { ...(tokenColors.primary as Record<string, string>), ...LEGACY_PRIMARY },
-      },
+      // Design system v2: the token ramps (maroon primary, teal secondary)
+      // and roles. The console's old #821A52 ramp is gone; every
+      // `bg-primary-500` is the brand maroon now, by the same stop.
+      colors: tokenColors,
       fontFamily: {
         ...tokenTheme.fontFamily,
-        // F3: Plus Jakarta Sans via next/font; falls back to the system stack
-        // when the variable is unavailable (e.g. early server render). Bricolage
-        // arrives with the visible switch.
+        // Bricolage Grotesque via next/font (layout.tsx sets --font-sans); the
+        // system stack covers the first paint before the variable exists.
         sans: [
           'var(--font-sans)',
-          'Plus Jakarta Sans',
-          'Inter',
+          'Bricolage Grotesque',
           'ui-sans-serif',
           'system-ui',
           'sans-serif',

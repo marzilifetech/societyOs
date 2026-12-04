@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
-const ACCENT = '#821A52';
+// The brand maroon, from the design-system variables (@marzi/tokens/css).
+const ACCENT = 'hsl(var(--primary))';
 
 /**
  * Branded, login-free shell for the public legal pages (Privacy Policy +
