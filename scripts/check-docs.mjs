@@ -14,7 +14,7 @@
  */
 
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -63,10 +63,18 @@ const docs = Object.fromEntries(
     .map((f) => [f, readFileSync(join(GUIDELINES, f), 'utf8')]),
 );
 const sectionRef = /([A-Z][A-Z0-9-]+\.md) ?§ ?(\d+(?:\.\d+)?)/g;
-for (const file of walk(ROOT)) {
+const allFiles = walk(ROOT);
+// Every markdown document in the repo, by file name: a citation of one that
+// exists nowhere (a guideline not written yet, or renamed) is a problem too.
+const markdownNames = new Set(allFiles.filter((f) => f.endsWith('.md')).map((f) => basename(f)));
+for (const file of allFiles) {
   const text = readFileSync(file, 'utf8');
   for (const [, doc, section] of text.matchAll(sectionRef)) {
-    if (!(doc in docs)) continue; // another folder's document
+    if (!markdownNames.has(doc)) {
+      problems.push(`${relative(ROOT, file)} cites ${doc} §${section}, and no ${doc} exists`);
+      continue;
+    }
+    if (!(doc in docs)) continue; // a document outside docs/guidelines
     if (!hasSection(docs[doc], section)) {
       problems.push(`${relative(ROOT, file)} cites ${doc} §${section}, which has no such heading`);
     }
