@@ -56,6 +56,33 @@ describe('StaffService documents', () => {
     expect(docs[0].fileUrl).toBe('https://x');
   });
 
+  it('names each document in words — the app showed the code ("AADHAAR", "POLICE_VERIFICATION")', async () => {
+    // The installed app already renders `doc.name ?? doc.type`, so this needs
+    // no app release.
+    const row = (documentType: string) => ({
+      id: documentType,
+      documentType,
+      fileUrl: 'https://x',
+      uploadedAt: new Date(),
+      verifiedAt: null,
+    });
+    mockPrisma.staffDocument.findMany.mockResolvedValue([
+      row('AADHAR'),
+      row('POLICE_VERIFICATION'),
+      row('DRIVING_LICENSE'),
+      row('GAS_BILL'),
+    ]);
+
+    const docs = await service.getMyDocuments('user-1');
+
+    expect(docs.map((d) => [d.type, d.name])).toEqual([
+      ['AADHAAR', 'Aadhaar'],
+      ['POLICE_VERIFICATION', 'Police verification'],
+      ['DRIVING_LICENSE', 'Driving licence'],
+      ['GAS_BILL', 'Gas bill'],
+    ]);
+  });
+
   it('marks privately stored documents as not previewable', async () => {
     mockPrisma.staffDocument.findMany.mockResolvedValue([
       {

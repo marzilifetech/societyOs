@@ -47,6 +47,29 @@ function phoneVariants(raw: string): string[] {
   return [...new Set([raw, canonical, national, `0${national}`])];
 }
 
+/** Staff document types in words, as the admin console names them. */
+const DOCUMENT_LABELS: Record<string, string> = {
+  AADHAAR: 'Aadhaar',
+  PAN: 'PAN',
+  CONTRACT: 'Contract',
+  CERTIFICATION: 'Certification',
+  OTHER: 'Other',
+  PASSPORT: 'Passport',
+  DRIVING_LICENSE: 'Driving licence',
+  VOTER_ID: 'Voter ID',
+  POLICE_VERIFICATION: 'Police verification',
+  INSURANCE: 'Insurance',
+  OFFER_LETTER: 'Offer letter',
+};
+
+/** A document type in words; an unknown code in sentence case ("GAS_BILL" → "Gas bill"). */
+function documentLabel(type: string): string {
+  const known = DOCUMENT_LABELS[type];
+  if (known) return known;
+  const words = type.toLowerCase().replace(/_/g, ' ').trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 @Injectable()
 export class StaffService {
   constructor(
@@ -719,10 +742,13 @@ export class StaffService {
       // Private uploads (IDs, contracts) are stored as a media key with no
       // public address; only https URLs can be previewed.
       const viewable = /^https:\/\//i.test(d.fileUrl);
+      // Stored as 'AADHAR' (admin spelling); the app's icons use 'AADHAAR'.
+      const type = d.documentType === 'AADHAR' ? 'AADHAAR' : d.documentType;
       return {
         id: d.id,
-        // Stored as 'AADHAR' (admin spelling); the app's icons use 'AADHAAR'.
-        type: d.documentType === 'AADHAR' ? 'AADHAAR' : d.documentType,
+        type,
+        // The title the app shows (it renders `name ?? type`); it showed the code.
+        name: documentLabel(type),
         // `fileUrl` is what the app reads; `url` kept for older builds.
         fileUrl: viewable ? d.fileUrl : null,
         url: viewable ? d.fileUrl : null,
