@@ -5,6 +5,7 @@
 
 const rnPlugin = require('eslint-plugin-react-native');
 
+const marzi = require('./lib/marzi-plugin');
 const react = require('./react');
 const { NO_COLOUR_LITERALS, DEPRECATED_PACKAGES } = require('./lib/rules');
 
@@ -26,7 +27,7 @@ function native(options = {}) {
     ...react(options),
     {
       files: ['**/*.{ts,tsx}'],
-      plugins: { 'react-native': rnPlugin },
+      plugins: { 'react-native': rnPlugin, marzi },
       languageOptions: {
         globals: {
           __DEV__: 'readonly',
@@ -63,6 +64,9 @@ function native(options = {}) {
         // A literal colour in a StyleSheet is a token that escaped.
         'react-native/no-color-literals': colourLiterals === 'off' ? 'off' : colourLiterals,
         'react-native/no-raw-text': 'off', // too noisy with i18n wrappers
+        // expo-constants 18 removed `isDevice`; a check on it is always false on
+        // a real phone and once kept every guard from registering for push.
+        'marzi/no-constants-is-device': 'error',
 
         // === The DOM does not exist here ===
         // `document.getElementById` is a crash on device. The globals list

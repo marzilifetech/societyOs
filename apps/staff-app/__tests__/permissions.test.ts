@@ -25,7 +25,6 @@ jest.mock('expo-camera', () => ({ Camera: mockCamera }));
 jest.mock('expo-location', () => mockLocation);
 jest.mock('expo-image-picker', () => mockPicker);
 jest.mock('expo-notifications', () => mockNotif);
-jest.mock('expo-constants', () => ({ isDevice: true }));
 jest.mock('react-native', () => ({
   Platform: { OS: 'android', select: (o: any) => o.android },
   Linking: { openSettings: (...a: any[]) => mockOpenSettings(...a), openURL: jest.fn() },
@@ -162,11 +161,21 @@ describe('ensurePermission', () => {
     expect(mockLocation.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
   });
 
-  it('reports notifications as unavailable off-device instead of pretending', async () => {
-    jest.resetModules();
-    jest.doMock('expo-constants', () => ({ isDevice: false }));
+  // There used to be a `Constants.isDevice` gate here. expo-constants 18 has no
+  // such field, so on every real phone notifications read as "Unavailable" and
+  // the OS prompt was never shown. The OS status is the only source of truth.
+  it('reports notifications from the OS status alone, with no device gate', async () => {
+    mockNotif.getPermissionsAsync.mockResolvedValueOnce({ status: 'granted', canAskAgain: true });
+    expect(await perms.checkPermission('notifications')).toEqual(
+      expect.objectContaining({ outcome: 'granted', granted: true }),
+    );
 
-    const p2 = require('../src/lib/permissions') as typeof import('../src/lib/permissions');
-    expect((await p2.checkPermission('notifications')).outcome).toBe('unavailable');
+    mockNotif.requestPermissionsAsync.mockResolvedValueOnce({
+      status: 'granted',
+      canAskAgain: true,
+    });
+    expect(await perms.requestPermission('notifications')).toEqual(
+      expect.objectContaining({ outcome: 'granted', granted: true }),
+    );
   });
 });

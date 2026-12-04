@@ -12,6 +12,9 @@
     "./native": "./native.js",
     "./nest": "./nest.js"
   },
+  "scripts": {
+    "test": "node lib/marzi-plugin.test.js"
+  },
   "files": [
     "*.js",
     "lib/"

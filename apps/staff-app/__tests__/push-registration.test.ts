@@ -6,7 +6,10 @@
  * out and guard B signed in on the same phone, the server kept sending A's
  * pushes to the phone and B got none.
  */
-jest.mock('expo-constants', () => ({ __esModule: true, default: { isDevice: true } }));
+// No expo-constants mock on purpose. This file used to mock
+// `Constants.isDevice: true` — a field expo-constants 18 no longer has — and
+// that fake is exactly how a guard on a real phone never registering a push
+// token got past every test. jest-expo's real Constants is used instead.
 jest.mock('expo-notifications', () => ({
   getPermissionsAsync: jest.fn().mockResolvedValue({ status: 'granted' }),
   requestPermissionsAsync: jest.fn().mockResolvedValue({ status: 'granted' }),

@@ -1,5 +1,4 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
@@ -322,8 +321,9 @@ export async function setupAndroidChannels() {
 export async function registerForPushNotifications({
   force = false,
 }: { force?: boolean } = {}): Promise<string | null> {
-  // Skip silently on iOS Simulator — push tokens are not issued there.
-  if (!Constants.isDevice) return null;
+  // No `Constants.isDevice` gate: expo-constants 18 has no such field, so that
+  // check returned early on every real phone and no guard ever registered. A
+  // simulator without push simply yields no token within settleWithin below.
   if (force) registeredKey = null;
   try {
     const { status: existing } = await Notifications.getPermissionsAsync();

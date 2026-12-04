@@ -1,5 +1,4 @@
 import * as Camera from 'expo-camera';
-import Constants from 'expo-constants';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import * as Notifications from 'expo-notifications';
@@ -121,7 +120,6 @@ export async function checkPermission(kind: PermissionKind): Promise<PermissionR
         return toOutcome(r.status, r.canAskAgain);
       }
       case 'notifications': {
-        if (!Constants.isDevice) return { outcome: 'unavailable', granted: false };
         const r = await Notifications.getPermissionsAsync();
         return toOutcome(r.status, r.canAskAgain);
       }
@@ -148,7 +146,6 @@ export async function requestPermission(kind: PermissionKind): Promise<Permissio
         return toOutcome(r.status, r.canAskAgain);
       }
       case 'notifications': {
-        if (!Constants.isDevice) return { outcome: 'unavailable', granted: false };
         const r = await Notifications.requestPermissionsAsync({
           ios: { allowAlert: true, allowBadge: true, allowSound: true, allowProvisional: false },
         });

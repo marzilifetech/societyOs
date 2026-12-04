@@ -57,7 +57,15 @@
       "entry": ["src/index.ts", "src/**/*.{test,spec}.ts"]
     },
     "packages/eslint-config": {
-      "entry": ["base.js", "base-type-checked.js", "react.js", "next.js", "native.js", "nest.js"],
+      "entry": [
+        "base.js",
+        "base-type-checked.js",
+        "react.js",
+        "next.js",
+        "native.js",
+        "nest.js",
+        "lib/*.test.js"
+      ],
       "project": ["*.js", "lib/*.js"]
     },
     "packages/ui-core": {
