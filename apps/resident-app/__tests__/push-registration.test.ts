@@ -68,6 +68,16 @@ it('registers once per user+token, and again when another resident signs in', as
   expect(devicePosts()).toHaveLength(2);
 });
 
+it('a forced registration re-posts a token already confirmed — the test screen must not trust the cache', async () => {
+  // The server may have dropped the row since (a provider rejected the token,
+  // a forced sign-out elsewhere); "Test my notifications" re-sends it anyway.
+  await registerDeviceToken();
+  await registerDeviceToken({ force: true });
+  expect(devicePosts()).toHaveLength(2);
+  await registerDeviceToken();
+  expect(devicePosts()).toHaveLength(2);
+});
+
 it('ignores the legacy "already registered" cache', async () => {
   await AsyncStorage.setItem('fcm_device_token', 'fcm-1');
   await registerDeviceToken();

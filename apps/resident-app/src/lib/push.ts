@@ -384,10 +384,14 @@ export type RegistrationOutcome = 'registered' | 'no_permission' | 'no_token' | 
 
 /**
  * Register the native device token with the backend. Cheap to repeat: a token
- * already confirmed for this user in this process is not re-posted. Channels
- * and permission must already be set up by the caller. Never throws.
+ * already confirmed for this user in this process is not re-posted — unless
+ * `force`, which "Test my notifications" uses because the server may have
+ * dropped the row since. Channels and permission must already be set up by
+ * the caller. Never throws.
  */
-export async function registerDeviceToken(): Promise<RegistrationOutcome> {
+export async function registerDeviceToken({
+  force = false,
+}: { force?: boolean } = {}): Promise<RegistrationOutcome> {
   try {
     // Do NOT request permission here — only register when it is ALREADY
     // granted. The one-shot OS prompt is owned by NotificationOnboarding,
@@ -401,7 +405,7 @@ export async function registerDeviceToken(): Promise<RegistrationOutcome> {
     const token = await settleWithin(readDevicePushToken(), 10_000, null);
     if (!token) return 'no_token';
 
-    await postDeviceToken(token);
+    await postDeviceToken(token, { force });
     return 'registered';
   } catch (err) {
     // e.g. offline, or no APNs on an older iOS Simulator.
@@ -465,12 +469,12 @@ async function readDevicePushToken(): Promise<string | null> {
  * dropped the row (forced sign-out, stale-token cleanup) or another account
  * on this phone claimed it.
  */
-async function postDeviceToken(token: string): Promise<void> {
+async function postDeviceToken(token: string, { force = false } = {}): Promise<void> {
   const userId = authStore().getState().user?.id;
   if (!userId) return;
   lastKnownToken = token;
   const key = `${userId}:${token}`;
-  if (registeredKey === key) return;
+  if (!force && registeredKey === key) return;
   if (releasing) await releasing;
   const post = api.post('/notifications/devices', {
     token,

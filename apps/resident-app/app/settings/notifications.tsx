@@ -291,10 +291,10 @@ export default function NotificationSettingsScreen() {
                 style={[styles.linkRow, styles.rowDivider]}
                 pressedStyle={styles.pressed}
                 accessibilityRole="button"
-                accessibilityLabel="Send a test notification"
+                accessibilityLabel="Test my notifications"
               >
                 <Ionicons name="flask-outline" size={18} color="#821A52" />
-                <Text style={styles.linkText}>Send a test notification</Text>
+                <Text style={styles.linkText}>Test my notifications</Text>
                 <Ionicons name="chevron-forward" size={16} color="#9CA3AF" />
               </Tappable>
             ) : null}

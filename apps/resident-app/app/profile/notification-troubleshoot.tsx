@@ -167,7 +167,7 @@ export default function NotificationSetupScreen() {
             <Row
               icon="flask-outline"
               tint="#F59E0B"
-              label="Send a test notification"
+              label="Test my notifications"
               sub="Confirm alerts reach this phone"
               onPress={() => router.push('/settings/notification-test' as any)}
             />

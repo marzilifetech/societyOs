@@ -214,8 +214,25 @@ check silently failed on every real phone (a lint error now).
 | `GET /v1/admin/notifications/health` | admins with reports access, own society only | device coverage by role, status counts, the commonest errors                                                                                |
 | `GET /readyz`                        | deploys and monitors                         | `push.fcm` and `push.apns` separately; a deploy fails when the database or Redis is down, and warns when push is degraded (no APNs key yet) |
 
-The screens that call the first two ("Test my notifications") and the admin
-health card come with the UX upgrade; the routes are live.
+**Test my notifications** is built in both apps: Settings → Test my
+notifications (resident; off on iOS until iPhones receive pushes, see
+`src/lib/features.ts`) and Settings → Notifications → Test notifications
+(staff). It is one flow, shared:
+
+- `runPushSelfTest` (`@societyos/mobile-core`): permission first — the test
+  is not sent while notifications are off, and the OS dialog is shown only
+  while the OS still can; then a **forced** re-registration (the in-process
+  "already registered" cache is skipped, because the server may have dropped
+  the row); then `POST /v1/notifications/test`. A 429 is "wait a minute", not
+  "try again". It never throws.
+- `classifyPushFailure` turns each phone's `provider:code` into advice:
+  expired, service busy, our side, unknown. `describeSelfTest` writes the
+  words; the code stays on its own small line for support.
+- `NotificationSelfTest` (`@marzi/ui-native`) lays it out — this phone first,
+  each phone's result in words, the advice never clamped.
+
+It is never a local notification: that proves only that the phone can draw
+one. The admin health card is still to come; its route is live.
 
 ## 10. Sending one: the rules for callers
 
@@ -285,5 +302,6 @@ deploy of new code.
   (`backend/scripts/ops/mark-historical-failed-read.sql`).
 - Recreating production Redis with persistence needs a quiet hour and
   approval.
-- Android action buttons, the "Test my notifications" screens and the admin
-  health card are the next steps.
+- Android action buttons and the admin health card are the next steps.
+- Resident's "Test my notifications" is off on iOS until an iPhone passes it
+  against production with the APNs key installed.

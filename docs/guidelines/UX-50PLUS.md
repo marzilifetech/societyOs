@@ -196,10 +196,10 @@ screen:
 - **Every notification opens the thing it is about.**
 - **The inbox shows every notification**, grouped by day, unread marked by
   weight and a dot — including ones whose push failed.
-- **Settings should offer "Test my notifications"**: one tap sends a test to
-  every phone the reader is signed in on and says which arrived. The backend
-  half exists (`POST /v1/notifications/test` returns a result per device); the
-  screens come with the UX upgrade.
+- **Settings offers "Test my notifications"**: one tap sends a real push to
+  every phone the reader is signed in on and says, phone by phone and in plain
+  words, which got it and what to do about the ones that did not
+  ([NOTIFICATIONS.md](NOTIFICATIONS.md) §9).
 
 ## 10. Indian formats
 

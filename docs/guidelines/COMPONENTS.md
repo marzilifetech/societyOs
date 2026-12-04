@@ -69,6 +69,9 @@ Text in a **role** (`variant`: `display`, `title1`–`title3`, `headline`, `body
   to its Bricolage file once fonts load, keeps the system face for Indic
   scripts, caps OS font scaling per role, and, with a `variant`, colours itself
   `foreground` (native has no colour inheritance).
+- **Native, without a `variant`, it has no size of its own** — RN's default —
+  so it does not grow with senior mode. That is right only where a migrated
+  call site keeps its old style; new design-system text always names a role.
 - `numberOfLines` clamps what is shown; all of the text stays readable to a
   screen reader.
 

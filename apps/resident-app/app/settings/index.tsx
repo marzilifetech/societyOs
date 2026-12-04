@@ -160,7 +160,7 @@ const ALL_SECTIONS: Section[] = [
       },
       {
         icon: 'flask-outline',
-        label: 'Send a test notification',
+        label: 'Test my notifications',
         route: '/settings/notification-test',
         tint: '#F59E0B',
         description: 'Check alerts work on this phone',

@@ -59,8 +59,11 @@ export const CARE_PORTAL_ENABLED = Platform.OS !== 'ios';
  * - Travel and Property: `ComingSoonScreen` placeholders ("SOON" tiles on
  *   Home, plus Settings → My property).
  * - Settings → Language: saves a choice nothing reads. There is no i18n yet.
- * - Send a test notification: a push debugging tool that shows the device
- *   token. On iOS push is not delivered yet, so it would visibly fail.
+ * - Test my notifications: a real push through the server to each of the
+ *   resident's phones. iPhones receive pushes only once the APNs key is
+ *   installed on the server; until then the test would honestly report
+ *   "not sent" on every iPhone. Lift this gate for it when an iPhone has
+ *   passed the test against production.
  *
  * Off on iOS: the entry points are hidden and the routes redirect home.
  * Android is unchanged.

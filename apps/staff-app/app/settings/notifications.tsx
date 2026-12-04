@@ -1,19 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import * as Haptics from 'expo-haptics';
 import * as Notifications from 'expo-notifications';
-import { Stack, useFocusEffect } from 'expo-router';
+import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  ActivityIndicator,
-  Alert,
-  Platform,
-  ScrollView,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppHeader, Card } from '../../src/components/ui';
@@ -57,7 +48,6 @@ export default function NotificationsSettingsScreen() {
   const [osEnabled, setOsEnabled] = useState<boolean | null>(null);
   const [permission, setPermission] = useState<Notifications.PermissionStatus | null>(null);
   const [channels, setChannels] = useState<ChannelStatus[]>([]);
-  const [testing, setTesting] = useState(false);
   const [batteryExempt, setBatteryExempt] = useState<boolean | null>(null);
 
   /**
@@ -149,29 +139,6 @@ export default function NotificationsSettingsScreen() {
     await openAppNotificationSettings();
   };
 
-  const sendTest = async () => {
-    setTesting(true);
-    try {
-      await Notifications.scheduleNotificationAsync({
-        content: {
-          title: 'Test notification ✅',
-          body: 'Notifications are working on this phone.',
-          data: { type: 'TEST' },
-        },
-        // Android routes by CHANNEL, and the channel is read from the TRIGGER.
-        // A `channelId` inside `content` is silently ignored, which dumps the
-        // notification into the fallback channel with the wrong importance.
-        trigger: Platform.OS === 'android' ? ({ channelId: 'system' } as any) : null,
-      });
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-      Alert.alert('Sent', 'Check your notification tray (swipe down from the top).');
-    } catch (e) {
-      Alert.alert('Could not send', (e as Error).message);
-    } finally {
-      setTesting(false);
-    }
-  };
-
   return (
     <SafeAreaView className="flex-1 bg-gray-50 dark:bg-gray-950" edges={['top']}>
       <Stack.Screen options={{ headerShown: false }} />
@@ -182,8 +149,7 @@ export default function NotificationsSettingsScreen() {
           health={health}
           mutedCount={mutedChannels.length}
           onPrimary={handleEnable}
-          onTest={sendTest}
-          testing={testing}
+          onTest={() => router.push('/settings/notification-test' as never)}
         />
 
         {/* ─── What you get notified about (server-side opt-out) ─────────── */}
@@ -372,13 +338,12 @@ function StatusHero({
   mutedCount,
   onPrimary,
   onTest,
-  testing,
 }: {
   health: Health;
   mutedCount: number;
   onPrimary: () => void;
+  /** Opens Test my notifications — a real push through the server, not a local one. */
   onTest: () => void;
-  testing: boolean;
 }) {
   if (health === 'checking') {
     return (
@@ -426,13 +391,12 @@ function StatusHero({
         ) : null}
         <TouchableOpacity
           onPress={onTest}
-          disabled={testing}
           accessibilityRole="button"
-          accessibilityLabel="Send a test notification"
+          accessibilityLabel="Test my notifications"
           className="flex-1 rounded-xl py-3 items-center border border-black/10 dark:border-white/15"
         >
           <Text className="font-heading text-sm text-gray-800 dark:text-gray-100">
-            {testing ? 'Sending…' : 'Send a test'}
+            Test notifications
           </Text>
         </TouchableOpacity>
       </View>
