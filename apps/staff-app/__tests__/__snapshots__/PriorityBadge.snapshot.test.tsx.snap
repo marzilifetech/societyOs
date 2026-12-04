@@ -6,6 +6,15 @@ exports[`PriorityBadge renders at-risk badge at 83% of SLA (20 / 24 hours) 1`] =
 >
   <Text
     className="text-[10px] font-semibold text-amber-700 dark:text-amber-400"
+    maxFontSizeMultiplier={2}
+    style={
+      [
+        {},
+        null,
+        undefined,
+        {},
+      ]
+    }
   >
     tasks.atRisk
   </Text>
@@ -18,6 +27,15 @@ exports[`PriorityBadge renders at-risk badge just above 75% threshold 1`] = `
 >
   <Text
     className="text-[10px] font-semibold text-amber-700 dark:text-amber-400"
+    maxFontSizeMultiplier={2}
+    style={
+      [
+        {},
+        null,
+        undefined,
+        {},
+      ]
+    }
   >
     tasks.atRisk
   </Text>
@@ -30,6 +48,15 @@ exports[`PriorityBadge renders breached badge immediately past the SLA boundary 
 >
   <Text
     className="text-[10px] font-semibold text-red-700 dark:text-red-400"
+    maxFontSizeMultiplier={2}
+    style={
+      [
+        {},
+        null,
+        undefined,
+        {},
+      ]
+    }
   >
     tasks.slaBreach
   </Text>
@@ -42,6 +69,15 @@ exports[`PriorityBadge renders breached badge when age exceeds slaHours 1`] = `
 >
   <Text
     className="text-[10px] font-semibold text-red-700 dark:text-red-400"
+    maxFontSizeMultiplier={2}
+    style={
+      [
+        {},
+        null,
+        undefined,
+        {},
+      ]
+    }
   >
     tasks.slaBreach
   </Text>
@@ -54,6 +90,15 @@ exports[`PriorityBadge respects a custom slaHours of 48 1`] = `
 >
   <Text
     className="text-[10px] font-semibold text-amber-700 dark:text-amber-400"
+    maxFontSizeMultiplier={2}
+    style={
+      [
+        {},
+        null,
+        undefined,
+        {},
+      ]
+    }
   >
     tasks.atRisk
   </Text>
