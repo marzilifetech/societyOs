@@ -118,27 +118,6 @@ export function dateRange(
   return start === end ? start : `${start} – ${end}`;
 }
 
-const VISITOR_APPROVAL: Record<string, { label: string; color: string }> = {
-  PENDING: { label: 'Needs approval', color: 'bg-amber-100 text-amber-700' },
-  APPROVED: { label: 'Approved', color: 'bg-green-100 text-green-700' },
-  REJECTED: { label: 'Rejected', color: 'bg-red-100 text-red-700' },
-  // The resident accepted the delivery but asked for it to stay at the gate.
-  LEFT_AT_SECURITY: { label: 'Left at security', color: 'bg-blue-100 text-blue-700' },
-};
-
-/** A visitor's approval in words; no status means pre-approved by the resident. */
-export function visitorApproval(status: string | null | undefined): {
-  label: string;
-  color: string;
-} {
-  return (
-    VISITOR_APPROVAL[status ?? 'APPROVED'] ?? {
-      label: humanizeEnum(status) || '—',
-      color: 'bg-gray-100 text-gray-600',
-    }
-  );
-}
-
 /** Who did it, for the audit log: "Priya Sharma · Admin"; "System" for no one. */
 export function actorLabel(entry: {
   actorId?: string | null;
