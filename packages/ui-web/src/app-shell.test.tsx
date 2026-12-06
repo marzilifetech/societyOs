@@ -133,4 +133,28 @@ describe('AppShell', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(menu).toHaveFocus();
   });
+
+  it('closes the drawer once a link in it is chosen, so the page it opened is not hidden', async () => {
+    render(<Shell />);
+    await userEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    const drawer = screen.getByRole('dialog', { name: 'Menu' });
+    const link = within(drawer).getAllByRole('link')[0];
+    link.addEventListener('click', (e) => e.preventDefault());
+    await userEvent.click(link);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('leaves the spacing to pages that bring their own, when asked', () => {
+    render(
+      <AppShell sidebar={<SidebarNav sections={sections} />} contentPadding="none">
+        <h1>Dashboard</h1>
+      </AppShell>,
+    );
+    expect(screen.getByRole('main').className).not.toMatch(/\bp[xy]-/);
+  });
+
+  it('pads the content by default', () => {
+    render(<Shell />);
+    expect(screen.getByRole('main').className).toMatch(/\bpx-/);
+  });
 });
