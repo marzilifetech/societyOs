@@ -4,8 +4,7 @@
  * Every entry carries a light+dark tailwind class pair so chips render
  * correctly in both themes. This absorbs the previously divergent maps in
  * app/(tabs)/index.tsx, app/(tabs)/tasks.tsx, app/tasks/[id]/index.tsx,
- * app/attendance/shifts.tsx, app/welfare/index.tsx and the visitor status
- * badges in RecentGateActivitySheet.
+ * app/attendance/shifts.tsx and app/welfare/index.tsx.
  *
  * Screens with i18n pass their own label to <StatusChip>; the `label` here
  * is the English fallback for screens that never had translated labels.
