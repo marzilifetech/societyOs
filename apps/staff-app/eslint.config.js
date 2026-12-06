@@ -20,6 +20,9 @@ module.exports = [
     tsconfigRootDir: __dirname,
     // 294 hex literals across 55 distinct colours.
     colourLiterals: 'warn',
+    // …except in the directories already clear of them, where a new one is
+    // an error. The list only grows.
+    dsMigrated: require('./ds-migrated.json').colourLiterals,
     ignores: ['android/**', 'ios/**', '.expo/**', '**/__snapshots__/**'],
   }),
 

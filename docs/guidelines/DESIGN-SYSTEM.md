@@ -524,6 +524,13 @@ staff-app 294 / 55, admin-web 35 / 18. Four different primary CTA surfaces
 across three apps. The migration is per screen, behind the committed snapshot
 suites — never another find-and-replace script.
 
+**The ratchet.** A colour literal is a capped warning app-wide (`--max-warnings`)
+and an **error** in every directory listed in the app's `ds-migrated.json`
+(`apps/resident-app/ds-migrated.json`, `apps/staff-app/ds-migrated.json`). A
+directory goes on the list in the commit that removes its last literal, and
+never comes off, so a migrated screen cannot drift back.
+`packages/eslint-config/lib/ds-migrated.test.js` pins the wiring.
+
 ## 13. Platform rules
 
 ### 13.1 Web (`@marzi/ui-web`, admin-web, `/care`)

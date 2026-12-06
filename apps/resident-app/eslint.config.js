@@ -29,6 +29,9 @@ module.exports = [
     // 'error' per directory as each screen migrates to @marzi/tokens.
     // See docs/guidelines/DESIGN-SYSTEM.md §12.
     colourLiterals: 'warn',
+    // …except in the directories already clear of them, where a new one is
+    // an error. The list only grows.
+    dsMigrated: require('./ds-migrated.json').colourLiterals,
     ignores: ['android/**', 'ios/**', '.expo/**', 'scripts/**/*.js', '**/__snapshots__/**'],
   }),
 
