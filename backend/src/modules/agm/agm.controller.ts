@@ -46,14 +46,19 @@ export class AgmController {
   }
 
   @Get('meetings/:id/results')
-  getResults(@Param('id') id: string) {
-    return this.agmService.getResults(id);
+  getResults(@Param('id') id: string, @SocietyId() societyId: string) {
+    return this.agmService.getResults(id, societyId);
   }
 
   @Post('meetings/:id/vote')
   @Roles(UserRole.RESIDENT)
-  vote(@Param('id') id: string, @CurrentUser() user: JwtPayload, @Body() dto: VoteDto) {
-    return this.agmService.vote(id, user.sub, dto);
+  vote(
+    @Param('id') id: string,
+    @CurrentUser() user: JwtPayload,
+    @SocietyId() societyId: string,
+    @Body() dto: VoteDto,
+  ) {
+    return this.agmService.vote(id, user.sub, societyId, dto);
   }
 
   @Get('meetings/:id')
@@ -77,9 +82,10 @@ export class AgmController {
   castVote(
     @Param('id') resolutionId: string,
     @CurrentUser() user: JwtPayload,
+    @SocietyId() societyId: string,
     @Body() dto: CastResolutionVoteDto,
   ) {
-    return this.agmService.castResolutionVote(resolutionId, user.sub, dto.vote);
+    return this.agmService.castResolutionVote(resolutionId, user.sub, societyId, dto.vote);
   }
 
   @Post('resolutions/:id/proxy')
@@ -87,8 +93,9 @@ export class AgmController {
   assignProxy(
     @Param('id') resolutionId: string,
     @CurrentUser() user: JwtPayload,
+    @SocietyId() societyId: string,
     @Body() dto: AssignProxyDto,
   ) {
-    return this.agmService.assignProxy(resolutionId, user.sub, dto.residentId);
+    return this.agmService.assignProxy(resolutionId, user.sub, societyId, dto.residentId);
   }
 }
