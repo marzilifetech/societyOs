@@ -54,6 +54,8 @@
     "app/community/**",
     "src/components/community/**",
     "app/canteen/**",
-    "src/components/canteen/**"
+    "src/components/canteen/**",
+    "app/amenities/**",
+    "src/components/amenities/**"
   ]
 }
