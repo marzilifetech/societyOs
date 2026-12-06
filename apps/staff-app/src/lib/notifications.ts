@@ -2,6 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
+import { BRAND_PRIMARY } from '@marzi/tokens';
+
 import type { ApiClient } from '@societyos/api-client';
 import {
   readNotificationData,
@@ -225,7 +227,7 @@ export async function setupAndroidChannels() {
     vibrationPattern: [0, 500, 250, 500, 250, 500, 250, 500],
     enableVibrate: true,
     enableLights: true,
-    lightColor: '#821A52',
+    lightColor: BRAND_PRIMARY,
     bypassDnd: true,
   };
   await Notifications.setNotificationChannelAsync('emergency_sos', { ...emergency });

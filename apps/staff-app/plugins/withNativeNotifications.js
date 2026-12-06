@@ -6,10 +6,16 @@ const {
   withAndroidManifest,
   createRunOncePlugin,
 } = require('expo/config-plugins');
+// The generated CommonJS token output: the only token entry point plain Node
+// can load at prebuild time (the others are TypeScript, compiled by Metro).
+const { colors } = require('@marzi/tokens/tailwind');
 
 const pkg = { name: 'with-native-notifications', version: '1.0.0' };
 
 const JAVA_PACKAGE = 'com.marzi.staff';
+
+/** The brand fill as an opaque Kotlin ARGB literal, e.g. 0xFF67003D. */
+const BRAND_ARGB = `0xFF${colors.primary.DEFAULT.slice(1).toUpperCase()}`;
 
 /**
  * Native (Kotlin) notification channel bootstrap + diagnostics bridge.
@@ -253,7 +259,7 @@ import android.util.Log
  */
 object MarziNotificationChannels {
   private const val TAG = "MarziChannels"
-  private const val BRAND_COLOR = 0xFF821A52.toInt()
+  private const val BRAND_COLOR = ${BRAND_ARGB}.toInt()
 
   /** Channel FCM falls back to; mirrored in the manifest meta-data. */
   const val DEFAULT_CHANNEL_ID = "${DEFAULT_CHANNEL_ID}"
@@ -662,3 +668,5 @@ const withNativeNotifications = (config) =>
   withManifestDefaults(withMainApplicationHooks(withKotlinSources(config)));
 
 module.exports = createRunOncePlugin(withNativeNotifications, pkg.name, pkg.version);
+// For __tests__/notification-channels.test.ts, which pins the channel colour.
+module.exports.CHANNELS_KT = CHANNELS_KT;
