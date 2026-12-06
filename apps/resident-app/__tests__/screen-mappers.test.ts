@@ -10,6 +10,7 @@ import {
   conciergeStatusTone,
   conciergeStepIndex,
   conciergeTypeLabel,
+  findHelpCategory,
   isConciergeActive,
 } from '../src/utils/concierge';
 import { domesticHelpRoleLabel, residentTypeLabel, vehicleTypeLabel } from '../src/utils/labels';
@@ -78,6 +79,14 @@ describe('concierge status', () => {
     expect(conciergeStatusTone('COMPLETED')).toBe('success');
     expect(conciergeStatusTone('CANCELLED')).toBe('neutral');
     expect(conciergeStatusTone('SOMETHING_NEW')).toBe('neutral');
+  });
+
+  it('finds a help category by its wire value, or by the label older links passed', () => {
+    expect(findHelpCategory('COURIER')?.label).toBe('Package Pickup');
+    expect(findHelpCategory('Package Pickup')?.value).toBe('COURIER');
+    expect(findHelpCategory('heavy lifting')?.value).toBe('HEAVY_LIFTING');
+    expect(findHelpCategory('NOT_A_THING')).toBeUndefined();
+    expect(findHelpCategory(undefined)).toBeUndefined();
   });
 });
 

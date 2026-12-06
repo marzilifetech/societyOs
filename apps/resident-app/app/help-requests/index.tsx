@@ -1,7 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import type { ComponentProps } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { radiusRoles } from '@marzi/tokens/native';
@@ -20,10 +19,12 @@ import {
 
 import { api } from '../../src/lib/api';
 import {
+  HELP_CATEGORIES,
   conciergeStatus,
   conciergeStatusTone,
   conciergeTypeLabel,
   isConciergeActive,
+  type HelpCategory,
 } from '../../src/utils/concierge';
 
 type HelpRequest = {
@@ -37,22 +38,6 @@ type HelpRequest = {
   preferredTime?: string;
   staffName?: string;
 };
-
-type IconName = ComponentProps<typeof Ionicons>['name'];
-
-/** `value` is what the form sends as the request's category. */
-const CATEGORIES: { value: string; icon: IconName; subtitle: string }[] = [
-  { value: 'Package Pickup', icon: 'cube-outline', subtitle: 'Collect a parcel or package' },
-  { value: 'Heavy Lifting', icon: 'barbell-outline', subtitle: 'Move furniture or appliances' },
-  {
-    value: 'Document Collect',
-    icon: 'document-text-outline',
-    subtitle: 'Pick up letters or documents',
-  },
-  { value: 'Elderly Assist', icon: 'accessibility-outline', subtitle: 'Help getting around' },
-  { value: 'Minor Fix', icon: 'construct-outline', subtitle: 'Small repairs in the flat' },
-  { value: 'Other Help', icon: 'help-circle-outline', subtitle: 'Any other help needed' },
-];
 
 function fmtDate(iso: string): string {
   const d = new Date(iso);
@@ -120,7 +105,7 @@ export default function HelpRequestsScreen() {
     >
       <Text variant="title3">What do you need help with?</Text>
       <View style={styles.grid}>
-        {CATEGORIES.map((c) => (
+        {HELP_CATEGORIES.map((c) => (
           <CategoryTile key={c.value} category={c} />
         ))}
       </View>
@@ -130,12 +115,12 @@ export default function HelpRequestsScreen() {
   );
 }
 
-function CategoryTile({ category }: { category: (typeof CATEGORIES)[number] }) {
+function CategoryTile({ category }: { category: HelpCategory }) {
   const ds = useDesignSystem();
   return (
     <View style={styles.tile}>
       <Card
-        accessibilityLabel={`${category.value}. ${category.subtitle}.`}
+        accessibilityLabel={`${category.label}. ${category.subtitle}.`}
         onPress={() =>
           router.push({ pathname: '/help-requests/new', params: { category: category.value } })
         }
@@ -145,7 +130,7 @@ function CategoryTile({ category }: { category: (typeof CATEGORIES)[number] }) {
             <Ionicons name={category.icon} size={28} color={ds.colors['primary-ink']} />
           </View>
           <Text variant="bodyStrong" style={styles.centerText}>
-            {category.value}
+            {category.label}
           </Text>
           <Text variant="caption" tone="muted" style={styles.centerText}>
             {category.subtitle}

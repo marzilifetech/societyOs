@@ -77,7 +77,8 @@ it('each category says what it is for, and opens the form with itself', async ()
   );
   expect(router.push).toHaveBeenCalledWith({
     pathname: '/help-requests/new',
-    params: { category: 'Package Pickup' },
+    // The wire value the form selects by; the label left it unselected.
+    params: { category: 'COURIER' },
   });
 });
 
