@@ -39,6 +39,9 @@
     "src/components/PendingVisitorsPill.tsx",
     "src/components/DeliveryApprovalModal.tsx",
     "app/help-requests/**",
-    "src/components/concierge/**"
+    "src/components/concierge/**",
+    "app/complaints/**",
+    "src/components/complaints/**",
+    "src/components/requests/**"
   ]
 }
