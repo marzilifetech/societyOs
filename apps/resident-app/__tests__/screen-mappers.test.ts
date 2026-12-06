@@ -80,9 +80,9 @@ describe('visitor decisions', () => {
   });
 
   it('reports the applied decision, not the button pressed', () => {
-    expect(decisionMessage('APPROVED', true).title).toBe('Entry Approved');
-    expect(decisionMessage('LEFT_AT_SECURITY', true).title).toBe('Leave at Security');
-    expect(decisionMessage('REJECTED', true).title).toBe('Entry Denied');
+    expect(decisionMessage('APPROVED', true).title).toBe('Entry approved');
+    expect(decisionMessage('LEFT_AT_SECURITY', true).title).toBe('Left at security');
+    expect(decisionMessage('REJECTED', true).title).toBe('Entry denied');
   });
 
   it('says when an earlier decision already won', () => {
@@ -96,7 +96,7 @@ describe('visitor decisions', () => {
       'Already inside',
     );
     expect(visitorSettledMessage({ status: 'EXPECTED', approvalStatus: 'APPROVED' }).title).toBe(
-      'Entry Approved',
+      'Entry approved',
     );
   });
 

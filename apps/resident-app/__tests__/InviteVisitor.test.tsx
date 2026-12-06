@@ -26,7 +26,7 @@ beforeEach(() => mockMutate.mockReset());
 
 it('will not make a pass without a name', () => {
   render(<NewVisitorScreen />);
-  const button = screen.getByLabelText('Add visitor to expected list');
+  const button = screen.getByLabelText('Create gate pass');
   expect(button.props.accessibilityState?.disabled).toBe(true);
   fireEvent.press(button);
   expect(mockMutate).not.toHaveBeenCalled();
@@ -35,6 +35,6 @@ it('will not make a pass without a name', () => {
 it('makes the pass with the name trimmed', () => {
   render(<NewVisitorScreen />);
   fireEvent.changeText(screen.getByPlaceholderText('e.g. Rajan Mehta'), '  Rajan Mehta ');
-  fireEvent.press(screen.getByLabelText('Add visitor to expected list'));
+  fireEvent.press(screen.getByLabelText('Create gate pass'));
   expect(mockMutate).toHaveBeenCalledWith(expect.objectContaining({ name: 'Rajan Mehta' }));
 });
