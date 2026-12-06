@@ -370,6 +370,50 @@ describe('AuthService app activation', () => {
   // to confirm the user is still allowed at the identity provider. The local
   // rotation still runs (TokenService.rotateRefresh), so grace-window /
   // tombstone / denylist all still work.
+  /**
+   * The office rejects an application with a reason (User.adminNote), and the
+   * waiting screen shows "Application Rejected" with that reason — but /auth/me
+   * never selected it, so it always said "contact your society office".
+   * Only a rejected user is told: a note on anyone else stays with the office.
+   */
+  describe('getMe — the reason an application was turned down', () => {
+    const base = {
+      id: 'u1',
+      phone: '9999999999',
+      role: UserRole.RESIDENT,
+      name: 'Asha Rao',
+      societyId: 'soc-1',
+      totpEnabled: false,
+    };
+
+    it('tells a rejected resident why', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue({
+        ...base,
+        status: UserStatus.REJECTED,
+        adminNote: 'The flat number does not match our records.',
+      });
+
+      const me = await service.getMe('u1', UserRole.RESIDENT);
+
+      expect(mockPrisma.user.findUnique).toHaveBeenCalledWith(
+        expect.objectContaining({ select: expect.objectContaining({ adminNote: true }) }),
+      );
+      expect(me).toMatchObject({ adminNote: 'The flat number does not match our records.' });
+    });
+
+    it('tells no one else of a note', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue({
+        ...base,
+        status: UserStatus.ACTIVE,
+        adminNote: 'Checked the sale deed by phone.',
+      });
+
+      const me = await service.getMe('u1', UserRole.RESIDENT);
+
+      expect(me).not.toHaveProperty('adminNote');
+    });
+  });
+
   describe('refreshToken — hybrid Marzi-authority path', () => {
     const newLocalPair = { accessToken: 'new.local.access', refreshToken: 'new.local.refresh' };
     const newMarziPair = {

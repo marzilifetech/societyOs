@@ -563,6 +563,7 @@ export class AuthService {
         societyId: true,
         notificationPrefs: true,
         totpEnabled: true,
+        adminNote: true,
       },
     });
 
@@ -583,7 +584,10 @@ export class AuthService {
     }
     await this.bumpActivity(userId);
 
-    return user;
+    // The office's reason for turning an application down, for the waiting
+    // screen. A note on anyone else stays with the office.
+    const { adminNote, ...me } = user;
+    return user.status === 'REJECTED' && adminNote ? { ...me, adminNote } : me;
   }
 
   async logout(token: string, refreshToken?: string, sub?: string) {
