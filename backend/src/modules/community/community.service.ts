@@ -42,6 +42,17 @@ function presentPost<
   return { ...post, resident: withFlatNumber(post.resident), isMine };
 }
 
+/**
+ * The where clause for a post in the caller's society. The tenant extension
+ * does not scope findUnique or update by id, so a post id from another
+ * society used to be reactable, commentable and (by its admins) removable.
+ * A session with no society matches nothing rather than everything.
+ */
+function inSociety(id: string, societyId: string | undefined) {
+  if (!societyId) throw new ForbiddenException('No society on this session');
+  return { id, societyId };
+}
+
 @Injectable()
 export class CommunityService {
   private readonly logger = new Logger(CommunityService.name);
@@ -107,9 +118,11 @@ export class CommunityService {
     return presentPost(post, viewer?.id);
   }
 
-  async deletePost(id: string, userId: string, userRole: string) {
+  async deletePost(id: string, userId: string, userRole: string, societyId?: string) {
     const isAdmin = userRole === UserRole.ADMIN || userRole === UserRole.SUPER_ADMIN;
-    const post = await this.prisma.communityPost.findUnique({ where: { id } });
+    // A super admin works across societies; everyone else only in their own.
+    const where = userRole === UserRole.SUPER_ADMIN ? { id } : inSociety(id, societyId);
+    const post = await this.prisma.communityPost.findFirst({ where });
     if (!post) throw new NotFoundException('Post not found');
 
     if (!isAdmin) {
@@ -131,10 +144,10 @@ export class CommunityService {
     return this.prisma.communityPost.update({ where: { id }, data: { isPinned } });
   }
 
-  async toggleLike(id: string, userId: string) {
+  async toggleLike(id: string, userId: string, societyId: string) {
     const resident = await requireResidentByUserId(this.prisma, userId);
-    const post = await this.prisma.communityPost.findUnique({
-      where: { id },
+    const post = await this.prisma.communityPost.findFirst({
+      where: inSociety(id, societyId),
       include: {
         resident: { select: { id: true, userId: true, user: { select: { name: true } } } },
       },
@@ -173,8 +186,8 @@ export class CommunityService {
     return { liked: true, likeCount: updated.reactions, residentId: resident.id };
   }
 
-  async reactToPost(id: string) {
-    const post = await this.prisma.communityPost.findUnique({ where: { id } });
+  async reactToPost(id: string, societyId: string) {
+    const post = await this.prisma.communityPost.findFirst({ where: inSociety(id, societyId) });
     if (!post) throw new NotFoundException('Post not found');
     return this.prisma.communityPost.update({
       where: { id },
@@ -182,10 +195,10 @@ export class CommunityService {
     });
   }
 
-  async addComment(postId: string, userId: string, dto: CreateCommentDto) {
+  async addComment(postId: string, userId: string, dto: CreateCommentDto, societyId: string) {
     const resident = await requireResidentByUserId(this.prisma, userId);
-    const post = await this.prisma.communityPost.findUnique({
-      where: { id: postId },
+    const post = await this.prisma.communityPost.findFirst({
+      where: inSociety(postId, societyId),
       include: { resident: { select: { id: true, userId: true } } },
     });
     if (!post) throw new NotFoundException('Post not found');

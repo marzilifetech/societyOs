@@ -17,15 +17,18 @@ describe('Community moderation', () => {
 
   beforeEach(() => jest.clearAllMocks());
 
-  it('admin deletes any post without needing a resident profile', async () => {
-    prisma.communityPost.findUnique.mockResolvedValue({ id: 'p1', residentId: 'someone-else' });
+  it('admin deletes any post in their society without needing a resident profile', async () => {
+    prisma.communityPost.findFirst.mockResolvedValue({ id: 'p1', residentId: 'someone-else' });
     prisma.communityPost.update.mockResolvedValue({
       id: 'p1',
       status: CommunityPostStatus.REMOVED,
     });
 
-    await service.deletePost('p1', 'admin-user', UserRole.ADMIN);
+    await service.deletePost('p1', 'admin-user', UserRole.ADMIN, 'soc-1');
 
+    expect(prisma.communityPost.findFirst).toHaveBeenCalledWith({
+      where: { id: 'p1', societyId: 'soc-1' },
+    });
     expect(prisma.resident.findUnique).not.toHaveBeenCalled();
     expect(prisma.communityPost.update).toHaveBeenCalledWith({
       where: { id: 'p1' },
@@ -34,10 +37,10 @@ describe('Community moderation', () => {
   });
 
   it('non-owner resident cannot delete another resident’s post', async () => {
-    prisma.communityPost.findUnique.mockResolvedValue({ id: 'p1', residentId: 'r-owner' });
+    prisma.communityPost.findFirst.mockResolvedValue({ id: 'p1', residentId: 'r-owner' });
     prisma.resident.findUnique.mockResolvedValue({ id: 'r-intruder', user: {}, flat: {} });
 
-    await expect(service.deletePost('p1', 'intruder', UserRole.RESIDENT)).rejects.toThrow(
+    await expect(service.deletePost('p1', 'intruder', UserRole.RESIDENT, 'soc-1')).rejects.toThrow(
       ForbiddenException,
     );
   });
