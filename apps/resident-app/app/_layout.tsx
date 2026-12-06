@@ -9,6 +9,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { palette } from '@marzi/tokens/native';
+import { ToastHost } from '@marzi/ui-native';
 
 import {
   BRAND_FONTS,
@@ -285,8 +286,10 @@ function RootShell({ token }: { token: string | null }) {
   // they are up; this covers a launch that goes straight elsewhere (e.g. a
   // deep link). See src/lib/window-background.ts.
   useEffect(() => settleWindowBackground(SETTLE_FALLBACK_MS), []);
+  // ToastHost: confirmations such as "Ravi is allowed in", drawn over every
+  // screen. Inside the design-system and safe-area providers it reads.
   return (
-    <>
+    <ToastHost>
       <NetworkBanner />
       {token ? <RealtimeProvider /> : null}
       {/* "dark" (dark icons), not "auto": the app is light-only, but "auto"
@@ -324,6 +327,6 @@ function RootShell({ token }: { token: string | null }) {
       <ForegroundBannerBridge active={!!token} onDelivery={queueDelivery} />
       <InAppBanner />
       <DeliveryApprovalModal payload={deliveries[0] ?? null} onResolved={resolveDelivery} />
-    </>
+    </ToastHost>
   );
 }

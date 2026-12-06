@@ -19,6 +19,7 @@
     "app/travel/**",
     "app/vendors/**",
     "src/components/ErrorBoundary.tsx",
+    "src/components/InAppBanner.tsx",
     "src/components/NetworkBanner.tsx",
     "src/components/auth/**",
     "src/components/events/**",

@@ -72,6 +72,33 @@ describe('NotificationProvider', () => {
     expect(api.current).toBeNull();
   });
 
+  it('counts what is waiting, including banners a full queue had to drop', () => {
+    setup();
+    act(() => {
+      api.showBanner(banner('a'));
+      for (let i = 0; i < 7; i++) api.showBanner(banner(`q${i}`));
+    });
+    // Five fit in the queue, two were dropped — all seven are waiting.
+    expect(api.waiting).toBe(7);
+    act(() => api.dismiss());
+    expect(api.current?.id).toBe('q0');
+    expect(api.waiting).toBe(6);
+  });
+
+  it('clears the banner and everything waiting in one go', () => {
+    setup();
+    act(() => {
+      api.showBanner(banner('a'));
+      api.showBanner(banner('b'));
+      api.showBanner(banner('c'));
+    });
+    act(() => api.dismissAll());
+    expect(api.current).toBeNull();
+    expect(api.waiting).toBe(0);
+    act(() => jest.advanceTimersByTime(60_000));
+    expect(api.current).toBeNull();
+  });
+
   it('leaves no timer behind on unmount', () => {
     const { unmount } = setup();
     act(() => api.showBanner(banner('a')));
