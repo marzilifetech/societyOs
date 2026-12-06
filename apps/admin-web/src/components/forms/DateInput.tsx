@@ -9,13 +9,16 @@ type Props = {
   onChange: (value: string) => void;
   /** `date` (YYYY-MM-DD) or `datetime-local` (YYYY-MM-DDTHH:mm). */
   type?: 'date' | 'datetime-local';
+  /** The latest date that can be picked, in the same format as `value`. */
+  max?: string;
 };
 
 /**
  * The browser's own date picker, labelled and styled as a ui-web field.
- * ui-web has no date field yet; this is the one place admin-web draws one.
+ * ui-web has no date field yet; this is the one place admin-web draws one,
+ * shared by the notices and residents forms.
  */
-export function DateInput({ label, hint, value, onChange, type = 'date' }: Props) {
+export function DateInput({ label, hint, value, onChange, type = 'date', max }: Props) {
   const id = useId();
   const hintId = `${id}hint`;
   return (
@@ -27,6 +30,7 @@ export function DateInput({ label, hint, value, onChange, type = 'date' }: Props
         id={id}
         type={type}
         value={value}
+        max={max}
         onChange={(e) => onChange(e.target.value)}
         aria-describedby={hint ? hintId : undefined}
         className="min-h-12 rounded-control border border-input bg-card px-4 text-body text-foreground outline-none transition duration-fast ease-out-marzi focus:border-ring focus:ring-2 focus:ring-ring"
