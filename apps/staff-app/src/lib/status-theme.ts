@@ -147,31 +147,6 @@ export const SHIFT_STATUS_TONES: Record<ShiftStatus, StatusTone> = {
   },
 };
 
-export type NoticeCategory = 'WELFARE' | 'POLICY' | 'SAFETY' | 'SCHEDULE';
-
-export const NOTICE_CATEGORY_TONES: Record<NoticeCategory, StatusTone> = {
-  WELFARE: {
-    bg: 'bg-green-100 dark:bg-green-950/60',
-    text: 'text-green-700 dark:text-green-300',
-    label: 'Welfare',
-  },
-  POLICY: {
-    bg: 'bg-primary-50 dark:bg-primary-900/50',
-    text: 'text-primary-500 dark:text-primary-200',
-    label: 'Policy',
-  },
-  SAFETY: {
-    bg: 'bg-red-100 dark:bg-red-950/60',
-    text: 'text-red-700 dark:text-red-300',
-    label: 'Safety',
-  },
-  SCHEDULE: {
-    bg: 'bg-amber-100 dark:bg-amber-950/60',
-    text: 'text-amber-700 dark:text-amber-300',
-    label: 'Schedule',
-  },
-};
-
 export type Priority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
 
 export const PRIORITY_TONES: Record<Priority, StatusTone> = {
