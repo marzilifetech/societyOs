@@ -5,6 +5,7 @@ import { Megaphone, Pin, X, Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
+import { NotificationHealthCard } from '@/components/admin/NotificationHealthCard';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -332,6 +333,8 @@ export default function NoticesPage() {
           </button>
         </div>
       </div>
+
+      <NotificationHealthCard />
 
       {/* Push Notification Form */}
       {showPushForm && (
