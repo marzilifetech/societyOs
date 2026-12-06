@@ -11,7 +11,8 @@ const TONE: Record<StatusTone, string> = {
   neutral: 'bg-tone-neutral text-tone-neutral-ink border-tone-neutral-border',
 };
 
-const PILL = 'inline-flex w-fit items-center gap-1.5 rounded-badge border px-2.5 py-1';
+const PILL =
+  'inline-flex w-fit items-center gap-1.5 whitespace-nowrap rounded-badge border px-2.5 py-1';
 
 /** A small pill label. `onMedia`: the website's solid maroon pill over a photo. */
 export function Badge({
