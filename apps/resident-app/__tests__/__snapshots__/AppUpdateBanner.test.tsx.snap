@@ -1,190 +1,195 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
-exports[`AppUpdateBanner renders a snapshot 1`] = `
-<RNCSafeAreaView
-  edges={
-    {
-      "bottom": "off",
-      "left": "off",
-      "right": "off",
-      "top": "additive",
+exports[`the update banner renders a snapshot 1`] = `
+[
+  <RNCSafeAreaView
+    edges={
+      {
+        "bottom": "off",
+        "left": "off",
+        "right": "off",
+        "top": "additive",
+      }
     }
-  }
-  pointerEvents="box-none"
-  style={
-    [
-      {
-        "elevation": 18,
-        "left": 0,
-        "position": "absolute",
-        "right": 0,
-        "top": 0,
-        "zIndex": 8500,
-      },
-      {
-        "backgroundColor": "#EAF1FD",
-      },
-    ]
-  }
->
-  <View
+    pointerEvents="box-none"
     style={
       [
         {
-          "alignItems": "center",
-          "borderBottomWidth": 1,
-          "flexDirection": "row",
-          "minHeight": 44,
-          "paddingHorizontal": 10,
-          "paddingVertical": 8,
+          "elevation": 18,
+          "left": 0,
+          "position": "absolute",
+          "right": 0,
+          "top": 0,
+          "zIndex": 8500,
         },
         {
-          "backgroundColor": "#EAF1FD",
-          "borderBottomColor": "rgba(29,78,216,0.16)",
+          "backgroundColor": "#E8F0FE",
         },
       ]
     }
   >
     <View
-      accessibilityLabel="A new version is available. Tap to update."
-      accessibilityRole="button"
-      accessibilityState={
-        {
-          "busy": undefined,
-          "checked": undefined,
-          "disabled": undefined,
-          "expanded": undefined,
-          "selected": undefined,
-        }
-      }
-      accessibilityValue={
-        {
-          "max": undefined,
-          "min": undefined,
-          "now": undefined,
-          "text": undefined,
-        }
-      }
-      accessible={true}
-      collapsable={false}
-      focusable={true}
-      hitSlop={4}
-      onBlur={[Function]}
-      onClick={[Function]}
-      onFocus={[Function]}
-      onResponderGrant={[Function]}
-      onResponderMove={[Function]}
-      onResponderRelease={[Function]}
-      onResponderTerminate={[Function]}
-      onResponderTerminationRequest={[Function]}
-      onStartShouldSetResponder={[Function]}
       style={
         [
           {
             "alignItems": "center",
-            "flex": 1,
+            "borderBottomWidth": 1,
             "flexDirection": "row",
-            "gap": 10,
+            "minHeight": 44,
+            "paddingHorizontal": 10,
+            "paddingVertical": 8,
           },
-          false,
+          {
+            "backgroundColor": "#E8F0FE",
+            "borderBottomColor": "#C3D9FD",
+          },
         ]
       }
     >
       <View
+        accessibilityLabel="A new version is available. Tap to update."
+        accessibilityRole="button"
+        accessibilityState={
+          {
+            "busy": undefined,
+            "checked": undefined,
+            "disabled": undefined,
+            "expanded": undefined,
+            "selected": undefined,
+          }
+        }
+        accessibilityValue={
+          {
+            "max": undefined,
+            "min": undefined,
+            "now": undefined,
+            "text": undefined,
+          }
+        }
+        accessible={true}
+        collapsable={false}
+        focusable={true}
+        hitSlop={4}
+        onBlur={[Function]}
+        onClick={[Function]}
+        onFocus={[Function]}
+        onResponderGrant={[Function]}
+        onResponderMove={[Function]}
+        onResponderRelease={[Function]}
+        onResponderTerminate={[Function]}
+        onResponderTerminationRequest={[Function]}
+        onStartShouldSetResponder={[Function]}
         style={
           [
             {
               "alignItems": "center",
-              "borderRadius": 14,
-              "height": 28,
-              "justifyContent": "center",
-              "width": 28,
+              "flex": 1,
+              "flexDirection": "row",
+              "gap": 10,
             },
-            {
-              "backgroundColor": "#FFFFFF",
-            },
+            false,
           ]
         }
       >
+        <View
+          style={
+            [
+              {
+                "alignItems": "center",
+                "borderRadius": 14,
+                "height": 28,
+                "justifyContent": "center",
+                "width": 28,
+              },
+              {
+                "backgroundColor": "#FEF9F1",
+              },
+            ]
+          }
+        >
+          <Icon
+            color="#1D4ED8"
+            name="cloud-download"
+            size={16}
+          />
+        </View>
+        <Text
+          numberOfLines={2}
+          style={
+            [
+              {
+                "flex": 1,
+                "fontSize": 14,
+                "fontWeight": "600",
+              },
+              {
+                "color": "#1D4ED8",
+              },
+            ]
+          }
+        >
+          Update available
+        </Text>
         <Icon
           color="#1D4ED8"
-          name="cloud-download"
+          name="chevron-forward"
           size={16}
         />
       </View>
-      <Text
-        numberOfLines={2}
+      <View
+        accessibilityLabel="Dismiss update notice for now"
+        accessibilityRole="button"
+        accessibilityState={
+          {
+            "busy": undefined,
+            "checked": undefined,
+            "disabled": undefined,
+            "expanded": undefined,
+            "selected": undefined,
+          }
+        }
+        accessibilityValue={
+          {
+            "max": undefined,
+            "min": undefined,
+            "now": undefined,
+            "text": undefined,
+          }
+        }
+        accessible={true}
+        collapsable={false}
+        focusable={true}
+        hitSlop={8}
+        onBlur={[Function]}
+        onClick={[Function]}
+        onFocus={[Function]}
+        onResponderGrant={[Function]}
+        onResponderMove={[Function]}
+        onResponderRelease={[Function]}
+        onResponderTerminate={[Function]}
+        onResponderTerminationRequest={[Function]}
+        onStartShouldSetResponder={[Function]}
         style={
-          [
-            {
-              "flex": 1,
-              "fontSize": 14,
-              "fontWeight": "600",
-            },
-            {
-              "color": "#1D4ED8",
-            },
-          ]
+          {
+            "alignItems": "center",
+            "borderRadius": 16,
+            "height": 32,
+            "justifyContent": "center",
+            "marginLeft": 6,
+            "width": 32,
+          }
         }
       >
-        Update available
-      </Text>
-      <Icon
-        color="#1D4ED8"
-        name="chevron-forward"
-        size={16}
-      />
+        <Icon
+          color="#525252"
+          name="close"
+          size={16}
+        />
+      </View>
     </View>
-    <View
-      accessibilityLabel="Dismiss update notice for now"
-      accessibilityRole="button"
-      accessibilityState={
-        {
-          "busy": undefined,
-          "checked": undefined,
-          "disabled": undefined,
-          "expanded": undefined,
-          "selected": undefined,
-        }
-      }
-      accessibilityValue={
-        {
-          "max": undefined,
-          "min": undefined,
-          "now": undefined,
-          "text": undefined,
-        }
-      }
-      accessible={true}
-      collapsable={false}
-      focusable={true}
-      hitSlop={8}
-      onBlur={[Function]}
-      onClick={[Function]}
-      onFocus={[Function]}
-      onResponderGrant={[Function]}
-      onResponderMove={[Function]}
-      onResponderRelease={[Function]}
-      onResponderTerminate={[Function]}
-      onResponderTerminationRequest={[Function]}
-      onStartShouldSetResponder={[Function]}
-      style={
-        {
-          "alignItems": "center",
-          "borderRadius": 16,
-          "height": 32,
-          "justifyContent": "center",
-          "marginLeft": 6,
-          "width": 32,
-        }
-      }
-    >
-      <Icon
-        color="#475569"
-        name="close"
-        size={16}
-      />
-    </View>
-  </View>
-</RNCSafeAreaView>
+  </RNCSafeAreaView>,
+  <Text>
+    The app
+  </Text>,
+]
 `;
