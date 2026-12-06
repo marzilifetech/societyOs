@@ -19,7 +19,7 @@ import {
 
 import { DietMark } from '../../src/components/canteen/DietMark';
 import { dietLabel, dishPrice, type Dish } from '../../src/components/canteen/menu';
-import { Stars, ratingWords } from '../../src/components/canteen/Stars';
+import { Stars, ratingWords } from '../../src/components/common/Stars';
 import { api } from '../../src/lib/api';
 import { UGC_ENABLED } from '../../src/lib/features';
 

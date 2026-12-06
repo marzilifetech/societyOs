@@ -67,6 +67,8 @@
     "app/parking/**",
     "src/components/parking/**",
     "app/agm/**",
-    "src/components/agm/**"
+    "src/components/agm/**",
+    "app/documents/**",
+    "src/components/documents/**"
   ]
 }
