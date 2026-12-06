@@ -246,6 +246,20 @@ describe('TextLink', () => {
     expect(arrow).toHaveClass('motion-safe:group-hover:translate-x-1');
   });
 
+  it('asChild gives its child (a Next <Link>) the link look, chevron inside it', () => {
+    // It used to wrap the child in a Fragment before handing it to Slot, so the
+    // classes landed on the Fragment: a black link with its arrow outside it.
+    render(
+      <TextLink asChild chevron testID="see-all">
+        <a href="/service-requests">See all</a>
+      </TextLink>,
+    );
+    const link = screen.getByRole('link', { name: 'See all' });
+    expect(link).toHaveClass('text-link', 'font-bold');
+    expect(link).toHaveAttribute('data-testid', 'see-all');
+    expect(link.querySelector('[aria-hidden="true"]')).not.toBeNull();
+  });
+
   it('opens another site in a new tab safely, and says that it will', () => {
     render(
       <TextLink href="https://example.com/help" external>
