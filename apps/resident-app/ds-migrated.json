@@ -1,6 +1,7 @@
 {
   "$comment": "Directories with no colour literal left. A new one here is a lint error, not a capped warning, so a migrated directory cannot drift back. Add a directory when its last literal goes; never remove one. See docs/guidelines/DESIGN-SYSTEM.md §12.",
   "colourLiterals": [
+    "app/(tabs)/_layout.tsx",
     "app/(tabs)/index.tsx",
     "app/(tabs)/notices.tsx",
     "app/budget/**",
@@ -17,6 +18,9 @@
     "app/security/**",
     "app/travel/**",
     "app/vendors/**",
+    "src/components/ErrorBoundary.tsx",
+    "src/components/InAppBanner.tsx",
+    "src/components/NetworkBanner.tsx",
     "src/components/auth/**",
     "src/components/events/**",
     "src/components/marzi-events/**",

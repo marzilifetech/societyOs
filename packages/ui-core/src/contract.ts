@@ -328,6 +328,13 @@ export type BannerProps = BaseProps & {
   onDismiss?: () => void;
 };
 
+/**
+ * The strip above every screen while the phone is offline. The app decides
+ * when it shows (NetInfo `isConnected === false`; unknown counts as online),
+ * so this has no state of its own.
+ */
+export type OfflineBannerProps = BaseProps;
+
 export type ConfirmDialogProps = BaseProps & {
   visible: boolean;
   title: string;

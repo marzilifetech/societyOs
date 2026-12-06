@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useRef } from 'react';
-import { Image, PanResponder, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { useRef } from 'react';
+import { Image, PanResponder, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { palette, tones } from '@marzi/tokens/native';
-import { Text } from '@marzi/ui-native';
+import { radiusRoles, shadows } from '@marzi/tokens/native';
+import type { StatusTone } from '@marzi/ui-core';
+import { Button, Tappable, Text, TextLink, useDesignSystem, useToast } from '@marzi/ui-native';
 
 import {
   useNotificationBanner,
@@ -16,29 +17,27 @@ import { api } from '../lib/api';
 import { appNavigator } from '../lib/deferred-navigation';
 import { hrefForNotification } from '../lib/push';
 
-const SUCCESS_INK = '#1F7A45';
-const DANGER = '#DC2626';
-
 /**
- * Per-category visual: leading tinted icon circle + top accent bar. Keyed off
- * the backend category registry (`data.type`), with legacy event names
- * normalised onto the same visuals. Unknown types fall back to the coarse
- * BannerType classifier so banner tint and auto-dismiss timing stay in
- * lockstep with one source of truth.
+ * Per-category visual: an icon in a tone circle and a top accent bar, both
+ * from the design system's status tones. Keyed off the backend category
+ * registry (`data.type`), with legacy event names normalised onto the same
+ * visuals. Unknown types fall back to the coarse BannerType classifier so
+ * banner tint and auto-dismiss timing stay in lockstep with one source of
+ * truth.
  */
-type BannerVisual = { icon: keyof typeof Ionicons.glyphMap; tint: string; bg: string };
+type BannerVisual = { icon: keyof typeof Ionicons.glyphMap; tone: StatusTone };
 
 const CATEGORY_VISUALS: Record<string, BannerVisual> = {
-  visitor_approvals: { icon: 'person', tint: '#9A6B00', bg: tones.progress.surface },
-  visitors_gate: { icon: 'person', tint: '#9A6B00', bg: tones.progress.surface },
-  deliveries: { icon: 'cube', tint: '#0284C7', bg: '#E0F2FE' },
-  notices: { icon: 'megaphone', tint: '#9A6B00', bg: tones.progress.surface },
-  notices_urgent: { icon: 'megaphone', tint: '#9A6B00', bg: tones.progress.surface },
-  payments: { icon: 'card', tint: SUCCESS_INK, bg: tones.success.surface },
-  payments_dues: { icon: 'card', tint: SUCCESS_INK, bg: tones.success.surface },
-  emergency_sos: { icon: 'alert', tint: '#C42847', bg: tones.danger.surface },
-  complaints: { icon: 'chatbubble', tint: '#7C3AED', bg: '#EDE9FE' },
-  account_auth: { icon: 'shield-checkmark', tint: '#475569', bg: '#F1F5F9' },
+  visitor_approvals: { icon: 'person', tone: 'progress' },
+  visitors_gate: { icon: 'person', tone: 'progress' },
+  deliveries: { icon: 'cube', tone: 'info' },
+  notices: { icon: 'megaphone', tone: 'progress' },
+  notices_urgent: { icon: 'megaphone', tone: 'warning' },
+  payments: { icon: 'card', tone: 'success' },
+  payments_dues: { icon: 'card', tone: 'success' },
+  emergency_sos: { icon: 'alert', tone: 'danger' },
+  complaints: { icon: 'chatbubble', tone: 'info' },
+  account_auth: { icon: 'shield-checkmark', tone: 'neutral' },
 };
 
 const LEGACY_TO_CATEGORY: Record<string, string> = {
@@ -53,9 +52,9 @@ const LEGACY_TO_CATEGORY: Record<string, string> = {
 };
 
 const FALLBACK_VISUALS: Record<BannerType, BannerVisual> = {
-  MARKETING: { icon: 'megaphone', tint: '#16A34A', bg: tones.success.surface },
-  DELIVERY: { icon: 'cube', tint: '#D97706', bg: tones.warning.surface },
-  EMERGENCY: { icon: 'warning', tint: DANGER, bg: tones.danger.surface },
+  MARKETING: { icon: 'megaphone', tone: 'success' },
+  DELIVERY: { icon: 'cube', tone: 'warning' },
+  EMERGENCY: { icon: 'warning', tone: 'danger' },
 };
 
 function visualFor(n: BannerNotification): BannerVisual {
@@ -67,6 +66,14 @@ function visualFor(n: BannerNotification): BannerVisual {
   );
 }
 
+/** The visitor's name from the push, for the confirmation. */
+function visitorOf(n: BannerNotification): string {
+  const name = n.data.visitorName;
+  return typeof name === 'string' && name.trim() ? name.trim() : 'Your visitor';
+}
+
+const AVATAR = 52;
+
 /**
  * Foreground rich-notification banner. Sits above all routes — so a visitor
  * approval can pop over any screen the resident is on. Large fonts + high
@@ -77,7 +84,9 @@ function visualFor(n: BannerNotification): BannerVisual {
  * resident doesn't need to navigate. All actions are idempotent server-side.
  */
 export function InAppBanner() {
-  const { current, dismiss } = useNotificationBanner();
+  const { current, dismiss, waiting, dismissAll } = useNotificationBanner();
+  const ds = useDesignSystem();
+  const toast = useToast();
   const insets = useSafeAreaInsets();
   // A plain View, no Animated. On this app's React Native setup (0.81, old
   // architecture) an Animated value never reaches a view mounted after its
@@ -99,85 +108,136 @@ export function InAppBanner() {
 
   if (!current) return null;
 
+  const href = hrefForNotification(current.type, current.data);
+
   const handleTap = () => {
     dismiss();
-    const href = hrefForNotification(current.type, current.data);
     if (href) appNavigator.navigateWhenReady(href);
   };
 
-  const handleAction = async (actionId: 'APPROVE' | 'REJECT') => {
+  const openInbox = () => {
+    dismissAll();
+    appNavigator.navigateWhenReady('/notifications');
+  };
+
+  const handleAction = async (decision: 'APPROVE' | 'REJECT') => {
+    const n = current;
     dismiss();
     // actionGroup is the canonical trigger; older payloads only carried the
     // legacy type, so keep it as a fallback.
     const isVisitorApproval =
-      current.actionGroup === 'visitor_approval' || current.type === 'VISITOR_APPROVAL_REQUEST';
-    if (isVisitorApproval && current.entityId) {
-      try {
-        await api.post(`/visitors/${current.entityId}/decision`, {
-          action: actionId === 'APPROVE' ? 'APPROVE' : 'REJECT',
-        });
-      } catch {
-        /* server is the source of truth; best-effort from banner */
-      }
+      n.actionGroup === 'visitor_approval' || n.type === 'VISITOR_APPROVAL_REQUEST';
+    if (!isVisitorApproval || !n.entityId) return;
+    const who = visitorOf(n);
+    try {
+      await api.post(`/visitors/${n.entityId}/decision`, { action: decision });
+      toast.show({
+        tone: 'success',
+        message:
+          decision === 'APPROVE'
+            ? `${who} is allowed in. The gate has been told.`
+            : `${who} won’t be let in. The gate has been told.`,
+      });
+    } catch (err) {
+      // Said, not swallowed: a resident who tapped Approve must not walk away
+      // thinking the gate knows when it does not.
+      console.warn('[InAppBanner] visitor decision failed', err);
+      toast.show({
+        tone: 'danger',
+        message: 'Your answer didn’t reach the gate. Please open Visitors and try again.',
+        action: href
+          ? { label: 'Open Visitors', onPress: () => appNavigator.navigateWhenReady(href) }
+          : undefined,
+      });
     }
   };
 
   const hasActions = current.actionGroup === 'visitor_approval';
   const visual = visualFor(current);
+  const tone = ds.tones[visual.tone];
 
   return (
     <View
       pointerEvents="box-none"
-      style={[styles.wrap, { paddingTop: insets.top + 4 }]}
+      style={[
+        styles.wrap,
+        { paddingTop: insets.top + 4, paddingHorizontal: ds.sizes.screenPadding / 2 },
+      ]}
       {...pan.panHandlers}
     >
-      <TouchableOpacity
-        activeOpacity={0.92}
-        onPress={handleTap}
+      <View
         accessibilityRole="alert"
-        accessibilityLabel={`${current.title}. ${current.body}`}
-        style={styles.card}
+        accessibilityLiveRegion="polite"
+        style={[
+          styles.card,
+          {
+            backgroundColor: ds.colors.card,
+            borderColor: ds.colors['card-border'],
+            padding: ds.sizes.cardPadding,
+            gap: ds.sizes.cardPadding * 0.75,
+          },
+        ]}
       >
-        <View style={[styles.accentBar, { backgroundColor: visual.tint }]} />
-        <View style={styles.row}>
+        <View style={[styles.accentBar, { backgroundColor: tone.ink }]} />
+        <Tappable
+          onPress={handleTap}
+          accessibilityRole="button"
+          accessibilityLabel={`${current.title}. ${current.body}`}
+          accessibilityHint={href ? 'Opens it' : undefined}
+          style={styles.row}
+        >
           {current.imageUrl ? (
-            <Image source={{ uri: current.imageUrl }} style={styles.photo} />
+            <Image
+              source={{ uri: current.imageUrl }}
+              style={[styles.avatar, { backgroundColor: ds.colors.muted }]}
+            />
           ) : (
-            <View style={[styles.iconCircle, { backgroundColor: visual.bg }]}>
-              <Ionicons name={visual.icon} size={24} color={visual.tint} />
+            <View style={[styles.avatar, { backgroundColor: tone.surface }]}>
+              <Ionicons name={visual.icon} size={ds.sizes.iconMd} color={tone.ink} />
             </View>
           )}
           <View style={styles.body}>
-            <Text style={styles.title} numberOfLines={1}>
+            <Text variant="headline" numberOfLines={1}>
               {current.title}
             </Text>
-            <Text style={styles.text} numberOfLines={2}>
+            <Text variant="body" tone="muted" numberOfLines={2}>
               {current.body}
             </Text>
           </View>
-        </View>
+        </Tappable>
 
         {hasActions ? (
           <View style={styles.actions}>
-            <TouchableOpacity
-              onPress={() => handleAction('REJECT')}
-              accessibilityRole="button"
-              accessibilityLabel="Reject visitor"
-              style={[styles.btn, styles.btnReject]}
-            >
-              <Text style={styles.btnRejectText}>Reject</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => handleAction('APPROVE')}
-              accessibilityRole="button"
-              accessibilityLabel="Approve visitor"
-              style={[styles.btn, styles.btnApprove]}
-            >
-              <Text style={styles.btnApproveText}>Approve</Text>
-            </TouchableOpacity>
+            <View style={styles.action}>
+              <Button
+                tone="outline"
+                fullWidth
+                onPress={() => handleAction('REJECT')}
+                accessibilityLabel="Reject visitor"
+              >
+                Reject
+              </Button>
+            </View>
+            <View style={styles.action}>
+              <Button
+                fullWidth
+                onPress={() => handleAction('APPROVE')}
+                accessibilityLabel="Approve visitor"
+              >
+                Approve
+              </Button>
+            </View>
           </View>
         ) : null}
-      </TouchableOpacity>
+
+        {waiting > 0 ? (
+          <View style={styles.more}>
+            <TextLink onPress={openInbox} chevron>
+              {`+${waiting} more`}
+            </TextLink>
+          </View>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -188,25 +248,14 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
     right: 0,
-    paddingHorizontal: 12,
     zIndex: 9999,
     elevation: 24,
   },
   card: {
-    backgroundColor: palette.card,
-    borderRadius: 24,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    overflow: 'hidden',
-    // iOS shadow
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.14,
-    shadowRadius: 16,
-    // Android elevation
-    elevation: 12,
+    borderRadius: radiusRoles.panel,
     borderWidth: 1,
-    borderColor: 'rgba(0,0,0,0.06)',
+    overflow: 'hidden',
+    ...shadows.cardRaised,
   },
   accentBar: {
     position: 'absolute',
@@ -216,28 +265,15 @@ const styles = StyleSheet.create({
     height: 4,
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  photo: { width: 52, height: 52, borderRadius: 26, backgroundColor: palette.border },
-  iconCircle: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
+  avatar: {
+    width: AVATAR,
+    height: AVATAR,
+    borderRadius: AVATAR / 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  body: { flex: 1 },
-  title: { fontSize: 17, fontWeight: '700', color: palette.foreground, marginBottom: 2 },
-  text: { fontSize: 15, color: palette['muted-foreground'], lineHeight: 20 },
-  actions: { flexDirection: 'row', gap: 10, marginTop: 12 },
-  btn: {
-    flex: 1,
-    minHeight: 44,
-    paddingVertical: 12,
-    borderRadius: 999,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  btnApprove: { backgroundColor: SUCCESS_INK },
-  btnApproveText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
-  btnReject: { backgroundColor: palette.card, borderWidth: 1.5, borderColor: DANGER },
-  btnRejectText: { color: DANGER, fontSize: 16, fontWeight: '700' },
+  body: { flex: 1, gap: 2 },
+  actions: { flexDirection: 'row', gap: 10 },
+  action: { flex: 1 },
+  more: { alignItems: 'flex-end' },
 });

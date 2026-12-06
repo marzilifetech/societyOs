@@ -34,6 +34,13 @@ interface NotificationContextValue {
   showBanner: (n: BannerNotification) => void;
   /** Dismiss the current banner (called by the banner on tap / swipe / timeout). */
   dismiss: () => void;
+  /**
+   * How many more are waiting behind the current banner, counting any the
+   * full queue had to drop. Every one of them is in the inbox.
+   */
+  waiting: number;
+  /** Clear the banner and everything waiting — the resident is going to the inbox. */
+  dismissAll: () => void;
 }
 
 const NotificationContext = createContext<NotificationContextValue | null>(null);
@@ -92,7 +99,15 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
   // empty slot and the second silently replaced the first.
   const currentRef = useRef<BannerNotification | null>(null);
   const queueRef = useRef<BannerNotification[]>([]);
+  // Notifications that arrived while the queue was full. Not shown as
+  // banners, but counted, so "+N more" never undercounts what is waiting.
+  const droppedRef = useRef(0);
+  const [waiting, setWaiting] = useState(0);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const syncWaiting = useCallback(() => {
+    setWaiting(queueRef.current.length + droppedRef.current);
+  }, []);
 
   const clearTimer = useCallback(() => {
     if (timerRef.current) {
@@ -107,16 +122,23 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
       clearTimer();
       currentRef.current = n;
       setCurrent(n);
+      if (!n) droppedRef.current = 0;
+      syncWaiting();
       if (!n) return;
       const ms = DISMISS_MS[classifyBannerType(n)];
       if (ms === null) return; // sticky — no auto-dismiss
       timerRef.current = setTimeout(() => present(queueRef.current.shift() ?? null), ms);
     },
-    [clearTimer],
+    [clearTimer, syncWaiting],
   );
 
   const dismiss = useCallback(() => {
     present(queueRef.current.shift() ?? null);
+  }, [present]);
+
+  const dismissAll = useCallback(() => {
+    queueRef.current = [];
+    present(null);
   }, [present]);
 
   const showBanner = useCallback(
@@ -130,18 +152,27 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
       // now and the interrupted banner goes back to the front of the queue.
       if (classifyBannerType(n) === 'EMERGENCY' && classifyBannerType(showing) !== 'EMERGENCY') {
         queueRef.current.unshift(showing);
-        queueRef.current.length = Math.min(queueRef.current.length, MAX_QUEUED);
+        const over = queueRef.current.length - MAX_QUEUED;
+        if (over > 0) {
+          queueRef.current.length = MAX_QUEUED;
+          droppedRef.current += over;
+        }
         present(n);
         return;
       }
       if (queueRef.current.length < MAX_QUEUED) queueRef.current.push(n);
+      else droppedRef.current += 1;
+      syncWaiting();
     },
-    [present],
+    [present, syncWaiting],
   );
 
   useEffect(() => clearTimer, [clearTimer]);
 
-  const value = useMemo(() => ({ current, showBanner, dismiss }), [current, showBanner, dismiss]);
+  const value = useMemo(
+    () => ({ current, showBanner, dismiss, waiting, dismissAll }),
+    [current, showBanner, dismiss, waiting, dismissAll],
+  );
 
   return <NotificationContext.Provider value={value}>{children}</NotificationContext.Provider>;
 }

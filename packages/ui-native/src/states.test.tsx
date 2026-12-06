@@ -8,6 +8,8 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AccessibilityInfo, Animated, StyleSheet, Text as RNText } from 'react-native';
 
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
 import { tones } from '@marzi/tokens/native';
 import type {
   AsyncStateProps,
@@ -20,6 +22,7 @@ import type {
 
 import { AsyncState } from './AsyncState';
 import { Banner } from './Banner';
+import { OfflineBanner } from './OfflineBanner';
 import { EmptyState } from './EmptyState';
 import { ErrorState } from './ErrorState';
 import { Skeleton } from './Skeleton';
@@ -115,6 +118,41 @@ describe('Banner', () => {
     expect(screen.getByTestId('b').props.accessibilityLiveRegion).toBe('polite');
     fireEvent.press(screen.getByRole('button', { name: 'Dismiss' }));
     expect(onDismiss).toHaveBeenCalled();
+  });
+});
+
+describe('OfflineBanner', () => {
+  it('says what is wrong and what to do, in the warning tone, and is announced', () => {
+    render(<OfflineBanner />);
+    const el = screen.getByTestId('network-banner');
+    expect(screen.getByText(/No internet connection/)).toBeTruthy();
+    expect(screen.getByText(/check your Wi-Fi or mobile data/)).toBeTruthy();
+    expect(StyleSheet.flatten(el.props.style).backgroundColor).toBe(tones.warning.surface);
+    expect(el.props.accessibilityRole).toBe('alert');
+    expect(el.props.accessibilityLiveRegion).toBe('polite');
+  });
+
+  it('is fully visible the moment it mounts — never faded in', () => {
+    // An Animated fade never reached a view mounted after its screen's first
+    // render on this RN setup: residents saw an empty band, not the message.
+    render(<OfflineBanner />);
+    expect(StyleSheet.flatten(screen.getByTestId('network-banner').props.style).opacity ?? 1).toBe(
+      1,
+    );
+  });
+
+  it('clears the status bar on an edge-to-edge screen', () => {
+    const metrics = {
+      frame: { x: 0, y: 0, width: 390, height: 844 },
+      insets: { top: 47, left: 0, right: 0, bottom: 34 },
+    };
+    render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <OfflineBanner />
+      </SafeAreaProvider>,
+    );
+    const style = StyleSheet.flatten(screen.getByTestId('network-banner').props.style);
+    expect(style.paddingTop).toBeGreaterThan(47);
   });
 });
 

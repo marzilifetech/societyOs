@@ -18,8 +18,9 @@
  *                        pixels move — see the note in that file.
  *   ⏸  Skeleton          the merge changes pixels in BOTH apps, so it is
  *                        documented and NOT adopted. See the README.
- *   ⏸  NetworkBanner     a real BEHAVIOURAL divergence, not styling: the two
- *                        apps disagree on `isConnected === null`. See the README.
+ *   ✅ NetworkBanner     as OfflineBanner. The apps disagreed on
+ *                        `isConnected === null`; unknown now counts as online
+ *                        in both (the plan's product default).
  *   ✅ app shell         ErrorBoundary, AppUpdateGate, BootScreen (apps adopt
  *                        them at app wiring, with the snapshot protocol)
  *   ⏳ EmptyState + StatusChip
@@ -49,6 +50,7 @@ export { Badge, StatusChip } from './Badge';
 export { ListRow } from './ListRow';
 export { AsyncState } from './AsyncState';
 export { Banner } from './Banner';
+export { OfflineBanner } from './OfflineBanner';
 export { NotificationSelfTest } from './NotificationSelfTest';
 export { EmptyState } from './EmptyState';
 export { ErrorState } from './ErrorState';
