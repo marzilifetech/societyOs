@@ -7,9 +7,8 @@ import { api } from '../lib/api';
 /**
  * Mirrors apps/resident-app/src/hooks/useAppUpdate.ts intentionally — staff
  * + resident go through the SAME backend endpoint, only the `app` query
- * param differs. Kept as parallel files (not a shared package) for the same
- * reason as useNotificationPermission — adding a workspace package is more
- * churn than the duplication is worth.
+ * param differs. Kept as parallel files (not a shared package): adding a
+ * workspace package is more churn than the duplication is worth.
  */
 export type AppUpdateLevel = 'none' | 'flexible' | 'immediate';
 

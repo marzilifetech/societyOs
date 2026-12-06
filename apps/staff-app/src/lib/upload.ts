@@ -1,7 +1,7 @@
 // Photo upload helpers — presigned-URL flow + image compression.
 import * as FileSystem from 'expo-file-system/legacy';
 import * as ImageManipulator from 'expo-image-manipulator';
-// SDK 54: documentDirectory/getInfoAsync/copyAsync live in the legacy API surface.
+// SDK 54: getInfoAsync lives in the legacy API surface.
 
 export type CompressOpts = {
   maxWidth?: number;
@@ -80,22 +80,5 @@ export async function uploadToPresigned(
   });
   if (!res.ok) {
     throw new Error(`Upload failed: ${res.status}`);
-  }
-}
-
-// Persist a captured photo locally for offline queue.
-export async function savePhotoLocally(uri: string, taskId: string): Promise<string> {
-  try {
-    const dir = `${FileSystem.documentDirectory}offline-photos/`;
-    const info = await FileSystem.getInfoAsync(dir);
-    if (!info.exists) {
-      await FileSystem.makeDirectoryAsync(dir, { intermediates: true });
-    }
-    const dest = `${dir}${taskId}-${Date.now()}.jpg`;
-    await FileSystem.copyAsync({ from: uri, to: dest });
-    return dest;
-  } catch (e) {
-    console.warn('[upload] savePhotoLocally failed', e);
-    return uri;
   }
 }
