@@ -2,11 +2,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Text } from '@marzi/ui-native';
+import { AppUpdateBanner, Text } from '@marzi/ui-native';
 
 import { colors } from '@societyos/theme';
 
-import { AppUpdateBanner } from './AppUpdateBanner';
 import { useAppUpdate } from '../hooks/useAppUpdate';
 import { Tappable } from './ui/Tappable';
 

@@ -1,29 +1,37 @@
 /**
- * Pins apps/staff-app/src/components/AppUpdateBanner.tsx across its move into
- * @marzi/ui-native.
+ * The staff app's "new version" strip, as its update gate draws it
+ * (src/components/AppUpdateGate.tsx, with a recommended-update policy).
  *
- * There was no snapshot for this component before the extraction, so
- * byte-identity could not be proved the usual way. Instead these tests assert
- * the FOUR colour values this app shipped before the move, read back off the
- * rendered tree. The shared component takes them as a `palette` prop precisely
- * so the extraction moves no pixels; if someone deletes this app's override to
- * adopt the shared `info` tone, these assertions fail and say so — which is
- * the reviewable moment that change deserves.
+ * It used to pass this app's own blues (#DBEAFE / #93C5FD / #1E3A8A) into
+ * the shared component. It now takes the design system's info tone — an
+ * approved visual change (see the snapshot commit) — and its row and dismiss
+ * are full touch targets.
  *
  * Dismissal is deliberately session-only: the next foreground should nudge
  * again until the user actually updates. That is asserted here so nobody
  * "fixes" it by persisting the flag.
+ *
+ * What would make these fail: the old blues back; the strip below the
+ * network banner; a store link that crashes the shell; a persisted dismissal.
  */
+
+jest.mock('../src/hooks/useAppUpdate', () => ({ useAppUpdate: jest.fn() }));
 
 import { fireEvent, render } from '@testing-library/react-native';
 import React from 'react';
 import { Linking } from 'react-native';
 
-import { AppUpdateBanner } from '../src/components/AppUpdateBanner';
+import { tones } from '@marzi/tokens/native';
 
-const SURFACE = '#DBEAFE';
-const BORDER = '#93C5FD';
-const INK = '#1E3A8A';
+import { AppUpdateGate } from '../src/components/AppUpdateGate';
+import { useAppUpdate } from '../src/hooks/useAppUpdate';
+
+const mockPolicy = useAppUpdate as jest.Mock;
+
+function AppUpdateBanner({ url, message }: { url: string; message: string | null }) {
+  mockPolicy.mockReturnValue({ level: 'flexible', updateUrl: url, updateMessage: message });
+  return <AppUpdateGate>{null}</AppUpdateGate>;
+}
 
 const flat = (style: unknown): Record<string, unknown> =>
   Object.assign({}, ...[style].flat(Infinity).filter(Boolean));
@@ -46,20 +54,14 @@ describe('AppUpdateBanner', () => {
     expect(getByText(/newer version is ready/i)).toBeTruthy();
   });
 
-  it('keeps this app’s four colour values across the extraction', () => {
-    const tree = render(
-      <AppUpdateBanner url="https://example.test/app" message="x" />,
-    ).toJSON() as {
-      props: Record<string, unknown>;
-      children: Array<{ props: Record<string, unknown> }>;
-    };
-
-    expect(flat(tree.props.style).backgroundColor).toBe(SURFACE);
-    const row = flat(tree.children[0].props.style);
-    expect(row.backgroundColor).toBe(SURFACE);
-    expect(row.borderBottomColor).toBe(BORDER);
-    // The label and both glyphs share `ink`.
-    expect(JSON.stringify(tree)).toContain(INK);
+  it('is drawn in the design system’s info tone, not this app’s old blues', () => {
+    const json = JSON.stringify(
+      render(<AppUpdateBanner url="https://example.test/app" message="x" />).toJSON(),
+    );
+    expect(json).toContain(tones.info.surface);
+    expect(json).toContain(tones.info.border);
+    expect(json).toContain(tones.info.ink);
+    for (const old of ['#DBEAFE', '#93C5FD', '#1E3A8A']) expect(json).not.toContain(old);
   });
 
   it('sits above the network banner, so the more critical fix is seen first', () => {

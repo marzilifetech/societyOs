@@ -14,8 +14,8 @@
  *
  *   ✅ Tappable          16 changed lines, comments only, logic identical
  *   ✅ AppUpdateBanner   20 changed lines: 16 of comment, 4 colour values.
- *                        Shared behind a `palette` prop so neither app's
- *                        pixels move — see the note in that file.
+ *                        Shared behind a `palette` prop at first; both apps
+ *                        now take the `info` tone and the prop is gone.
  *   ⏸  Skeleton          the merge changes pixels in BOTH apps, so it is
  *                        documented and NOT adopted. See the README.
  *   ✅ NetworkBanner     as OfflineBanner. The apps disagreed on
@@ -80,9 +80,4 @@ export {
   type DateFieldMode,
   type DateFieldProps,
 } from './DateField';
-export {
-  AppUpdateBanner,
-  DEFAULT_BANNER_PALETTE,
-  type AppUpdateBannerProps,
-  type BannerPalette,
-} from './AppUpdateBanner';
+export { AppUpdateBanner, type AppUpdateBannerProps } from './AppUpdateBanner';

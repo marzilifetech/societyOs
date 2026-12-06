@@ -18,7 +18,7 @@ import {
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
 
-import { palette, warm } from '@marzi/tokens/native';
+import { palette, tonesDarkResolved, warm } from '@marzi/tokens/native';
 import type {
   AppUpdateGateProps,
   AppUpdatePolicy,
@@ -27,6 +27,7 @@ import type {
   ErrorBoundaryProps,
 } from '@marzi/ui-core';
 
+import { AppUpdateBanner } from './AppUpdateBanner';
 import { AppUpdateGate } from './AppUpdateGate';
 import { BootScreen, REASSURE_DELAY_MS, SPINNER_DELAY_MS } from './BootScreen';
 import { ErrorBoundary } from './ErrorBoundary';
@@ -287,6 +288,40 @@ describe('AppUpdateGate', () => {
     });
     expect(screen.getByText(/search for Marzi/i)).toBeTruthy();
     open.mockRestore();
+  });
+});
+
+describe('AppUpdateBanner', () => {
+  const height = (el: { props: { style?: unknown } }) => {
+    const s = StyleSheet.flatten(el.props.style) as { height?: number; minHeight?: number };
+    return Math.max(s.height ?? 0, s.minHeight ?? 0);
+  };
+
+  it.each([
+    ['default', 48],
+    ['senior', 56],
+  ] as const)('gives the update row and its dismiss a full touch target (%s)', (scale, min) => {
+    render(
+      <TokensProvider scale={scale}>
+        <AppUpdateBanner url="https://example.test/app" message="x" />
+      </TokensProvider>,
+    );
+    const row = screen.getByLabelText('A new version is available. Tap to update.');
+    expect(height(row)).toBeGreaterThanOrEqual(min);
+    expect(height(screen.getByLabelText('Dismiss update notice for now'))).toBeGreaterThanOrEqual(
+      min,
+    );
+  });
+
+  it('takes the info tone of the scheme it is drawn in', () => {
+    const { toJSON } = render(
+      <TokensProvider scheme="dark">
+        <AppUpdateBanner url="https://example.test/app" message="x" />
+      </TokensProvider>,
+    );
+    const root = toJSON() as { props: { style?: unknown } };
+    const style = StyleSheet.flatten(root.props.style as object) as { backgroundColor?: string };
+    expect(style.backgroundColor).toBe(tonesDarkResolved.info.surface);
   });
 });
 
