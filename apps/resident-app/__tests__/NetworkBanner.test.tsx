@@ -39,24 +39,17 @@ describe('NetworkBanner', () => {
     expect(toJSON()).toBeNull();
   });
 
-  it('treats isConnected === null as OFFLINE and shows the banner', () => {
-    // CHARACTERISATION, not an endorsement. `isConnected` is `boolean | null`
-    // and `null` is NetInfo's "I do not know yet" — the normal state for the
-    // first moments after a cold start. This app checks `!state.isConnected`,
-    // so unknown reads as offline and a resident whose connection is fine sees
-    // "No internet connection" flash on launch.
-    //
-    // staff-app checks `state.isConnected === false` and stays quiet, and has a
-    // test asserting that. The two apps disagree, the divergence is now pinned
-    // in both directions, and neither is changed here: picking the semantics is
-    // a product decision. staff-app's reading is the safer one — a spurious
-    // offline banner on every cold start trains people to ignore it, which
-    // costs you the one time it is true.
+  it('treats isConnected === null as ONLINE and stays quiet', () => {
+    // `null` is NetInfo's "I do not know yet" — the normal state for the first
+    // moments after a cold start. Read as offline, it flashed "No internet
+    // connection" at every resident on launch, which teaches people to ignore
+    // the banner the one time it is true. Staff-app has always read it this
+    // way; the plan's product default made it the rule for both apps.
     const { toJSON } = render(<NetworkBanner />);
     act(() => {
       capturedCallback!({ isConnected: null });
     });
-    expect(toJSON()).not.toBeNull();
+    expect(toJSON()).toBeNull();
   });
 
   it('renders banner when offline event fires', () => {

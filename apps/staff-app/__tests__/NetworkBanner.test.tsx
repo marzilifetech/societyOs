@@ -1,22 +1,12 @@
 /**
- * Tests for apps/staff-app/src/components/NetworkBanner.tsx
- *
- * staff-app had NO test for this component. It is written now, before the
- * component is considered for extraction, because the two apps' copies turned
- * out to disagree about something a reader would never spot in review:
- *
- *   staff-app:     setIsOffline(state.isConnected === false)
- *   resident-app:  setIsOffline(!state.isConnected)
+ * Tests for apps/staff-app/src/components/NetworkBanner.tsx — NetInfo around
+ * the shared OfflineBanner.
  *
  * `isConnected` is `boolean | null`, and `null` means "NetInfo does not know
- * yet" — which is the normal state for the first moments after a cold start.
- * So staff-app treats unknown as online and stays quiet; resident-app treats
- * unknown as offline and flashes "No internet connection" at a resident whose
- * connection is fine.
- *
- * These tests pin BOTH behaviours, in both apps, so the divergence is asserted
- * rather than merely known. Neither is changed here: picking the semantics is a
- * product decision, and the loop does not make those.
+ * yet" — the normal state for the first moments after a cold start. Only
+ * `false` shows the banner; resident-app used to read `null` as offline and
+ * flashed "No internet connection" at people whose connection was fine. Both
+ * apps now pin `null → quiet`.
  */
 
 import { act, render } from '@testing-library/react-native';

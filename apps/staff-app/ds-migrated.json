@@ -4,6 +4,7 @@
     "app/rounds/**",
     "app/salary/**",
     "app/welfare/**",
+    "src/components/NetworkBanner.tsx",
     "src/components/attendance/**",
     "src/components/community/**",
     "src/constants/**",
