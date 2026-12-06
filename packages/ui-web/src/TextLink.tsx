@@ -53,21 +53,34 @@ export function TextLink({
   ref,
 }: TextLinkProps) {
   const classes = cn(LINK, className);
-  const content: ReactNode = (
-    <>
-      {asChild ? <Slottable>{children}</Slottable> : children}
-      {external ? <span className="sr-only"> (opens in a new tab)</span> : null}
-      {chevron ? <Chevron /> : null}
-    </>
-  );
+  const extras: ReactNode[] = [
+    external ? (
+      <span key="external" className="sr-only">
+        {' '}
+        (opens in a new tab)
+      </span>
+    ) : null,
+    chevron ? <Chevron key="chevron" /> : null,
+  ];
 
   if (asChild) {
+    // Slot's children directly, the child marked Slottable: wrapped in a
+    // Fragment, Slot merged the classes onto the Fragment and the link came
+    // out unstyled, with the chevron outside it.
     return (
       <Slot ref={ref} data-testid={testID} className={classes} onClick={onPress}>
-        {content}
+        <Slottable>{children}</Slottable>
+        {extras}
       </Slot>
     );
   }
+
+  const content: ReactNode = (
+    <>
+      {children}
+      {extras}
+    </>
+  );
 
   if (href === undefined) {
     return (

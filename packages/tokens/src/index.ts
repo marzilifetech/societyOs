@@ -25,5 +25,6 @@ export * from './typography';
 export * from './space';
 export * from './motion';
 export * from './elevation';
+export * from './css-var';
 
 export { PRIMARY as BRAND_PRIMARY, SECONDARY as BRAND_SECONDARY } from './brand';
