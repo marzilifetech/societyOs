@@ -1,45 +1,49 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
-import { useColorScheme } from 'nativewind';
 import { useEffect, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Text } from '@marzi/ui-native';
-
-import { colors } from '@societyos/theme';
+import { Text, useDesignSystem } from '@marzi/ui-native';
 
 import i18nInstance from '../../src/lib/i18n';
 import { appNavigator } from '../../src/lib/navigation';
 import { useLockStore } from '../../src/store/lock.store';
 import { useSettingsStore } from '../../src/store/settings.store';
 
-const ACTIVE_LIGHT = colors.primary[500];
-const ACTIVE_DARK = colors.primary[200];
-const INACTIVE_LIGHT = '#9CA3AF';
-const INACTIVE_DARK = '#6B7280';
-
 type TabIconName = ComponentProps<typeof Ionicons>['name'];
 
+/** The count badge's diameter; its digits use the 12px floor (fontXs). */
+const BADGE_SIZE = 20;
+
 function Badge({ count }: { count: number }) {
+  const ds = useDesignSystem();
   if (!count || count <= 0) return null;
   return (
     <View
       style={{
         position: 'absolute',
-        top: -2,
-        right: -10,
-        minWidth: 16,
-        height: 16,
-        borderRadius: 8,
-        backgroundColor: '#EF4444',
+        top: -4,
+        right: -12,
+        minWidth: BADGE_SIZE,
+        height: BADGE_SIZE,
+        borderRadius: BADGE_SIZE / 2,
+        backgroundColor: ds.colors.destructive,
         paddingHorizontal: 4,
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
-      <Text style={{ color: '#fff', fontSize: 10, fontWeight: '700' }}>
+      <Text
+        weight={700}
+        maxFontSizeMultiplier={1}
+        style={{
+          color: ds.colors['destructive-foreground'],
+          fontSize: ds.sizes.fontXs,
+          lineHeight: BADGE_SIZE - 4,
+        }}
+      >
         {count > 9 ? '9+' : count}
       </Text>
     </View>
@@ -68,35 +72,41 @@ function TabIcon({
   );
 }
 
+function TabLabel({ text, focused, color }: { text: string; focused: boolean; color: string }) {
+  const ds = useDesignSystem();
+  return (
+    <Text
+      numberOfLines={1}
+      weight={focused ? 600 : 500}
+      style={[
+        styles.label,
+        // 14/17 overflowed the tab bar's content box: 4 (icon margin) + 24
+        // (icon) + 2 + 17 (label) = 47px inside a 50px slot, before React
+        // Navigation's own item padding — so descenders and the whole last
+        // line were clipped ("Home"/"Profile" cut in half on device).
+        // 12/15 (fontXs, the design system's floor) is also the conventional
+        // tab-label size.
+        { color, fontSize: ds.sizes.fontXs },
+      ]}
+    >
+      {text}
+    </Text>
+  );
+}
+
+/**
+ * React Navigation calls `tabBarLabel` as a plain function, not as a
+ * component, so the hook-using label is returned as an element.
+ */
 function tabBarLabel(text: string) {
-  return function TabBarLabel({ focused, color }: { focused: boolean; color: string }) {
-    return (
-      <Text
-        numberOfLines={1}
-        style={{
-          color,
-          // 14/17 overflowed the tab bar's content box: 4 (icon margin) + 24
-          // (icon) + 2 + 17 (label) = 47px inside a 50px slot, before React
-          // Navigation's own item padding — so descenders and the whole last
-          // line were clipped ("Home"/"Profile" cut in half on device).
-          // 12/15 is also the conventional tab-label size.
-          fontSize: 12,
-          lineHeight: 15,
-          fontWeight: focused ? '600' : '500',
-          marginTop: 2,
-          textAlign: 'center',
-        }}
-      >
-        {text}
-      </Text>
-    );
-  };
+  return ({ focused, color }: { focused: boolean; color: string }) => (
+    <TabLabel text={text} focused={focused} color={color} />
+  );
 }
 
 export default function TabLayout() {
   const { t } = useTranslation(undefined, { i18n: i18nInstance });
-  const { colorScheme } = useColorScheme();
-  const isDark = colorScheme === 'dark';
+  const ds = useDesignSystem();
   const badges = useSettingsStore((s) => s.badges);
   const insets = useSafeAreaInsets();
   const locked = useLockStore((s) => s.locked);
@@ -126,15 +136,17 @@ export default function TabLayout() {
       screenOptions={{
         headerShown: false,
         tabBarShowLabel: true,
-        tabBarActiveTintColor: isDark ? ACTIVE_DARK : ACTIVE_LIGHT,
-        tabBarInactiveTintColor: isDark ? INACTIVE_DARK : INACTIVE_LIGHT,
+        // Ink, not the fill: on the dark bar the ink role lifts to rose, where
+        // maroon text would fail contrast.
+        tabBarActiveTintColor: ds.colors['primary-ink'],
+        tabBarInactiveTintColor: ds.colors['muted-foreground'],
         tabBarIconStyle: { marginTop: 4 },
         tabBarStyle: {
           height: tabBarHeight,
           paddingTop: 6,
           paddingBottom: bottomPad,
           paddingHorizontal: 0,
-          backgroundColor: isDark ? '#030712' : '#ffffff',
+          backgroundColor: ds.colors.card,
           borderTopWidth: 0,
           elevation: 0,
           shadowOpacity: 0,
@@ -195,3 +207,7 @@ export default function TabLayout() {
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  label: { lineHeight: 15, marginTop: 2, textAlign: 'center' },
+});

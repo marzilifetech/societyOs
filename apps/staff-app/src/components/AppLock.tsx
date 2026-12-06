@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { router } from 'expo-router';
@@ -7,16 +6,14 @@ import {
   BackHandler,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   TextInput,
-  TouchableOpacity,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Text } from '@marzi/ui-native';
+import { Banner, Button, Tappable, Text, useDesignSystem } from '@marzi/ui-native';
 
 import { swallow } from '@societyos/mobile-core';
 
@@ -42,6 +39,7 @@ import { useSettingsStore } from '../store/settings.store';
  * overlay: whatever the guard had open underneath is exactly as they left it.
  */
 export function AppLock() {
+  const ds = useDesignSystem();
   const [pin, setPin] = useState('');
   const [attempts, setAttempts] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -95,8 +93,9 @@ export function AppLock() {
         fallbackLabel: 'Use PIN',
       });
       if (result.success) await unlocked();
-    } catch {
-      /* fall back to PIN */
+    } catch (err) {
+      // The PIN is still on screen; the guard just types it instead.
+      console.warn('[AppLock] biometric unlock failed', err);
     }
   }, [unlocked]);
 
@@ -158,24 +157,40 @@ export function AppLock() {
 
   const remaining = Math.max(0, MAX_PIN_ATTEMPTS - attempts);
 
+  // Text on the maroon band: the title in the band's foreground, the rest in
+  // its softer cream. Status messages sit on their own tone surface instead.
+  const onBand = ds.colors['primary-foreground'];
+  let status: string | null = null;
+  if (attempts > 0) status = `${remaining} ${remaining === 1 ? 'try' : 'tries'} left`;
+  else if (checking) status = 'Checking…';
+  const onBandSoft = ds.colors['primary-band-foreground'];
+
   return (
-    <View style={StyleSheet.absoluteFill} accessibilityViewIsModal testID="app-lock">
-      <SafeAreaView className="flex-1 bg-primary-500">
+    <View style={StyleSheet.absoluteFillObject} accessibilityViewIsModal testID="app-lock">
+      <SafeAreaView
+        testID="app-lock-band"
+        style={[styles.fill, { backgroundColor: ds.colors.primary }]}
+      >
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          className="flex-1"
+          style={styles.fill}
         >
           <ScrollView
-            contentContainerClassName="flex-grow px-7 pt-16 pb-8"
+            contentContainerStyle={[
+              styles.content,
+              { paddingHorizontal: ds.sizes.screenPadding, gap: ds.sizes.sectionGap },
+            ]}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
-            <Text className="mb-2 font-heading text-3xl text-white" accessibilityRole="header">
-              Enter your PIN
-            </Text>
-            <Text className="mb-12 font-body text-base text-primary-100">
-              Unlock the app to continue your shift.
-            </Text>
+            <View style={styles.heading}>
+              <Text variant="title1" accessibilityRole="header" style={{ color: onBand }}>
+                Enter your PIN
+              </Text>
+              <Text variant="body" style={{ color: onBandSoft }}>
+                Unlock the app to continue your shift.
+              </Text>
+            </View>
 
             <TextInput
               ref={hidden}
@@ -189,54 +204,47 @@ export function AppLock() {
               style={styles.hiddenInput}
             />
 
-            <Pressable
+            <Tappable
               onPress={() => hidden.current?.focus()}
               accessibilityRole="button"
               accessibilityLabel="Edit PIN"
-              className="py-4"
+              style={[styles.dots, { minHeight: ds.sizes.touchTarget }]}
             >
               <PinDots length={PIN_LENGTH} filled={pin.length} error={!!error} />
-            </Pressable>
+            </Tappable>
 
-            {error ? (
-              <View className="mt-4 flex-row items-start">
-                <Ionicons name="alert-circle" size={16} color="#FECACA" />
-                <Text className="ml-2 flex-1 font-body text-sm text-red-100">{error}</Text>
-              </View>
-            ) : attempts > 0 ? (
-              <Text className="mt-4 text-center font-body text-sm text-primary-100/80">
-                {remaining} {remaining === 1 ? 'try' : 'tries'} left
-              </Text>
-            ) : checking ? (
-              <Text className="mt-4 text-center font-body text-sm text-primary-100/80">
-                Checking…
+            {error ? <Banner tone="danger" title={error} testID="app-lock-error" /> : null}
+            {!error && status ? (
+              <Text variant="body" style={[styles.centred, { color: onBandSoft }]}>
+                {status}
               </Text>
             ) : null}
 
             {biometricAvailable ? (
-              <TouchableOpacity
+              <Button
+                tone="inverse"
+                size="lg"
+                fullWidth
+                icon="finger-print"
                 onPress={() => void runBiometric()}
-                accessibilityRole="button"
                 accessibilityLabel="Unlock with fingerprint or face"
-                className="mt-10 flex-row items-center justify-center py-3"
               >
-                <Ionicons name="finger-print" size={20} color="#FFFFFF" />
-                <Text className="ml-2 font-heading text-base text-white">Use fingerprint</Text>
-              </TouchableOpacity>
+                Use fingerprint
+              </Button>
             ) : null}
 
-            <View className="flex-1" />
+            <View style={styles.fill} />
 
-            <TouchableOpacity
-              className="mt-8 items-center py-3"
+            <Tappable
               onPress={signOut}
               accessibilityRole="button"
               accessibilityLabel="Forgot PIN, sign in with phone number"
+              style={[styles.forgot, { minHeight: ds.sizes.touchTarget }]}
             >
-              <Text className="font-body text-sm text-primary-100 underline">
+              <Text variant="body" style={[styles.underline, { color: onBandSoft }]}>
                 Forgot PIN? Sign in with your number
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
@@ -245,5 +253,12 @@ export function AppLock() {
 }
 
 const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  content: { flexGrow: 1, paddingTop: 64, paddingBottom: 32 },
+  heading: { gap: 8, marginBottom: 24 },
+  dots: { justifyContent: 'center' },
+  centred: { textAlign: 'center' },
+  forgot: { alignItems: 'center', justifyContent: 'center' },
+  underline: { textDecorationLine: 'underline' },
   hiddenInput: { position: 'absolute', opacity: 0, height: 1, width: 1, top: -100 },
 });
