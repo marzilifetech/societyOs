@@ -7,6 +7,7 @@ import { attendanceByDate, todayAttendance } from '../src/utils/attendance';
 import { billBreakdownRows } from '../src/utils/bill';
 import {
   conciergeStatus,
+  conciergeStatusTone,
   conciergeStepIndex,
   conciergeTypeLabel,
   isConciergeActive,
@@ -68,6 +69,15 @@ describe('concierge status', () => {
     expect(conciergeStatus('CANCELLED').tone).toBe('cancelled');
     expect(conciergeTypeLabel('COURIER')).toBe('Package Pickup');
     expect(conciergeTypeLabel(undefined)).toBe('Request');
+  });
+
+  it('gives each status a design-system tone, so the chip is never a raw colour', () => {
+    expect(conciergeStatusTone('PENDING')).toBe('info');
+    expect(conciergeStatusTone('ASSIGNED')).toBe('progress');
+    expect(conciergeStatusTone('IN_PROGRESS')).toBe('progress');
+    expect(conciergeStatusTone('COMPLETED')).toBe('success');
+    expect(conciergeStatusTone('CANCELLED')).toBe('neutral');
+    expect(conciergeStatusTone('SOMETHING_NEW')).toBe('neutral');
   });
 });
 

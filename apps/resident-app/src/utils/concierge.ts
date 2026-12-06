@@ -7,6 +7,8 @@
  * active nor past.
  */
 
+import type { StatusTone } from '@marzi/ui-core';
+
 export type ConciergeTone = 'pending' | 'active' | 'resolved' | 'cancelled' | 'neutral';
 
 const norm = (status: string | null | undefined) => String(status ?? '').toUpperCase();
@@ -45,6 +47,19 @@ export function conciergeStatus(status: string | null | undefined): {
     default:
       return { tone: 'neutral', label: status ? String(status) : 'Unknown' };
   }
+}
+
+const CHIP_TONE: Record<ConciergeTone, StatusTone> = {
+  pending: 'info',
+  active: 'progress',
+  resolved: 'success',
+  cancelled: 'neutral',
+  neutral: 'neutral',
+};
+
+/** The design-system tone for a status chip (StatusChip / Badge). */
+export function conciergeStatusTone(status: string | null | undefined): StatusTone {
+  return CHIP_TONE[conciergeStatus(status).tone];
 }
 
 /**
