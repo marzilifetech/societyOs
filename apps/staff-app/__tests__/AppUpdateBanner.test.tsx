@@ -61,6 +61,8 @@ describe('AppUpdateBanner', () => {
     expect(json).toContain(tones.info.surface);
     expect(json).toContain(tones.info.border);
     expect(json).toContain(tones.info.ink);
+    // The retired values must be named to prove they are gone.
+    // eslint-disable-next-line no-restricted-syntax -- asserting their absence
     for (const old of ['#DBEAFE', '#93C5FD', '#1E3A8A']) expect(json).not.toContain(old);
   });
 
