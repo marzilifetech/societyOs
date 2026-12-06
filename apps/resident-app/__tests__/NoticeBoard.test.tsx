@@ -73,7 +73,7 @@ it('a poll with one vote reads "1 vote", not "1 votes"', () => {
     },
   ];
   render(<NoticesTab />);
-  expect(screen.getByText('Closes in 3 days  •  1 vote')).toBeTruthy();
+  expect(screen.getByText('Closes in 3 days · 1 vote')).toBeTruthy();
 });
 
 describe('birthdays on the board', () => {
@@ -92,7 +92,7 @@ describe('birthdays on the board', () => {
     mockNotices = [notice];
     mockBirthdays = [{ id: 'b1', name: 'Asha Rao', date: dob(5, 10), flat: 'A-101' }];
     render(<NoticesTab />);
-    expect(screen.queryByText('Upcoming Birthdays')).toBeNull();
+    expect(screen.queryByText('Upcoming birthdays')).toBeNull();
     expect(screen.queryByText(/Today/)).toBeNull();
   });
 
@@ -101,7 +101,7 @@ describe('birthdays on the board', () => {
     mockNotices = [notice];
     mockBirthdays = [{ id: 'b2', name: 'Ravi Kumar', date: dob(12, 12), flat: 'B-202' }];
     render(<NoticesTab />);
-    expect(screen.getByText('Upcoming Birthdays')).toBeTruthy();
-    expect(screen.getByText('12 Dec  •  Flat B-202')).toBeTruthy();
+    expect(screen.getByText('Upcoming birthdays')).toBeTruthy();
+    expect(screen.getByText('12 Dec · Flat B-202')).toBeTruthy();
   });
 });
