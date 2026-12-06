@@ -1,25 +1,18 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { Plus, ChevronRight } from 'lucide-react';
-import Link from 'next/link';
+import { Plus } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 
-import { CareHeader, CareBody } from '@/components/care/chrome';
-import { Button, cn } from '@/components/primitives';
-import { careApi } from '@/lib/care-api';
+import { formatWhen } from '@marzi/ui-core';
+import { Button, Card, EmptyState, ErrorState, SegmentedControl, Text } from '@marzi/ui-web';
 
-import {
-  VITAL_META,
-  VITAL_TYPES,
-  MiniChart,
-  LoadingRows,
-  ErrorRetry,
-  cardClass,
-  isVitalType,
-  type VitalType,
-} from '../_components';
+import { CareBody, CareHeader } from '@/components/care/chrome';
+import { careApi } from '@/lib/care-api';
+import { VITAL_TYPES, isVitalType, type VitalType } from '@/lib/care-health';
+
+import { LoadingRows, MiniChart, RowLink, VITAL_META } from '../_components';
 
 interface VitalReading {
   id: string;
@@ -34,130 +27,122 @@ interface VitalsData {
   sparkline: number[];
 }
 
+const TABS = VITAL_TYPES.map((t) => ({ value: t, label: VITAL_META[t].short }));
+
+function Readings({ type, data }: { type: VitalType; data: VitalsData }) {
+  const meta = VITAL_META[type];
+  const min = data.sparkline.length ? Math.min(...data.sparkline) : undefined;
+  const max = data.sparkline.length ? Math.max(...data.sparkline) : undefined;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <Card className="flex flex-col gap-3">
+        <Text variant="label" tone="muted">
+          {meta.label} · last 7 days
+        </Text>
+        <MiniChart values={data.sparkline} label={`${meta.label}, last 7 days`} />
+        {min !== undefined && max !== undefined && (
+          <div className="flex justify-between">
+            <Text as="span" variant="caption" tone="muted">
+              Lowest {min}
+            </Text>
+            <Text as="span" variant="caption" tone="muted">
+              Highest {max}
+            </Text>
+          </div>
+        )}
+      </Card>
+
+      <RowLink
+        href={`/care/health/vitals/${type}`}
+        title="30-day history"
+        subtitle="Every reading, with lowest, average and highest"
+      />
+
+      {data.readings.length === 0 ? (
+        <EmptyState
+          icon={<meta.Icon />}
+          title="No readings yet"
+          body={`Add your first ${meta.label.toLowerCase()} reading and it will show up here.`}
+        />
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {data.readings.map((r) => (
+            <li key={r.id}>
+              <Card className="flex flex-col gap-1">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="flex items-baseline gap-1">
+                    <Text as="span" variant="title3" className="tabular-nums">
+                      {r.value}
+                    </Text>
+                    <Text as="span" variant="caption" tone="muted">
+                      {r.unit || meta.unit}
+                    </Text>
+                  </span>
+                  <Text as="span" variant="caption" tone="muted">
+                    {formatWhen(new Date(r.recordedAt))}
+                  </Text>
+                </div>
+                {r.notes && (
+                  <Text variant="body" tone="muted">
+                    {r.notes}
+                  </Text>
+                )}
+              </Card>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function VitalsInner() {
   const router = useRouter();
   const params = useSearchParams();
   const initial = params.get('tab');
-  const [activeTab, setActiveTab] = useState<VitalType>(isVitalType(initial) ? initial : 'bp');
-  const meta = VITAL_META[activeTab];
+  const [tab, setTab] = useState<VitalType>(isVitalType(initial) ? initial : 'bp');
 
   const { data, isLoading, isError, refetch } = useQuery<VitalsData>({
-    queryKey: ['vitals', activeTab],
-    queryFn: () => careApi.get<VitalsData>(`/health/vitals?type=${activeTab}&days=7`),
+    queryKey: ['vitals', tab],
+    queryFn: () => careApi.get<VitalsData>(`/health/vitals?type=${tab}&days=7`),
   });
 
-  const min = data && data.sparkline.length ? Math.min(...data.sparkline) : undefined;
-  const max = data && data.sparkline.length ? Math.max(...data.sparkline) : undefined;
+  let body: React.ReactNode = null;
+  if (isLoading) body = <LoadingRows />;
+  else if (isError)
+    body = (
+      <ErrorState
+        title="We couldn’t load your readings"
+        body="Check your connection and try again."
+        onRetry={() => void refetch()}
+      />
+    );
+  else if (data) body = <Readings type={tab} data={data} />;
 
   return (
     <>
       <CareHeader
-        title="Vitals"
+        title="Readings"
         back
         right={
           <Button
             size="sm"
-            leadingIcon={<Plus className="h-4 w-4" />}
-            onClick={() => router.push('/care/health/vitals/log')}
+            icon={<Plus />}
+            onPress={() => router.push(`/care/health/vitals/log?type=${tab}`)}
           >
-            Log
+            Add
           </Button>
         }
       />
-
-      <CareBody>
-        {/* Type tabs */}
-        <div className="mb-4 grid grid-cols-4 gap-2">
-          {VITAL_TYPES.map((type) => {
-            const m = VITAL_META[type];
-            const active = activeTab === type;
-            return (
-              <button
-                key={type}
-                onClick={() => setActiveTab(type)}
-                className={cn(
-                  'flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl border transition-colors',
-                  active
-                    ? 'border-primary-600 bg-primary-600 text-white'
-                    : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300',
-                )}
-              >
-                <m.Icon className="h-4 w-4" />
-                <span className="text-[11px] font-semibold">{m.short}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {isLoading && <LoadingRows />}
-        {isError && <ErrorRetry message="Could not load vitals." onRetry={() => refetch()} />}
-
-        {data && (
-          <>
-            {/* 7-day trend */}
-            <div className={cn(cardClass, 'mb-4 p-4')}>
-              <p className="mb-3 text-[13px] text-gray-500">Last 7 days · {meta.label}</p>
-              <MiniChart values={data.sparkline} />
-              {min !== undefined && max !== undefined && (
-                <div className="mt-2 flex justify-between">
-                  <span className="text-[11px] text-gray-400">Low: {min}</span>
-                  <span className="text-[11px] text-gray-400">High: {max}</span>
-                </div>
-              )}
-            </div>
-
-            {/* 30-day history link */}
-            <Link
-              href={`/care/health/vitals/${activeTab}`}
-              className={cn(
-                cardClass,
-                'mb-4 flex items-center justify-between px-4 py-3.5 transition-colors active:bg-gray-50',
-              )}
-            >
-              <span className="text-[13px] text-gray-900">
-                View 30-day history &amp; statistics
-              </span>
-              <ChevronRight className="h-4 w-4 text-primary-600" />
-            </Link>
-
-            {/* Readings */}
-            {data.readings.length === 0 ? (
-              <div className={cn(cardClass, 'flex flex-col items-center p-8 text-center')}>
-                <div
-                  className={cn(
-                    'mb-3 flex h-14 w-14 items-center justify-center rounded-2xl',
-                    meta.tile,
-                  )}
-                >
-                  <meta.Icon className="h-7 w-7" />
-                </div>
-                <p className="mb-1 text-[14px] font-semibold text-gray-900">No readings yet</p>
-                <p className="text-[13px] text-gray-500">
-                  Tap Log to add your first {meta.label.toLowerCase()} reading.
-                </p>
-              </div>
-            ) : (
-              <ul className="space-y-3">
-                {data.readings.map((r) => (
-                  <li key={r.id} className={cn(cardClass, 'px-4 py-3.5')}>
-                    <div className="flex items-baseline justify-between">
-                      <span className="text-[18px] font-bold text-gray-950">
-                        {r.value}{' '}
-                        <span className="text-[12px] font-normal text-gray-400">
-                          {r.unit || meta.unit}
-                        </span>
-                      </span>
-                      <span className="text-[12px] text-gray-500">
-                        {new Date(r.recordedAt).toLocaleString()}
-                      </span>
-                    </div>
-                    {r.notes && <p className="mt-1 text-[12px] italic text-gray-500">{r.notes}</p>}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </>
-        )}
+      <CareBody className="flex flex-col gap-4">
+        <SegmentedControl
+          accessibilityLabel="Reading"
+          options={TABS}
+          value={tab}
+          onChange={setTab}
+        />
+        {body}
       </CareBody>
     </>
   );
@@ -165,7 +150,7 @@ function VitalsInner() {
 
 export default function VitalsPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-gray-50" />}>
+    <Suspense fallback={<CareHeader title="Readings" back />}>
       <VitalsInner />
     </Suspense>
   );

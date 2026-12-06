@@ -1,28 +1,17 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { Activity, Pill, FolderOpen, Plus, ChevronRight, CheckCircle2, Check } from 'lucide-react';
+import { Activity, Check, FolderOpen, Pill, Plus } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
-import { CareHeader, CareBody, BottomNav } from '@/components/care/chrome';
-import { cn } from '@/components/primitives';
+import { Button, Card, EmptyState, ErrorState, Heading, Text, cn } from '@marzi/ui-web';
+
+import { BottomNav, CareBody, CareHeader } from '@/components/care/chrome';
 import { careApi } from '@/lib/care-api';
+import { VITAL_TYPES, vitalValue, type VitalsSummary } from '@/lib/care-health';
 
-import {
-  VITAL_META,
-  VITAL_TYPES,
-  cardClass,
-  LoadingRows,
-  ErrorRetry,
-  type VitalType,
-} from './_components';
-
-interface VitalsSummary {
-  bp?: { systolic: number; diastolic: number; recordedAt: string };
-  sugar?: { value: number; recordedAt: string };
-  weight?: { value: number; recordedAt: string };
-  spo2?: { value: number; recordedAt: string };
-}
+import { IconTile, LoadingRows, RowLink, VITAL_META } from './_components';
 
 interface MedReminder {
   id: string;
@@ -40,32 +29,146 @@ interface TodaySummary {
 const QUICK_LINKS = [
   {
     href: '/care/health/vitals',
-    label: 'Vitals',
-    desc: 'Track & log',
-    Icon: Activity,
-    tile: 'bg-red-50 text-red-600',
+    title: 'Readings',
+    subtitle: 'Blood pressure, sugar, weight, oxygen',
+    icon: Activity,
+    tint: 'bg-tone-danger text-tone-danger-ink',
   },
   {
     href: '/care/health/medications',
-    label: 'Medications',
-    desc: "Today's reminders",
-    Icon: Pill,
-    tile: 'bg-amber-50 text-amber-700',
+    title: 'Medicines',
+    subtitle: 'Today’s doses and reminders',
+    icon: Pill,
+    tint: 'bg-tone-warning text-tone-warning-ink',
   },
   {
     href: '/care/health/records',
-    label: 'Records',
-    desc: 'Reports & documents',
-    Icon: FolderOpen,
-    tile: 'bg-sky-50 text-sky-700',
+    title: 'Records',
+    subtitle: 'Reports and documents',
+    icon: FolderOpen,
+    tint: 'bg-tone-neutral text-tone-neutral-ink',
   },
-] as const;
+];
 
-function vitalDisplay(type: VitalType, v: VitalsSummary): string {
-  if (type === 'bp') return v.bp ? `${v.bp.systolic}/${v.bp.diastolic}` : '—';
-  if (type === 'sugar') return v.sugar ? String(v.sugar.value) : '—';
-  if (type === 'weight') return v.weight ? String(v.weight.value) : '—';
-  return v.spo2 ? String(v.spo2.value) : '—';
+function SectionHead({ title, action }: { title: string; action?: React.ReactNode }) {
+  return (
+    <div className="flex min-h-12 items-center justify-between gap-2">
+      <Heading level={2} className="text-headline">
+        {title}
+      </Heading>
+      {action}
+    </div>
+  );
+}
+
+function Today({ data }: { data: TodaySummary }) {
+  const router = useRouter();
+  return (
+    <>
+      <section className="flex flex-col gap-2">
+        <SectionHead
+          title="Today’s readings"
+          action={
+            <Button
+              tone="ghost"
+              size="sm"
+              icon={<Plus />}
+              onPress={() => router.push('/care/health/vitals/log')}
+              className="-mr-3"
+            >
+              Add reading
+            </Button>
+          }
+        />
+        <ul className="grid grid-cols-2 gap-3">
+          {VITAL_TYPES.map((type) => {
+            const meta = VITAL_META[type];
+            const value = vitalValue(type, data.vitals);
+            return (
+              <li key={type}>
+                <Link
+                  href={`/care/health/vitals?tab=${type}`}
+                  aria-label={`${meta.label}: ${value === '—' ? 'not taken today' : `${value} ${meta.unit}`}`}
+                  className={cn(
+                    'flex h-full flex-col gap-2 rounded-card border border-card-border bg-card p-4 shadow-card',
+                    'transition duration-fast ease-out-marzi hover:shadow-card-raised',
+                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+                  )}
+                >
+                  <IconTile icon={meta.Icon} tint={meta.tint} size="sm" />
+                  <span className="flex items-baseline gap-1">
+                    <Text as="span" variant="title2" className="tabular-nums">
+                      {value}
+                    </Text>
+                    <Text as="span" variant="caption" tone="muted">
+                      {meta.unit}
+                    </Text>
+                  </span>
+                  <Text as="span" variant="caption" tone="muted">
+                    {meta.label}
+                  </Text>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <SectionHead
+          title="Medicines today"
+          action={
+            <Button
+              tone="ghost"
+              size="sm"
+              onPress={() => router.push('/care/health/medications')}
+              className="-mr-3"
+            >
+              See all
+            </Button>
+          }
+        />
+        {data.medications.length === 0 ? (
+          <Card>
+            <EmptyState title="Nothing to take today" body="Medicines you add will show up here." />
+          </Card>
+        ) : (
+          <Card padding="none" className="divide-y divide-border">
+            {data.medications.map((med) => (
+              <div key={med.id} className="flex min-h-16 items-center gap-3 px-4 py-3">
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'flex size-7 shrink-0 items-center justify-center rounded-full border-2 [&_svg]:size-4',
+                    med.taken
+                      ? 'border-success bg-tone-success text-tone-success-ink'
+                      : 'border-border-strong',
+                  )}
+                >
+                  {med.taken && <Check />}
+                </span>
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <Text as="span" variant="bodyStrong">
+                    {med.name}
+                  </Text>
+                  <Text as="span" variant="caption" tone="muted">
+                    {med.dosage} · {med.time}
+                  </Text>
+                </div>
+                <Text
+                  as="span"
+                  variant="label"
+                  className={med.taken ? 'text-tone-success-ink' : 'text-muted-foreground'}
+                >
+                  {med.taken ? 'Taken' : 'Not yet'}
+                </Text>
+              </div>
+            ))}
+          </Card>
+        )}
+      </section>
+    </>
+  );
 }
 
 export default function HealthHubPage() {
@@ -74,123 +177,31 @@ export default function HealthHubPage() {
     queryFn: () => careApi.get<TodaySummary>('/health/today'),
   });
 
+  let today: React.ReactNode = null;
+  if (isLoading) today = <LoadingRows count={2} height={120} />;
+  else if (isError)
+    today = (
+      <ErrorState
+        title="We couldn’t load today’s summary"
+        body="Your readings are safe. Check your connection and try again."
+        onRetry={() => void refetch()}
+      />
+    );
+  else if (data) today = <Today data={data} />;
+
   return (
     <>
-      <CareHeader title="Health" subtitle="Your wellness at a glance" />
-
-      <CareBody>
-        {/* Quick links */}
-        <div className="mb-6 grid grid-cols-3 gap-3">
+      <CareHeader title="Health" subtitle="Your readings, medicines and records" />
+      <CareBody className="flex flex-col gap-6">
+        <ul className="flex flex-col gap-3">
           {QUICK_LINKS.map((q) => (
-            <Link
-              key={q.href}
-              href={q.href}
-              className={cn(
-                cardClass,
-                'flex flex-col items-center p-3 text-center transition-colors active:bg-gray-50',
-              )}
-            >
-              <div className={cn('flex h-10 w-10 items-center justify-center rounded-xl', q.tile)}>
-                <q.Icon className="h-5 w-5" />
-              </div>
-              <p className="mt-2 text-[12px] font-semibold leading-tight text-gray-900">
-                {q.label}
-              </p>
-            </Link>
+            <li key={q.href}>
+              <RowLink {...q} />
+            </li>
           ))}
-        </div>
-
-        {/* Today's vitals */}
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-[15px] font-semibold text-gray-950">Today&apos;s vitals</h2>
-          <Link
-            href="/care/health/vitals/log"
-            className="inline-flex items-center gap-1 text-[13px] font-medium text-primary-600"
-          >
-            <Plus className="h-3.5 w-3.5" /> Log
-          </Link>
-        </div>
-
-        {isLoading && <LoadingRows count={2} className="mb-6" />}
-        {isError && <ErrorRetry onRetry={() => refetch()} />}
-
-        {data && (
-          <>
-            <div className="mb-6 grid grid-cols-2 gap-3">
-              {VITAL_TYPES.map((type) => {
-                const meta = VITAL_META[type];
-                return (
-                  <Link
-                    key={type}
-                    href={`/care/health/vitals?tab=${type}`}
-                    className={cn(cardClass, 'p-4 transition-colors active:bg-gray-50')}
-                  >
-                    <div
-                      className={cn(
-                        'flex h-9 w-9 items-center justify-center rounded-xl',
-                        meta.tile,
-                      )}
-                    >
-                      <meta.Icon className="h-5 w-5" />
-                    </div>
-                    <p className="mt-2 text-[20px] font-bold leading-none text-gray-950">
-                      {vitalDisplay(type, data.vitals)}
-                    </p>
-                    <p className="mt-1 text-[11px] text-gray-400">{meta.unit}</p>
-                    <p className="mt-0.5 text-[12px] text-gray-500">{meta.label}</p>
-                  </Link>
-                );
-              })}
-            </div>
-
-            {/* Medications today */}
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-[15px] font-semibold text-gray-950">Medications today</h2>
-              <Link
-                href="/care/health/medications"
-                className="text-[13px] font-medium text-primary-600"
-              >
-                See all
-              </Link>
-            </div>
-
-            {data.medications.length === 0 ? (
-              <div className={cn(cardClass, 'flex flex-col items-center p-6 text-center')}>
-                <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-50 text-primary-600">
-                  <CheckCircle2 className="h-6 w-6" />
-                </div>
-                <p className="text-[13px] text-gray-500">No medications scheduled</p>
-              </div>
-            ) : (
-              <ul className="space-y-3">
-                {data.medications.map((med) => (
-                  <li key={med.id} className={cn(cardClass, 'flex items-center gap-3 px-4 py-3.5')}>
-                    <span
-                      className={cn(
-                        'flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2',
-                        med.taken ? 'border-primary-500 bg-primary-50' : 'border-gray-300',
-                      )}
-                    >
-                      {med.taken && <Check className="h-3.5 w-3.5 text-primary-600" />}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-[14px] font-semibold text-gray-950">{med.name}</p>
-                      <p className="text-[12px] text-gray-500">
-                        {med.dosage} · {med.time}
-                      </p>
-                    </div>
-                    {med.taken && (
-                      <span className="text-[12px] font-medium text-primary-600">Taken</span>
-                    )}
-                    {!med.taken && <ChevronRight className="h-4 w-4 text-gray-300" />}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </>
-        )}
+        </ul>
+        {today}
       </CareBody>
-
       <BottomNav />
     </>
   );

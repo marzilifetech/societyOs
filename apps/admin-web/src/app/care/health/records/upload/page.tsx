@@ -1,39 +1,46 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { UploadCloud, CheckCircle2, FileText, X } from 'lucide-react';
+import { CheckCircle2, FileText, UploadCloud, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useRef, useState } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 
-import { showToast } from '@marzi/ui-web';
+import {
+  Button,
+  Card,
+  ChipGroup,
+  IconButton,
+  Spinner,
+  Text,
+  TextField,
+  cn,
+  showToast,
+} from '@marzi/ui-web';
 
-import { CareHeader, CareBody } from '@/components/care/chrome';
-import { Button, Field, Input, cn } from '@/components/primitives';
+import { CareBody, CareHeader } from '@/components/care/chrome';
 import { careApi } from '@/lib/care-api';
+import { DOC_TYPES, recordError } from '@/lib/care-health';
 
-import { uploadViaCareMedia, cardClass } from '../../_components';
+import { IconTile, nativeFieldClass, uploadViaCareMedia } from '../../_components';
 
-// Labels shown to the resident → the backend HealthRecordType enum. Only the
-// five enum values the API accepts (no "Other" — it isn't a valid category).
-const DOC_TYPES: { label: string; value: string }[] = [
-  { label: 'Prescription', value: 'PRESCRIPTION' },
-  { label: 'Lab Report', value: 'LAB_REPORT' },
-  { label: 'Scan / X-Ray', value: 'SCAN' },
-  { label: 'Vaccination', value: 'VACCINATION' },
-  { label: 'Insurance', value: 'INSURANCE' },
-];
+type DocType = (typeof DOC_TYPES)[number]['value'];
 
 export default function UploadRecordPage() {
   const router = useRouter();
   const qc = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const dateId = useId();
+  const fileLabelId = useId();
 
-  const [docType, setDocType] = useState('');
+  const [docType, setDocType] = useState<DocType | ''>('');
   const [docDate, setDocDate] = useState('');
   const [docName, setDocName] = useState('');
   const [fileName, setFileName] = useState<string | null>(null);
   const [uploadedKey, setUploadedKey] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [tried, setTried] = useState(false);
+
+  const error = recordError({ type: docType, name: docName, fileKey: uploadedKey, uploading });
 
   const { mutate, isPending } = useMutation({
     mutationFn: () =>
@@ -47,11 +54,11 @@ export default function UploadRecordPage() {
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['health-records'] });
-      showToast({ message: 'Record uploaded', tone: 'success' });
+      showToast({ message: 'Record saved', tone: 'success' });
       router.back();
     },
     onError: (err: Error) =>
-      showToast({ message: err.message ?? 'Could not upload record.', tone: 'danger' }),
+      showToast({ message: err.message || 'We couldn’t save it. Try again.', tone: 'danger' }),
   });
 
   const handleFile = async (file: File | undefined) => {
@@ -67,7 +74,7 @@ export default function UploadRecordPage() {
       setFileName(null);
       setUploadedKey(null);
       showToast({
-        message: err instanceof Error ? err.message : 'Could not upload file.',
+        message: err instanceof Error ? err.message : 'We couldn’t upload that file. Try again.',
         tone: 'danger',
       });
     } finally {
@@ -75,146 +82,138 @@ export default function UploadRecordPage() {
     }
   };
 
-  const onSubmit = (e: React.FormEvent) => {
+  const clearFile = () => {
+    setFileName(null);
+    setUploadedKey(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const onSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (!docType) {
-      showToast({ message: 'Select a document type.', tone: 'danger' });
-      return;
-    }
-    if (!docName.trim()) {
-      showToast({ message: 'Enter a document name.', tone: 'danger' });
-      return;
-    }
-    if (!uploadedKey) {
-      showToast({ message: 'Please choose a file.', tone: 'danger' });
-      return;
-    }
-    mutate();
+    setTried(true);
+    if (!error) mutate();
   };
 
   return (
     <>
-      <CareHeader title="Upload record" back />
-
+      <CareHeader title="Add a record" back />
       <CareBody>
-        <form onSubmit={onSubmit} className="space-y-6">
-          {/* Document type */}
-          <div>
-            <p className="mb-2 text-[13px] font-medium text-gray-800">Document type</p>
-            <div className="flex flex-wrap gap-2">
-              {DOC_TYPES.map((t) => {
-                const active = docType === t.value;
-                return (
-                  <button
-                    key={t.value}
-                    type="button"
-                    onClick={() => setDocType(t.value)}
-                    className={cn(
-                      'h-11 rounded-xl border px-4 text-[13px] font-semibold transition-colors',
-                      active
-                        ? 'border-primary-600 bg-primary-600 text-white'
-                        : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300',
-                    )}
-                  >
-                    {t.label}
-                  </button>
-                );
-              })}
-            </div>
+        <form noValidate onSubmit={onSubmit} className="flex flex-col gap-6">
+          <div className="flex flex-col gap-2">
+            <Text variant="label">What kind of document?</Text>
+            <ChipGroup
+              accessibilityLabel="Document type"
+              options={DOC_TYPES.map((t) => ({ value: t.value, label: t.label }))}
+              value={docType ? [docType] : []}
+              onChange={(v) => setDocType(v[0] ?? '')}
+            />
           </div>
 
-          {/* Date */}
-          <Field label="Document date">
+          <div className="flex flex-col gap-1.5">
+            <Text as="label" htmlFor={dateId} variant="label">
+              Date on the document (optional)
+            </Text>
             <input
+              id={dateId}
               type="date"
               value={docDate}
               onChange={(e) => setDocDate(e.target.value)}
-              className="h-12 w-full rounded-xl border border-gray-300 bg-white px-3 text-[14px] text-gray-900 outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-100"
+              className={nativeFieldClass}
             />
-          </Field>
+          </div>
 
-          {/* Name */}
-          <Field label="Document name" required>
-            <Input
-              value={docName}
-              onChange={(e) => setDocName(e.target.value)}
-              placeholder="e.g. CBC Report Jan 2026"
-              className="h-12 rounded-xl"
-            />
-          </Field>
+          <TextField
+            id="care-record-name"
+            label="Name"
+            placeholder="For example: Blood test, January"
+            value={docName}
+            onChangeText={setDocName}
+            error={tried && !docName.trim() ? 'Give the document a name.' : undefined}
+            required
+          />
 
-          {/* File picker */}
-          <div>
-            <p className="mb-2 text-[13px] font-medium text-gray-800">File</p>
+          <div className="flex flex-col gap-2">
+            <Text id={fileLabelId} variant="label">
+              File
+            </Text>
             <input
               ref={fileInputRef}
               type="file"
               accept="image/*,application/pdf"
-              className="hidden"
-              onChange={(e) => handleFile(e.target.files?.[0])}
+              className="sr-only"
+              tabIndex={-1}
+              aria-hidden="true"
+              onChange={(e) => void handleFile(e.target.files?.[0])}
             />
-
             {!fileName ? (
               <button
                 type="button"
+                aria-describedby={fileLabelId}
                 onClick={() => fileInputRef.current?.click()}
                 className={cn(
-                  cardClass,
-                  'flex w-full flex-col items-center justify-center border-dashed border-gray-300 py-8 transition-colors active:bg-gray-50',
+                  'flex w-full flex-col items-center justify-center gap-1 rounded-card border-2 border-dashed border-border-strong bg-card py-8 transition-colors duration-fast hover:bg-muted',
+                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                 )}
               >
-                <UploadCloud className="mb-2 h-7 w-7 text-primary-600" />
-                <span className="text-[13px] font-semibold text-gray-700">Choose a file</span>
-                <span className="mt-0.5 text-[11px] text-gray-400">Image or PDF</span>
+                <UploadCloud aria-hidden="true" className="mb-1 size-8 text-primary-ink" />
+                <Text as="span" variant="bodyStrong">
+                  Choose a file
+                </Text>
+                <Text as="span" variant="caption" tone="muted">
+                  A photo or a PDF
+                </Text>
               </button>
             ) : (
-              <div className={cn(cardClass, 'flex items-center gap-3 px-4 py-3.5')}>
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-600">
-                  {uploading ? (
-                    <UploadCloud className="h-4 w-4 animate-pulse" />
-                  ) : (
-                    <FileText className="h-4 w-4" />
-                  )}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13px] font-medium text-gray-900">{fileName}</p>
-                  <p className="flex items-center gap-1 text-[11px] text-gray-500">
+              <Card className="flex items-center gap-3">
+                {uploading ? (
+                  <span className="flex size-12 items-center justify-center">
+                    <Spinner label="Uploading" />
+                  </span>
+                ) : (
+                  <IconTile icon={FileText} tint="bg-band text-primary-ink" />
+                )}
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <Text as="span" variant="bodyStrong" className="break-words">
+                    {fileName}
+                  </Text>
+                  <Text
+                    as="span"
+                    variant="caption"
+                    className={cn(
+                      'inline-flex items-center gap-1',
+                      uploading ? 'text-muted-foreground' : 'text-tone-success-ink',
+                    )}
+                  >
                     {uploading ? (
                       'Uploading…'
                     ) : (
                       <>
-                        <CheckCircle2 className="h-3 w-3 text-green-600" /> Ready to save
+                        <CheckCircle2 aria-hidden="true" className="size-4" /> Uploaded
                       </>
                     )}
-                  </p>
+                  </Text>
                 </div>
                 {!uploading && (
-                  <button
-                    type="button"
-                    aria-label="Remove file"
-                    onClick={() => {
-                      setFileName(null);
-                      setUploadedKey(null);
-                      if (fileInputRef.current) fileInputRef.current.value = '';
-                    }}
-                    className="flex h-8 w-8 items-center justify-center rounded-full text-gray-400 hover:bg-gray-100"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
+                  <IconButton
+                    icon={<X />}
+                    accessibilityLabel="Remove this file"
+                    onPress={clearFile}
+                  />
                 )}
-              </div>
+              </Card>
             )}
           </div>
 
-          <Button
-            type="submit"
-            fullWidth
-            loading={isPending}
-            disabled={uploading}
-            className="h-12 rounded-xl"
-          >
-            {isPending ? 'Saving…' : 'Upload record'}
-          </Button>
+          <div className="flex flex-col gap-2">
+            <Button type="submit" size="lg" fullWidth loading={isPending} disabled={uploading}>
+              {isPending ? 'Saving…' : 'Save record'}
+            </Button>
+            {tried && error && (
+              <p role="alert" className="text-center text-caption text-tone-danger-ink">
+                {error}
+              </p>
+            )}
+          </div>
         </form>
       </CareBody>
     </>

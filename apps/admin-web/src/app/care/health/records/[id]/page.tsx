@@ -1,17 +1,18 @@
 'use client';
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { FileText, ExternalLink, Trash2 } from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ExternalLink, FileText, Trash2 } from 'lucide-react';
 import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
 
-import { showToast } from '@marzi/ui-web';
+import { Button, Card, Dialog, ErrorState, Text, showToast } from '@marzi/ui-web';
 
-import { CareHeader, CareBody } from '@/components/care/chrome';
-import { Button, Modal, cn } from '@/components/primitives';
+import { CareBody, CareHeader } from '@/components/care/chrome';
 import { careApi } from '@/lib/care-api';
+import { DOC_TYPES } from '@/lib/care-health';
+import { fmtDateTime } from '@/lib/care-medical';
 
-import { LoadingRows, ErrorRetry, cardClass } from '../../_components';
+import { IconTile, LoadingRows } from '../../_components';
 
 interface HealthRecord {
   id: string;
@@ -26,16 +27,72 @@ interface HealthRecord {
 
 function MetaRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-center justify-between border-b border-gray-100 py-2.5 last:border-0">
-      <span className="text-[13px] text-gray-500">{label}</span>
-      <span className="text-[13px] font-medium text-gray-900">{value}</span>
+    <div className="flex items-center justify-between gap-4 border-b border-border py-3 last:border-0">
+      <Text as="dt" variant="body" tone="muted">
+        {label}
+      </Text>
+      <Text as="dd" variant="bodyStrong" className="text-right">
+        {value}
+      </Text>
+    </div>
+  );
+}
+
+function RecordView({ record, onDelete }: { record: HealthRecord; onDelete: () => void }) {
+  return (
+    <div className="flex flex-col gap-4">
+      {record.fileType === 'image' ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={record.url}
+          alt={record.name}
+          className="max-h-80 w-full rounded-card bg-muted object-contain"
+        />
+      ) : (
+        <a
+          href={record.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex flex-col items-center gap-2 rounded-card border border-card-border bg-card p-8 text-center shadow-card hover:shadow-card-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <IconTile icon={FileText} tint="bg-band text-primary-ink" size="lg" />
+          <Text as="span" variant="bodyStrong">
+            Open the document
+          </Text>
+          <Text as="span" variant="caption" tone="muted">
+            Opens in a new tab
+          </Text>
+        </a>
+      )}
+
+      <Card padding="none" className="px-4 py-1">
+        <dl>
+          <MetaRow
+            label="Type"
+            value={DOC_TYPES.find((t) => t.value === record.type)?.label ?? record.type}
+          />
+          <MetaRow label="Date" value={fmtDateTime(record.date)} />
+          <MetaRow label="Uploaded" value={fmtDateTime(record.uploadedAt)} />
+        </dl>
+      </Card>
+
+      <div className="flex gap-3">
+        <Button asChild tone="outline" fullWidth>
+          <a href={record.url} target="_blank" rel="noopener noreferrer">
+            <ExternalLink aria-hidden="true" className="size-5" />
+            Open
+          </a>
+        </Button>
+        <Button tone="destructive" fullWidth icon={<Trash2 />} onPress={onDelete}>
+          Delete
+        </Button>
+      </div>
     </div>
   );
 }
 
 export default function RecordDetailPage() {
-  const params = useParams<{ id: string }>();
-  const { id } = params;
+  const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const qc = useQueryClient();
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -54,97 +111,46 @@ export default function RecordDetailPage() {
       router.back();
     },
     onError: (err: Error) =>
-      showToast({ message: err.message ?? 'Could not delete record.', tone: 'danger' }),
+      showToast({ message: err.message || 'We couldn’t delete it. Try again.', tone: 'danger' }),
   });
+
+  let body: React.ReactNode = null;
+  if (isLoading) body = <LoadingRows count={2} height={160} />;
+  else if (isError)
+    body = (
+      <ErrorState
+        title="We couldn’t load this record"
+        body="Check your connection and try again."
+        onRetry={() => void refetch()}
+      />
+    );
+  else if (data) body = <RecordView record={data} onDelete={() => setConfirmOpen(true)} />;
 
   return (
     <>
       <CareHeader title={data?.name ?? 'Health record'} back />
+      <CareBody>{body}</CareBody>
 
-      <CareBody>
-        {isLoading && <LoadingRows count={2} />}
-        {isError && <ErrorRetry message="Could not load record." onRetry={() => refetch()} />}
-
-        {data && (
-          <>
-            {/* Preview */}
-            {data.fileType === 'image' ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={data.url}
-                alt={data.name}
-                className="mb-4 max-h-80 w-full rounded-2xl bg-gray-100 object-contain"
-              />
-            ) : (
-              <a
-                href={data.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={cn(
-                  cardClass,
-                  'mb-4 flex flex-col items-center justify-center p-8 transition-colors active:bg-gray-50',
-                )}
-              >
-                <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-50 text-primary-600">
-                  <FileText className="h-7 w-7" />
-                </div>
-                <p className="text-[14px] font-semibold text-gray-900">Open document</p>
-                <p className="mt-0.5 text-[12px] text-gray-500">Opens in a new tab</p>
-              </a>
-            )}
-
-            {/* Metadata */}
-            <div className={cn(cardClass, 'mb-4 px-4 py-2')}>
-              <MetaRow label="Type" value={data.type} />
-              <MetaRow label="Date" value={new Date(data.date).toLocaleDateString()} />
-              <MetaRow label="Uploaded" value={new Date(data.uploadedAt).toLocaleDateString()} />
-            </div>
-
-            {/* Actions */}
-            <div className="flex gap-3">
-              <a href={data.url} target="_blank" rel="noopener noreferrer" className="flex-1">
-                <Button
-                  variant="secondary"
-                  fullWidth
-                  className="h-12 rounded-xl"
-                  leadingIcon={<ExternalLink className="h-4 w-4" />}
-                >
-                  Open
-                </Button>
-              </a>
-              <Button
-                variant="danger"
-                className="h-12 flex-1 rounded-xl"
-                leadingIcon={<Trash2 className="h-4 w-4" />}
-                onClick={() => setConfirmOpen(true)}
-              >
-                Delete
-              </Button>
-            </div>
-          </>
-        )}
-      </CareBody>
-
-      <Modal
+      <Dialog
         open={confirmOpen}
         onClose={() => setConfirmOpen(false)}
-        title="Delete record?"
-        description="This permanently removes the document from your health records. This can't be undone."
+        title="Delete this record?"
+        description={
+          data
+            ? `“${data.name}” will be removed from your health records. This can’t be undone.`
+            : 'This record will be removed. This can’t be undone.'
+        }
         footer={
           <>
-            <Button variant="ghost" onClick={() => setConfirmOpen(false)} disabled={deleting}>
-              Cancel
+            <Button tone="destructive" loading={deleting} onPress={() => deleteRecord()}>
+              Yes, delete it
             </Button>
-            <Button variant="danger" loading={deleting} onClick={() => deleteRecord()}>
-              Delete
+            <Button tone="ghost" disabled={deleting} onPress={() => setConfirmOpen(false)}>
+              Keep it
             </Button>
           </>
         }
-      >
-        <p className="text-[13px] text-gray-600">
-          {data ? `“${data.name}” will be deleted.` : 'This record will be deleted.'}
-        </p>
-      </Modal>
+      />
     </>
   );
 }

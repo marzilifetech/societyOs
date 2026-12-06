@@ -1,100 +1,154 @@
 'use client';
 
-import { Activity, Droplet, Scale, Gauge } from 'lucide-react';
+import { Activity, ChevronRight, Droplet, Gauge, Scale } from 'lucide-react';
+import Link from 'next/link';
 import type { ComponentType } from 'react';
 
-import { Button, cn } from '@/components/primitives';
+import { Skeleton, Text, cn } from '@marzi/ui-web';
+
 import { careApi } from '@/lib/care-api';
+import type { VitalType } from '@/lib/care-health';
 import { uploadViaMedia, type MediaUploadResult } from '@/lib/media-upload';
 
-/* ─────────────────────────── Vital metadata ─────────────────────────── */
-
-export type VitalType = 'bp' | 'sugar' | 'weight' | 'spo2';
-
 export interface VitalMeta {
-  key: VitalType;
-  /** Full name, e.g. "Blood Pressure". */
+  /** Full name, e.g. "Blood pressure". */
   label: string;
   /** Short tab label, e.g. "BP". */
   short: string;
   unit: string;
   placeholder: string;
   Icon: ComponentType<{ className?: string }>;
-  /** Tailwind classes for the small icon tile (bg + text). */
-  tile: string;
+  /** A tone surface + ink pair for its icon. */
+  tint: string;
 }
 
 export const VITAL_META: Record<VitalType, VitalMeta> = {
   bp: {
-    key: 'bp',
-    label: 'Blood Pressure',
+    label: 'Blood pressure',
     short: 'BP',
     unit: 'mmHg',
     placeholder: '120/80',
     Icon: Activity,
-    tile: 'bg-red-50 text-red-600',
+    tint: 'bg-tone-danger text-tone-danger-ink',
   },
   sugar: {
-    key: 'sugar',
-    label: 'Blood Sugar',
+    label: 'Blood sugar',
     short: 'Sugar',
     unit: 'mg/dL',
     placeholder: '95',
     Icon: Droplet,
-    tile: 'bg-sky-50 text-sky-600',
+    tint: 'bg-tone-info text-tone-info-ink',
   },
   weight: {
-    key: 'weight',
     label: 'Weight',
     short: 'Weight',
     unit: 'kg',
     placeholder: '70.5',
     Icon: Scale,
-    tile: 'bg-green-50 text-green-600',
+    tint: 'bg-tone-success text-tone-success-ink',
   },
   spo2: {
-    key: 'spo2',
-    label: 'SpO2',
+    label: 'Oxygen (SpO2)',
     short: 'SpO2',
     unit: '%',
     placeholder: '98',
     Icon: Gauge,
-    tile: 'bg-violet-50 text-violet-600',
+    tint: 'bg-tone-progress text-tone-progress-ink',
   },
 };
 
-export const VITAL_TYPES: VitalType[] = ['bp', 'sugar', 'weight', 'spo2'];
+/** A native date or time input, drawn like ui-web's TextField. */
+export const nativeFieldClass = cn(
+  'min-h-12 w-full rounded-control border border-input bg-card px-4 text-body text-foreground',
+  'focus:outline-none focus:ring-2 focus:ring-ring',
+);
 
-export function isVitalType(v: string | null | undefined): v is VitalType {
-  return v === 'bp' || v === 'sugar' || v === 'weight' || v === 'spo2';
+/** An icon on a role colour, the size of a list row's leading glyph. */
+export function IconTile({
+  icon: Icon,
+  tint,
+  size = 'md',
+}: {
+  icon: ComponentType<{ className?: string }>;
+  tint: string;
+  size?: 'sm' | 'md' | 'lg';
+}) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        'flex shrink-0 items-center justify-center rounded-control',
+        size === 'sm' && 'size-8 [&_svg]:size-4',
+        size === 'md' && 'size-12 [&_svg]:size-6',
+        size === 'lg' && 'size-14 [&_svg]:size-7',
+        tint,
+      )}
+    >
+      <Icon />
+    </span>
+  );
 }
 
-/** Shared card surface, matching the `/care` home tiles. */
-export const cardClass = 'rounded-2xl bg-white border border-gray-100 shadow-sm';
-
-/* ─────────────────────────── Mini trend chart ───────────────────────── */
+/** A full-width link row: icon, title, a line under it, and a chevron. */
+export function RowLink({
+  href,
+  title,
+  subtitle,
+  icon,
+  tint,
+}: {
+  href: string;
+  title: string;
+  subtitle?: string;
+  icon?: ComponentType<{ className?: string }>;
+  tint?: string;
+}) {
+  return (
+    <Link
+      href={href}
+      className={cn(
+        'flex min-h-16 items-center gap-3 rounded-card border border-card-border bg-card px-4 py-3 text-card-foreground shadow-card',
+        'transition duration-fast ease-out-marzi hover:shadow-card-raised',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+      )}
+    >
+      {icon && <IconTile icon={icon} tint={tint ?? 'bg-band text-primary-ink'} />}
+      <span className="flex min-w-0 flex-1 flex-col">
+        <Text as="span" variant="bodyStrong">
+          {title}
+        </Text>
+        {subtitle && (
+          <Text as="span" variant="caption" tone="muted">
+            {subtitle}
+          </Text>
+        )}
+      </span>
+      <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
+    </Link>
+  );
+}
 
 /**
- * A dependency-free bar chart drawn with plain divs. `recent` highlights the
- * last N bars in the brand colour (older bars are muted) — used to distinguish
- * this-week readings inside a 30-day window.
+ * A dependency-free bar chart. `recent` draws the last N bars in maroon and
+ * the older ones in cream, to set this week apart inside a month. The figure
+ * is named for a screen reader by its lowest and highest values.
  */
 export function MiniChart({
   values,
   recent,
   height = 80,
-  className,
+  label,
 }: {
   values: number[];
   recent?: number;
   height?: number;
-  className?: string;
+  label: string;
 }) {
   if (!values || values.length < 2) {
     return (
-      <p className={cn('py-4 text-center text-[12px] text-gray-400', className)}>
-        Not enough readings to chart a trend yet.
-      </p>
+      <Text variant="caption" tone="muted" className="py-4 text-center">
+        Not enough readings for a trend yet.
+      </Text>
     );
   }
   const min = Math.min(...values);
@@ -103,14 +157,21 @@ export function MiniChart({
   const recentFrom = typeof recent === 'number' ? values.length - recent : -1;
 
   return (
-    <div className={cn('flex items-end gap-1', className)} style={{ height }}>
+    <div
+      role="img"
+      aria-label={`${label}: ${values.length} readings, lowest ${min}, highest ${max}`}
+      className="flex items-end gap-1"
+      style={{ height }}
+    >
       {values.map((v, i) => {
         const barH = Math.max(6, ((v - min) / range) * (height - 8));
         const highlighted = typeof recent === 'number' ? i >= recentFrom : true;
         return (
           <div
+            // Bars are positions on a time axis: they never reorder.
+            // eslint-disable-next-line react/no-array-index-key
             key={i}
-            className={cn('flex-1 rounded-t-sm', highlighted ? 'bg-primary-500' : 'bg-primary-200')}
+            className={cn('flex-1 rounded-t-sm', highlighted ? 'bg-primary' : 'bg-band')}
             style={{ height: `${barH}px` }}
           />
         );
@@ -119,32 +180,15 @@ export function MiniChart({
   );
 }
 
-/* ─────────────────────────── Load / error UI ────────────────────────── */
-
-export function LoadingRows({ count = 3, className }: { count?: number; className?: string }) {
+export function LoadingRows({ count = 3, height = 80 }: { count?: number; height?: number }) {
   return (
-    <div className={cn('space-y-3', className)}>
-      {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="h-20 animate-pulse rounded-2xl bg-gray-100" />
+    <div className="flex flex-col gap-3">
+      {[0, 1, 2, 3, 4, 5].slice(0, count).map((n) => (
+        <Skeleton key={n} height={height} radius={16} />
       ))}
     </div>
   );
 }
-
-export function ErrorRetry({ message, onRetry }: { message?: string; onRetry: () => void }) {
-  return (
-    <div className={cn(cardClass, 'p-6 text-center')}>
-      <p className="mb-3 text-[13px] text-gray-600">
-        {message ?? "We couldn't load this right now. Please try again — your data is safe."}
-      </p>
-      <Button variant="secondary" size="sm" onClick={onRetry}>
-        Retry
-      </Button>
-    </div>
-  );
-}
-
-/* ─────────────────────── Marzi media upload (web) ───────────────────── */
 
 /** The care portal's uploads, through the shared media uploader. */
 export function uploadViaCareMedia(

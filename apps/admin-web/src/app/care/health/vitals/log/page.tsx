@@ -2,15 +2,17 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useState } from 'react';
+import { Suspense, useState, type FormEvent } from 'react';
 
-import { showToast } from '@marzi/ui-web';
+import { Button, SegmentedControl, TextField, showToast } from '@marzi/ui-web';
 
-import { CareHeader, CareBody } from '@/components/care/chrome';
-import { Button, Field, Textarea, cn } from '@/components/primitives';
+import { CareBody, CareHeader } from '@/components/care/chrome';
 import { careApi } from '@/lib/care-api';
+import { VITAL_TYPES, isVitalType, vitalError, type VitalType } from '@/lib/care-health';
 
-import { VITAL_META, VITAL_TYPES, isVitalType, type VitalType } from '../../_components';
+import { VITAL_META } from '../../_components';
+
+const TABS = VITAL_TYPES.map((t) => ({ value: t, label: VITAL_META[t].short }));
 
 function LogVitalInner() {
   const router = useRouter();
@@ -21,7 +23,11 @@ function LogVitalInner() {
   const [type, setType] = useState<VitalType>(isVitalType(initial) ? initial : 'bp');
   const [value, setValue] = useState('');
   const [notes, setNotes] = useState('');
+  // The error shows once the reader has left the field or tried to save,
+  // not while they are still typing the first digit.
+  const [touched, setTouched] = useState(false);
   const meta = VITAL_META[type];
+  const error = vitalError(type, value);
 
   const { mutate, isPending } = useMutation({
     mutationFn: () =>
@@ -34,86 +40,52 @@ function LogVitalInner() {
       router.back();
     },
     onError: (err: Error) =>
-      showToast({ message: err.message ?? 'Could not save reading.', tone: 'danger' }),
+      showToast({ message: err.message || 'We couldn’t save that. Try again.', tone: 'danger' }),
   });
 
-  const onSubmit = (e: React.FormEvent) => {
+  const onSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (!value.trim()) {
-      showToast({ message: 'Please enter a value.', tone: 'danger' });
-      return;
-    }
-    mutate();
+    setTouched(true);
+    if (!error) mutate();
   };
 
   return (
     <>
-      <CareHeader title="Log reading" back />
-
+      <CareHeader title="Add a reading" back />
       <CareBody>
-        <form onSubmit={onSubmit} className="space-y-6">
-          {/* Vital type */}
-          <div>
-            <p className="mb-2 text-[13px] font-medium text-gray-800">Vital type</p>
-            <div className="grid grid-cols-2 gap-2">
-              {VITAL_TYPES.map((t) => {
-                const m = VITAL_META[t];
-                const active = type === t;
-                return (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => {
-                      setType(t);
-                      setValue('');
-                    }}
-                    className={cn(
-                      'flex h-11 items-center justify-center gap-2 rounded-xl border transition-colors',
-                      active
-                        ? 'border-primary-600 bg-primary-600 text-white'
-                        : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300',
-                    )}
-                  >
-                    <m.Icon className="h-4 w-4" />
-                    <span className="text-[13px] font-semibold">{m.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Value */}
-          <Field
-            label="Reading"
+        <form noValidate onSubmit={onSubmit} className="flex flex-col gap-6">
+          <SegmentedControl
+            accessibilityLabel="What are you recording?"
+            options={TABS}
+            value={type}
+            onChange={(t) => {
+              setType(t);
+              setValue('');
+              setTouched(false);
+            }}
+          />
+          <TextField
+            id="care-vital-value"
+            label={`${meta.label} (${meta.unit})`}
+            hint={type === 'bp' ? 'Top number, a slash, then the bottom number.' : undefined}
+            placeholder={meta.placeholder}
+            keyboardType={type === 'sugar' || type === 'spo2' ? 'number-pad' : 'default'}
+            value={value}
+            onChangeText={setValue}
+            onBlur={() => setTouched(true)}
+            error={touched && error ? error : undefined}
             required
-            hint={type === 'bp' ? 'Enter as systolic/diastolic, e.g. 120/80' : undefined}
-          >
-            <div className="flex h-12 overflow-hidden rounded-xl border border-gray-300 bg-white focus-within:border-primary-500 focus-within:ring-4 focus-within:ring-primary-100">
-              <input
-                value={value}
-                onChange={(e) => setValue(e.target.value)}
-                placeholder={meta.placeholder}
-                inputMode={type === 'bp' ? 'text' : 'decimal'}
-                className="flex-1 px-4 text-[18px] font-bold text-gray-900 outline-none"
-                autoFocus
-              />
-              <span className="flex items-center border-l border-gray-200 bg-gray-50 px-4 text-[13px] text-gray-500">
-                {meta.unit}
-              </span>
-            </div>
-          </Field>
-
-          {/* Notes */}
-          <Field label="Notes" hint="Optional">
-            <Textarea
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Any context or notes…"
-              rows={3}
-            />
-          </Field>
-
-          <Button type="submit" fullWidth loading={isPending} className="h-12 rounded-xl">
+          />
+          <TextField
+            id="care-vital-notes"
+            label="Notes (optional)"
+            placeholder="For example: after breakfast"
+            value={notes}
+            onChangeText={setNotes}
+            rows={3}
+            multiline
+          />
+          <Button type="submit" size="lg" fullWidth loading={isPending}>
             {isPending ? 'Saving…' : 'Save reading'}
           </Button>
         </form>
@@ -124,7 +96,7 @@ function LogVitalInner() {
 
 export default function LogVitalPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-gray-50" />}>
+    <Suspense fallback={<CareHeader title="Add a reading" back />}>
       <LogVitalInner />
     </Suspense>
   );
