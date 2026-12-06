@@ -2,24 +2,18 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams, Stack } from 'expo-router';
 import { useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  ScrollView,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Text } from '@marzi/ui-native';
+import { radiusRoles } from '@marzi/tokens/native';
+import { Button, Card, Text, TextField, useDesignSystem } from '@marzi/ui-native';
 
 import { swallow } from '@societyos/mobile-core';
 
 import { QueryScreen } from '../../../src/components/QueryScreen';
 import { PhotoPicker } from '../../../src/components/task/PhotoPicker';
+import { StepHeading, TaskActionFrame } from '../../../src/components/task/TaskActionFrame';
 import { TaskSummaryCard } from '../../../src/components/task/TaskSummaryCard';
-import { AppHeader, Card } from '../../../src/components/ui';
 import { usePhotoAttachments } from '../../../src/hooks/usePhotoAttachments';
 import { useRefreshTask, useTask } from '../../../src/hooks/useTask';
 import { api } from '../../../src/lib/api';
@@ -40,19 +34,21 @@ export default function CompleteWorkScreen() {
   });
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   // `busy` disables the button only after a re-render; a fast double tap got
   // in before it and submitted twice.
   const submitting = useRef(false);
+  const release = () => {
+    submitting.current = false;
+    setBusy(false);
+  };
   const [done, setDone] = useState(false);
 
   const handleComplete = async () => {
-    if (submitting.current) return;
-    if (after.photos.length === 0) {
-      Alert.alert('Photo required', 'Take at least one photo of the finished work.');
-      return;
-    }
+    if (submitting.current || after.photos.length === 0) return;
     submitting.current = true;
     setBusy(true);
+    setError(null);
     try {
       // Already-uploaded photos are skipped on a retry (see usePhotoAttachments).
       const photoUrls = await after.uploadAll();
@@ -66,111 +62,103 @@ export default function CompleteWorkScreen() {
       void swallow(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
       setDone(true);
     } catch (e: unknown) {
-      Alert.alert("Couldn't complete", e instanceof Error ? e.message : 'Please try again.');
+      setError(e instanceof Error && e.message ? e.message : 'Please try again.');
     } finally {
-      submitting.current = false;
-      setBusy(false);
+      release();
     }
   };
 
-  if (done) {
-    return (
-      <SafeAreaView className="flex-1 items-center justify-center bg-white px-8 dark:bg-gray-950">
-        <Stack.Screen options={{ headerShown: false }} />
-        <View className="mb-6 h-20 w-20 items-center justify-center rounded-full bg-green-100 dark:bg-green-950/60">
-          <Ionicons name="checkmark-circle" size={48} color="#15803D" />
-        </View>
-        <Text className="mb-2 text-center font-heading text-2xl text-gray-900 dark:text-gray-100">
-          Work completed
-        </Text>
-        <Text className="mb-8 text-center text-sm text-gray-500 dark:text-gray-400">
-          Waiting for the resident to confirm. You'll be notified once they do.
-        </Text>
-        <TouchableOpacity
-          onPress={() => router.back()}
-          accessibilityRole="button"
-          className="w-full items-center rounded-full bg-primary-500 px-8 py-4 dark:bg-primary-600"
-          style={{ minHeight: 56 }}
-        >
-          <Text className="font-bold text-base text-white">Back to tasks</Text>
-        </TouchableOpacity>
-      </SafeAreaView>
-    );
-  }
+  if (done) return <CompletedScreen />;
 
   const ready = after.photos.length > 0;
 
   return (
     <QueryScreen query={query} title="Complete work">
-      {(task) => (
-        <SafeAreaView edges={['top']} className="flex-1 bg-white dark:bg-gray-950">
-          <Stack.Screen options={{ headerShown: false }} />
-          <AppHeader title="Complete work" />
-
-          <ScrollView
-            className="flex-1"
-            contentContainerClassName="p-5 gap-4"
-            keyboardShouldPersistTaps="handled"
+      {(task) => {
+        const started = task.status === 'IN_PROGRESS';
+        let hint: string | null = null;
+        if (!started) hint = 'Start the task before completing it.';
+        else if (!ready) hint = 'Take at least one after photo first.';
+        return (
+          <TaskActionFrame
+            testID="staff-task-complete"
+            title="Complete work"
+            action={{
+              label: 'Mark complete',
+              icon: 'checkmark-done',
+              onPress: () => void handleComplete(),
+              disabled: busy || !ready || !started,
+              loading: busy,
+            }}
+            error={error ? { title: 'Couldn’t complete', body: error } : null}
+            hint={hint}
           >
             <TaskSummaryCard task={task} />
 
             <Card padding="lg">
-              <View className="mb-1 flex-row items-center justify-between">
-                <Text className="font-semibold text-gray-900 dark:text-gray-100">After photos</Text>
-                <Text className="text-xs text-gray-400 dark:text-gray-500">
-                  {after.photos.length}/{MAX_PHOTOS}
-                </Text>
-              </View>
-              <Text className="mb-4 text-xs text-gray-500 dark:text-gray-400">
-                Required — show the finished work.
+              <StepHeading
+                title="After photos"
+                detail={`${after.photos.length} of ${MAX_PHOTOS}`}
+              />
+              <Text variant="body" tone="muted" style={styles.lead}>
+                Required. Show the finished work.
               </Text>
               <PhotoPicker attachments={after} label="Tap to take an after photo" disabled={busy} />
             </Card>
 
             <Card padding="lg">
-              <Text className="mb-3 font-semibold text-gray-900 dark:text-gray-100">
-                Work notes
-              </Text>
-              <TextInput
+              <TextField
+                label="Work notes (optional)"
                 value={notes}
                 onChangeText={setNotes}
                 placeholder="Describe what was done…"
-                placeholderTextColor="#9CA3AF"
                 maxLength={1000}
-                className="rounded-xl bg-gray-100 p-4 text-sm text-gray-900 dark:bg-gray-800 dark:text-gray-100"
-                style={{ minHeight: 100, textAlignVertical: 'top' }}
                 multiline
+                lines={4}
               />
             </Card>
-          </ScrollView>
-
-          <View className="border-t border-gray-200 bg-white px-5 py-4 dark:border-gray-800 dark:bg-gray-900">
-            <TouchableOpacity
-              onPress={() => void handleComplete()}
-              disabled={busy || !ready || task.status !== 'IN_PROGRESS'}
-              accessibilityRole="button"
-              accessibilityState={{ disabled: busy || !ready, busy }}
-              className={`flex-row items-center justify-center rounded-full py-4 ${
-                ready ? 'bg-primary-500 dark:bg-primary-600' : 'bg-gray-200 dark:bg-gray-700'
-              }`}
-              style={{ minHeight: 56 }}
-            >
-              {busy ? (
-                <ActivityIndicator color="#fff" />
-              ) : (
-                <>
-                  <Ionicons name="checkmark-done" size={18} color={ready ? '#fff' : '#9CA3AF'} />
-                  <Text
-                    className={`ml-2 font-bold text-base ${ready ? 'text-white' : 'text-gray-400'}`}
-                  >
-                    {task.status === 'IN_PROGRESS' ? 'Mark complete' : 'Start the task first'}
-                  </Text>
-                </>
-              )}
-            </TouchableOpacity>
-          </View>
-        </SafeAreaView>
-      )}
+          </TaskActionFrame>
+        );
+      }}
     </QueryScreen>
   );
 }
+
+function CompletedScreen() {
+  const ds = useDesignSystem();
+  const tone = ds.tones.success;
+  return (
+    <SafeAreaView
+      testID="staff-task-completed"
+      style={[styles.fill, styles.centred, { backgroundColor: ds.colors.background }]}
+    >
+      <Stack.Screen options={{ headerShown: false }} />
+      <View style={[styles.centred, styles.done, { padding: ds.sizes.screenPadding }]}>
+        <View style={[styles.circle, styles.centred, { backgroundColor: tone.surface }]}>
+          <Ionicons name="checkmark-circle" size={48} color={tone.ink} />
+        </View>
+        <Text variant="title1" accessibilityRole="header" style={styles.centredText}>
+          Work completed
+        </Text>
+        <Text variant="body" tone="muted" style={styles.centredText}>
+          Waiting for the resident to confirm. You’ll be told once they do.
+        </Text>
+        <View style={styles.full}>
+          <Button size="lg" fullWidth onPress={() => router.back()}>
+            Back to tasks
+          </Button>
+        </View>
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  full: { alignSelf: 'stretch', marginTop: 16 },
+  centred: { alignItems: 'center', justifyContent: 'center' },
+  centredText: { textAlign: 'center' },
+  lead: { marginBottom: 12 },
+  done: { gap: 12 },
+  circle: { width: 80, height: 80, borderRadius: radiusRoles.pill, marginBottom: 8 },
+});

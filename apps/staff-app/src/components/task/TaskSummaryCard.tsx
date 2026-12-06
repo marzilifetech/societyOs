@@ -1,11 +1,8 @@
-import { Ionicons } from '@expo/vector-icons';
-import { Linking, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, View, Linking } from 'react-native';
 
-import { Text } from '@marzi/ui-native';
+import { Card, IconButton, Text } from '@marzi/ui-native';
 
 import { flatLabel, type ServiceRequest } from '@societyos/api-client';
-
-import { Card } from '../ui/Card';
 
 /**
  * Who asked, which flat, and what — at the top of every task screen. The
@@ -25,36 +22,40 @@ export function TaskSummaryCard({
   const floor = task.resident?.flat?.floor;
 
   return (
-    <Card padding="lg">
-      <Text className="mb-1 text-xs uppercase tracking-wider text-gray-500 dark:text-gray-400">
-        {task.category}
-      </Text>
-      <View className="flex-row items-center">
-        <View className="flex-1">
-          <Text className="font-semibold text-base text-gray-900 dark:text-gray-100">
-            {name}
-            {flat ? ` · Flat ${flat}` : ''}
-          </Text>
-          {typeof floor === 'number' ? (
-            <Text className="mt-0.5 text-xs text-gray-400 dark:text-gray-500">Floor {floor}</Text>
+    <Card padding="lg" testID="task-summary">
+      <View style={styles.gap}>
+        <Text variant="overline" tone="muted">
+          {task.category}
+        </Text>
+        <View style={styles.row}>
+          <View style={styles.flex1}>
+            <Text variant="bodyStrong">
+              {name}
+              {flat ? ` · Flat ${flat}` : ''}
+            </Text>
+            {typeof floor === 'number' ? (
+              <Text variant="caption" tone="muted">
+                Floor {floor}
+              </Text>
+            ) : null}
+          </View>
+          {showCall && phone ? (
+            <IconButton
+              tone="primary"
+              icon="call"
+              accessibilityLabel={`Call ${name}`}
+              onPress={() => void Linking.openURL(`tel:${phone}`)}
+            />
           ) : null}
         </View>
-        {showCall && phone ? (
-          <TouchableOpacity
-            onPress={() => void Linking.openURL(`tel:${phone}`)}
-            accessibilityRole="button"
-            accessibilityLabel={`Call ${name}`}
-            className="h-11 w-11 items-center justify-center rounded-full bg-green-600"
-          >
-            <Ionicons name="call" size={20} color="#fff" />
-          </TouchableOpacity>
-        ) : null}
+        {task.description ? <Text variant="body">{task.description}</Text> : null}
       </View>
-      {task.description ? (
-        <Text className="mt-2 text-sm leading-5 text-gray-600 dark:text-gray-300">
-          {task.description}
-        </Text>
-      ) : null}
     </Card>
   );
 }
+
+const styles = StyleSheet.create({
+  gap: { gap: 6 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  flex1: { flex: 1 },
+});

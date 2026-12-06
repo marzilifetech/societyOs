@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { Modal, View, TouchableOpacity, Dimensions, Animated } from 'react-native';
+import { Modal, View, Dimensions, Animated, StyleSheet } from 'react-native';
 import {
   GestureHandlerRootView,
   PinchGestureHandler,
@@ -7,7 +7,8 @@ import {
   type PinchGestureHandlerStateChangeEvent,
 } from 'react-native-gesture-handler';
 
-import { Text } from '@marzi/ui-native';
+import { palettes } from '@marzi/tokens/native';
+import { IconButton, Tappable, Text } from '@marzi/ui-native';
 
 /**
  * Full-screen photo viewer with pinch-to-zoom.
@@ -37,6 +38,9 @@ type Props = {
 };
 
 const MIN_SCALE = 0.5;
+
+/** A photo is viewed on black whatever the theme, so the chrome takes the dark palette's roles. */
+const VIEWER = palettes.dark;
 
 export function PhotoViewer({ visible, uri, onClose }: Props) {
   const { width, height } = Dimensions.get('window');
@@ -87,12 +91,14 @@ export function PhotoViewer({ visible, uri, onClose }: Props) {
 
   return (
     <Modal visible={visible} animationType="fade" transparent onRequestClose={resetAndClose}>
-      <GestureHandlerRootView style={{ flex: 1 }}>
-        <View className="flex-1 bg-black">
-          <TouchableOpacity
-            className="flex-1 items-center justify-center"
+      <GestureHandlerRootView style={styles.fill}>
+        <View style={[styles.fill, { backgroundColor: VIEWER.scrim }]}>
+          {/* Tapping the backdrop closes too; the named button below is the
+              way a screen reader closes it. */}
+          <Tappable
+            accessible={false}
             onPress={resetAndClose}
-            activeOpacity={1}
+            style={[styles.fill, styles.centred]}
           >
             {uri ? (
               <PinchGestureHandler
@@ -106,19 +112,27 @@ export function PhotoViewer({ visible, uri, onClose }: Props) {
                 />
               </PinchGestureHandler>
             ) : (
-              <Text className="text-white">No image</Text>
+              <Text variant="body" style={{ color: VIEWER.foreground }}>
+                No image
+              </Text>
             )}
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={resetAndClose}
-            accessibilityRole="button"
-            accessibilityLabel="Close photo"
-            className="absolute top-12 right-6 bg-white/20 rounded-full w-10 h-10 items-center justify-center"
-          >
-            <Text className="text-white text-lg">✕</Text>
-          </TouchableOpacity>
+          </Tappable>
+          <View style={styles.close}>
+            <IconButton
+              tone="inverse"
+              icon="close"
+              accessibilityLabel="Close photo"
+              onPress={resetAndClose}
+            />
+          </View>
         </View>
       </GestureHandlerRootView>
     </Modal>
   );
 }
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  centred: { alignItems: 'center', justifyContent: 'center' },
+  close: { position: 'absolute', top: 48, right: 20 },
+});
