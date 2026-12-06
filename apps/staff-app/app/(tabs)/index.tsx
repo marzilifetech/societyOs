@@ -234,7 +234,9 @@ export default function StaffHomeScreen() {
   const shiftStart = todayShift?.startTime ?? '09:00';
   const shiftEnd = todayShift?.endTime ?? '18:00';
   const designation = designationLabel(staffProfile?.designation);
-  const locale = i18nInstance.language === 'en' ? 'en-IN' : `${i18nInstance.language}-IN`;
+  // Before i18n has a language, en-IN: `undefined-IN` throws in toLocale*.
+  const lang = i18nInstance.language;
+  const locale = !lang || lang === 'en' ? 'en-IN' : `${lang}-IN`;
 
   let activeTasks;
   if (loadingTasks) {

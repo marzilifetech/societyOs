@@ -7,7 +7,13 @@
  * What would make these fail: a cancelled or closed job counted as work to
  * do; either shown as "Pending"; a closed job not counted as done.
  */
-import { isActiveTask, isDoneTask, taskStatusKey, taskTone } from '../src/lib/task-status';
+import {
+  isActiveTask,
+  isDoneTask,
+  taskStatusKey,
+  taskStatusTone,
+  taskTone,
+} from '../src/lib/task-status';
 
 describe('isActiveTask', () => {
   it('work still to do', () => {
@@ -47,5 +53,25 @@ describe('taskTone', () => {
     expect(taskTone('CLOSED').label).toBe('Closed');
     expect(taskTone('CANCELLED').label).toBe('Cancelled');
     expect(taskTone('IN_PROGRESS').label).toBe('In Progress');
+  });
+});
+
+describe('taskStatusTone', () => {
+  it('uses the shared task tones from the design system', () => {
+    expect(taskStatusTone('PENDING')).toBe('info');
+    expect(taskStatusTone('ASSIGNED')).toBe('info');
+    expect(taskStatusTone('IN_PROGRESS')).toBe('progress');
+    expect(taskStatusTone('COMPLETED')).toBe('success');
+    expect(taskStatusTone('REJECTED')).toBe('danger');
+  });
+
+  it('a closed job reads as done and a cancelled one as over, neither as pending', () => {
+    expect(taskStatusTone('CLOSED')).toBe('success');
+    expect(taskStatusTone('CANCELLED')).toBe('neutral');
+  });
+
+  it('an unknown status looks like pending work, as its label does', () => {
+    expect(taskStatusTone('SOMETHING_NEW')).toBe('info');
+    expect(taskStatusTone(undefined)).toBe('info');
   });
 });
