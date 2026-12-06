@@ -1,12 +1,11 @@
 'use client';
 
 import { CalendarDays, FileText, HeartPulse, Home, LogOut, Pill, Stethoscope } from 'lucide-react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
-import { Banner, Button, Heading, IconButton, Text, cn } from '@marzi/ui-web';
+import { Banner, Button, Heading, IconButton, Text } from '@marzi/ui-web';
 
-import { BottomNav, CareBody } from '@/components/care/chrome';
+import { BottomNav, CareBody, CareTile } from '@/components/care/chrome';
 import { returnToResidentApp, useInResidentApp } from '@/lib/care-shell';
 import { useCareAuth } from '@/store/care-auth.store';
 
@@ -107,32 +106,7 @@ export default function CareHome() {
         <ul className="grid grid-cols-2 gap-3">
           {QUICK.map((q) => (
             <li key={q.href}>
-              <Link
-                href={q.href}
-                className={cn(
-                  'flex h-full flex-col gap-3 rounded-card border border-card-border bg-card p-4 text-card-foreground shadow-card',
-                  'transition duration-fast ease-out-marzi hover:shadow-card-raised motion-safe:active:scale-press',
-                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
-                )}
-              >
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    'flex size-12 items-center justify-center rounded-control [&_svg]:size-6',
-                    q.tint,
-                  )}
-                >
-                  <q.icon />
-                </span>
-                <span className="flex flex-col gap-0.5">
-                  <Text as="span" variant="bodyStrong">
-                    {q.title}
-                  </Text>
-                  <Text as="span" variant="caption" tone="muted">
-                    {q.desc}
-                  </Text>
-                </span>
-              </Link>
+              <CareTile {...q} />
             </li>
           ))}
         </ul>

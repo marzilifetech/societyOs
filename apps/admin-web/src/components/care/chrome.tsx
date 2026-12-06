@@ -4,7 +4,7 @@ import { ChevronLeft, Home, Stethoscope, HeartPulse } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 
-import { cn } from '@/components/primitives';
+import { Text, cn } from '@marzi/ui-web';
 
 /**
  * Mobile-first app bar. `back` shows a chevron that pops the router; `right`
@@ -119,4 +119,61 @@ export function CareBody({
   className?: string;
 }) {
   return <main className={cn('px-4 pb-28 pt-4', className)}>{children}</main>;
+}
+
+/**
+ * The bar that holds a screen's main action, pinned above the home indicator.
+ * Screens with one use it instead of the bottom tabs.
+ */
+export function CareFooter({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="sticky bottom-0 z-10 flex flex-col gap-2 border-t border-border bg-card/95 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+      {children}
+    </div>
+  );
+}
+
+/** A large labelled shortcut: icon on a role colour, title, one line of help. */
+export function CareTile({
+  href,
+  title,
+  desc,
+  icon: Icon,
+  tint,
+}: {
+  href: string;
+  title: string;
+  desc: string;
+  icon: React.ComponentType<{ className?: string }>;
+  /** A surface + ink pair, e.g. `bg-tone-info text-tone-info-ink`. */
+  tint: string;
+}) {
+  return (
+    <Link
+      href={href}
+      className={cn(
+        'flex h-full flex-col gap-3 rounded-card border border-card-border bg-card p-4 text-card-foreground shadow-card',
+        'transition duration-fast ease-out-marzi hover:shadow-card-raised motion-safe:active:scale-press',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+      )}
+    >
+      <span
+        aria-hidden="true"
+        className={cn(
+          'flex size-12 items-center justify-center rounded-control [&_svg]:size-6',
+          tint,
+        )}
+      >
+        <Icon />
+      </span>
+      <span className="flex flex-col gap-0.5">
+        <Text as="span" variant="bodyStrong">
+          {title}
+        </Text>
+        <Text as="span" variant="caption" tone="muted">
+          {desc}
+        </Text>
+      </span>
+    </Link>
+  );
 }

@@ -1,231 +1,301 @@
 'use client';
 
-import { Star } from 'lucide-react';
+import { Star, Stethoscope } from 'lucide-react';
+import { useEffect, useState } from 'react';
 
-import { cn } from '@/components/primitives';
+import { Button, ChipGroup, Dialog, Skeleton, Text, TextField, cn } from '@marzi/ui-web';
 
-/* ------------------------------------------------------------------ */
-/* Shared types (derived from how the resident-app medical screens use  */
-/* the endpoints — kept permissive where the payload is uncertain).     */
-/* ------------------------------------------------------------------ */
+import { CANCEL_REASONS, type DateOption, type Slot } from '@/lib/care-medical';
+import { plural } from '@/lib/display';
 
-export type AppointmentStatus = 'BOOKED' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW';
-
-export interface Doctor {
-  id: string;
-  name: string;
-  specialization?: string;
-  designation?: string;
-  qualification?: string;
-  qualifications?: string;
-  rating?: number;
-  nextSlot?: string;
-  photoUrl?: string;
-  isAvailable?: boolean;
-}
-
-export interface Review {
-  id: string;
-  rating: number;
-  comment?: string;
-  residentName?: string;
-  createdAt?: string;
-}
-
-export interface DoctorDetail extends Doctor {
-  bio?: string;
-  availableDays?: string[];
-  avgRating?: number;
-  ratingCount?: number;
-  reviews?: Review[];
-}
-
-export interface EmergencyContact {
-  id: string;
-  name: string;
-  phone: string;
-  role?: string;
-}
-
-export interface Slot {
-  timeSlot: string;
-  available: boolean;
-}
-
-export interface Appointment {
-  id: string;
-  doctor?: { name?: string; designation?: string; specialization?: string };
-  doctorId?: string;
-  date: string;
-  timeSlot: string;
-  status: AppointmentStatus;
-  notes?: string;
-  reason?: string;
-  rating?: number;
-  cancellable?: boolean;
-}
-
-/* ------------------------------------------------------------------ */
-/* Helpers                                                             */
-/* ------------------------------------------------------------------ */
-
-/** Doctor's primary label — designation or specialization, whichever exists. */
-export function doctorSpeciality(d?: {
-  specialization?: string;
-  designation?: string;
-}): string | undefined {
-  return d?.specialization ?? d?.designation;
-}
-
-/** Doctor's qualification line — either spelling the backend may use. */
-export function doctorQualification(d?: {
-  qualification?: string;
-  qualifications?: string;
-}): string | undefined {
-  return d?.qualification ?? d?.qualifications;
-}
-
-export const isUpcoming = (s: AppointmentStatus) => s === 'BOOKED' || s === 'CONFIRMED';
-
-export type StatusMeta = {
-  tone: 'neutral' | 'success' | 'warning' | 'danger' | 'info';
-  label: string;
-};
-
-export function statusMeta(status: AppointmentStatus): StatusMeta {
-  switch (status) {
-    case 'BOOKED':
-    case 'CONFIRMED':
-      return { tone: 'info', label: 'Upcoming' };
-    case 'COMPLETED':
-      return { tone: 'success', label: 'Completed' };
-    case 'CANCELLED':
-      return { tone: 'danger', label: 'Cancelled' };
-    case 'NO_SHOW':
-      return { tone: 'neutral', label: 'No-show' };
-    default:
-      return { tone: 'neutral', label: status };
-  }
-}
-
-/** Local YYYY-MM-DD for a Date (avoids UTC off-by-one). */
-export function toLocalIso(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
-    d.getDate(),
-  ).padStart(2, '0')}`;
-}
-
-export interface DateOption {
-  label: string; // weekday abbr, e.g. "Mon"
-  day: string; // date number, e.g. "14"
-  value: string; // YYYY-MM-DD
-}
-
-/** 7 days starting today, for the horizontal date strip. */
-export function getDateOptions(): DateOption[] {
-  return Array.from({ length: 7 }, (_, i) => {
-    const d = new Date();
-    d.setDate(d.getDate() + i);
-    return {
-      label: d.toLocaleDateString('en-IN', { weekday: 'short' }),
-      day: String(d.getDate()),
-      value: toLocalIso(d),
-    };
-  });
-}
-
-/** True when YYYY-MM-DD is today (local time). */
-export function isToday(dateIso: string): boolean {
-  return dateIso === toLocalIso(new Date());
-}
-
-/** Drop slots that have already passed when the selected date is today. */
-export function filterPastTimeSlots(slots: Slot[], dateIso: string): Slot[] {
-  if (!isToday(dateIso)) return slots;
-  const now = new Date();
-  const nowMinutes = now.getHours() * 60 + now.getMinutes();
-  return slots.filter((slot) => {
-    const match = slot.timeSlot.match(/(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
-    if (!match) return true;
-    let hours = parseInt(match[1], 10);
-    const minutes = parseInt(match[2], 10);
-    const meridiem = match[3]?.toUpperCase();
-    if (meridiem === 'PM' && hours < 12) hours += 12;
-    if (meridiem === 'AM' && hours === 12) hours = 0;
-    return hours * 60 + minutes > nowMinutes;
-  });
-}
-
-/** "14 August 2026, 10:00 AM" (falls back gracefully on bad input). */
-export function fmtDateTime(iso: string, slot?: string): string {
-  const d = new Date(iso);
-  if (isNaN(d.getTime())) return slot ? `${iso}, ${slot}` : iso;
-  const month = d.toLocaleDateString('en-US', { month: 'long' });
-  const base = `${d.getDate()} ${month} ${d.getFullYear()}`;
-  return slot ? `${base}, ${slot}` : base;
-}
-
-/** "14 August" (short form). */
-export function fmtDate(iso: string): string {
-  const d = new Date(iso);
-  if (isNaN(d.getTime())) return iso;
-  const month = d.toLocaleDateString('en-US', { month: 'long' });
-  return `${d.getDate()} ${month}`;
-}
-
-/* ------------------------------------------------------------------ */
-/* Presentational bits                                                */
-/* ------------------------------------------------------------------ */
-
-/** Read-only star row. */
-export function Stars({
-  value,
-  className,
-  starClassName,
-}: {
-  value: number;
-  className?: string;
-  starClassName?: string;
-}) {
+/** A doctor's photo, or a stethoscope on the band colour when there is none. */
+export function DoctorAvatar({ photoUrl, size = 'md' }: { photoUrl?: string; size?: 'md' | 'lg' }) {
   return (
-    <div className={cn('flex items-center gap-0.5', className)}>
-      {[1, 2, 3, 4, 5].map((s) => (
-        <Star
-          key={s}
-          className={cn(
-            'h-4 w-4',
-            s <= Math.round(value)
-              ? 'fill-amber-400 text-amber-400'
-              : 'fill-gray-200 text-gray-200',
-            starClassName,
-          )}
-        />
-      ))}
-    </div>
+    <span
+      aria-hidden="true"
+      className={cn(
+        'flex shrink-0 items-center justify-center overflow-hidden rounded-card bg-band text-primary-ink',
+        size === 'lg' ? 'size-20 [&_svg]:size-9' : 'size-14 [&_svg]:size-7',
+      )}
+    >
+      {photoUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={photoUrl} alt="" className="size-full object-cover" />
+      ) : (
+        <Stethoscope />
+      )}
+    </span>
   );
 }
 
-/** Interactive 1–5 star picker. */
+/** Read-only star row, with the number written out for a screen reader. */
+export function Stars({ value }: { value: number }) {
+  const filled = Math.round(value);
+  return (
+    <span className="flex items-center gap-0.5" role="img" aria-label={`${value} out of 5 stars`}>
+      {[1, 2, 3, 4, 5].map((s) => (
+        <Star
+          key={s}
+          aria-hidden="true"
+          className={cn(
+            'size-4',
+            s <= filled ? 'fill-warning text-warning' : 'fill-muted text-muted',
+          )}
+        />
+      ))}
+    </span>
+  );
+}
+
+/** 1–5 stars, one choice: a radio group, so the current rating is announced. */
 export function StarRating({ value, onChange }: { value: number; onChange: (v: number) => void }) {
   return (
-    <div className="flex items-center gap-1.5">
+    <div role="radiogroup" aria-label="Your rating" className="flex items-center gap-1">
       {[1, 2, 3, 4, 5].map((n) => {
-        const active = n <= value;
+        const lit = n <= value;
         return (
           <button
             key={n}
             type="button"
+            role="radio"
+            aria-checked={n === value}
+            aria-label={plural(n, 'star')}
             onClick={() => onChange(n)}
-            aria-label={`${n} star${n > 1 ? 's' : ''}`}
             className={cn(
-              'flex h-11 w-11 items-center justify-center rounded-full transition-colors',
-              active ? 'bg-primary-500 text-white' : 'bg-gray-100 text-gray-400 hover:bg-gray-200',
+              'flex size-12 items-center justify-center rounded-full transition-colors duration-fast',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              lit ? 'text-warning' : 'text-muted-foreground hover:bg-muted',
             )}
           >
-            <Star className={cn('h-5 w-5', active && 'fill-white')} />
+            <Star aria-hidden="true" className={cn('size-7', lit && 'fill-warning')} />
           </button>
         );
       })}
     </div>
+  );
+}
+
+const choiceClasses = (selected: boolean) =>
+  cn(
+    'flex shrink-0 flex-col items-center justify-center rounded-control border transition-colors duration-fast',
+    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+    selected
+      ? 'border-primary bg-primary text-primary-foreground'
+      : 'border-card-border bg-card text-foreground hover:bg-muted',
+  );
+
+/** A week of days to choose from, scrolling sideways. */
+export function DayStrip({
+  options,
+  value,
+  onChange,
+}: {
+  options: DateOption[];
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div role="radiogroup" aria-label="Date" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+      {options.map((opt) => {
+        const selected = value === opt.value;
+        return (
+          <button
+            key={opt.value}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            aria-label={opt.fullLabel}
+            onClick={() => onChange(opt.value)}
+            className={cn('min-h-[4.5rem] min-w-16 px-2', choiceClasses(selected))}
+          >
+            <span className="text-caption">{opt.label}</span>
+            <span className="text-title-3">{opt.day}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * The open times on a day. A taken slot is shown struck through and named
+ * "taken", so it is not told apart by colour alone.
+ */
+export function SlotGrid({
+  slots,
+  loading,
+  value,
+  onChange,
+}: {
+  slots: Slot[];
+  loading: boolean;
+  value: string | null;
+  onChange: (value: string) => void;
+}) {
+  if (loading) {
+    return (
+      <div className="flex flex-wrap gap-2">
+        {[0, 1, 2, 3].map((i) => (
+          <Skeleton key={i} width={112} height={48} />
+        ))}
+      </div>
+    );
+  }
+  if (slots.length === 0) {
+    return (
+      <Text variant="body" tone="muted" className="rounded-card bg-muted p-4 text-center">
+        No open times on this day. Try another date.
+      </Text>
+    );
+  }
+  return (
+    <div role="radiogroup" aria-label="Time" className="flex flex-wrap gap-2">
+      {slots.map((slot) => {
+        const selected = value === slot.timeSlot;
+        return (
+          <button
+            key={slot.timeSlot}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            aria-label={slot.available ? slot.timeSlot : `${slot.timeSlot}, taken`}
+            disabled={!slot.available}
+            onClick={() => onChange(slot.timeSlot)}
+            className={cn(
+              'min-h-12 min-w-28 px-4 text-label',
+              choiceClasses(selected),
+              'disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:line-through',
+            )}
+          >
+            {slot.timeSlot}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Asks why before cancelling. The reason is required; a comment is not. */
+export function CancelAppointmentDialog({
+  open,
+  pending,
+  onClose,
+  onConfirm,
+}: {
+  open: boolean;
+  pending: boolean;
+  onClose: () => void;
+  onConfirm: (body: { reason: string; comment?: string }) => void;
+}) {
+  const [reason, setReason] = useState<string | null>(null);
+  const [comment, setComment] = useState('');
+  useEffect(() => {
+    if (!open) {
+      setReason(null);
+      setComment('');
+    }
+  }, [open]);
+
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title="Cancel this appointment?"
+      description="Tell us why, so the doctor’s time can go to someone else."
+      footer={
+        <>
+          <Button
+            tone="destructive"
+            disabled={!reason}
+            loading={pending}
+            onPress={() => reason && onConfirm({ reason, comment: comment.trim() || undefined })}
+          >
+            Yes, cancel it
+          </Button>
+          <Button tone="ghost" onPress={onClose}>
+            Keep it
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        <ChipGroup
+          accessibilityLabel="Reason for cancelling"
+          options={CANCEL_REASONS.map((r) => ({ value: r, label: r }))}
+          value={reason ? [reason] : []}
+          onChange={(v) => setReason(v[0] ?? null)}
+        />
+        <TextField
+          id="care-cancel-comment"
+          label="Anything else? (optional)"
+          value={comment}
+          onChangeText={setComment}
+          maxLength={500}
+          rows={3}
+          multiline
+        />
+      </div>
+    </Dialog>
+  );
+}
+
+/** Stars and an optional review, after a completed visit. */
+export function RateAppointmentDialog({
+  open,
+  pending,
+  onClose,
+  onConfirm,
+}: {
+  open: boolean;
+  pending: boolean;
+  onClose: () => void;
+  onConfirm: (body: { rating: number; comment?: string }) => void;
+}) {
+  const [rating, setRating] = useState(0);
+  const [comment, setComment] = useState('');
+  useEffect(() => {
+    if (!open) {
+      setRating(0);
+      setComment('');
+    }
+  }, [open]);
+
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title="How was your visit?"
+      description="Your rating helps other residents choose a doctor."
+      footer={
+        <>
+          <Button
+            disabled={rating === 0}
+            loading={pending}
+            onPress={() => onConfirm({ rating, comment: comment.trim() || undefined })}
+          >
+            Send rating
+          </Button>
+          <Button tone="ghost" onPress={onClose}>
+            Not now
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col items-center gap-4">
+        <StarRating value={rating} onChange={setRating} />
+        <div className="w-full">
+          <TextField
+            id="care-rate-comment"
+            label="Write a review (optional)"
+            placeholder="What went well?"
+            value={comment}
+            onChangeText={setComment}
+            maxLength={1000}
+            rows={3}
+            multiline
+          />
+        </div>
+      </div>
+    </Dialog>
   );
 }

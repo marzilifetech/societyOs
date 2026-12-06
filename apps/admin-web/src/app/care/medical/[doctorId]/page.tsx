@@ -1,15 +1,103 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { Stethoscope, Info, CalendarDays, AlertCircle } from 'lucide-react';
+import { CalendarDays } from 'lucide-react';
 import { useParams, useRouter } from 'next/navigation';
 
-import { CareHeader } from '@/components/care/chrome';
-import { Button, EmptyState } from '@/components/primitives';
+import { Badge, Button, Card, ErrorState, Heading, Skeleton, Text } from '@marzi/ui-web';
+
+import { CareFooter, CareHeader } from '@/components/care/chrome';
 import { careApi } from '@/lib/care-api';
+import { doctorQualification, doctorSpeciality, type DoctorDetail } from '@/lib/care-medical';
 import { plural } from '@/lib/display';
 
-import { type DoctorDetail, Stars, doctorSpeciality, doctorQualification } from '../_components';
+import { DoctorAvatar, Stars } from '../_components';
+
+function Profile({ doctor }: { doctor: DoctorDetail }) {
+  const speciality = doctorSpeciality(doctor);
+  const qualification = doctorQualification(doctor);
+  const rated = typeof doctor.avgRating === 'number' && doctor.avgRating > 0;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <Card padding="lg" className="flex flex-col items-center gap-1 text-center">
+        <div className="mb-2">
+          <DoctorAvatar photoUrl={doctor.photoUrl} size="lg" />
+        </div>
+        <Heading level={2} className="text-title-3">
+          Dr. {doctor.name}
+        </Heading>
+        {speciality && (
+          <Text variant="body" className="text-primary-ink">
+            {speciality}
+          </Text>
+        )}
+        {qualification && (
+          <Text variant="caption" tone="muted">
+            {qualification}
+          </Text>
+        )}
+        {rated && (
+          <div className="mt-2 flex items-center gap-2">
+            <Stars value={doctor.avgRating!} />
+            <Text as="span" variant="caption" tone="muted">
+              {doctor.avgRating!.toFixed(1)}
+              {typeof doctor.ratingCount === 'number' &&
+                ` (${plural(doctor.ratingCount, 'review')})`}
+            </Text>
+          </div>
+        )}
+      </Card>
+
+      {doctor.bio && (
+        <Card padding="lg" className="flex flex-col gap-2">
+          <Heading level={3} className="text-headline">
+            About
+          </Heading>
+          <Text variant="body">{doctor.bio}</Text>
+        </Card>
+      )}
+
+      {doctor.availableDays?.length ? (
+        <Card padding="lg" className="flex flex-col gap-3">
+          <Heading level={3} className="text-headline">
+            Days available
+          </Heading>
+          <ul className="flex flex-wrap gap-2">
+            {doctor.availableDays.map((d) => (
+              <li key={d}>
+                <Badge tone="primary">{d}</Badge>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
+
+      {doctor.reviews?.length ? (
+        <section className="flex flex-col gap-3" aria-labelledby="care-reviews">
+          <Heading level={3} id="care-reviews" className="text-headline">
+            What residents say
+          </Heading>
+          <ul className="flex flex-col gap-3">
+            {doctor.reviews.map((r) => (
+              <li key={r.id}>
+                <Card className="flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <Text as="span" variant="bodyStrong">
+                      {r.residentName ?? 'A resident'}
+                    </Text>
+                    <Stars value={r.rating} />
+                  </div>
+                  {r.comment && <Text variant="body">{r.comment}</Text>}
+                </Card>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </div>
+  );
+}
 
 export default function DoctorProfile() {
   const params = useParams<{ doctorId: string }>();
@@ -27,132 +115,41 @@ export default function DoctorProfile() {
     enabled: !!doctorId,
   });
 
-  const speciality = doctorSpeciality(doctor);
-  const qualification = doctorQualification(doctor);
+  let body: React.ReactNode;
+  if (isLoading) {
+    body = (
+      <div className="flex flex-col gap-3">
+        <Skeleton height={224} radius={16} />
+        <Skeleton height={112} radius={16} />
+      </div>
+    );
+  } else if (isError || !doctor) {
+    body = (
+      <ErrorState
+        title="We couldn’t load this doctor"
+        body="Check your connection and try again."
+        onRetry={() => void refetch()}
+      />
+    );
+  } else {
+    body = <Profile doctor={doctor} />;
+  }
 
   return (
     <>
-      <CareHeader title="Doctor profile" back />
-      <main className="px-4 pb-32 pt-4">
-        {isLoading ? (
-          <div className="space-y-3">
-            <div className="h-48 animate-pulse rounded-2xl border border-gray-100 bg-white shadow-sm" />
-            <div className="h-28 animate-pulse rounded-2xl border border-gray-100 bg-white shadow-sm" />
-          </div>
-        ) : isError || !doctor ? (
-          <EmptyState
-            icon={<AlertCircle className="h-5 w-5" />}
-            title="Couldn't load doctor"
-            description="Something went wrong. Please try again."
-            action={
-              <Button variant="primary" size="sm" onClick={() => refetch()}>
-                Retry
-              </Button>
-            }
-          />
-        ) : (
-          <div className="space-y-4">
-            {/* Profile header card */}
-            <div className="flex flex-col items-center rounded-2xl border border-gray-100 bg-white p-5 text-center shadow-sm">
-              <div className="mb-3 flex h-20 w-20 items-center justify-center overflow-hidden rounded-2xl bg-primary-50 text-primary-700">
-                {doctor.photoUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={doctor.photoUrl} alt="" className="h-full w-full object-cover" />
-                ) : (
-                  <Stethoscope className="h-9 w-9" />
-                )}
-              </div>
-              <h2 className="text-[18px] font-semibold text-gray-950">Dr. {doctor.name}</h2>
-              {speciality && <p className="mt-0.5 text-[14px] text-primary-700">{speciality}</p>}
-              {qualification && <p className="mt-0.5 text-[13px] text-gray-500">{qualification}</p>}
-              {typeof doctor.avgRating === 'number' && doctor.avgRating > 0 && (
-                <div className="mt-3 flex items-center gap-2">
-                  <Stars value={doctor.avgRating} />
-                  <span className="text-[13px] text-gray-500">
-                    {doctor.avgRating.toFixed(1)}
-                    {typeof doctor.ratingCount === 'number' &&
-                      ` (${plural(doctor.ratingCount, 'review')})`}
-                  </span>
-                </div>
-              )}
-            </div>
-
-            {/* Bio */}
-            {doctor.bio && (
-              <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-                <div className="mb-2 flex items-center gap-2">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary-50 text-primary-700">
-                    <Info className="h-4 w-4" />
-                  </span>
-                  <h3 className="text-[14px] font-semibold text-gray-950">About</h3>
-                </div>
-                <p className="text-[14px] leading-relaxed text-gray-600">{doctor.bio}</p>
-              </div>
-            )}
-
-            {/* Available days */}
-            {doctor.availableDays?.length ? (
-              <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-                <div className="mb-3 flex items-center gap-2">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
-                    <CalendarDays className="h-4 w-4" />
-                  </span>
-                  <h3 className="text-[14px] font-semibold text-gray-950">Available days</h3>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {doctor.availableDays.map((d) => (
-                    <span
-                      key={d}
-                      className="rounded-full bg-primary-50 px-3 py-1.5 text-[13px] font-medium text-primary-700"
-                    >
-                      {d}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-
-            {/* Reviews */}
-            {doctor.reviews?.length ? (
-              <div>
-                <h3 className="mb-3 text-[15px] font-semibold text-gray-950">Patient reviews</h3>
-                <div className="space-y-3">
-                  {doctor.reviews.map((r) => (
-                    <div
-                      key={r.id}
-                      className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm"
-                    >
-                      <div className="mb-1.5 flex items-center justify-between">
-                        <p className="text-[14px] font-semibold text-gray-950">
-                          {r.residentName ?? 'Resident'}
-                        </p>
-                        <Stars value={r.rating} />
-                      </div>
-                      {r.comment && (
-                        <p className="text-[13px] leading-relaxed text-gray-600">{r.comment}</p>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-          </div>
-        )}
-      </main>
-
-      {/* Sticky footer CTA */}
+      <CareHeader title="Doctor" back />
+      <main className="px-4 pb-8 pt-4">{body}</main>
       {doctor && (
-        <div className="sticky bottom-0 z-10 border-t border-gray-100 bg-white/95 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur">
+        <CareFooter>
           <Button
-            variant="primary"
+            size="lg"
             fullWidth
-            className="h-12 rounded-xl"
-            leadingIcon={<CalendarDays className="h-4 w-4" />}
-            onClick={() => router.push(`/care/medical/book?doctorId=${doctor.id}`)}
+            icon={<CalendarDays />}
+            onPress={() => router.push(`/care/medical/book?doctorId=${doctor.id}`)}
           >
             Book appointment
           </Button>
-        </div>
+        </CareFooter>
       )}
     </>
   );
