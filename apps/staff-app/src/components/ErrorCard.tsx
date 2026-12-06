@@ -1,13 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useColorScheme } from 'nativewind';
-import React from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { Text } from '@marzi/ui-native';
-
-import { colors } from '@societyos/theme';
-
-import { Button } from './ui/Button';
+import { Button, Text, useDesignSystem } from '@marzi/ui-native';
 
 interface Props {
   message?: string;
@@ -21,30 +15,68 @@ interface Props {
    * call for help can tell whether retrying could ever work.
    */
   detail?: string;
-  /** Defaults to "Try Again"; override when retrying is not the real action. */
+  /** Defaults to "Try again"; override when retrying is not the real action. */
   retryLabel?: string;
 }
 
+/**
+ * A whole screen that did not load. Palette roles throughout, so it follows
+ * Settings → Theme; the icon sits on the danger tone's surface.
+ */
 export function ErrorCard({ message, onRetry, detail, retryLabel }: Props) {
-  const { colorScheme } = useColorScheme();
-  const tint = colorScheme === 'dark' ? '#FCA5A5' : colors.error;
+  const ds = useDesignSystem();
+  const { danger } = ds.tones;
+  const circle = ds.sizes.touchTargetLg + 8;
   return (
-    <View className="flex-1 items-center justify-center p-6 bg-gray-50 dark:bg-gray-950">
-      <View className="w-16 h-16 rounded-full bg-red-50 dark:bg-red-950/50 items-center justify-center mb-4">
-        <Ionicons name="alert-circle-outline" size={30} color={tint} />
+    <View
+      testID="error-card"
+      accessibilityLiveRegion="polite"
+      style={[
+        styles.fill,
+        {
+          backgroundColor: ds.colors.background,
+          padding: ds.sizes.screenPadding,
+          gap: ds.sizes.sectionGap,
+        },
+      ]}
+    >
+      <View
+        style={[
+          styles.icon,
+          { width: circle, height: circle, borderRadius: circle / 2 },
+          { backgroundColor: danger.surface },
+        ]}
+      >
+        <Ionicons
+          name="alert-circle-outline"
+          size={ds.sizes.iconLg}
+          color={danger.ink}
+          accessibilityElementsHidden
+          importantForAccessibility="no"
+        />
       </View>
-      <Text className="font-body text-base text-gray-900 dark:text-gray-100 text-center leading-6 mb-5">
-        {message ?? "Something didn't load. Please try again."}
+      <Text variant="title3" style={styles.centred}>
+        {message ?? 'Something didn’t load. Please try again.'}
       </Text>
       {detail ? (
-        <Text className="font-body text-[13px] text-gray-500 dark:text-gray-400 text-center mb-5 px-2">
+        <Text variant="caption" tone="muted" style={styles.centred}>
           {detail}
         </Text>
       ) : null}
-      {onRetry && <Button label={retryLabel ?? 'Try Again'} onPress={onRetry} className="mb-4" />}
-      <Text className="font-body text-[13px] text-gray-400 dark:text-gray-500 text-center">
-        If the problem continues, please inform your supervisor.
+      {onRetry ? (
+        <Button onPress={onRetry} icon="refresh">
+          {retryLabel ?? 'Try again'}
+        </Button>
+      ) : null}
+      <Text variant="caption" tone="muted" style={styles.centred}>
+        If the problem continues, please tell your supervisor.
       </Text>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  fill: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  icon: { alignItems: 'center', justifyContent: 'center' },
+  centred: { textAlign: 'center' },
+});

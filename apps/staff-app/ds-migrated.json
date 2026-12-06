@@ -9,6 +9,7 @@
     "src/components/AppLock.tsx",
     "src/components/AppUpdateGate.tsx",
     "src/components/ErrorBoundary.tsx",
+    "src/components/ErrorCard.tsx",
     "src/components/InAppBanner.tsx",
     "src/components/NetworkBanner.tsx",
     "src/components/attendance/**",
