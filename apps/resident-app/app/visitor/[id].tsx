@@ -1,243 +1,213 @@
-import { Ionicons } from '@expo/vector-icons';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { View, TouchableOpacity, ScrollView, ActivityIndicator, Share, Alert } from 'react-native';
+import { useState } from 'react';
+import { Share, StyleSheet, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { palette, tones } from '@marzi/tokens/native';
-import { Text } from '@marzi/ui-native';
+import { palette } from '@marzi/tokens/native';
+import {
+  Banner,
+  Button,
+  Card,
+  ConfirmDialog,
+  EmptyState,
+  ErrorState,
+  Screen,
+  ScreenHeader,
+  Skeleton,
+  StatusChip,
+  Text,
+  useDesignSystem,
+  useToast,
+} from '@marzi/ui-native';
 
-import { ErrorCard } from '../../src/components/ErrorCard';
-import { StatusPill } from '../../src/components/ui';
-import { useTheme } from '../../src/hooks/useTheme';
 import { api } from '../../src/lib/api';
-import { isGatePassUsable, visitorStatusDisplay } from '../../src/utils/visitor';
+import {
+  isGatePassUsable,
+  passFacts,
+  passNotice,
+  passShareMessage,
+  visitorChip,
+  type PassVisitor,
+} from '../../src/utils/visitor';
 
-// Status chips follow the StatusPill soft-tone vocabulary.
-export default function VisitorDetailScreen() {
-  const t = useTheme();
+type Visitor = PassVisitor & { id: string };
+
+/** The code, large, on a fixed light card: a QR must be dark on light to scan, in any theme. */
+function GatePass({ visitor, onShare }: { visitor: Visitor; onShare: () => void }) {
+  const ds = useDesignSystem();
+  const token = visitor.qrToken ?? '';
+  return (
+    <Card padding="lg">
+      <View style={[styles.pass, { gap: ds.sizes.sectionGap }]}>
+        <Text variant="overline" tone="muted">
+          Gate pass
+        </Text>
+        <View
+          style={[styles.qr, { backgroundColor: palette.card }]}
+          accessible
+          accessibilityRole="image"
+          accessibilityLabel={`Gate pass QR code for ${visitor.name ?? 'your visitor'}`}
+        >
+          <QRCode
+            value={token}
+            size={200}
+            color={palette.foreground}
+            backgroundColor={palette.card}
+          />
+        </View>
+        <Text
+          variant="title2"
+          style={styles.code}
+          accessibilityLabel={`Code ${token.split('').join(' ')}`}
+        >
+          {token}
+        </Text>
+        <Text variant="body" tone="muted" style={styles.center}>
+          Show this to security at the gate, or share it with your visitor.
+        </Text>
+        <Button
+          tone="secondary"
+          onPress={onShare}
+          accessibilityLabel={`Share the gate pass for ${visitor.name ?? 'your visitor'}`}
+        >
+          Share pass
+        </Button>
+      </View>
+    </Card>
+  );
+}
+
+function Facts({ rows }: { rows: [string, string][] }) {
+  const ds = useDesignSystem();
+  return (
+    <Card padding="lg">
+      <View style={{ gap: ds.sizes.sectionGap }}>
+        {rows.map(([label, value]) => (
+          <View key={label} style={styles.fact}>
+            <Text variant="caption" tone="muted">
+              {label}
+            </Text>
+            <Text variant="body">{value}</Text>
+          </View>
+        ))}
+      </View>
+    </Card>
+  );
+}
+
+/** One visitor's pass: the code while it works, what happened once it doesn't. */
+export default function VisitorPassScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const qc = useQueryClient();
+  const toast = useToast();
+  const [confirming, setConfirming] = useState(false);
 
-  const {
-    data: visitor,
-    isLoading,
-    isError,
-    refetch,
-  } = useQuery({
+  const query = useQuery({
     queryKey: ['visitor', id],
-    queryFn: () => api.get<any>(`/visitors/${id}`),
+    queryFn: () => api.get<Visitor>(`/visitors/${id}`),
   });
-
-  const denyMutation = useMutation({
+  const cancel = useMutation({
     mutationFn: () => api.patch(`/visitors/${id}/deny`, {}),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['visitor', id] });
-      qc.invalidateQueries({ queryKey: ['my-visitors'] });
+      toast.show({ tone: 'success', message: 'Pass cancelled. The gate will not let them in.' });
+      void qc.invalidateQueries({ queryKey: ['visitor', id] });
+      void qc.invalidateQueries({ queryKey: ['my-visitors'] });
     },
-    onError: (err: Error) => Alert.alert('Error', err.message ?? 'Could not deny entry.'),
+    onError: (err: Error) =>
+      toast.show({ tone: 'danger', message: err.message || 'Could not cancel the pass.' }),
   });
 
-  if (isLoading) {
+  const header = (
+    <ScreenHeader
+      variant="compact"
+      title="Visitor pass"
+      onBack={() => (router.canGoBack() ? router.back() : router.replace('/visitors'))}
+    />
+  );
+
+  if (query.isPending) {
     return (
-      <SafeAreaView className="flex-1 bg-background items-center justify-center">
-        <ActivityIndicator size="large" color={t.accentPrimary} />
-      </SafeAreaView>
+      <Screen header={header}>
+        <Skeleton width="60%" height={28} />
+        <Skeleton height={320} />
+      </Screen>
     );
   }
-
-  if (isError && !visitor) {
+  if (query.isError && !query.data) {
     return (
-      <SafeAreaView className="flex-1 bg-background">
-        <ErrorCard
-          message="This visitor pass couldn't be loaded. Please try again."
-          onRetry={() => refetch()}
-        />
-      </SafeAreaView>
+      <Screen header={header}>
+        <ErrorState onRetry={() => void query.refetch()} />
+      </Screen>
     );
   }
-
+  const visitor = query.data;
   if (!visitor) {
     return (
-      <SafeAreaView className="flex-1 bg-background items-center justify-center">
-        <Text className="text-muted-foreground">Visitor not found</Text>
-      </SafeAreaView>
+      <Screen header={header}>
+        <EmptyState
+          icon="person-outline"
+          title="Pass not found"
+          body="It may have been removed. Your other visitors are on the Visitors tab."
+        />
+      </Screen>
     );
   }
 
-  const rejected = visitor.approvalStatus === 'REJECTED';
-  // "Rejected", "Left at security", "Expired" — never the raw EXPECTED.
-  const display = visitorStatusDisplay(visitor);
-  const statusTone = display.tone;
-  const statusLabel = display.label;
-  // Only a pass that can still get them in: not rejected, not expired.
-  const isPending = isGatePassUsable(visitor);
+  const chip = visitorChip(visitor);
+  const notice = passNotice(visitor);
+  const usable = isGatePassUsable(visitor);
+  const share = () => void Share.share({ message: passShareMessage(visitor) });
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
-      <ScrollView showsVerticalScrollIndicator={false}>
-        <View className="px-6 pt-4 pb-3">
-          <TouchableOpacity
-            onPress={() => router.back()}
-            accessibilityRole="button"
-            accessibilityLabel="Go back"
-            className="w-10 h-10 rounded-full bg-background items-center justify-center mb-4"
-          >
-            <Ionicons name="chevron-back" size={22} color={palette.foreground} />
-          </TouchableOpacity>
-          <Text className="font-bold text-foreground mb-1" style={{ fontSize: t.font2xl }}>
-            Visitor Pass
-          </Text>
-          <View className="mt-1 mb-6">
-            <StatusPill label={statusLabel} tone={statusTone} />
-          </View>
+    <Screen header={header} onRefresh={() => void query.refetch()} refreshing={query.isRefetching}>
+      <View style={styles.title}>
+        <Text variant="title1">{visitor.name?.trim() || 'Visitor'}</Text>
+        <View style={styles.row}>
+          <StatusChip tone={chip.tone}>{chip.label}</StatusChip>
         </View>
+      </View>
 
-        {visitor.status === 'EXPECTED' && !isPending && (
-          <View className="mx-6 mb-6 bg-background border border-border rounded-2xl p-4">
-            <Text className="text-muted-foreground" style={{ fontSize: t.fontSm }}>
-              {rejected
-                ? 'Entry was rejected for this visitor.'
-                : 'This gate pass is no longer valid.'}
-            </Text>
-          </View>
-        )}
+      {notice ? <Banner tone="neutral" title={notice.title} body={notice.body} /> : null}
 
-        {/* Gate pass QR */}
-        {isPending && visitor.qrToken && (
-          <View className="items-center mb-8 px-6">
-            <View className="w-full rounded-2xl border border-card-border bg-card p-6 shadow-sm items-center">
-              <Text
-                className="text-center font-semibold uppercase tracking-[2px] text-primary-500 mb-5"
-                style={{ fontSize: t.fontSm }}
-              >
-                Gate Pass
-              </Text>
-              <QRCode
-                value={visitor.qrToken}
-                size={200}
-                color={palette.foreground}
-                backgroundColor="white"
-              />
-              <Text
-                className="mt-4 font-mono font-bold tracking-[4px] text-foreground"
-                style={{ fontSize: 18 }}
-              >
-                {visitor.qrToken}
-              </Text>
-              <Text
-                className="mt-3 text-center text-muted-foreground"
-                style={{ fontSize: t.fontSm, lineHeight: t.fontSm * t.lineHeight }}
-              >
-                Show this to security at the gate.
-              </Text>
-            </View>
-            <TouchableOpacity
-              className="mt-4 bg-primary-50 rounded-full px-5"
-              style={{ minHeight: t.touchTargetSm, justifyContent: 'center' }}
-              onPress={() => {
-                const validLine = visitor.validUntil
-                  ? `Valid until ${new Date(visitor.validUntil).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`
-                  : 'Valid for 24 hours';
-                Share.share({
-                  message: `Gate pass for ${visitor.name ?? 'your visitor'}\nCode: ${visitor.qrToken}\n${validLine}\n\nShow this code at the gate.`,
-                });
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={`Share gate pass for ${visitor.name}`}
-            >
-              <Text className="text-primary-600 font-semibold" style={{ fontSize: t.fontSm }}>
-                Share Pass
-              </Text>
-            </TouchableOpacity>
-          </View>
-        )}
+      {usable && visitor.qrToken ? <GatePass visitor={visitor} onShare={share} /> : null}
 
-        {/* Visitor details */}
-        <View className="px-6 mb-6">
-          <View className="bg-background rounded-2xl p-5 gap-4">
-            <DetailRow label="Name" value={visitor.name} />
-            {visitor.phone ? <DetailRow label="Phone" value={visitor.phone} /> : null}
-            {visitor.purpose ? <DetailRow label="Purpose" value={visitor.purpose} /> : null}
-            {visitor.vehicleNo ? <DetailRow label="Vehicle" value={visitor.vehicleNo} /> : null}
-            <DetailRow
-              label="Invited"
-              value={new Date(visitor.createdAt).toLocaleString('en-IN', {
-                day: 'numeric',
-                month: 'short',
-                year: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit',
-              })}
-            />
-            {visitor.entryAt && (
-              <DetailRow
-                label="Checked In"
-                value={new Date(visitor.entryAt).toLocaleString('en-IN', {
-                  day: 'numeric',
-                  month: 'short',
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })}
-              />
-            )}
-            {visitor.exitAt && (
-              <DetailRow
-                label="Checked Out"
-                value={new Date(visitor.exitAt).toLocaleString('en-IN', {
-                  day: 'numeric',
-                  month: 'short',
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })}
-              />
-            )}
-          </View>
-        </View>
+      <Facts rows={passFacts(visitor)} />
 
-        {/* Actions */}
-        {isPending && (
-          <View className="px-6 mb-8">
-            <TouchableOpacity
-              className="bg-tone-danger border border-tone-danger-border rounded-2xl py-4 items-center"
-              onPress={() => denyMutation.mutate()}
-              disabled={denyMutation.isPending}
-              style={{ minHeight: t.touchTarget }}
-              accessibilityRole="button"
-              accessibilityLabel={`Deny entry for ${visitor.name}`}
-            >
-              {denyMutation.isPending ? (
-                <ActivityIndicator color={tones.danger.ink} />
-              ) : (
-                <Text
-                  className="text-tone-danger-ink font-semibold"
-                  style={{ fontSize: t.fontBase }}
-                >
-                  Deny Entry
-                </Text>
-              )}
-            </TouchableOpacity>
-          </View>
-        )}
-      </ScrollView>
-    </SafeAreaView>
+      {usable ? (
+        <Button
+          tone="outline"
+          loading={cancel.isPending}
+          onPress={() => setConfirming(true)}
+          accessibilityLabel={`Cancel the pass for ${visitor.name ?? 'this visitor'}`}
+        >
+          Cancel this pass
+        </Button>
+      ) : null}
+
+      <ConfirmDialog
+        visible={confirming}
+        title="Cancel this pass?"
+        body={`The gate will not let ${visitor.name?.trim() || 'them'} in with it. You can invite them again later.`}
+        confirmLabel="Cancel pass"
+        cancelLabel="Keep pass"
+        destructive
+        onConfirm={() => {
+          setConfirming(false);
+          cancel.mutate();
+        }}
+        onCancel={() => setConfirming(false)}
+      />
+    </Screen>
   );
 }
 
-function DetailRow({ label, value }: { label: string; value: string }) {
-  const t = useTheme();
-  return (
-    <View className="flex-row justify-between items-start">
-      <Text className="text-muted-foreground flex-1" style={{ fontSize: t.fontSm }}>
-        {label}
-      </Text>
-      <Text
-        className="font-medium text-foreground flex-1 text-right"
-        style={{ fontSize: t.fontSm }}
-      >
-        {value}
-      </Text>
-    </View>
-  );
-}
+const styles = StyleSheet.create({
+  title: { gap: 8 },
+  row: { flexDirection: 'row' },
+  pass: { alignItems: 'center' },
+  qr: { padding: 12, borderRadius: 12 },
+  code: { letterSpacing: 4, fontVariant: ['tabular-nums'] },
+  center: { textAlign: 'center' },
+  fact: { gap: 2 },
+});

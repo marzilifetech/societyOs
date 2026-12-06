@@ -1,3 +1,7 @@
+import { formatWhen, timeAgo, type StatusTone } from '@marzi/ui-core';
+
+import { FREQUENCY_PRESETS, type Day } from '../lib/visitorConfig';
+
 /**
  * Visitor approval helpers.
  *
@@ -40,26 +44,27 @@ export function visitorSettledMessage(v: VisitorLike): Message {
   return decisionMessage(up(v.approvalStatus), true);
 }
 
+const DECIDED: Record<string, { done: Message; what: string }> = {
+  APPROVED: {
+    done: { title: 'Entry approved', body: 'Security has been notified to let them in.' },
+    what: 'approved',
+  },
+  LEFT_AT_SECURITY: {
+    done: { title: 'Left at security', body: 'Security will keep the package at the desk.' },
+    what: 'left at security',
+  },
+  REJECTED: {
+    done: { title: 'Entry denied', body: 'Security has been notified to deny entry.' },
+    what: 'denied',
+  },
+};
+
 /** Message for a decision result (or an existing decision). */
 export function decisionMessage(decision: string | null | undefined, applied: boolean): Message {
-  const d = up(decision);
-  const done: Message =
-    d === 'APPROVED'
-      ? { title: 'Entry Approved', body: 'Security has been notified to let them in.' }
-      : d === 'LEFT_AT_SECURITY'
-        ? { title: 'Leave at Security', body: 'Security will keep the package at the desk.' }
-        : d === 'REJECTED'
-          ? { title: 'Entry Denied', body: 'Security has been notified to deny entry.' }
-          : { title: 'Decision recorded', body: 'Security has been notified.' };
+  const known = DECIDED[up(decision)];
+  const done = known?.done ?? { title: 'Decision recorded', body: 'Security has been notified.' };
   if (applied) return done;
-  const what =
-    d === 'APPROVED'
-      ? 'approved'
-      : d === 'LEFT_AT_SECURITY'
-        ? 'left at security'
-        : d === 'REJECTED'
-          ? 'denied'
-          : 'decided';
+  const what = known?.what ?? 'decided';
   return {
     title: 'Already decided',
     body: `This visitor was already ${what}, so your choice wasn't applied.`,
@@ -131,4 +136,202 @@ export function visitorStatusDisplay(
  */
 export function deliveryPartnerLabel(partner: string | null | undefined): string | undefined {
   return partner?.replace(/^Other:\s*/i, '').trim() || undefined;
+}
+
+const CHIP_TONE: Record<string, StatusTone> = {
+  // A live pass: nothing is waiting on the resident, so not amber.
+  EXPECTED: 'info',
+  CHECKED_IN: 'success',
+  CHECKED_OUT: 'neutral',
+  DENIED: 'danger',
+  REJECTED: 'danger',
+  LEFT_AT_SECURITY: 'warning',
+  EXPIRED: 'neutral',
+};
+
+/**
+ * A visitor's chip on the list: "Waiting for you" in amber while a decision is
+ * open (ui-core's visitor PENDING), otherwise what the pass says, in the
+ * design system's tones.
+ */
+export function visitorChip(
+  v: VisitorLike & { validUntil?: string | null },
+  now: number = Date.now(),
+): { label: string; tone: StatusTone } {
+  if (canDecideVisitor(v)) return { label: 'Waiting for you', tone: 'progress' };
+  const display = visitorStatusDisplay(v, now);
+  return { label: display.label, tone: CHIP_TONE[display.key] ?? 'neutral' };
+}
+
+/** Requests waiting on the resident first, then the newest. Returns a new array. */
+export function sortVisitors<T extends VisitorLike & { createdAt?: string | null }>(
+  list: readonly T[],
+): T[] {
+  const time = (v: T) => (v.createdAt ? Date.parse(v.createdAt) : 0);
+  return [...list].sort((a, b) => {
+    const open = Number(canDecideVisitor(b)) - Number(canDecideVisitor(a));
+    return open || time(b) - time(a);
+  });
+}
+
+/** An open request goes to the decision screen; anything else to the pass. */
+export function visitorHref(v: VisitorLike & { id: string }): string {
+  return canDecideVisitor(v) ? `/visitor/review/${v.id}` : `/visitor/${v.id}`;
+}
+
+/** "Added today, 10:30 am", or "Added on Wed, 2 Dec, 10:30 am" for an earlier day. */
+export function addedLine(
+  createdAt: string | null | undefined,
+  now: Date = new Date(),
+): string | null {
+  if (!createdAt) return null;
+  const at = new Date(createdAt);
+  if (Number.isNaN(at.getTime())) return null;
+  return `Added ${inSentence(formatWhen(at, now))}`;
+}
+
+/** formatWhen mid-sentence: "today, 4:30 pm", or "on Wed, 2 Dec, 4:30 pm". */
+function inSentence(when: string): string {
+  return /^(Today|Yesterday),/.test(when)
+    ? `${when.charAt(0).toLowerCase()}${when.slice(1)}`
+    : `on ${when}`;
+}
+
+const whenOf = (iso: string | null | undefined, now: Date): string | null => {
+  if (!iso) return null;
+  const at = new Date(iso);
+  return Number.isNaN(at.getTime()) ? null : formatWhen(at, now);
+};
+
+export type PassVisitor = VisitorLike & {
+  name?: string | null;
+  qrToken?: string | null;
+  phone?: string | null;
+  purpose?: string | null;
+  vehicleNo?: string | null;
+  createdAt?: string | null;
+  validUntil?: string | null;
+  entryAt?: string | null;
+  exitAt?: string | null;
+};
+
+/** What "Share pass" sends: who, the code, until when, and what to do with it. */
+export function passShareMessage(v: PassVisitor, now: Date = new Date()): string {
+  const until = whenOf(v.validUntil, now);
+  return [
+    `Gate pass for ${v.name?.trim() || 'your visitor'}`,
+    `Code: ${v.qrToken ?? ''}`,
+    ...(until ? [`Valid until ${inSentence(until).replace(/^on /, '')}`] : []),
+    '',
+    'Show this code at the gate.',
+  ].join('\n');
+}
+
+/** The pass's details as label and value, leaving out anything unknown. */
+export function passFacts(v: PassVisitor, now: Date = new Date()): [string, string][] {
+  const usable = isGatePassUsable(v, now.getTime());
+  const rows: [string, string | null | undefined][] = [
+    ['Phone', v.phone],
+    ['Purpose', v.purpose],
+    ['Vehicle', v.vehicleNo],
+    ['Invited', whenOf(v.createdAt, now)],
+    ['Valid until', usable ? whenOf(v.validUntil, now) : null],
+    ['Checked in', whenOf(v.entryAt, now)],
+    ['Checked out', whenOf(v.exitAt, now)],
+  ];
+  return rows.filter((r): r is [string, string] => !!r[1]?.trim());
+}
+
+/**
+ * Why a pass that never got used no longer works, or null while it does (and
+ * once the visit has happened, which the facts already say).
+ */
+export function passNotice(v: PassVisitor, now: number = Date.now()): Message | null {
+  const status = up(v.status);
+  if (status === 'DENIED') {
+    return { title: 'Pass cancelled', body: 'The gate will not let them in with this pass.' };
+  }
+  if (status !== 'EXPECTED' || isGatePassUsable(v, now)) return null;
+  switch (up(v.approvalStatus)) {
+    case 'REJECTED':
+      return { title: 'Turned away', body: 'Entry was refused, so this pass no longer works.' };
+    case 'LEFT_AT_SECURITY':
+      return { title: 'Left at security', body: 'The delivery is waiting at the security desk.' };
+    default:
+      return {
+        title: 'Pass expired',
+        body: 'This pass is past its end time. Invite them again if they are still coming.',
+      };
+  }
+}
+
+/** "Arrived today, 3:20 pm · 10 min ago": when, and how long they have waited. */
+export function arrivedLine(
+  createdAt: string | null | undefined,
+  now: Date = new Date(),
+): string | null {
+  const when = whenOf(createdAt, now);
+  if (!when) return null;
+  return `Arrived ${inSentence(when)} · ${timeAgo(createdAt, now)}`;
+}
+
+/** The toast after a decision: what the gate does next, or that someone decided first. */
+export function decisionToast(result: { decision?: string | null; applied?: boolean }): {
+  tone: 'success' | 'warning';
+  message: string;
+} {
+  const applied = result.applied !== false;
+  const { title, body } = decisionMessage(result.decision, applied);
+  return { tone: applied ? 'success' : 'warning', message: `${title}. ${body}` };
+}
+
+// ─── Inviting a visitor ──────────────────────────────────────────────────────
+
+export type InviteForm = { name: string; phone: string; purpose: string; vehicleNo: string };
+export type InviteRepeat = { isRecurring: boolean; days: readonly Day[]; until: string };
+
+export const WEEK: readonly Day[] = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+const PHONE_ERROR = 'Enter a 10-digit mobile number.';
+
+/**
+ * A phone the guard can actually call: ten digits once a +91 or a leading 0
+ * is set aside. Blank is fine; the field is optional.
+ */
+export function phoneError(phone: string): string | null {
+  if (!phone.trim()) return null;
+  let digits = phone.replace(/\D/g, '');
+  if (digits.length === 12 && digits.startsWith('91')) digits = digits.slice(2);
+  if (digits.length === 11 && digits.startsWith('0')) digits = digits.slice(1);
+  return digits.length === 10 ? null : PHONE_ERROR;
+}
+
+/** Why the pass cannot be made yet, in the order the form asks; null when it can. */
+export function inviteError(form: InviteForm, repeat: InviteRepeat): string | null {
+  if (!form.name.trim()) return 'Add your visitor’s name.';
+  if (repeat.isRecurring && repeat.days.length === 0) return 'Choose the days they come.';
+  return phoneError(form.phone);
+}
+
+/** The POST /visitors body: trimmed, blanks left out, days in week order. */
+export function invitePayload(form: InviteForm, repeat: InviteRepeat): Record<string, unknown> {
+  const body: Record<string, unknown> = {};
+  (Object.keys(form) as (keyof InviteForm)[]).forEach((key) => {
+    const value = form[key].trim();
+    if (value) body[key] = value;
+  });
+  if (repeat.isRecurring) {
+    body.isRecurring = true;
+    body.recurringDays = WEEK.filter((d) => repeat.days.includes(d));
+    if (repeat.until) body.recurringUntil = repeat.until;
+  }
+  return body;
+}
+
+/** The preset that describes exactly these days, or null for a custom set. */
+export function presetFor(days: readonly Day[]): string | null {
+  const match = FREQUENCY_PRESETS.find(
+    (p) => p.days.length === days.length && p.days.every((d) => days.includes(d)),
+  );
+  return match?.label ?? null;
 }

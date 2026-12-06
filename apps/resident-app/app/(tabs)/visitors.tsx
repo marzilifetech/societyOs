@@ -1,205 +1,147 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { View, FlatList, TouchableOpacity, RefreshControl } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 
-import { palette, tones } from '@marzi/tokens/native';
-import { Text } from '@marzi/ui-native';
+import { STATE_COPY, plural } from '@marzi/ui-core';
+import {
+  Banner,
+  Button,
+  EmptyState,
+  ErrorState,
+  Screen,
+  ScreenHeader,
+  Skeleton,
+  useDesignSystem,
+} from '@marzi/ui-native';
 
-import { ErrorCard } from '../../src/components/ErrorCard';
-import { Display, IconCircle, rd } from '../../src/components/ui';
-import { useRefreshOnFocus, usePullToRefresh } from '../../src/hooks/useRefreshOnFocus';
-import { useTheme } from '../../src/hooks/useTheme';
+import { VisitorCard, type VisitorRow } from '../../src/components/visitors/VisitorCard';
+import { useRefreshOnFocus } from '../../src/hooks/useRefreshOnFocus';
 import { api } from '../../src/lib/api';
-import { visitorStatusDisplay } from '../../src/utils/visitor';
+import { canDecideVisitor, sortVisitors, visitorHref } from '../../src/utils/visitor';
 
-type IoniconName = keyof typeof Ionicons.glyphMap;
+const invite = () => router.push('/visitor/new');
 
-// Soft card shadow matching the redesign-kit RoundCard surface.
-const cardShadow = {
-  shadowColor: '#000',
-  shadowOffset: { width: 0, height: 6 },
-  shadowOpacity: 0.06,
-  shadowRadius: 14,
-  elevation: 2,
-} as const;
+function CardSkeleton() {
+  const ds = useDesignSystem();
+  return (
+    <View
+      style={[
+        styles.skeleton,
+        {
+          padding: ds.sizes.cardPaddingLg,
+          backgroundColor: ds.colors.card,
+          borderColor: ds.colors['card-border'],
+        },
+      ]}
+    >
+      <Skeleton width="55%" height={ds.sizes.iconMd} />
+      <Skeleton width="80%" height={ds.sizes.iconSm} />
+      <Skeleton width="35%" height={ds.sizes.iconSm} />
+    </View>
+  );
+}
 
-// Status chips follow the StatusPill soft-tone vocabulary.
-const STATUS_CONFIG: Record<string, { bg: string; fg: string; icon: IoniconName; label: string }> =
-  {
-    EXPECTED: { bg: rd.amberSoft, fg: rd.amberInk, icon: 'time', label: 'Expected' },
-    CHECKED_IN: {
-      bg: rd.greenSoft,
-      fg: tones.success.ink,
-      icon: 'checkmark-circle',
-      label: 'Checked In',
-    },
-    CHECKED_OUT: {
-      bg: rd.inkSoft,
-      fg: palette['muted-foreground'],
-      icon: 'log-out',
-      label: 'Checked Out',
-    },
-    DENIED: { bg: rd.crimsonSoft, fg: rd.crimson, icon: 'close-circle', label: 'Denied' },
-    // Still EXPECTED on the server, but the approval (or the clock) has decided.
-    REJECTED: { bg: rd.crimsonSoft, fg: rd.crimson, icon: 'close-circle', label: 'Rejected' },
-    LEFT_AT_SECURITY: {
-      bg: rd.inkSoft,
-      fg: palette['muted-foreground'],
-      icon: 'cube',
-      label: 'Left at security',
-    },
-    EXPIRED: {
-      bg: rd.inkSoft,
-      fg: palette['muted-foreground'],
-      icon: 'hourglass',
-      label: 'Expired',
-    },
-  };
-
+/**
+ * The household's visitors: anyone the gate is holding for a decision first,
+ * then every pass, newest first. A tap opens the decision or the pass.
+ */
 export default function VisitorsTab() {
-  const t = useTheme();
-  const {
-    data: visitors,
-    isLoading,
-    isError,
-    refetch,
-  } = useQuery({
+  const ds = useDesignSystem();
+  const query = useQuery({
     queryKey: ['my-visitors'],
-    queryFn: () => api.get<any[]>('/visitors/my'),
+    queryFn: () => api.get<VisitorRow[]>('/visitors/my'),
   });
-  useRefreshOnFocus(refetch);
-  const { refreshing, onRefresh } = usePullToRefresh(refetch);
+  useRefreshOnFocus(query.refetch);
 
-  /**
-   * Entries the gate has logged and that are waiting on this resident.
-   *
-   * They used to render as ordinary "Expected" rows buried in creation order,
-   * with nothing indicating that a decision was needed — so a guard-logged
-   * entry was effectively invisible here.
-   */
-  const sorted = [...(visitors ?? [])].sort((a, b) => {
-    const aPending = a.approvalStatus === 'PENDING' ? 0 : 1;
-    const bPending = b.approvalStatus === 'PENDING' ? 0 : 1;
-    if (aPending !== bPending) return aPending - bPending;
-    return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-  });
-  const pendingCount = sorted.filter((v) => v.approvalStatus === 'PENDING').length;
+  const visitors = sortVisitors(Array.isArray(query.data) ? query.data : []);
+  const waiting = visitors.filter(canDecideVisitor).length;
+
+  const header = (
+    <ScreenHeader
+      variant="large"
+      title="Visitors"
+      subtitle="Invite guests, and answer the gate when someone arrives."
+      actions={
+        <Button size="sm" onPress={invite} accessibilityLabel="Invite a visitor">
+          Invite
+        </Button>
+      }
+    />
+  );
+
+  if (query.isPending) {
+    return (
+      <Screen header={header}>
+        <CardSkeleton />
+        <CardSkeleton />
+        <CardSkeleton />
+      </Screen>
+    );
+  }
+
+  // A failed load must never read as "no visitors".
+  if (query.isError && !query.data) {
+    return (
+      <Screen header={header}>
+        <ErrorState onRetry={() => void query.refetch()} />
+      </Screen>
+    );
+  }
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
-      <View className="px-6 pt-4 pb-3 flex-row justify-between items-center">
-        <Display size="md">Visitors</Display>
-        <TouchableOpacity
-          className="bg-primary-500 rounded-full px-4 py-2 flex-row items-center gap-1"
-          onPress={() => router.push('/visitor/new' as any)}
-          accessibilityRole="button"
-          accessibilityLabel="Invite a visitor"
-        >
-          <Ionicons name="add" size={16} color="#FFFFFF" />
-          <Text className="text-white font-semibold text-sm">Invite</Text>
-        </TouchableOpacity>
-      </View>
-
-      {pendingCount > 0 && (
-        <View className="mx-6 mb-2 rounded-2xl bg-tone-progress border border-tone-progress-border px-4 py-3">
-          <Text className="text-sm font-semibold text-tone-progress-ink">
-            {pendingCount} entry request{pendingCount > 1 ? 's' : ''} waiting for you
-          </Text>
-          <Text className="text-xs text-tone-progress-ink mt-0.5">
-            Someone is at the gate. Tap to approve or deny.
-          </Text>
-        </View>
-      )}
-
+    <Screen header={header} scroll={false} padded={false}>
       <FlatList
-        data={sorted}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-        keyExtractor={(item) => item.id}
+        data={visitors}
+        keyExtractor={(v) => v.id}
+        renderItem={({ item }) => (
+          <VisitorCard visitor={item} onPress={() => router.push(visitorHref(item))} />
+        )}
         initialNumToRender={10}
         maxToRenderPerBatch={10}
         windowSize={7}
-        contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 8, paddingBottom: 32 }}
-        showsVerticalScrollIndicator={false}
-        renderItem={({ item }) => {
-          const awaiting = item.approvalStatus === 'PENDING';
-          const display = visitorStatusDisplay(item);
-          const c = awaiting
-            ? {
-                bg: rd.amberSoft,
-                fg: rd.amberInk,
-                icon: 'alert-circle' as IoniconName,
-                label: 'Awaiting you',
-              }
-            : {
-                ...(STATUS_CONFIG[display.key] ?? {
-                  bg: rd.inkSoft,
-                  fg: palette['muted-foreground'],
-                  icon: 'person' as IoniconName,
-                }),
-                label: display.label,
-              };
-          return (
-            <TouchableOpacity
-              className="bg-card border border-card-border rounded-2xl px-4 py-4 mb-3"
-              style={cardShadow}
-              onPress={() =>
-                router.push(
-                  (awaiting ? `/visitor/review/${item.id}` : `/visitor/${item.id}`) as any,
-                )
-              }
-              accessibilityRole="button"
-              accessibilityLabel={`View visitor pass for ${item.name}`}
-            >
-              <View className="flex-row justify-between items-start">
-                <View className="flex-1">
-                  <Text className="text-base font-semibold text-foreground">{item.name}</Text>
-                  {item.purpose && (
-                    <Text className="text-sm text-muted-foreground mt-0.5">{item.purpose}</Text>
-                  )}
-                  <Text className="text-xs text-muted-foreground mt-1">
-                    {new Date(item.createdAt).toLocaleDateString('en-IN')}
-                  </Text>
-                </View>
-                <View
-                  className="flex-row items-center gap-1 rounded-full px-2.5 py-1"
-                  style={{ backgroundColor: c.bg }}
-                >
-                  <Ionicons name={c.icon} size={12} color={c.fg} />
-                  <Text className="text-xs font-semibold" style={{ color: c.fg }}>
-                    {c.label}
-                  </Text>
-                </View>
-              </View>
-            </TouchableOpacity>
-          );
-        }}
-        ListEmptyComponent={
-          isError && !visitors ? (
-            <ErrorCard
-              message="Your visitors couldn't be loaded. Please try again — your passes are safe."
-              onRetry={() => refetch()}
-            />
-          ) : !isLoading ? (
-            <View className="items-center mt-20 px-8">
-              <IconCircle
-                icon="people-outline"
-                size={64}
-                bg={rd.crimsonSoft}
-                color={t.accentPrimary}
-                style={{ marginBottom: 16 }}
-              />
-              <Display size="sm" align="center" style={{ marginBottom: 6 }}>
-                No visitors yet
-              </Display>
-              <Text className="text-muted-foreground text-sm text-center">
-                Invite a guest and we'll create a gate pass code they can show at the gate.
-              </Text>
+        contentContainerStyle={{ padding: ds.sizes.screenPadding, gap: ds.sizes.sectionGap }}
+        ListHeaderComponent={
+          query.isError || waiting > 0 ? (
+            <View style={{ gap: ds.sizes.sectionGap }}>
+              {query.isError ? (
+                <Banner
+                  tone="warning"
+                  title={STATE_COPY.stale}
+                  action={{ label: STATE_COPY.retry, onPress: () => void query.refetch() }}
+                />
+              ) : null}
+              {waiting > 0 ? (
+                <Banner
+                  tone="progress"
+                  title={`${plural(waiting, 'visitor')} at the gate`}
+                  body="Tap a highlighted visitor below to let them in or turn them away."
+                />
+              ) : null}
             </View>
           ) : null
         }
+        ListEmptyComponent={
+          <EmptyState
+            icon="people-outline"
+            title="No visitors yet"
+            body="Invite a guest and they get a gate pass code to show at the gate."
+            action={{ label: 'Invite a visitor', onPress: invite }}
+          />
+        }
+        refreshControl={
+          <RefreshControl
+            refreshing={query.isRefetching}
+            onRefresh={() => void query.refetch()}
+            tintColor={ds.colors['primary-ink']}
+            colors={[ds.colors['primary-ink']]}
+          />
+        }
+        showsVerticalScrollIndicator={false}
       />
-    </SafeAreaView>
+    </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  skeleton: { borderRadius: 16, borderWidth: 1, gap: 10 },
+});

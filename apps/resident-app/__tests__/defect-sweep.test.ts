@@ -3,6 +3,8 @@
  * These pin the contracts that were wrong, not the pixels.
  */
 
+import { sortVisitors } from '../src/utils/visitor';
+
 // ── Report: "Concierge - Request help feature is not functional" ───────────
 //
 // The screen's category `value` was its human label ("Package Pickup"), which
@@ -101,16 +103,8 @@ describe('canteen meal grouping', () => {
 
 // ── Report: "Add entry - Entry request is not shown in the resident app" ───
 describe('visitor list ordering', () => {
-  /** Mirrors the sort in app/(tabs)/visitors.tsx. */
-  function sortVisitors(rows: Array<{ id: string; approvalStatus?: string; createdAt: string }>) {
-    return [...rows].sort((a, b) => {
-      const aPending = a.approvalStatus === 'PENDING' ? 0 : 1;
-      const bPending = b.approvalStatus === 'PENDING' ? 0 : 1;
-      if (aPending !== bPending) return aPending - bPending;
-      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-    });
-  }
-
+  // The real sort the Visitors tab uses. This block used to test a copy of it
+  // defined here, which no change to the tab could have failed.
   it('puts entries awaiting the resident first, however old', () => {
     const sorted = sortVisitors([
       { id: 'recent-approved', approvalStatus: 'APPROVED', createdAt: '2026-09-03T10:00:00Z' },
