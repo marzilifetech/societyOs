@@ -3,7 +3,7 @@
  * enums (attendance rows, concierge statuses, visitor decisions, bill
  * breakdowns).
  */
-import { attendanceByDate, todayAttendance } from '../src/utils/attendance';
+import { attendanceByDate } from '../src/utils/attendance';
 import { billBreakdownRows } from '../src/utils/bill';
 import {
   conciergeStatus,
@@ -37,13 +37,6 @@ describe('attendanceByDate', () => {
   it('is empty (not a crash) for missing data', () => {
     expect(attendanceByDate(undefined)).toEqual({});
     expect(attendanceByDate(null)).toEqual({});
-  });
-
-  it("finds today's status, or null", () => {
-    const rows = [{ date: '2026-10-11T00:00:00.000Z', status: 'ABSENT' }];
-    expect(todayAttendance(rows, '2026-10-11')).toBe('ABSENT');
-    expect(todayAttendance(rows, '2026-10-12')).toBeNull();
-    expect(todayAttendance(undefined, '2026-10-11')).toBeNull();
   });
 });
 

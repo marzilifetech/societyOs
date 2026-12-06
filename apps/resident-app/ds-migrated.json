@@ -48,6 +48,8 @@
     "src/components/services/**",
     "app/settings/**",
     "app/profile/**",
-    "app/(tabs)/profile.tsx"
+    "app/(tabs)/profile.tsx",
+    "app/domestic-help/**",
+    "src/components/domestic-help/**"
   ]
 }

@@ -1,294 +1,273 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { radiusRoles } from '@marzi/tokens/native';
+import { formatINR } from '@marzi/ui-core';
 import {
-  ScrollView,
-  View,
-  TouchableOpacity,
-  Alert,
-  TextInput,
-  ActivityIndicator,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+  Banner,
+  BottomSheet,
+  Button,
+  Card,
+  ConfirmDialog,
+  ErrorState,
+  Screen,
+  ScreenHeader,
+  Skeleton,
+  StatusChip,
+  Text,
+  TextField,
+  useDesignSystem,
+  useToast,
+} from '@marzi/ui-native';
 
-import { palette, tones } from '@marzi/tokens/native';
-import { Text } from '@marzi/ui-native';
-
+import { AttendanceMonth } from '../../src/components/domestic-help/AttendanceMonth';
 import { api } from '../../src/lib/api';
-import {
-  attendanceByDate,
-  type AttendanceRow,
-  type AttendanceStatus,
-} from '../../src/utils/attendance';
+import { attendanceByDate, type AttendanceRow } from '../../src/utils/attendance';
 import { domesticHelpRoleLabel } from '../../src/utils/labels';
 
 type DomHelper = {
   id: string;
   name: string;
   role: string;
-  phone: string;
+  phone?: string | null;
   gateAccess?: boolean;
-  photoUri?: string;
-  lastPayment?: { amount: number; date: string };
+  lastPayment?: { amount: number; date: string } | null;
   /** Last 30 attendance rows, newest first. */
   attendance?: AttendanceRow[];
 };
 
-const DOT_COLOR: Record<AttendanceStatus, string> = {
-  PRESENT: '#22C55E',
-  ABSENT: '#EF4444',
-  HALF_DAY: '#F59E0B',
-  HOLIDAY: '#9CA3AF',
-};
+/** LogSalaryPaymentDto's ceiling. */
+const MAX_AMOUNT = 10_000_000;
 
-function AttendanceCalendar({ attendance }: { attendance: Record<string, AttendanceStatus> }) {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = now.getMonth();
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const days = Array.from({ length: daysInMonth }, (_, i) => i + 1);
-  const monthPrefix = `${year}-${String(month + 1).padStart(2, '0')}-`;
-  const thisMonth = Object.entries(attendance)
-    .filter(([date]) => date.startsWith(monthPrefix))
-    .map(([, status]) => status);
-  const present = thisMonth.filter((v) => v === 'PRESENT').length;
-  const halfDay = thisMonth.filter((v) => v === 'HALF_DAY').length;
-  const absent = thisMonth.filter((v) => v === 'ABSENT').length;
-  const holiday = thisMonth.filter((v) => v === 'HOLIDAY').length;
+const back = () => (router.canGoBack() ? router.back() : router.replace('/domestic-help'));
 
-  return (
-    <View className="bg-background border border-border rounded-2xl p-4 mb-4">
-      <Text className="text-foreground text-base font-bold mb-3">
-        {now.toLocaleString('default', { month: 'long', year: 'numeric' })}
-      </Text>
-      <View className="flex-row flex-wrap gap-2 mb-3">
-        {days.map((day) => {
-          const key = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-          const status = attendance[key];
-          return (
-            <View key={day} className="items-center" style={{ width: 36 }}>
-              <Text className="text-muted-foreground text-xs mb-1">{day}</Text>
-              <View
-                className="w-3 h-3 rounded-full"
-                style={{ backgroundColor: status ? DOT_COLOR[status] : palette.border }}
-              />
-            </View>
-          );
-        })}
-      </View>
-      <View className="flex-row flex-wrap gap-4">
-        <View className="flex-row items-center gap-1">
-          <View className="w-2 h-2 rounded-full" style={{ backgroundColor: '#22C55E' }} />
-          <Text className="text-muted-foreground text-xs">Present: {present}</Text>
-        </View>
-        {halfDay > 0 && (
-          <View className="flex-row items-center gap-1">
-            <View className="w-2 h-2 rounded-full" style={{ backgroundColor: '#F59E0B' }} />
-            <Text className="text-muted-foreground text-xs">Half day: {halfDay}</Text>
-          </View>
-        )}
-        <View className="flex-row items-center gap-1">
-          <View className="w-2 h-2 rounded-full" style={{ backgroundColor: palette.destructive }} />
-          <Text className="text-muted-foreground text-xs">Absent: {absent}</Text>
-        </View>
-        <View className="flex-row items-center gap-1">
-          <View className="w-2 h-2 rounded-full" style={{ backgroundColor: '#9CA3AF' }} />
-          <Text className="text-muted-foreground text-xs">Holiday: {holiday}</Text>
-        </View>
-      </View>
-    </View>
-  );
+function shortDate(iso: string) {
+  return new Date(iso).toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
 }
 
 export default function DomesticHelpDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const ds = useDesignSystem();
+  const toast = useToast();
   const qc = useQueryClient();
-  const [showSalary, setShowSalary] = useState(false);
-  const [salaryAmount, setSalaryAmount] = useState('');
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const [noting, setNoting] = useState(false);
+  const [confirmRemove, setConfirmRemove] = useState(false);
 
-  const { data, isLoading, isError, refetch } = useQuery<DomHelper>({
+  const query = useQuery<DomHelper>({
     queryKey: ['domestic-help', id],
     queryFn: () => api.get<DomHelper>(`/domestic-help/${id}`),
   });
+  const helper = query.data;
 
-  const { mutate: remove, isPending: removing } = useMutation({
+  const remove = useMutation<unknown, Error, string>({
     mutationFn: () => api.delete(`/domestic-help/${id}`),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['domestic-help'] });
-      router.back();
+    onSuccess: (_res, name) => {
+      void qc.invalidateQueries({ queryKey: ['domestic-help'] });
+      toast.show({ tone: 'success', message: `${name} was removed.` });
+      back();
     },
-    onError: (err: Error) => Alert.alert('Error', err.message ?? 'Could not remove.'),
+    onError: (err, name) =>
+      toast.show({
+        tone: 'danger',
+        message: `${name} was not removed. ${err.message || 'Please try again.'}`,
+      }),
   });
 
-  const salaryMutation = useMutation({
-    mutationFn: (amount: number) => api.post(`/domestic-help/${id}/salary`, { amount }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['domestic-help', id] });
-      qc.invalidateQueries({ queryKey: ['domestic-help'] });
-      setShowSalary(false);
-      setSalaryAmount('');
-      Alert.alert('Logged', 'Salary payment recorded.');
-    },
-    onError: (err: Error) => Alert.alert('Error', err.message ?? 'Could not log salary.'),
-  });
+  let body;
+  if (query.isPending) {
+    body = (
+      <>
+        <Skeleton height={110} radius={radiusRoles.card} />
+        <Skeleton height={260} radius={radiusRoles.card} />
+      </>
+    );
+  } else if (query.isError && !helper) {
+    body = (
+      <ErrorState
+        body="These details could not be loaded. Please try again."
+        onRetry={() => void query.refetch()}
+      />
+    );
+  } else if (helper) {
+    body = (
+      <>
+        <Card>
+          <View style={styles.identity}>
+            <View style={[styles.avatar, { backgroundColor: ds.colors['band-subtle'] }]}>
+              <Ionicons name="person" size={28} color={ds.colors['primary-ink']} />
+            </View>
+            <View style={styles.flex1}>
+              <Text variant="bodyStrong">{domesticHelpRoleLabel(helper.role)}</Text>
+              {helper.phone ? (
+                <Text variant="body" tone="muted">
+                  {helper.phone}
+                </Text>
+              ) : null}
+              <StatusChip tone={helper.gateAccess ? 'success' : 'neutral'}>
+                {helper.gateAccess ? 'Gate access on' : 'No gate access'}
+              </StatusChip>
+            </View>
+          </View>
+        </Card>
+
+        <AttendanceMonth attendance={attendanceByDate(helper.attendance)} />
+        <Text variant="caption" tone="muted">
+          Mark today’s attendance from the Domestic help list.
+        </Text>
+
+        <Card>
+          <View style={styles.gap}>
+            <Text variant="headline">Salary</Text>
+            <Text variant="body" tone="muted">
+              {helper.lastPayment
+                ? `Last paid ${formatINR(helper.lastPayment.amount)} on ${shortDate(helper.lastPayment.date)}.`
+                : 'No payment noted yet.'}
+            </Text>
+            <Button tone="secondary" icon="cash-outline" fullWidth onPress={() => setNoting(true)}>
+              Note a payment
+            </Button>
+          </View>
+        </Card>
+
+        <Button
+          tone="destructive"
+          icon="trash-outline"
+          fullWidth
+          loading={remove.isPending}
+          disabled={remove.isPending}
+          onPress={() => setConfirmRemove(true)}
+        >
+          {`Remove ${helper.name}`}
+        </Button>
+
+        <SalarySheet id={helper.id} visible={noting} onClose={() => setNoting(false)} />
+        <ConfirmDialog
+          testID="remove-dialog"
+          visible={confirmRemove}
+          destructive
+          title={`Remove ${helper.name}?`}
+          body={`This also deletes ${helper.name}’s attendance and payment records. It cannot be undone.`}
+          confirmLabel="Remove"
+          cancelLabel="Keep"
+          onConfirm={() => {
+            setConfirmRemove(false);
+            remove.mutate(helper.name);
+          }}
+          onCancel={() => setConfirmRemove(false)}
+        />
+      </>
+    );
+  }
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
-      <View className="px-6 pt-4 pb-2 flex-row items-center">
-        <TouchableOpacity
-          onPress={() => router.back()}
-          style={{ minHeight: 48, justifyContent: 'center', marginRight: 12 }}
-        >
-          <Ionicons name="chevron-back" size={24} color={palette['primary-ink']} />
-        </TouchableOpacity>
-        <Text className="text-xl font-bold text-foreground flex-1">{data?.name ?? 'Helper'}</Text>
-      </View>
-
-      <ScrollView
-        contentContainerStyle={{ padding: 24, paddingBottom: 48 }}
-        showsVerticalScrollIndicator={false}
-      >
-        {isLoading && (
-          <>
-            <View className="bg-background border border-border rounded-2xl h-32 mb-4" />
-            <View className="bg-background border border-border rounded-2xl h-48 mb-4" />
-          </>
-        )}
-        {isError && (
-          <View className="bg-background border border-border rounded-2xl p-6 items-center">
-            <Text className="text-muted-foreground mb-3">Could not load data</Text>
-            <TouchableOpacity
-              onPress={() => refetch()}
-              className="bg-primary-500 rounded-xl px-6 py-3"
-            >
-              <Text className="text-white font-semibold">Retry</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-        {data && (
-          <>
-            {/* Profile card */}
-            <View className="bg-background border border-border rounded-2xl p-4 flex-row items-center mb-4">
-              <View className="w-16 h-16 rounded-full bg-primary-50 items-center justify-center mr-4">
-                <Ionicons name="person" size={32} color={palette['primary-ink']} />
-              </View>
-              <View className="flex-1">
-                <Text className="text-foreground text-xl font-bold">{data.name}</Text>
-                <Text className="text-muted-foreground text-sm">
-                  {domesticHelpRoleLabel(data.role)}
-                </Text>
-                <View className="flex-row items-center gap-1 mt-0.5">
-                  <Ionicons name="call-outline" size={12} color={palette['muted-foreground']} />
-                  <Text className="text-muted-foreground text-sm">{data.phone}</Text>
-                </View>
-                <View className="flex-row items-center mt-1 gap-1">
-                  <Ionicons
-                    name={data.gateAccess ? 'checkmark-circle' : 'close-circle'}
-                    size={12}
-                    color={data.gateAccess ? '#22C55E' : palette['muted-foreground']}
-                  />
-                  <Text className="text-muted-foreground text-xs">
-                    {data.gateAccess ? 'Gate access enabled' : 'No gate access'}
-                  </Text>
-                </View>
-              </View>
-            </View>
-
-            <AttendanceCalendar attendance={attendanceByDate(data.attendance)} />
-
-            {/* Salary */}
-            <View className="bg-background border border-border rounded-2xl px-4 py-4 mb-4">
-              <Text className="text-foreground text-base font-bold mb-2">Salary</Text>
-              {data.lastPayment ? (
-                <Text className="text-muted-foreground text-sm">
-                  Last paid ₹{data.lastPayment.amount} on{' '}
-                  {new Date(data.lastPayment.date).toLocaleDateString()}
-                </Text>
-              ) : (
-                <Text className="text-muted-foreground text-sm">No payment recorded</Text>
-              )}
-              {!showSalary ? (
-                <TouchableOpacity
-                  onPress={() => setShowSalary(true)}
-                  className="bg-primary-500 rounded-xl py-3 mt-3 items-center"
-                  style={{ minHeight: 48 }}
-                  accessibilityRole="button"
-                  accessibilityLabel="Log salary payment"
-                >
-                  <Text className="text-white font-semibold">Log Payment</Text>
-                </TouchableOpacity>
-              ) : (
-                <View className="mt-3">
-                  <Text className="text-muted-foreground text-xs font-semibold mb-2 uppercase">
-                    Amount paid (₹)
-                  </Text>
-                  <TextInput
-                    value={salaryAmount}
-                    onChangeText={setSalaryAmount}
-                    placeholder="e.g. 5000"
-                    placeholderTextColor={palette['muted-foreground']}
-                    keyboardType="numeric"
-                    className="bg-muted rounded-xl px-4 py-3 text-foreground text-base mb-3"
-                    style={{ minHeight: 52 }}
-                  />
-                  <View className="flex-row gap-2">
-                    <TouchableOpacity
-                      onPress={() => {
-                        setShowSalary(false);
-                        setSalaryAmount('');
-                      }}
-                      className="flex-1 bg-muted rounded-xl py-3 items-center"
-                      style={{ minHeight: 48 }}
-                    >
-                      <Text className="text-muted-foreground font-medium">Cancel</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      onPress={() => {
-                        const n = parseInt(salaryAmount, 10);
-                        if (Number.isNaN(n) || n <= 0) {
-                          Alert.alert('Required', 'Enter a valid amount.');
-                          return;
-                        }
-                        salaryMutation.mutate(n);
-                      }}
-                      disabled={salaryMutation.isPending}
-                      className="flex-1 bg-primary-500 rounded-xl py-3 items-center"
-                      style={{ minHeight: 48 }}
-                    >
-                      {salaryMutation.isPending ? (
-                        <ActivityIndicator color="#fff" />
-                      ) : (
-                        <Text className="text-white font-semibold">Save</Text>
-                      )}
-                    </TouchableOpacity>
-                  </View>
-                </View>
-              )}
-            </View>
-
-            {/* Actions */}
-            {/* Attendance is marked from the list screen; the detail screen had an
-                "Attendance" button pointing at a route that never existed. */}
-            <View className="flex-row gap-3">
-              <TouchableOpacity
-                onPress={() =>
-                  Alert.alert('Remove', 'Remove this helper?', [
-                    { text: 'Cancel', style: 'cancel' },
-                    { text: 'Remove', style: 'destructive', onPress: () => remove() },
-                  ])
-                }
-                disabled={removing}
-                className="flex-1 bg-tone-danger border border-tone-danger-border rounded-xl py-4 items-center flex-row justify-center gap-2"
-                style={{ minHeight: 56 }}
-              >
-                <Ionicons name="trash-outline" size={18} color={tones.danger.ink} />
-                <Text className="text-tone-danger-ink font-semibold">Remove</Text>
-              </TouchableOpacity>
-            </View>
-          </>
-        )}
-      </ScrollView>
-    </SafeAreaView>
+    <Screen
+      header={
+        <ScreenHeader variant="large" title={helper?.name ?? 'Domestic help'} onBack={back} />
+      }
+      onRefresh={() => void query.refetch()}
+      refreshing={query.isRefetching}
+    >
+      {body}
+    </Screen>
   );
 }
+
+/**
+ * A note of salary paid to the helper, by the resident, outside the app.
+ * No money moves here; it is the resident's own record.
+ */
+function SalarySheet({
+  id,
+  visible,
+  onClose,
+}: {
+  id: string;
+  visible: boolean;
+  onClose: () => void;
+}) {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [amount, setAmount] = useState('');
+  const [problem, setProblem] = useState<string | undefined>();
+
+  const save = useMutation<unknown, Error, number>({
+    mutationFn: (rupees) => api.post(`/domestic-help/${id}/salary`, { amount: rupees }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['domestic-help', id] });
+      void qc.invalidateQueries({ queryKey: ['domestic-help'] });
+      toast.show({ tone: 'success', message: 'Payment noted.' });
+      close();
+    },
+  });
+
+  function close() {
+    setAmount('');
+    setProblem(undefined);
+    save.reset();
+    onClose();
+  }
+
+  const submit = () => {
+    const digits = amount.replace(/[,\s₹]/g, '');
+    const rupees = /^\d+$/.test(digits) ? Number(digits) : NaN;
+    if (!(rupees > 0 && rupees <= MAX_AMOUNT)) {
+      setProblem('Enter the amount paid, in whole rupees, like 6500.');
+      return;
+    }
+    setProblem(undefined);
+    save.mutate(rupees);
+  };
+
+  return (
+    <BottomSheet
+      testID="salary-sheet"
+      visible={visible}
+      title="Note a payment"
+      onClose={close}
+      closeLabel="Cancel"
+    >
+      <View style={styles.sheet}>
+        <TextField
+          label="Amount paid (₹)"
+          value={amount}
+          onChangeText={setAmount}
+          placeholder="6500"
+          keyboardType="number-pad"
+          error={problem}
+          hint="What you paid them, for your own record."
+        />
+        {save.isError ? (
+          <Banner
+            tone="danger"
+            title="Not saved"
+            body={`${save.error.message || 'Something went wrong.'} Please try again.`}
+          />
+        ) : null}
+        <Button fullWidth loading={save.isPending} disabled={save.isPending} onPress={submit}>
+          Save payment
+        </Button>
+      </View>
+    </BottomSheet>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex1: { flex: 1, gap: 4, alignItems: 'flex-start' },
+  gap: { gap: 8 },
+  identity: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  avatar: {
+    width: 56,
+    height: 56,
+    borderRadius: radiusRoles.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sheet: { gap: 16 },
+});
