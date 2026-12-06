@@ -2,28 +2,38 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Image,
   KeyboardAvoidingView,
-  Modal,
   Platform,
-  Pressable,
   ScrollView,
-  TextInput,
-  TouchableOpacity,
+  StyleSheet,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Text } from '@marzi/ui-native';
+import { radiusRoles } from '@marzi/tokens/native';
+import {
+  Badge,
+  Banner,
+  BottomSheet,
+  Button,
+  Divider,
+  SegmentedControl,
+  Skeleton,
+  Tappable,
+  Text,
+  TextField,
+  TextLink,
+  useDesignSystem,
+} from '@marzi/ui-native';
 
 import { unwrapApiEnvelope } from '@societyos/api-client';
-import { colors } from '@societyos/theme';
 
+import { AppHeader } from '../../src/components/ui/AppHeader';
 import { DELIVERY_PARTNERS } from '../../src/constants/delivery-partners';
 import { api } from '../../src/lib/api';
 import { ensurePermission } from '../../src/lib/permissions';
@@ -53,7 +63,13 @@ type VisitorLookup = {
   deliveryPartner: string | null;
 };
 
-const PRIMARY = colors.primary[500];
+type VisitorType = 'GUEST' | 'DELIVERY';
+
+const PARTNERS = [...DELIVERY_PARTNERS, 'Other'];
+const PHOTO_HEIGHT = 200;
+
+const errorText = (err: unknown, fallback: string) =>
+  err instanceof Error && err.message ? err.message : fallback;
 
 /**
  * Staff "+ Add Entry" form.
@@ -66,8 +82,14 @@ const PRIMARY = colors.primary[500];
  * the assumption is they were interrupted by something else at the gate
  * and want a clean slate when they come back). On successful submit we
  * route to /entry/awaiting/[visitId] which polls until the resident decides.
+ *
+ * Every failure is shown on the form, beside what failed: a modal alert at
+ * the gate has to be dismissed before the guard can try again.
  */
 export default function AddEntryScreen() {
+  const ds = useDesignSystem();
+  const insets = useSafeAreaInsets();
+
   // ── Form state ─────────────────────────────────────────────────────────
   const [selectedFlat, setSelectedFlat] = useState<FlatRow | null>(null);
   const [residentId, setResidentId] = useState<string | null>(null);
@@ -75,12 +97,13 @@ export default function AddEntryScreen() {
   const [visitorName, setVisitorName] = useState('');
   const [visitorPhone, setVisitorPhone] = useState('');
   const [purpose, setPurpose] = useState('');
-  const [type, setType] = useState<'GUEST' | 'DELIVERY'>('GUEST');
+  const [type, setType] = useState<VisitorType>('GUEST');
   const [partner, setPartner] = useState<string>('');
   const [otherPartner, setOtherPartner] = useState('');
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [photoUploadedUrl, setPhotoUploadedUrl] = useState<string | null>(null);
   const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoError, setPhotoError] = useState<{ title: string; body: string } | null>(null);
 
   // ── UI state ───────────────────────────────────────────────────────────
   const [flatPickerOpen, setFlatPickerOpen] = useState(false);
@@ -108,28 +131,23 @@ export default function AddEntryScreen() {
     },
     onSuccess: (data) => {
       const matching = flats.find((f) => f.flatId === data.flatId);
-      if (matching) {
-        setSelectedFlat(matching);
-        setResidentId(data.residentId);
-      } else {
-        // Flat is present in DB but the list hasn't refreshed — accept the
-        // lookup anyway so submit still works.
-        setSelectedFlat({
+      // Flat is present in DB but the list hasn't refreshed — accept the
+      // lookup anyway so submit still works.
+      setSelectedFlat(
+        matching ?? {
           flatId: data.flatId,
           block: data.block,
           number: data.number,
           primaryResidentId: data.residentId,
           primaryResidentName: data.name,
-        });
-        setResidentId(data.residentId);
-      }
-    },
-    onError: (err: Error) => {
-      Alert.alert('Resident not found', err?.message ?? 'No resident with that phone.');
+        },
+      );
+      setResidentId(data.residentId);
     },
   });
 
-  // Visitor phone -> last-known name + photo. Best-effort pre-fill.
+  // Visitor phone -> last-known name + photo. Best-effort pre-fill; a miss is
+  // normal for a new visitor, so its error is never shown.
   const lookupVisitorPhone = useMutation({
     mutationFn: async (phone: string) => {
       const raw = await api.get<object>(
@@ -141,9 +159,6 @@ export default function AddEntryScreen() {
       if (!visitorName && data.name) setVisitorName(data.name);
       if (data.type === 'DELIVERY' && type === 'GUEST') setType('DELIVERY');
       if (data.deliveryPartner && !partner) setPartner(data.deliveryPartner);
-    },
-    onError: () => {
-      // Silent — a missed lookup is normal for new visitors.
     },
   });
 
@@ -162,14 +177,11 @@ export default function AddEntryScreen() {
       if (!residentId) throw new Error('Pick a flat or look up by phone first');
       if (!visitorName.trim()) throw new Error('Visitor name is required');
       if (!photoUploadedUrl) throw new Error('Take a photo before submitting');
-      const finalPartner =
-        type === 'DELIVERY'
-          ? partner === 'Other'
-            ? `Other: ${otherPartner.trim()}`
-            : partner
-          : undefined;
-      if (type === 'DELIVERY' && !finalPartner) {
-        throw new Error('Pick a delivery partner');
+      let finalPartner: string | undefined;
+      if (type === 'DELIVERY') {
+        if (!partner) throw new Error('Pick a delivery partner');
+        if (partner === 'Other' && !otherPartner.trim()) throw new Error('Type the courier name');
+        finalPartner = partner === 'Other' ? `Other: ${otherPartner.trim()}` : partner;
       }
       const raw = await api.post<object>('/visitors/at-gate', {
         residentId,
@@ -183,16 +195,14 @@ export default function AddEntryScreen() {
       return unwrapApiEnvelope<{ id: string }>(raw);
     },
     onSuccess: (visit) => {
-      router.replace(`/entry/awaiting/${visit.id}` as any);
-    },
-    onError: (err: Error) => {
-      Alert.alert('Could not submit', err?.message ?? 'Try again.');
+      router.replace(`/entry/awaiting/${visit.id}` as never);
     },
   });
 
   // ── Photo capture ──────────────────────────────────────────────────────
   const takePhoto = async () => {
     if (photoBusy) return;
+    setPhotoError(null);
     // Told the user to "Open Settings → Permissions → Camera" and then left
     // them to find it. ensurePermission takes them there, and knows the
     // difference between a refusal it can re-ask and one only settings can fix
@@ -212,7 +222,7 @@ export default function AddEntryScreen() {
       });
       shot = result.canceled ? undefined : result.assets?.[0]?.uri;
     } catch (err: unknown) {
-      Alert.alert('Camera unavailable', err instanceof Error ? err.message : 'Please try again.');
+      setPhotoError({ title: 'Camera unavailable', body: errorText(err, 'Please try again.') });
       return;
     }
     if (!shot) return;
@@ -232,517 +242,446 @@ export default function AddEntryScreen() {
         throw new Error('Upload did not return a URL');
       }
       setPhotoUploadedUrl(uploaded.publicUrl);
-    } catch (err: any) {
-      Alert.alert('Photo upload failed', err?.message ?? 'Try the photo again.');
+    } catch (err: unknown) {
+      setPhotoError({
+        title: 'Photo upload failed',
+        body: errorText(err, 'Take the photo again.'),
+      });
       setPhotoUri(null);
     } finally {
       setPhotoBusy(false);
     }
   };
 
+  const closeFlatPicker = () => {
+    setFlatPickerOpen(false);
+    setFlatSearch('');
+  };
+
   // ── Render ────────────────────────────────────────────────────────────
-  const canSubmit =
-    !!residentId && visitorName.trim().length > 0 && !!photoUploadedUrl && !createEntry.isPending;
+  const missing: string[] = [];
+  if (!residentId) missing.push(selectedFlat ? 'a flat with a resident' : 'flat');
+  if (!visitorName.trim()) missing.push('visitor name');
+  if (type === 'DELIVERY' && !partner) missing.push('delivery partner');
+  if (type === 'DELIVERY' && partner === 'Other' && !otherPartner.trim()) {
+    missing.push('courier name');
+  }
+  if (!photoUploadedUrl) missing.push('photo');
+  const canSubmit = missing.length === 0 && !createEntry.isPending;
+
+  const fieldBox = {
+    backgroundColor: ds.colors.card,
+    borderColor: ds.colors.input,
+    minHeight: ds.sizes.controlHeight + 8,
+  };
+  const partnerLabel = partner === 'Other' ? 'Other' : partner;
 
   return (
-    <SafeAreaView className="flex-1 bg-gray-50 dark:bg-gray-950">
-      {/* Header */}
-      <View className="flex-row items-center px-4 py-3 border-b border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900">
-        <TouchableOpacity onPress={() => router.back()} hitSlop={12}>
-          <Ionicons name="chevron-back" size={24} color={PRIMARY} />
-        </TouchableOpacity>
-        <Text className="ml-2 text-lg font-bold text-gray-900 dark:text-gray-100 flex-1">
-          Add Entry
-        </Text>
-      </View>
+    <SafeAreaView
+      testID="staff-add-entry"
+      edges={['top']}
+      style={[styles.fill, { backgroundColor: ds.colors.background }]}
+    >
+      <AppHeader title="Add Entry" subtitle="A visitor at the gate" />
 
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={{ flex: 1 }}
+        style={styles.fill}
       >
         <ScrollView
-          contentContainerStyle={{ padding: 16, paddingBottom: 120 }}
+          contentContainerStyle={{
+            padding: ds.sizes.screenPadding,
+            gap: ds.sizes.sectionGap * 1.5,
+          }}
           keyboardShouldPersistTaps="handled"
         >
           {/* Section 1 — flat picker */}
           <Section title="1. Which flat?">
-            <TouchableOpacity
+            <Tappable
               onPress={() => setFlatPickerOpen(true)}
               accessibilityRole="button"
               accessibilityLabel="Pick a flat"
-              className="flex-row items-center bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 px-4 py-3.5"
+              accessibilityValue={
+                selectedFlat
+                  ? { text: `Flat ${selectedFlat.block}-${selectedFlat.number}` }
+                  : undefined
+              }
+              style={[styles.picker, fieldBox]}
             >
-              <Ionicons name="home" size={20} color={PRIMARY} />
-              <View className="ml-3 flex-1">
+              <Ionicons name="home" size={20} color={ds.colors['primary-ink']} />
+              <View style={styles.flex1}>
                 {selectedFlat ? (
                   <>
-                    <Text className="text-base font-semibold text-gray-900 dark:text-gray-100">
+                    <Text variant="bodyStrong">
                       Flat {selectedFlat.block}-{selectedFlat.number}
                     </Text>
-                    <Text className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                    <Text variant="caption" tone="muted">
                       {selectedFlat.primaryResidentName ?? 'No resident assigned'}
                     </Text>
                   </>
                 ) : (
-                  <Text className="text-base text-gray-500">
+                  <Text variant="body" tone="muted">
                     Search by flat number or resident name
                   </Text>
                 )}
               </View>
-              <Ionicons name="chevron-down" size={18} color="#9CA3AF" />
-            </TouchableOpacity>
+              <Ionicons name="chevron-down" size={18} color={ds.colors['muted-foreground']} />
+            </Tappable>
 
-            <Text className="text-xs text-gray-500 dark:text-gray-400 mt-3 mb-2">
-              Don&apos;t know the flat? Try the resident&apos;s phone:
-            </Text>
-            <View className="flex-row items-center">
-              <TextInput
-                value={residentPhone}
-                onChangeText={setResidentPhone}
-                onBlur={() => {
-                  const trimmed = residentPhone.trim();
-                  if (trimmed.length >= 4) lookupResidentPhone.mutate(trimmed);
-                }}
-                placeholder="+91 98765 43210"
-                placeholderTextColor="#9CA3AF"
-                keyboardType="phone-pad"
-                className="flex-1 bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 px-4 py-3 text-gray-900 dark:text-gray-100"
-              />
-              {lookupResidentPhone.isPending && (
-                <ActivityIndicator color={PRIMARY} style={{ marginLeft: 8 }} />
-              )}
-            </View>
+            <TextField
+              label="Resident’s phone"
+              value={residentPhone}
+              onChangeText={setResidentPhone}
+              onBlur={() => {
+                const trimmed = residentPhone.trim();
+                if (trimmed.length >= 4) lookupResidentPhone.mutate(trimmed);
+              }}
+              placeholder="98765 43210"
+              keyboardType="phone-pad"
+              hint={
+                lookupResidentPhone.isPending
+                  ? 'Looking up the resident…'
+                  : 'Don’t know the flat? Their phone finds it.'
+              }
+              error={
+                lookupResidentPhone.isError
+                  ? errorText(lookupResidentPhone.error, 'No resident with that phone.')
+                  : undefined
+              }
+            />
           </Section>
 
           {/* Section 2 — visitor identity */}
-          <Section title="2. Who's here?">
-            <Field label="Visitor name">
-              <TextInput
-                value={visitorName}
-                onChangeText={setVisitorName}
-                placeholder="Full name"
-                placeholderTextColor="#9CA3AF"
-                className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 px-4 py-3 text-gray-900 dark:text-gray-100"
-              />
-            </Field>
-            <Field label="Visitor phone (optional)">
-              <View className="flex-row items-center">
-                <TextInput
-                  value={visitorPhone}
-                  onChangeText={setVisitorPhone}
-                  onBlur={() => {
-                    const trimmed = visitorPhone.trim();
-                    if (trimmed.length >= 4) lookupVisitorPhone.mutate(trimmed);
-                  }}
-                  placeholder="+91 98765 43210"
-                  placeholderTextColor="#9CA3AF"
-                  keyboardType="phone-pad"
-                  className="flex-1 bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 px-4 py-3 text-gray-900 dark:text-gray-100"
-                />
-                {lookupVisitorPhone.isPending && (
-                  <ActivityIndicator color={PRIMARY} style={{ marginLeft: 8 }} />
-                )}
-              </View>
-            </Field>
-            <Field label="Purpose of visit (optional)">
-              <TextInput
-                value={purpose}
-                onChangeText={setPurpose}
-                placeholder="e.g. Delivery, Guest, Housekeeping"
-                placeholderTextColor="#9CA3AF"
-                className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 px-4 py-3 text-gray-900 dark:text-gray-100"
-              />
-            </Field>
+          <Section title="2. Who’s here?">
+            <TextField
+              label="Visitor name"
+              value={visitorName}
+              onChangeText={setVisitorName}
+              placeholder="Full name"
+            />
+            <TextField
+              label="Visitor phone (optional)"
+              value={visitorPhone}
+              onChangeText={setVisitorPhone}
+              onBlur={() => {
+                const trimmed = visitorPhone.trim();
+                if (trimmed.length >= 4) lookupVisitorPhone.mutate(trimmed);
+              }}
+              placeholder="98765 43210"
+              keyboardType="phone-pad"
+              hint={lookupVisitorPhone.isPending ? 'Checking past visits…' : undefined}
+            />
+            <TextField
+              label="Purpose of visit (optional)"
+              value={purpose}
+              onChangeText={setPurpose}
+              placeholder="e.g. Delivery, Guest, Housekeeping"
+            />
           </Section>
 
           {/* Section 3 — type toggle */}
           <Section title="3. Guest or delivery?">
-            <View className="flex-row bg-gray-100 dark:bg-gray-800 rounded-xl p-1">
-              <ToggleOption
-                label="Guest"
-                icon="person"
-                selected={type === 'GUEST'}
-                onPress={() => setType('GUEST')}
-              />
-              <ToggleOption
-                label="Delivery"
-                icon="cube"
-                selected={type === 'DELIVERY'}
-                onPress={() => setType('DELIVERY')}
-              />
-            </View>
+            <SegmentedControl<VisitorType>
+              accessibilityLabel="Visitor type"
+              options={[
+                { value: 'GUEST', label: 'Guest' },
+                { value: 'DELIVERY', label: 'Delivery' },
+              ]}
+              value={type}
+              onChange={setType}
+            />
 
-            {type === 'DELIVERY' && (
-              <View className="mt-3">
-                <Text className="text-xs text-gray-500 dark:text-gray-400 mb-2">
-                  Which delivery partner?
-                </Text>
-                <TouchableOpacity
+            {type === 'DELIVERY' ? (
+              <>
+                <Tappable
                   onPress={() => setPartnerPickerOpen(true)}
                   accessibilityRole="button"
-                  className="flex-row items-center bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 px-4 py-3.5"
+                  accessibilityLabel="Pick a delivery partner"
+                  accessibilityValue={partnerLabel ? { text: partnerLabel } : undefined}
+                  style={[styles.picker, fieldBox]}
                 >
-                  <Ionicons name="bicycle" size={18} color={PRIMARY} />
+                  <Ionicons name="bicycle" size={20} color={ds.colors['primary-ink']} />
                   <Text
-                    className={`flex-1 ml-3 text-base ${
-                      partner ? 'text-gray-900 dark:text-gray-100 font-semibold' : 'text-gray-500'
-                    }`}
+                    variant={partner ? 'bodyStrong' : 'body'}
+                    tone={partner ? 'default' : 'muted'}
+                    style={styles.flex1}
                   >
-                    {partner === 'Other'
-                      ? `Other: ${otherPartner || '...'}`
-                      : partner || 'Pick a partner'}
+                    {partnerLabel || 'Which delivery partner?'}
                   </Text>
-                  <Ionicons name="chevron-down" size={18} color="#9CA3AF" />
-                </TouchableOpacity>
-                {partner === 'Other' && (
-                  <TextInput
+                  <Ionicons name="chevron-down" size={18} color={ds.colors['muted-foreground']} />
+                </Tappable>
+                {partner === 'Other' ? (
+                  <TextField
+                    label="Courier name"
                     value={otherPartner}
                     onChangeText={setOtherPartner}
                     placeholder="Type the courier name"
-                    placeholderTextColor="#9CA3AF"
                     maxLength={60}
-                    className="mt-2 bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 px-4 py-3 text-gray-900 dark:text-gray-100"
                   />
-                )}
-              </View>
-            )}
+                ) : null}
+              </>
+            ) : null}
           </Section>
 
           {/* Section 4 — photo */}
           <Section title="4. Photo (required)">
-            <TouchableOpacity
-              onPress={takePhoto}
+            {photoError ? (
+              <Banner tone="danger" title={photoError.title} body={photoError.body} />
+            ) : null}
+            <Tappable
+              onPress={() => void takePhoto()}
               disabled={photoBusy}
               accessibilityRole="button"
-              accessibilityLabel="Take a photo"
-              className="rounded-2xl border-2 border-dashed border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 items-center justify-center"
-              style={{ height: 200, opacity: photoBusy ? 0.7 : 1 }}
+              accessibilityLabel={photoUri ? 'Retake the photo' : 'Take a photo'}
+              accessibilityState={{ busy: photoBusy, disabled: photoBusy }}
+              style={[
+                styles.photoBox,
+                {
+                  backgroundColor: ds.colors.card,
+                  borderColor: ds.colors['border-strong'],
+                },
+              ]}
             >
               {photoUri ? (
-                <View style={{ width: '100%', height: '100%' }}>
-                  <Image
-                    source={{ uri: photoUri }}
-                    style={{ width: '100%', height: '100%', borderRadius: 14 }}
-                    resizeMode="cover"
-                  />
+                <View style={styles.photoFill}>
+                  <Image source={{ uri: photoUri }} style={styles.photo} resizeMode="cover" />
                   {photoBusy ? (
                     <View
-                      style={{
-                        position: 'absolute',
-                        inset: 0,
-                        backgroundColor: 'rgba(0,0,0,0.4)',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        borderRadius: 14,
-                      }}
+                      style={[
+                        styles.overlay,
+                        styles.centred,
+                        { backgroundColor: `${ds.colors.card}CC` },
+                      ]}
                     >
-                      <ActivityIndicator color="#fff" size="large" />
+                      <ActivityIndicator color={ds.colors['primary-ink']} size="large" />
+                      <Text variant="label">Uploading…</Text>
                     </View>
                   ) : null}
-                  {!photoBusy && photoUploadedUrl && (
-                    <View
-                      style={{
-                        position: 'absolute',
-                        bottom: 8,
-                        right: 8,
-                        backgroundColor: '#16A34A',
-                        borderRadius: 999,
-                        paddingHorizontal: 8,
-                        paddingVertical: 3,
-                      }}
-                    >
-                      <Text style={{ color: '#fff', fontSize: 11, fontWeight: '700' }}>
-                        Uploaded ✓
-                      </Text>
+                  {!photoBusy && photoUploadedUrl ? (
+                    <View style={styles.uploaded}>
+                      <Badge tone="success">Uploaded</Badge>
                     </View>
-                  )}
+                  ) : null}
                 </View>
               ) : (
-                <View className="items-center">
-                  <Ionicons name="camera" size={36} color={PRIMARY} />
-                  <Text className="mt-2 text-base font-semibold text-gray-900 dark:text-gray-100">
-                    Take a photo
-                  </Text>
-                  <Text className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                    Camera only — no gallery uploads
+                <View style={[styles.centred, styles.gapTight]}>
+                  <Ionicons name="camera" size={36} color={ds.colors['primary-ink']} />
+                  <Text variant="headline">Take a photo</Text>
+                  <Text variant="caption" tone="muted">
+                    Camera only, no gallery uploads
                   </Text>
                 </View>
               )}
-            </TouchableOpacity>
-            {photoUri && !photoBusy && (
-              <TouchableOpacity onPress={takePhoto} className="mt-2 self-center">
-                <Text className="text-sm font-semibold text-primary-600">Retake</Text>
-              </TouchableOpacity>
-            )}
+            </Tappable>
+            {photoUri && !photoBusy ? (
+              <View style={styles.centred}>
+                <TextLink onPress={() => void takePhoto()}>Retake photo</TextLink>
+              </View>
+            ) : null}
           </Section>
         </ScrollView>
 
         {/* Submit bar (sticky) */}
-        <View className="absolute bottom-0 left-0 right-0 bg-white dark:bg-gray-900 border-t border-gray-100 dark:border-gray-800 px-4 py-3">
-          <TouchableOpacity
-            onPress={() => createEntry.mutate()}
+        <View
+          style={[
+            styles.footer,
+            {
+              backgroundColor: ds.colors.card,
+              borderTopColor: ds.colors.border,
+              paddingHorizontal: ds.sizes.screenPadding,
+              paddingBottom: insets.bottom + 12,
+            },
+          ]}
+        >
+          {createEntry.isError ? (
+            <Banner
+              tone="danger"
+              title="Entry not sent"
+              body={errorText(createEntry.error, 'Please try again.')}
+            />
+          ) : null}
+          <Button
+            size="lg"
+            fullWidth
+            icon="send"
             disabled={!canSubmit}
-            accessibilityRole="button"
-            accessibilityLabel="Submit entry"
-            className="rounded-xl items-center justify-center py-4"
-            style={{
-              backgroundColor: canSubmit ? PRIMARY : '#9CA3AF',
-            }}
+            loading={createEntry.isPending}
+            onPress={() => createEntry.mutate()}
           >
-            {createEntry.isPending ? (
-              <ActivityIndicator color="#fff" />
-            ) : (
-              <Text className="text-white font-bold text-base">Submit entry</Text>
-            )}
-          </TouchableOpacity>
+            Submit entry
+          </Button>
+          {missing.length > 0 ? (
+            <Text variant="caption" tone="muted" style={styles.centredText}>
+              Still needed: {missing.join(', ')}
+            </Text>
+          ) : null}
         </View>
       </KeyboardAvoidingView>
 
-      {/* Flat picker bottom sheet */}
-      <Modal
+      {/* Flat picker */}
+      <BottomSheet
         visible={flatPickerOpen}
-        animationType="slide"
-        transparent
-        onRequestClose={() => setFlatPickerOpen(false)}
+        title="Choose flat"
+        onClose={closeFlatPicker}
+        testID="flat-sheet"
       >
-        <Pressable
-          onPress={() => setFlatPickerOpen(false)}
-          style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' }}
-        >
-          <View style={{ flex: 1 }} />
-        </Pressable>
-        <View
-          style={{
-            backgroundColor: '#FFFFFF',
-            borderTopLeftRadius: 24,
-            borderTopRightRadius: 24,
-            maxHeight: '80%',
-            paddingTop: 8,
-            paddingBottom: 24,
-          }}
-        >
-          <View
-            style={{
-              alignSelf: 'center',
-              width: 44,
-              height: 5,
-              borderRadius: 3,
-              backgroundColor: '#D1D5DB',
-              marginBottom: 12,
-            }}
-          />
-          <View style={{ paddingHorizontal: 20 }}>
-            <Text className="text-gray-900 text-lg font-bold mb-3">Choose flat</Text>
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                backgroundColor: '#F3F4F6',
-                borderRadius: 12,
-                paddingHorizontal: 12,
-                marginBottom: 12,
-              }}
-            >
-              <Ionicons name="search" size={18} color="#9CA3AF" />
-              <TextInput
-                value={flatSearch}
-                onChangeText={setFlatSearch}
-                placeholder="Search e.g. A-302 or Sharma"
-                placeholderTextColor="#9CA3AF"
-                autoFocus
-                autoCorrect={false}
-                className="flex-1 text-gray-900 text-base"
-                style={{ paddingVertical: 12, marginLeft: 8 }}
-              />
-              {flatSearch ? (
-                <TouchableOpacity onPress={() => setFlatSearch('')} hitSlop={10}>
-                  <Ionicons name="close-circle" size={18} color="#9CA3AF" />
-                </TouchableOpacity>
-              ) : null}
-            </View>
+        <TextField
+          label="Search"
+          value={flatSearch}
+          onChangeText={setFlatSearch}
+          placeholder="e.g. A-302 or Sharma"
+        />
+        {flatsLoading ? (
+          <View style={styles.gap}>
+            <Skeleton height={48} />
+            <Skeleton height={48} />
+            <Skeleton height={48} />
           </View>
-
-          {flatsLoading ? (
-            <View style={{ padding: 32, alignItems: 'center' }}>
-              <ActivityIndicator color={PRIMARY} />
-            </View>
-          ) : (
-            <FlatList
-              data={filteredFlats}
-              keyExtractor={(f) => f.flatId}
-              initialNumToRender={10}
-              maxToRenderPerBatch={10}
-              windowSize={7}
-              keyboardShouldPersistTaps="handled"
-              contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 20 }}
-              ItemSeparatorComponent={() => (
-                <View style={{ height: 1, backgroundColor: '#F3F4F6' }} />
-              )}
-              ListEmptyComponent={
-                <View style={{ paddingVertical: 32, alignItems: 'center' }}>
-                  <Text className="text-gray-400 text-base">
-                    {flatSearch ? `No flats match "${flatSearch}"` : 'No flats yet'}
-                  </Text>
-                </View>
-              }
-              renderItem={({ item }) => {
-                const selected = item.flatId === selectedFlat?.flatId;
-                return (
-                  <TouchableOpacity
-                    onPress={() => {
-                      setSelectedFlat(item);
-                      setResidentId(item.primaryResidentId);
-                      setFlatPickerOpen(false);
-                      setFlatSearch('');
-                    }}
-                    style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 14 }}
-                  >
-                    <Ionicons
-                      name={selected ? 'radio-button-on' : 'radio-button-off'}
-                      size={22}
-                      color={selected ? PRIMARY : '#9CA3AF'}
-                    />
-                    <View style={{ marginLeft: 12, flex: 1 }}>
-                      <Text
-                        className={`text-base font-semibold ${
-                          selected ? 'text-primary-600' : 'text-gray-900'
-                        }`}
-                      >
-                        Flat {item.block}-{item.number}
-                      </Text>
-                      <Text className="text-gray-500 text-sm mt-0.5">
-                        {item.primaryResidentName ?? 'No resident assigned'}
-                      </Text>
-                    </View>
-                  </TouchableOpacity>
-                );
-              }}
-            />
-          )}
-        </View>
-      </Modal>
-
-      {/* Partner picker — simple modal list. Always includes "Other" at the
-          bottom so a partner not on the list still has a clean path. */}
-      <Modal
-        visible={partnerPickerOpen}
-        animationType="slide"
-        transparent
-        onRequestClose={() => setPartnerPickerOpen(false)}
-      >
-        <Pressable
-          onPress={() => setPartnerPickerOpen(false)}
-          style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' }}
-        >
-          <View style={{ flex: 1 }} />
-        </Pressable>
-        <View
-          style={{
-            backgroundColor: '#FFFFFF',
-            borderTopLeftRadius: 24,
-            borderTopRightRadius: 24,
-            maxHeight: '70%',
-            paddingTop: 8,
-            paddingBottom: 24,
-          }}
-        >
-          <View
-            style={{
-              alignSelf: 'center',
-              width: 44,
-              height: 5,
-              borderRadius: 3,
-              backgroundColor: '#D1D5DB',
-              marginBottom: 12,
-            }}
-          />
-          <Text className="text-gray-900 text-lg font-bold mb-2 px-5">Delivery partner</Text>
+        ) : (
           <FlatList
-            data={[...DELIVERY_PARTNERS, 'Other']}
-            keyExtractor={(p) => p}
+            style={styles.sheetList}
+            data={filteredFlats}
+            keyExtractor={(f) => f.flatId}
             initialNumToRender={10}
             maxToRenderPerBatch={10}
             windowSize={7}
-            contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 20 }}
-            ItemSeparatorComponent={() => (
-              <View style={{ height: 1, backgroundColor: '#F3F4F6' }} />
+            keyboardShouldPersistTaps="handled"
+            ItemSeparatorComponent={Divider}
+            ListEmptyComponent={
+              <Text variant="body" tone="muted" style={[styles.centredText, styles.empty]}>
+                {flatSearch ? `No flats match “${flatSearch}”` : 'No flats yet'}
+              </Text>
+            }
+            renderItem={({ item }) => (
+              <PickRow
+                title={`Flat ${item.block}-${item.number}`}
+                subtitle={item.primaryResidentName ?? 'No resident assigned'}
+                selected={item.flatId === selectedFlat?.flatId}
+                onPress={() => {
+                  setSelectedFlat(item);
+                  setResidentId(item.primaryResidentId);
+                  closeFlatPicker();
+                }}
+              />
             )}
-            renderItem={({ item }) => {
-              const selected = partner === item;
-              return (
-                <TouchableOpacity
-                  onPress={() => {
-                    setPartner(item);
-                    setPartnerPickerOpen(false);
-                  }}
-                  style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 14 }}
-                >
-                  <Ionicons
-                    name={selected ? 'radio-button-on' : 'radio-button-off'}
-                    size={22}
-                    color={selected ? PRIMARY : '#9CA3AF'}
-                  />
-                  <Text
-                    className={`ml-3 text-base ${
-                      selected ? 'font-bold text-primary-600' : 'text-gray-900 dark:text-gray-100'
-                    }`}
-                  >
-                    {item}
-                  </Text>
-                </TouchableOpacity>
-              );
-            }}
           />
-        </View>
-      </Modal>
+        )}
+      </BottomSheet>
+
+      {/* Partner picker. "Other" is always last, so a courier not on the
+          list still has a clean path. */}
+      <BottomSheet
+        visible={partnerPickerOpen}
+        title="Delivery partner"
+        onClose={() => setPartnerPickerOpen(false)}
+        testID="partner-sheet"
+      >
+        <FlatList
+          style={styles.sheetList}
+          data={PARTNERS}
+          keyExtractor={(p) => p}
+          initialNumToRender={PARTNERS.length}
+          maxToRenderPerBatch={10}
+          windowSize={7}
+          ItemSeparatorComponent={Divider}
+          renderItem={({ item }) => (
+            <PickRow
+              title={item}
+              selected={partner === item}
+              onPress={() => {
+                setPartner(item);
+                setPartnerPickerOpen(false);
+              }}
+            />
+          )}
+        />
+      </BottomSheet>
     </SafeAreaView>
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <View className="mb-5">
-      <Text className="text-sm font-bold text-gray-900 dark:text-gray-100 mb-3">{title}</Text>
+    <View style={styles.gap}>
+      <Text variant="headline" accessibilityRole="header">
+        {title}
+      </Text>
       {children}
     </View>
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <View className="mb-3">
-      <Text className="text-xs text-gray-500 dark:text-gray-400 mb-1.5">{label}</Text>
-      {children}
-    </View>
-  );
-}
-
-function ToggleOption({
-  label,
-  icon,
+/** One choice in a picker sheet: a radio, named with its detail. */
+function PickRow({
+  title,
+  subtitle,
   selected,
   onPress,
 }: {
-  label: string;
-  icon: keyof typeof Ionicons.glyphMap;
+  title: string;
+  subtitle?: string;
   selected: boolean;
   onPress: () => void;
 }) {
+  const ds = useDesignSystem();
   return (
-    <TouchableOpacity
+    <Tappable
       onPress={onPress}
-      className={`flex-1 rounded-lg items-center justify-center flex-row py-3 ${
-        selected ? 'bg-white dark:bg-gray-700 shadow' : ''
-      }`}
+      accessibilityRole="radio"
+      accessibilityState={{ checked: selected }}
+      accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}
+      style={[styles.pickRow, { minHeight: ds.sizes.listRowMinHeight }]}
     >
-      <Ionicons name={icon} size={18} color={selected ? PRIMARY : '#6B7280'} />
-      <Text
-        className={`ml-2 text-base ${
-          selected ? 'font-bold text-gray-900 dark:text-gray-100' : 'text-gray-500'
-        }`}
-      >
-        {label}
-      </Text>
-    </TouchableOpacity>
+      <Ionicons
+        name={selected ? 'radio-button-on' : 'radio-button-off'}
+        size={22}
+        color={selected ? ds.colors['primary-ink'] : ds.colors['muted-foreground']}
+      />
+      <View style={styles.flex1}>
+        <Text variant="bodyStrong" tone={selected ? 'primary' : 'default'}>
+          {title}
+        </Text>
+        {subtitle ? (
+          <Text variant="caption" tone="muted">
+            {subtitle}
+          </Text>
+        ) : null}
+      </View>
+    </Tappable>
   );
 }
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  flex1: { flex: 1 },
+  gap: { gap: 12 },
+  gapTight: { gap: 4 },
+  centred: { alignItems: 'center', justifyContent: 'center' },
+  centredText: { textAlign: 'center' },
+  empty: { paddingVertical: 32 },
+  picker: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderWidth: 1,
+    borderRadius: radiusRoles.control,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
+  photoBox: {
+    height: PHOTO_HEIGHT,
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderRadius: radiusRoles.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  photoFill: { width: '100%', height: '100%' },
+  photo: { width: '100%', height: '100%' },
+  overlay: { ...StyleSheet.absoluteFillObject, gap: 8 },
+  uploaded: { position: 'absolute', bottom: 8, right: 8 },
+  footer: { borderTopWidth: 1, paddingTop: 12, gap: 8 },
+  sheetList: { flexShrink: 1 },
+  pickRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
+});
