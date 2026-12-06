@@ -10,6 +10,7 @@ export {
   type BannerPayload,
   type BannerPayloadInput,
 } from './notification-payload';
+export { filterSocieties, type SocietyOption } from './society-search';
 export {
   toAsciiDigits,
   formatIndianMobile,
