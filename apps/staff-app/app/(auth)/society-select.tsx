@@ -1,11 +1,26 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { ActivityIndicator, FlatList, TextInput, TouchableOpacity, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { FlatList, Platform, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Text } from '@marzi/ui-native';
+import {
+  Card,
+  EmptyState,
+  ErrorState,
+  Hero,
+  ListRow,
+  Skeleton,
+  Text,
+  TextField,
+  useDesignSystem,
+  useKeyboardHeight,
+} from '@marzi/ui-native';
 
+import { filterSocieties } from '@societyos/mobile-core';
+
+import { AuthSheet } from '../../src/components/auth/AuthFrame';
 import { getUnwrappedArray } from '../../src/lib/unwrapped-get';
 
 interface Society {
@@ -14,7 +29,32 @@ interface Society {
   city: string | null;
 }
 
+/** Cards shaped like the society rows, so the list fills in place. */
+function LoadingRows() {
+  const ds = useDesignSystem();
+  return (
+    <View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel="Loading societies"
+      style={styles.list}
+    >
+      {[0, 1, 2].map((row) => (
+        <Card key={row} padding="md">
+          <View style={[styles.loadingRow, { minHeight: ds.sizes.listRowMinHeight - 32 }]}>
+            <Skeleton width="70%" height={16} />
+            <Skeleton width="40%" height={12} />
+          </View>
+        </Card>
+      ))}
+    </View>
+  );
+}
+
 export default function SocietySelectScreen() {
+  const ds = useDesignSystem();
+  const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardHeight();
   const [search, setSearch] = useState('');
 
   const {
@@ -22,17 +62,13 @@ export default function SocietySelectScreen() {
     isLoading,
     isError,
     refetch,
-    isRefetching,
   } = useQuery<Society[]>({
     queryKey: ['societies'],
     queryFn: () => getUnwrappedArray<Society>('/societies'),
   });
 
-  const q = search.trim().toLowerCase();
-  // `city` can be missing; `.toLowerCase()` on it crashed the first screen.
-  const filtered = societies?.filter(
-    (s) => !q || s.name.toLowerCase().includes(q) || (s.city ?? '').toLowerCase().includes(q),
-  );
+  // `city` can be missing; reading it as text crashed this first screen once.
+  const filtered = filterSocieties(societies, search);
 
   const handleSelect = (society: Society) => {
     router.push({
@@ -41,78 +77,97 @@ export default function SocietySelectScreen() {
     });
   };
 
+  let body;
+  if (isLoading) {
+    body = <LoadingRows />;
+  } else if (isError) {
+    // Offline or a server error used to read "No societies found", with no
+    // way forward, on the very first screen of the app.
+    body = (
+      <ErrorState
+        title="We couldn’t load the societies"
+        body="Check your internet connection, then try again."
+        onRetry={() => void refetch()}
+      />
+    );
+  } else if (filtered.length === 0) {
+    body = societies?.length ? (
+      <EmptyState
+        icon="search"
+        title="No matches"
+        body="Check the spelling, or search by city instead."
+      />
+    ) : (
+      <EmptyState
+        icon="business"
+        title="No societies yet"
+        body="Ask your society admin to register your society."
+      />
+    );
+  }
+
+  const listBottom =
+    (keyboard > 0 ? 0 : insets.bottom) +
+    ds.sizes.sectionGap +
+    (Platform.OS === 'android' ? keyboard : 0);
+
   return (
-    <SafeAreaView className="flex-1 bg-white">
-      <View className="flex-1 px-6 pt-12">
-        <View className="mb-8">
-          <Text className="text-3xl font-bold text-gray-900 mb-2">Find your society</Text>
-          <Text className="text-base text-gray-500">Staff sign-in — search by name or city</Text>
-        </View>
+    <View style={[styles.fill, { backgroundColor: ds.colors.background }]}>
+      <StatusBar style="light" />
+      <Hero
+        icon="business"
+        step={{ current: 1, total: 3 }}
+        title="Find your society"
+        subtitle="Staff sign-in. Search by name or city."
+        compact={keyboard > 0}
+      />
+      <AuthSheet>
+        <TextField
+          label="Search"
+          value={search}
+          onChangeText={setSearch}
+          placeholder="Society name or city"
+        />
+      </AuthSheet>
 
-        <View className="flex-row items-center bg-gray-100 border border-gray-200 rounded-2xl px-4 py-3.5 mb-5">
-          <TextInput
-            className="flex-1 text-base text-gray-900"
-            placeholder="Search societies..."
-            placeholderTextColor="#9CA3AF"
-            value={search}
-            onChangeText={setSearch}
-            accessibilityLabel="Search societies"
-          />
-        </View>
-
-        {isLoading ? (
-          <View className="items-center pt-10">
-            <ActivityIndicator color="#821A52" size="large" />
-          </View>
-        ) : isError ? (
-          // Offline or a server error used to read "No societies found" with
-          // no way forward, on the very first screen of the app.
-          <View className="items-center pt-16 px-4">
-            <Text className="text-base text-gray-700 text-center">
-              Couldn't load societies. Check your internet connection.
+      {body ? (
+        <View style={{ padding: ds.sizes.screenPadding }}>{body}</View>
+      ) : (
+        <FlatList
+          data={filtered}
+          keyExtractor={(item) => item.id}
+          keyboardShouldPersistTaps="handled"
+          initialNumToRender={10}
+          maxToRenderPerBatch={10}
+          windowSize={7}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={[
+            styles.list,
+            { padding: ds.sizes.screenPadding, paddingBottom: listBottom },
+          ]}
+          ListHeaderComponent={
+            <Text variant="label" tone="muted">
+              {filtered.length === 1 ? '1 society' : `${filtered.length} societies`}
             </Text>
-            <TouchableOpacity
-              onPress={() => void refetch()}
-              disabled={isRefetching}
-              accessibilityRole="button"
-              className="mt-5 rounded-full bg-primary-500 px-6 py-3"
-            >
-              {isRefetching ? (
-                <ActivityIndicator color="#fff" />
-              ) : (
-                <Text className="font-semibold text-white">Try again</Text>
-              )}
-            </TouchableOpacity>
-          </View>
-        ) : (
-          <FlatList
-            data={filtered}
-            keyExtractor={(item) => item.id}
-            initialNumToRender={10}
-            maxToRenderPerBatch={10}
-            windowSize={7}
-            showsVerticalScrollIndicator={false}
-            renderItem={({ item }) => (
-              <TouchableOpacity
+          }
+          renderItem={({ item }) => (
+            <Card padding="none">
+              <ListRow
+                title={item.name}
+                subtitle={item.city ?? undefined}
+                trailing="chevron"
                 onPress={() => handleSelect(item)}
-                activeOpacity={0.7}
-                className="bg-gray-50 border border-gray-200 rounded-2xl px-5 py-4 mb-2.5 min-h-[72px] justify-center"
-              >
-                <Text className="text-base font-semibold text-gray-900">{item.name}</Text>
-                {item.city ? <Text className="text-sm text-gray-500 mt-1">{item.city}</Text> : null}
-              </TouchableOpacity>
-            )}
-            ListEmptyComponent={
-              <View className="items-center pt-16">
-                <Text className="text-base text-gray-500 text-center">No societies found</Text>
-                <Text className="text-sm text-gray-400 text-center mt-1.5">
-                  Ask your society admin to register
-                </Text>
-              </View>
-            }
-          />
-        )}
-      </View>
-    </SafeAreaView>
+              />
+            </Card>
+          )}
+        />
+      )}
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  list: { gap: 12 },
+  loadingRow: { gap: 8 },
+});

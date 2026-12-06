@@ -1,26 +1,34 @@
-import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
 import {
   BackHandler,
-  View,
-  TextInput,
-  TouchableOpacity,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  Pressable,
+  StyleSheet,
+  TextInput,
+  View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Text } from '@marzi/ui-native';
+import { radiusRoles } from '@marzi/tokens/native';
+import { Banner, Button, IconButton, Tappable, Text, useDesignSystem } from '@marzi/ui-native';
+
+import { swallow } from '@societyos/mobile-core';
 
 import { PinDots } from '../../src/components/ui/PinDots';
 import { PIN_LENGTH, WEAK_PINS, setPin } from '../../src/lib/pin';
 import { useLockStore } from '../../src/store/lock.store';
 
+/**
+ * Choosing the PIN that unlocks the app. Drawn on the maroon band like the
+ * lock screen (AppLock), so the PIN is set and later entered on the same
+ * screen. One hidden input holds the digits; PinDots are what is seen.
+ */
 export default function PinSetupScreen() {
+  const ds = useDesignSystem();
   const [pin, setPinValue] = useState('');
   const [confirm, setConfirm] = useState('');
   const [step, setStep] = useState<'create' | 'confirm'>('create');
@@ -29,18 +37,19 @@ export default function PinSetupScreen() {
   const hidden = useRef<TextInput | null>(null);
 
   const value = step === 'create' ? pin : confirm;
-  const weak = step === 'create' && pin.length === PIN_LENGTH && WEAK_PINS.has(pin);
+  const complete = value.length === PIN_LENGTH;
+  const weak = step === 'create' && complete && WEAK_PINS.has(pin);
 
   const handleChange = (text: string) => {
     const digits = text.replace(/\D/g, '').slice(0, PIN_LENGTH);
     if (error) setError(null);
     if (step === 'create') setPinValue(digits);
     else setConfirm(digits);
-    if (digits.length === PIN_LENGTH) Haptics.selectionAsync().catch(() => {});
+    if (digits.length === PIN_LENGTH) void swallow(() => Haptics.selectionAsync());
   };
 
   const handleNext = async () => {
-    if (value.length !== PIN_LENGTH) return;
+    if (!complete) return;
     if (step === 'create') {
       setStep('confirm');
       setConfirm('');
@@ -48,11 +57,11 @@ export default function PinSetupScreen() {
       return;
     }
     if (confirm !== pin) {
-      // Inline, and only the CONFIRM field is cleared — the old Alert made the
-      // user dismiss a modal and gave no hint which entry was wrong.
-      setError('Those PINs are different. Try entering the second one again.');
+      // Inline, and only the second entry is cleared: the old Alert had to be
+      // dismissed and gave no hint which entry was wrong.
+      setError('Those PINs are different. Enter the second one again.');
       setConfirm('');
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+      void swallow(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error));
       hidden.current?.focus();
       return;
     }
@@ -61,10 +70,11 @@ export default function PinSetupScreen() {
       await setPin(pin);
       useLockStore.getState().setHasPin(true);
       useLockStore.getState().unlock();
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      void swallow(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
       router.replace('/(tabs)' as never);
-    } catch {
-      setError('Could not save your PIN. Please try again.');
+    } catch (err) {
+      console.warn('[pin-setup] could not save the PIN', err);
+      setError('Your PIN could not be saved. Please try again.');
     } finally {
       setSaving(false);
     }
@@ -77,9 +87,9 @@ export default function PinSetupScreen() {
     hidden.current?.focus();
   };
 
-  // Creating a PIN is not optional for a signed-in session, so Back can't
-  // leave this screen (it landed on the society picker with the session still
-  // live). On the confirm step it steps back to choosing the PIN.
+  // A signed-in session must have a PIN, so Back cannot leave this screen (it
+  // landed on the society picker with the session still live). On the
+  // confirm step it steps back to choosing the PIN.
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (step === 'confirm') backToCreate();
@@ -88,44 +98,48 @@ export default function PinSetupScreen() {
     return () => sub.remove();
   });
 
+  const onBand = ds.colors['primary-foreground'];
+  const onBandSoft = ds.colors['primary-band-foreground'];
+
   return (
-    <SafeAreaView className="flex-1 bg-primary-500">
+    <SafeAreaView style={[styles.fill, { backgroundColor: ds.colors.primary }]}>
+      <StatusBar style="light" />
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        className="flex-1"
+        style={styles.fill}
       >
-        {/* Top-aligned: with `justify-center` the whole block sat mid-screen,
-            leaving a large empty band above it and pushing the button under
-            the number pad. */}
+        {/* Top-aligned: centred, the button sat under the number pad. */}
         <ScrollView
-          contentContainerClassName="flex-grow px-7 pt-10 pb-8"
+          contentContainerStyle={[
+            styles.content,
+            { paddingHorizontal: ds.sizes.screenPadding, gap: ds.sizes.sectionGap },
+          ]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {step === 'confirm' ? (
-            <TouchableOpacity
-              onPress={backToCreate}
-              accessibilityRole="button"
-              accessibilityLabel="Back to choosing a PIN"
-              hitSlop={12}
-              className="w-11 h-11 rounded-full bg-white/15 items-center justify-center mb-8"
-            >
-              <Ionicons name="chevron-back" size={22} color="#FFFFFF" />
-            </TouchableOpacity>
-          ) : (
-            <View className="h-11 mb-8" />
-          )}
+          <View style={[styles.backRow, { minHeight: ds.sizes.touchTarget }]}>
+            {step === 'confirm' ? (
+              <View style={{ borderRadius: radiusRoles.pill, backgroundColor: onBand }}>
+                <IconButton
+                  icon="chevron-back"
+                  accessibilityLabel="Back to choosing a PIN"
+                  onPress={backToCreate}
+                />
+              </View>
+            ) : null}
+          </View>
 
-          <Text className="text-3xl font-heading text-white mb-2" accessibilityRole="header">
-            {step === 'create' ? 'Create a PIN' : 'Confirm your PIN'}
-          </Text>
-          <Text className="font-body text-primary-100 text-base mb-12">
-            {step === 'create'
-              ? 'Pick 4 digits. You will use this to unlock the app.'
-              : 'Enter the same 4 digits once more.'}
-          </Text>
+          <View style={styles.heading}>
+            <Text variant="title1" accessibilityRole="header" style={{ color: onBand }}>
+              {step === 'create' ? 'Create a PIN' : 'Confirm your PIN'}
+            </Text>
+            <Text variant="body" style={{ color: onBandSoft }}>
+              {step === 'create'
+                ? 'Pick 4 digits. You will use them to unlock the app.'
+                : 'Enter the same 4 digits once more.'}
+            </Text>
+          </View>
 
-          {/* One hidden input holds the value; the dots are the visible UI. */}
           <TextInput
             ref={hidden}
             value={value}
@@ -135,54 +149,48 @@ export default function PinSetupScreen() {
             maxLength={PIN_LENGTH}
             autoFocus
             accessibilityLabel={step === 'create' ? 'Choose a 4-digit PIN' : 'Re-enter your PIN'}
-            style={{ position: 'absolute', opacity: 0, height: 1, width: 1, top: -100 }}
+            style={styles.hiddenInput}
           />
 
-          <Pressable
+          <Tappable
             onPress={() => hidden.current?.focus()}
             accessibilityRole="button"
             accessibilityLabel="Edit PIN"
-            className="py-4"
+            style={[styles.dots, { minHeight: ds.sizes.touchTargetLg }]}
           >
             <PinDots length={PIN_LENGTH} filled={value.length} error={!!error} />
-          </Pressable>
+          </Tappable>
 
-          {error ? (
-            <View className="flex-row items-start mt-4">
-              <Ionicons name="alert-circle" size={16} color="#FECACA" />
-              <Text className="font-body text-sm text-red-100 ml-2 flex-1">{error}</Text>
-            </View>
-          ) : weak ? (
-            <View className="flex-row items-start mt-4">
-              <Ionicons name="information-circle" size={16} color="#FDE68A" />
-              <Text className="font-body text-sm text-amber-100 ml-2 flex-1">
-                That PIN is easy to guess. Consider a less obvious one.
-              </Text>
-            </View>
+          {error ? <Banner tone="danger" title={error} testID="pin-setup-error" /> : null}
+          {!error && weak ? (
+            <Banner
+              tone="warning"
+              title="That PIN is easy to guess"
+              body="A less obvious one keeps your account safer."
+            />
           ) : null}
 
-          <TouchableOpacity
-            className={`rounded-2xl items-center justify-center mt-10 ${
-              value.length === PIN_LENGTH ? 'bg-white' : 'bg-white/20'
-            }`}
-            style={{ minHeight: 56 }}
-            onPress={handleNext}
-            disabled={value.length !== PIN_LENGTH || saving}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: value.length !== PIN_LENGTH || saving }}
+          <Button
+            tone="inverse"
+            size="lg"
+            fullWidth
+            onPress={() => void handleNext()}
+            disabled={!complete}
+            loading={saving}
           >
-            <Text
-              className={`font-heading text-base ${
-                value.length === PIN_LENGTH ? 'text-primary-500' : 'text-white/50'
-              }`}
-            >
-              {saving ? 'Saving…' : step === 'create' ? 'Next' : 'Confirm'}
-            </Text>
-          </TouchableOpacity>
-
-          <View className="flex-1" />
+            {step === 'create' ? 'Next' : 'Save PIN'}
+          </Button>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  backRow: { alignItems: 'flex-start' },
+  content: { flexGrow: 1, paddingTop: 24, paddingBottom: 32 },
+  heading: { gap: 8, marginBottom: 16 },
+  dots: { justifyContent: 'center' },
+  hiddenInput: { position: 'absolute', opacity: 0, height: 1, width: 1, top: -100 },
+});
