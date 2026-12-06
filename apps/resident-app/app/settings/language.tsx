@@ -1,12 +1,21 @@
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Redirect, router } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { ScrollView, View, TouchableOpacity, Alert } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Fragment, useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
-import { palette } from '@marzi/tokens/native';
-import { Text } from '@marzi/ui-native';
+import {
+  Banner,
+  Button,
+  Card,
+  Divider,
+  Screen,
+  ScreenHeader,
+  Tappable,
+  Text,
+  useDesignSystem,
+  useToast,
+} from '@marzi/ui-native';
 
 import { UNFINISHED_SCREENS_ENABLED } from '../../src/lib/features';
 
@@ -21,90 +30,125 @@ const LANGUAGES = [
   { code: 'te', label: 'Telugu', native: 'తెలుగు' },
   { code: 'kn', label: 'Kannada', native: 'ಕನ್ನಡ' },
   { code: 'bn', label: 'Bengali', native: 'বাংলা' },
-];
+] as const;
+
+const back = () => (router.canGoBack() ? router.back() : router.replace('/settings'));
 
 // Gated off on iOS (App Review: placeholder / developer screen) — see src/lib/features.ts.
 export default function LanguageScreenGate() {
-  if (!UNFINISHED_SCREENS_ENABLED) return <Redirect href={'/(tabs)' as any} />;
+  if (!UNFINISHED_SCREENS_ENABLED) return <Redirect href="/(tabs)" />;
   return <LanguageScreen />;
 }
 
+/**
+ * The app has no translations yet: nothing reads this choice. It used to
+ * say "Restart the app to apply", which a resident did and found nothing
+ * changed. It now says the app is in English for now and keeps the choice
+ * for when translations arrive.
+ */
 function LanguageScreen() {
+  const ds = useDesignSystem();
+  const toast = useToast();
   const [selected, setSelected] = useState<string>('en');
   const [initial, setInitial] = useState<string>('en');
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    AsyncStorage.getItem(LANGUAGE_KEY).then((stored) => {
-      const code = stored ?? 'en';
-      setSelected(code);
-      setInitial(code);
-    });
+    let live = true;
+    AsyncStorage.getItem(LANGUAGE_KEY)
+      .then((stored) => {
+        if (!live) return;
+        const code = stored ?? 'en';
+        setSelected(code);
+        setInitial(code);
+      })
+      .catch((err: unknown) => {
+        // Unreadable storage: start from English, which is what the app shows.
+        console.warn('[language] could not read the saved language', err);
+      });
+    return () => {
+      live = false;
+    };
   }, []);
 
   const save = async () => {
-    await AsyncStorage.setItem(LANGUAGE_KEY, selected);
-    if (selected !== initial) {
-      Alert.alert('Language Saved', 'Restart the app to apply the new language.', [
-        { text: 'OK', onPress: () => router.back() },
-      ]);
-    } else {
-      router.back();
+    if (selected === initial) {
+      back();
+      return;
+    }
+    setSaving(true);
+    try {
+      await AsyncStorage.setItem(LANGUAGE_KEY, selected);
+      toast.show({ tone: 'success', message: 'Saved.' });
+      back();
+    } catch {
+      toast.show({ tone: 'danger', message: 'Not saved. Please try again.' });
+    } finally {
+      setSaving(false);
     }
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
-      <View className="px-6 pt-4 pb-2 flex-row items-center">
-        <TouchableOpacity
-          onPress={() => router.back()}
-          className="p-2 -ml-2 mr-2"
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-        >
-          <Ionicons name="chevron-back" size={24} color={palette.foreground} />
-        </TouchableOpacity>
-        <Text className="text-2xl font-bold text-foreground">Language</Text>
-      </View>
+    <Screen
+      header={<ScreenHeader variant="large" title="Language" onBack={back} />}
+      footer={
+        <Button fullWidth loading={saving} disabled={saving} onPress={() => void save()}>
+          Save
+        </Button>
+      }
+    >
+      <Banner
+        tone="info"
+        title="The app is in English for now"
+        body="Other languages are not ready yet. Choose yours and we will keep it for when they are."
+      />
 
-      <ScrollView
-        contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 48, paddingTop: 8 }}
-      >
-        <Text className="text-muted-foreground text-sm mb-4">
-          Pick your preferred language. Restart the app to apply.
-        </Text>
-
-        <View className="bg-background border border-border rounded-2xl overflow-hidden mb-6">
+      <Card padding="none">
+        <View accessibilityRole="radiogroup">
           {LANGUAGES.map((lang, i) => {
-            const active = selected === lang.code;
+            const checked = selected === lang.code;
+            const sameName = lang.native === lang.label;
             return (
-              <TouchableOpacity
-                key={lang.code}
-                onPress={() => setSelected(lang.code)}
-                className={`flex-row items-center px-4 py-4 ${i < LANGUAGES.length - 1 ? 'border-b border-border' : ''}`}
-                style={{ minHeight: 56 }}
-                accessibilityRole="button"
-                accessibilityLabel={`Select ${lang.label}`}
-              >
-                <View className="flex-1">
-                  <Text className="text-foreground text-base font-semibold">{lang.native}</Text>
-                  <Text className="text-muted-foreground text-xs">{lang.label}</Text>
-                </View>
-                {active && <Ionicons name="checkmark" size={20} color={palette['primary-ink']} />}
-              </TouchableOpacity>
+              <Fragment key={lang.code}>
+                {i > 0 ? <Divider /> : null}
+                <Tappable
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked }}
+                  accessibilityLabel={sameName ? lang.label : `${lang.label}, ${lang.native}`}
+                  onPress={() => setSelected(lang.code)}
+                  style={[
+                    styles.row,
+                    {
+                      minHeight: ds.sizes.listRowMinHeight,
+                      paddingHorizontal: ds.sizes.cardPadding,
+                      backgroundColor: checked ? ds.colors['band-subtle'] : undefined,
+                    },
+                  ]}
+                >
+                  <View style={styles.flex1}>
+                    <Text variant="bodyStrong">{lang.native}</Text>
+                    {sameName ? null : (
+                      <Text variant="caption" tone="muted">
+                        {lang.label}
+                      </Text>
+                    )}
+                  </View>
+                  <Ionicons
+                    name={checked ? 'radio-button-on' : 'radio-button-off'}
+                    size={24}
+                    color={checked ? ds.colors['primary-ink'] : ds.colors['muted-foreground']}
+                  />
+                </Tappable>
+              </Fragment>
             );
           })}
         </View>
-
-        <TouchableOpacity
-          onPress={save}
-          className="bg-primary-500 rounded-2xl py-4 items-center"
-          style={{ minHeight: 56 }}
-          accessibilityRole="button"
-          accessibilityLabel="Save language preference"
-        >
-          <Text className="text-white text-base font-bold">Save</Text>
-        </TouchableOpacity>
-      </ScrollView>
-    </SafeAreaView>
+      </Card>
+    </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  flex1: { flex: 1, gap: 2 },
+});
