@@ -1,16 +1,28 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Camera } from 'expo-camera';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { View, TouchableOpacity, ActivityIndicator, ScrollView, StyleSheet } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Text } from '@marzi/ui-native';
+import { palettes, radiusRoles } from '@marzi/tokens/native';
+import {
+  Banner,
+  Button,
+  Card,
+  ConfirmDialog,
+  Divider,
+  EmptyState,
+  Tappable,
+  Text,
+  useDesignSystem,
+} from '@marzi/ui-native';
+
+import { swallow } from '@societyos/mobile-core';
 
 import { QrScanner, nativeScannerAvailable } from '../../src/components/QrScanner';
-import { AppHeader, Card } from '../../src/components/ui';
+import { AppHeader } from '../../src/components/ui/AppHeader';
 import { api } from '../../src/lib/api';
 import { checkPermission, ensurePermission } from '../../src/lib/permissions';
 import { approvalLabel, visitStatusLabel } from '../../src/lib/status-theme';
@@ -33,18 +45,34 @@ type Phase =
   | { kind: 'error'; message: string }
   | { kind: 'done'; allowed: boolean; name: string };
 
+/**
+ * The live preview is always dark, whatever the phone's theme, so the chrome
+ * over it takes the dark palette's roles.
+ */
+const CAMERA = palettes.dark;
+const SCAN_FRAME = 250;
+const CORNER = 44;
+
 function flatLabel(visitor: Visitor): string {
   const flat = visitor.resident?.flat;
   if (!flat) return '—';
   return [flat.block, flat.number].filter(Boolean).join('-') || '—';
 }
 
+const reason = (err: unknown, fallback: string) =>
+  err instanceof Error && err.message ? err.message : fallback;
+
+const buzz = (type: Haptics.NotificationFeedbackType) =>
+  void swallow(() => Haptics.notificationAsync(type));
+
 export default function QrScanScreen() {
+  const ds = useDesignSystem();
   const qc = useQueryClient();
   const [hasPermission, setHasPermission] = useState<boolean | null>(null);
   const [phase, setPhase] = useState<Phase>({ kind: 'scanning' });
   const [torch, setTorch] = useState(false);
   const [token, setToken] = useState<string | null>(null);
+  const [confirmReject, setConfirmReject] = useState(false);
 
   // Check on mount without prompting — the "Allow camera" button below owns
   // the ask, so the OS dialog appears on a deliberate tap rather than the
@@ -67,8 +95,8 @@ export default function QrScanScreen() {
   };
 
   const invalidateVisitors = () => {
-    qc.invalidateQueries({ queryKey: ['staff-visitors-pending'] });
-    qc.invalidateQueries({ queryKey: ['staff-visitors-pending-count'] });
+    void qc.invalidateQueries({ queryKey: ['staff-visitors-pending'] });
+    void qc.invalidateQueries({ queryKey: ['staff-visitors-pending-count'] });
   };
 
   const reset = () => {
@@ -80,11 +108,11 @@ export default function QrScanScreen() {
     mutationFn: (qr: string) => api.get<Visitor>(`/visitors/qr/${qr}`),
     onSuccess: (data) => {
       setPhase({ kind: 'visitor', visitor: data });
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      buzz(Haptics.NotificationFeedbackType.Success);
     },
-    onError: (err: any) => {
-      setPhase({ kind: 'error', message: err?.message ?? 'This pass could not be read.' });
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+    onError: (err: unknown) => {
+      setPhase({ kind: 'error', message: reason(err, 'This pass could not be read.') });
+      buzz(Haptics.NotificationFeedbackType.Error);
     },
   });
 
@@ -93,21 +121,21 @@ export default function QrScanScreen() {
     onSuccess: (data) => {
       setPhase({ kind: 'visitor', visitor: data as Visitor });
       invalidateVisitors();
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      buzz(Haptics.NotificationFeedbackType.Success);
     },
-    onError: (err: any) =>
-      setPhase({ kind: 'error', message: err?.message ?? 'Could not approve. Try again.' }),
+    onError: (err: unknown) =>
+      setPhase({ kind: 'error', message: reason(err, 'Could not approve. Try again.') }),
   });
 
   const reject = useMutation({
     mutationFn: (id: string) => api.patch(`/staff/visitors/${id}/reject`, {}),
-    onSuccess: (_d, id) => {
+    onSuccess: () => {
       invalidateVisitors();
       const name = phase.kind === 'visitor' ? phase.visitor.name : 'Visitor';
       setPhase({ kind: 'done', allowed: false, name });
     },
-    onError: (err: any) =>
-      setPhase({ kind: 'error', message: err?.message ?? 'Could not reject. Try again.' }),
+    onError: (err: unknown) =>
+      setPhase({ kind: 'error', message: reason(err, 'Could not reject. Try again.') }),
   });
 
   const decision = useMutation({
@@ -117,14 +145,14 @@ export default function QrScanScreen() {
       const name = phase.kind === 'visitor' ? phase.visitor.name : 'Visitor';
       setPhase({ kind: 'done', allowed: vars.allow, name });
       invalidateVisitors();
-      Haptics.notificationAsync(
+      buzz(
         vars.allow
           ? Haptics.NotificationFeedbackType.Success
           : Haptics.NotificationFeedbackType.Warning,
-      ).catch(() => {});
+      );
     },
-    onError: (err: any) =>
-      setPhase({ kind: 'error', message: err?.message ?? 'Could not record entry. Try again.' }),
+    onError: (err: unknown) =>
+      setPhase({ kind: 'error', message: reason(err, 'Could not record entry. Try again.') }),
   });
 
   const handleScan = (data: string) => {
@@ -133,7 +161,7 @@ export default function QrScanScreen() {
     if (phase.kind !== 'scanning') return;
     setToken(data);
     setPhase({ kind: 'verifying' });
-    Haptics.selectionAsync().catch(() => {});
+    void swallow(() => Haptics.selectionAsync());
     lookup.mutate(data);
   };
 
@@ -141,33 +169,27 @@ export default function QrScanScreen() {
 
   if (hasPermission === null) {
     return (
-      <View className="flex-1 bg-black items-center justify-center">
-        <ActivityIndicator color="white" />
+      <View style={[styles.fill, styles.centred, { backgroundColor: CAMERA.scrim }]}>
+        <ActivityIndicator color={CAMERA.foreground} />
       </View>
     );
   }
 
   if (!hasPermission) {
     return (
-      <SafeAreaView className="flex-1 bg-gray-50 dark:bg-gray-950" edges={['top']}>
-        <AppHeader title="Scan gate pass" onBack={() => router.back()} />
-        <View className="flex-1 items-center justify-center px-8">
-          <View className="w-16 h-16 rounded-full bg-primary-50 dark:bg-primary-900/50 items-center justify-center mb-5">
-            <Ionicons name="camera-outline" size={28} color="#821A52" />
-          </View>
-          <Text className="font-heading text-lg text-gray-900 dark:text-gray-100 text-center">
-            Camera access needed
-          </Text>
-          <Text className="font-body text-sm text-gray-500 dark:text-gray-400 text-center mt-2">
-            The camera is only used to read visitor QR passes at the gate.
-          </Text>
-          <TouchableOpacity
-            className="bg-primary-500 rounded-2xl px-7 py-3.5 mt-7"
-            accessibilityRole="button"
-            onPress={requestCamera}
-          >
-            <Text className="text-white font-heading">Allow camera</Text>
-          </TouchableOpacity>
+      <SafeAreaView
+        testID="staff-qr-scan"
+        edges={['top']}
+        style={[styles.fill, { backgroundColor: ds.colors.background }]}
+      >
+        <AppHeader title="Scan gate pass" />
+        <View style={[styles.fill, styles.centred, { padding: ds.sizes.screenPadding }]}>
+          <EmptyState
+            icon="camera-outline"
+            title="Camera access needed"
+            body="The camera is only used to read visitor QR passes at the gate."
+            action={{ label: 'Allow camera', onPress: () => void requestCamera() }}
+          />
         </View>
       </SafeAreaView>
     );
@@ -180,37 +202,48 @@ export default function QrScanScreen() {
   }
 
   if (phase.kind === 'visitor' || phase.kind === 'error') {
+    let subtitle = 'Ask the visitor to check with the resident';
+    if (phase.kind === 'visitor') {
+      subtitle =
+        phase.visitor.approvalStatus === 'PENDING'
+          ? 'Approve before allowing entry'
+          : 'Verify before allowing entry';
+    }
     return (
-      <SafeAreaView className="flex-1 bg-gray-50 dark:bg-gray-950" edges={['top']}>
+      <SafeAreaView
+        testID="staff-qr-scan"
+        edges={['top']}
+        style={[styles.fill, { backgroundColor: ds.colors.background }]}
+      >
         <AppHeader
           title={phase.kind === 'error' ? 'Pass not valid' : 'Visitor details'}
-          subtitle={
-            phase.kind === 'error'
-              ? 'Ask the visitor to check with the resident'
-              : phase.visitor.approvalStatus === 'PENDING'
-                ? 'Approve before allowing entry'
-                : 'Verify before allowing entry'
-          }
+          subtitle={subtitle}
           onBack={reset}
         />
-        <ScrollView contentContainerClassName="p-5 pb-10">
+        <ScrollView
+          contentContainerStyle={{ padding: ds.sizes.screenPadding, gap: ds.sizes.sectionGap }}
+        >
           {phase.kind === 'error' ? (
             <>
-              <Card padding="lg" className="items-center">
-                <View className="w-14 h-14 rounded-full bg-red-50 dark:bg-red-950/40 items-center justify-center mb-4">
-                  <Ionicons name="close-circle" size={28} color="#DC2626" />
+              <Card padding="lg">
+                <View style={[styles.centred, styles.gap]}>
+                  <View
+                    style={[
+                      styles.iconCircle,
+                      styles.centred,
+                      { backgroundColor: ds.tones.danger.surface },
+                    ]}
+                  >
+                    <Ionicons name="close-circle" size={28} color={ds.tones.danger.ink} />
+                  </View>
+                  <Text variant="headline" style={styles.centredText}>
+                    {phase.message}
+                  </Text>
                 </View>
-                <Text className="font-heading text-base text-gray-900 dark:text-gray-100 text-center">
-                  {phase.message}
-                </Text>
               </Card>
-              <TouchableOpacity
-                className="bg-primary-500 rounded-2xl py-4 items-center mt-6"
-                accessibilityRole="button"
-                onPress={reset}
-              >
-                <Text className="text-white font-heading">Scan again</Text>
-              </TouchableOpacity>
+              <Button size="lg" fullWidth icon="scan" onPress={reset}>
+                Scan again
+              </Button>
             </>
           ) : (
             <VisitorDecision
@@ -220,13 +253,30 @@ export default function QrScanScreen() {
               rejecting={reject.isPending}
               deciding={decision.isPending}
               onApprove={() => approve.mutate(phase.visitor.id)}
-              onReject={() => reject.mutate(phase.visitor.id)}
+              onReject={() => setConfirmReject(true)}
               onAllow={() => decision.mutate({ allow: true })}
               onDeny={() => decision.mutate({ allow: false })}
               onRescan={reset}
             />
           )}
         </ScrollView>
+        <ConfirmDialog
+          visible={confirmReject && phase.kind === 'visitor'}
+          title="Reject this visitor?"
+          body={
+            phase.kind === 'visitor'
+              ? `${phase.visitor.name} will not be allowed in, and the resident is told.`
+              : undefined
+          }
+          confirmLabel="Reject"
+          destructive
+          testID="reject-dialog"
+          onConfirm={() => {
+            setConfirmReject(false);
+            if (phase.kind === 'visitor') reject.mutate(phase.visitor.id);
+          }}
+          onCancel={() => setConfirmReject(false)}
+        />
       </SafeAreaView>
     );
   }
@@ -234,11 +284,12 @@ export default function QrScanScreen() {
   /* ── live camera ──────────────────────────────────────────────────────── */
 
   const verifying = phase.kind === 'verifying';
+  const glass = `${CAMERA.scrim}66`;
 
   return (
-    <View className="flex-1 bg-black">
+    <View style={[styles.fill, { backgroundColor: CAMERA.scrim }]}>
       <QrScanner
-        style={{ flex: 1 }}
+        style={styles.fill}
         torch={torch}
         // Stop emitting while a lookup is in flight rather than unmounting the
         // camera — remounting costs ~400ms of black preview on re-entry.
@@ -247,60 +298,65 @@ export default function QrScanScreen() {
       />
 
       {/* Overlay chrome. pointerEvents box-none so taps fall through to
-          nothing except the actual buttons. */}
-      {/* StyleSheet.absoluteFill, not `className="absolute inset-0"`: NativeWind
-          does not translate `inset-0` on this version, so the overlay collapsed
-          to its content height and the scan frame + hint bunched up against the
-          top of the screen instead of centring over the preview. */}
-      <SafeAreaView style={StyleSheet.absoluteFill} pointerEvents="box-none">
-        <View className="flex-row items-center px-5 pt-4" pointerEvents="box-none">
-          <TouchableOpacity
+          nothing except the actual buttons. StyleSheet.absoluteFill, not
+          `inset-0`: NativeWind does not translate `inset-0` on this version,
+          so the overlay collapsed to its content height. */}
+      <SafeAreaView style={styles.overlay} pointerEvents="box-none">
+        <View style={styles.cameraBar} pointerEvents="box-none">
+          <Tappable
             onPress={() => router.back()}
-            className="w-10 h-10 rounded-full bg-black/40 items-center justify-center"
             accessibilityRole="button"
             accessibilityLabel="Go back"
+            style={[styles.round, { backgroundColor: glass }]}
           >
-            <Ionicons name="chevron-back" size={22} color="#FFFFFF" />
-          </TouchableOpacity>
-          <Text className="text-white font-heading text-base flex-1 text-center">
+            <Ionicons name="chevron-back" size={22} color={CAMERA.foreground} />
+          </Tappable>
+          <Text
+            variant="headline"
+            accessibilityRole="header"
+            style={[styles.flex1, styles.centredText, { color: CAMERA.foreground }]}
+          >
             Scan gate pass
           </Text>
-          <TouchableOpacity
+          <Tappable
             onPress={() => setTorch((v) => !v)}
-            className={`w-10 h-10 rounded-full items-center justify-center ${
-              torch ? 'bg-white' : 'bg-black/40'
-            }`}
             accessibilityRole="button"
             accessibilityLabel={torch ? 'Turn off flashlight' : 'Turn on flashlight'}
             accessibilityState={{ selected: torch }}
+            style={[styles.round, { backgroundColor: torch ? CAMERA.foreground : glass }]}
           >
             <Ionicons
               name={torch ? 'flashlight' : 'flashlight-outline'}
               size={20}
-              color={torch ? '#111827' : '#FFFFFF'}
+              color={torch ? CAMERA.background : CAMERA.foreground}
             />
-          </TouchableOpacity>
+          </Tappable>
         </View>
 
-        <View className="flex-1 items-center justify-center" pointerEvents="none">
+        <View style={[styles.fill, styles.centred]} pointerEvents="none">
           <ScanFrame active={!verifying} />
           {verifying ? (
-            <View className="mt-8 bg-black/70 rounded-2xl px-6 py-4 items-center">
-              <ActivityIndicator color="white" />
-              <Text className="text-white font-body text-sm mt-2">Checking pass…</Text>
+            <View style={[styles.checking, { backgroundColor: `${CAMERA.scrim}B3` }]}>
+              <ActivityIndicator color={CAMERA.foreground} />
+              <Text variant="body" style={{ color: CAMERA.foreground }}>
+                Checking pass…
+              </Text>
             </View>
           ) : null}
         </View>
 
-        <View className="pb-10 px-8" pointerEvents="none">
-          <Text className="text-white/70 font-body text-sm text-center">
-            Point the camera at the visitor&apos;s QR code
+        <View style={styles.cameraFoot} pointerEvents="none">
+          <Text variant="body" style={[styles.centredText, { color: CAMERA.foreground }]}>
+            Point the camera at the visitor’s QR code
           </Text>
-          {!nativeScannerAvailable ? null : (
-            <Text className="text-white/35 font-body text-[11px] text-center mt-1">
+          {nativeScannerAvailable ? (
+            <Text
+              variant="caption"
+              style={[styles.centredText, { color: CAMERA['muted-foreground'] }]}
+            >
               Fast scan enabled
             </Text>
-          )}
+          ) : null}
         </View>
       </SafeAreaView>
     </View>
@@ -309,36 +365,34 @@ export default function QrScanScreen() {
 
 /* ────────────────────────────── pieces ────────────────────────────────── */
 
+const CORNERS = [
+  { key: 'tl', top: 0, left: 0, borderTopWidth: 4, borderLeftWidth: 4, borderTopLeftRadius: 16 },
+  { key: 'tr', top: 0, right: 0, borderTopWidth: 4, borderRightWidth: 4, borderTopRightRadius: 16 },
+  {
+    key: 'bl',
+    bottom: 0,
+    left: 0,
+    borderBottomWidth: 4,
+    borderLeftWidth: 4,
+    borderBottomLeftRadius: 16,
+  },
+  {
+    key: 'br',
+    bottom: 0,
+    right: 0,
+    borderBottomWidth: 4,
+    borderRightWidth: 4,
+    borderBottomRightRadius: 16,
+  },
+] as const;
+
 /** Four corner brackets — the standard "aim here" affordance. */
 function ScanFrame({ active }: { active: boolean }) {
-  const color = active ? '#FFFFFF' : 'rgba(255,255,255,0.35)';
+  const color = active ? CAMERA.foreground : CAMERA['muted-foreground'];
   return (
-    <View style={{ width: 250, height: 250 }}>
-      {[
-        { top: 0, left: 0, borderTopWidth: 4, borderLeftWidth: 4, borderTopLeftRadius: 16 },
-        { top: 0, right: 0, borderTopWidth: 4, borderRightWidth: 4, borderTopRightRadius: 16 },
-        {
-          bottom: 0,
-          left: 0,
-          borderBottomWidth: 4,
-          borderLeftWidth: 4,
-          borderBottomLeftRadius: 16,
-        },
-        {
-          bottom: 0,
-          right: 0,
-          borderBottomWidth: 4,
-          borderRightWidth: 4,
-          borderBottomRightRadius: 16,
-        },
-      ].map((corner, i) => (
-        <View
-          key={i}
-          style={[
-            { position: 'absolute', width: 44, height: 44, borderColor: color },
-            corner as any,
-          ]}
-        />
+    <View style={styles.frame}>
+      {CORNERS.map(({ key, ...corner }) => (
+        <View key={key} style={[styles.corner, corner, { borderColor: color }]} />
       ))}
     </View>
   );
@@ -373,10 +427,10 @@ function VisitorDecision({
   return (
     <>
       <Card padding="lg">
-        <Text className="font-body text-xs text-gray-400 dark:text-gray-500 uppercase">
+        <Text variant="overline" tone="muted">
           Visitor
         </Text>
-        <Text className="font-heading text-2xl text-gray-900 dark:text-gray-100 mt-1 mb-4">
+        <Text variant="title1" style={styles.name}>
           {visitor.name}
         </Text>
         <DetailRow label="Flat" value={flatLabel(visitor)} />
@@ -393,82 +447,42 @@ function VisitorDecision({
       </Card>
 
       {rejected ? (
-        <View className="mt-6 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-2xl p-4 flex-row items-center">
-          <Ionicons name="close-circle" size={20} color="#DC2626" />
-          <Text className="text-red-700 dark:text-red-200 font-body text-sm ml-3 flex-1">
-            This visitor was rejected and cannot enter.
-          </Text>
-        </View>
+        <Banner tone="danger" title="This visitor was rejected and cannot enter." />
       ) : (
-        <View className="flex-row gap-3 mt-6">
-          <ActionButton
-            tone="danger"
-            label={pendingApproval ? 'Reject' : 'Deny entry'}
-            icon="close"
-            loading={pendingApproval ? rejecting : deciding}
-            disabled={busy}
-            onPress={pendingApproval ? onReject : onDeny}
-          />
-          <ActionButton
-            tone="success"
-            label={pendingApproval ? 'Approve' : 'Allow entry'}
-            icon="checkmark"
-            loading={pendingApproval ? approving : deciding}
-            disabled={busy}
-            onPress={pendingApproval ? onApprove : onAllow}
-          />
+        // Equal targets, the decision named in each.
+        <View style={styles.row}>
+          <View style={styles.flex1}>
+            <Button
+              tone="outline"
+              size="lg"
+              fullWidth
+              icon="close"
+              loading={pendingApproval ? rejecting : deciding}
+              disabled={busy}
+              onPress={pendingApproval ? onReject : onDeny}
+            >
+              {pendingApproval ? 'Reject' : 'Deny entry'}
+            </Button>
+          </View>
+          <View style={styles.flex1}>
+            <Button
+              size="lg"
+              fullWidth
+              icon="checkmark"
+              loading={pendingApproval ? approving : deciding}
+              disabled={busy}
+              onPress={pendingApproval ? onApprove : onAllow}
+            >
+              {pendingApproval ? 'Approve' : 'Allow entry'}
+            </Button>
+          </View>
         </View>
       )}
 
-      <TouchableOpacity
-        className="mt-6 self-center py-2"
-        onPress={onRescan}
-        accessibilityRole="button"
-      >
-        <Text className="text-gray-500 dark:text-gray-400 font-body text-sm">
-          Scan another pass
-        </Text>
-      </TouchableOpacity>
+      <Button tone="ghost" icon="scan" onPress={onRescan}>
+        Scan another pass
+      </Button>
     </>
-  );
-}
-
-function ActionButton({
-  tone,
-  label,
-  icon,
-  loading,
-  disabled,
-  onPress,
-}: {
-  tone: 'danger' | 'success';
-  label: string;
-  icon: keyof typeof Ionicons.glyphMap;
-  loading: boolean;
-  disabled: boolean;
-  onPress: () => void;
-}) {
-  const bg = tone === 'danger' ? 'bg-red-500' : 'bg-green-600';
-  return (
-    <TouchableOpacity
-      className={`flex-1 ${bg} rounded-2xl py-4 items-center justify-center flex-row ${
-        disabled ? 'opacity-60' : ''
-      }`}
-      style={{ minHeight: 56 }}
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-    >
-      {loading ? (
-        <ActivityIndicator color="#fff" />
-      ) : (
-        <>
-          <Ionicons name={icon} size={18} color="#FFFFFF" />
-          <Text className="text-white font-heading ml-2">{label}</Text>
-        </>
-      )}
-    </TouchableOpacity>
   );
 }
 
@@ -476,7 +490,8 @@ function ActionButton({
  * Full-screen outcome. Replaces the old `Alert.alert(...)` confirmations: at a
  * gate, in daylight, a colour-filled screen readable at arm's length is far
  * better feedback than a small modal, and it keeps the "scan next" action
- * under the guard's thumb.
+ * under the guard's thumb. The outcome is in words and an icon, never colour
+ * alone.
  */
 function ResultScreen({
   allowed,
@@ -487,34 +502,39 @@ function ResultScreen({
   name: string;
   onNext: () => void;
 }) {
+  const ds = useDesignSystem();
+  const fill = allowed ? ds.colors.success : ds.colors.destructive;
+  const ink = allowed ? ds.colors['success-foreground'] : ds.colors['destructive-foreground'];
   return (
-    <SafeAreaView className={`flex-1 ${allowed ? 'bg-green-600' : 'bg-red-600'}`}>
-      <View className="flex-1 items-center justify-center px-8">
-        <View className="w-24 h-24 rounded-full bg-white/20 items-center justify-center mb-6">
-          <Ionicons name={allowed ? 'checkmark' : 'close'} size={52} color="#FFFFFF" />
+    <SafeAreaView testID="staff-qr-result" style={[styles.fill, { backgroundColor: fill }]}>
+      <View
+        style={[styles.fill, styles.centred, styles.gap, { padding: ds.sizes.screenPadding }]}
+        accessibilityLiveRegion="assertive"
+      >
+        <View style={[styles.resultIcon, styles.centred, { borderColor: ink }]}>
+          <Ionicons name={allowed ? 'checkmark' : 'close'} size={52} color={ink} />
         </View>
-        <Text className="font-heading text-3xl text-white text-center">
+        <Text variant="display" style={[styles.centredText, { color: ink }]}>
           {allowed ? 'Entry allowed' : 'Entry denied'}
         </Text>
-        <Text className="font-body text-base text-white/85 text-center mt-2">{name}</Text>
+        <Text variant="title3" style={[styles.centredText, { color: ink }]}>
+          {name}
+        </Text>
       </View>
-      <View className="px-6 pb-10 gap-3">
-        <TouchableOpacity
-          className="bg-white rounded-2xl py-4 items-center"
-          onPress={onNext}
-          accessibilityRole="button"
-        >
-          <Text className={`font-heading ${allowed ? 'text-green-700' : 'text-red-700'}`}>
-            Scan next visitor
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          className="py-3 items-center"
+      <View style={[styles.gap, { padding: ds.sizes.screenPadding }]}>
+        <Button tone="inverse" size="lg" fullWidth icon="scan" onPress={onNext}>
+          Scan next visitor
+        </Button>
+        <Tappable
           onPress={() => router.back()}
           accessibilityRole="button"
+          accessibilityLabel="Done"
+          style={[styles.done, styles.centred]}
         >
-          <Text className="text-white/90 font-body">Done</Text>
-        </TouchableOpacity>
+          <Text variant="bodyStrong" style={{ color: ink }}>
+            Done
+          </Text>
+        </Tappable>
       </View>
     </SafeAreaView>
   );
@@ -522,11 +542,63 @@ function ResultScreen({
 
 function DetailRow({ label, value }: { label: string; value: string }) {
   return (
-    <View className="flex-row justify-between items-center py-2.5 border-t border-gray-100 dark:border-gray-800">
-      <Text className="font-body text-xs text-gray-500 dark:text-gray-400">{label}</Text>
-      <Text className="font-heading text-sm text-gray-900 dark:text-gray-100 flex-1 text-right ml-4">
-        {value}
-      </Text>
-    </View>
+    <>
+      <Divider />
+      <View style={styles.detail}>
+        <Text variant="caption" tone="muted">
+          {label}
+        </Text>
+        <Text variant="bodyStrong" style={[styles.flex1, styles.detailValue]}>
+          {value}
+        </Text>
+      </View>
+    </>
   );
 }
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  overlay: { ...StyleSheet.absoluteFillObject },
+  flex1: { flex: 1 },
+  gap: { gap: 12 },
+  row: { flexDirection: 'row', gap: 12 },
+  centred: { alignItems: 'center', justifyContent: 'center' },
+  centredText: { textAlign: 'center' },
+  name: { marginTop: 4, marginBottom: 12 },
+  iconCircle: { width: 56, height: 56, borderRadius: radiusRoles.pill },
+  detail: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 10,
+    gap: 16,
+  },
+  detailValue: { textAlign: 'right' },
+  cameraBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    gap: 12,
+  },
+  round: {
+    width: 48,
+    height: 48,
+    borderRadius: radiusRoles.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cameraFoot: { paddingBottom: 40, paddingHorizontal: 32, gap: 4 },
+  checking: {
+    marginTop: 32,
+    borderRadius: radiusRoles.card,
+    paddingHorizontal: 24,
+    paddingVertical: 16,
+    alignItems: 'center',
+    gap: 8,
+  },
+  frame: { width: SCAN_FRAME, height: SCAN_FRAME },
+  corner: { position: 'absolute', width: CORNER, height: CORNER },
+  resultIcon: { width: 96, height: 96, borderRadius: radiusRoles.pill, borderWidth: 3 },
+  done: { minHeight: 48 },
+});
