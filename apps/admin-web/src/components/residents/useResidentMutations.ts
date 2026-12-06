@@ -29,7 +29,10 @@ export function useResidentMutations() {
   const add = useMutation({
     mutationFn: (form: AddResidentForm) => api.post('/admin/residents', form),
     onSuccess: (_d, form) => {
-      showToast({ tone: 'success', message: `${form.name.trim()} is added.` });
+      showToast({
+        tone: 'success',
+        message: `${form.name.trim()} is added. Approve them under To approve.`,
+      });
       refresh();
     },
     onError: failed('Could not add the resident. Please try again.'),

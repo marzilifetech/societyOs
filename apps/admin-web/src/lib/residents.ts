@@ -1,6 +1,7 @@
 import { plural } from '@marzi/ui-core';
 import type { StatusTone } from '@marzi/ui-core';
 
+import { toDateTimeLocalValue } from '@/lib/datetime';
 import { flatLabel, humanizeEnum } from '@/lib/display';
 
 /**
@@ -48,6 +49,7 @@ export function residentStatusView(status: string): ToneView {
 const DOCUMENTS: Record<string, ToneView> = {
   UPLOADED: { label: 'Documents to review', tone: 'info' },
   VERIFIED: { label: 'Documents verified', tone: 'success' },
+  REJECTED: { label: 'Documents rejected', tone: 'danger' },
 };
 
 /** Where a waiting resident's ID documents stand. */
@@ -184,4 +186,51 @@ export function importOutcome(r: ImportResult): string {
   const failed = r.errors?.length ?? 0;
   if (failed) parts.push(`${plural(failed, 'row')} could not be added.`);
   return parts.join(' ');
+}
+
+const ymd = (iso: string) => iso.slice(0, 10).split('-').map(Number) as [number, number, number];
+
+/**
+ * "76 years". A date of birth is a calendar date (stored at UTC midnight);
+ * today is the society's date, so the birthday turns over at midnight IST.
+ */
+export function ageLabel(dob: string | null | undefined, today: Date = new Date()): string | null {
+  if (!dob) return null;
+  const birth = new Date(dob);
+  if (Number.isNaN(birth.getTime())) return null;
+  const [by, bm, bd] = ymd(birth.toISOString());
+  const [ty, tm, td] = ymd(toDateTimeLocalValue(today));
+  const hadBirthday = tm > bm || (tm === bm && td >= bd);
+  return `${ty - by - (hadBirthday ? 0 : 1)} years`;
+}
+
+/** The backend sends only the last four digits; the rest never leaves it. */
+export function aadhaarCaption(last4: string | null | undefined): string {
+  return last4 ? `XXXX XXXX ${last4}` : 'Number not given';
+}
+
+export type ResidentEditForm = {
+  dateOfBirth: string;
+  roleNote: string;
+  emergencyName: string;
+  emergencyPhone: string;
+};
+
+/**
+ * The PATCH /admin/residents/:id body. An emptied field is sent as null so it
+ * is cleared; leaving it out kept the old value, and nothing could be removed.
+ */
+export function residentEditPayload(f: ResidentEditForm): {
+  dateOfBirth: string | null;
+  roleNote: string | null;
+  emergencyContact: { name?: string; phone?: string } | null;
+} {
+  const name = f.emergencyName.trim();
+  const phone = f.emergencyPhone.trim();
+  return {
+    dateOfBirth: f.dateOfBirth || null,
+    roleNote: f.roleNote.trim() || null,
+    emergencyContact:
+      name || phone ? { ...(name ? { name } : {}), ...(phone ? { phone } : {}) } : null,
+  };
 }
