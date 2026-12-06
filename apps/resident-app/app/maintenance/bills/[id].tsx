@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { palette, tones } from '@marzi/tokens/native';
+import { plural } from '@marzi/ui-core';
 import { Text } from '@marzi/ui-native';
 
 import { api } from '../../../src/lib/api';
@@ -113,7 +114,7 @@ export default function BillDetailScreen() {
                 <Ionicons name="alert-circle" size={28} color={tones.danger.ink} />
                 <View className="flex-1">
                   <Text className="text-tone-danger-ink font-semibold">
-                    {daysOverdue} days overdue
+                    {plural(daysOverdue, 'day')} overdue
                   </Text>
                   {bill.penaltyAmount ? (
                     <Text className="text-tone-danger-ink text-xs mt-1">

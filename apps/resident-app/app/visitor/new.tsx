@@ -142,7 +142,8 @@ export default function NewVisitorScreen() {
     onError: (err: Error) => Alert.alert('Error', err.message),
   });
 
-  const isValid = !isRecurring || selectedDays.length > 0;
+  // A pass needs a name: the guard saw a blank one at the gate.
+  const isValid = form.name.trim().length > 0 && (!isRecurring || selectedDays.length > 0);
   const isPending = mutation.isPending || uploading;
 
   return (
@@ -173,6 +174,7 @@ export default function NewVisitorScreen() {
 
           <Field
             label="Name"
+            required
             value={form.name}
             onChange={(v) => setForm((f) => ({ ...f, name: v }))}
             placeholder="e.g. Rajan Mehta"
@@ -340,9 +342,10 @@ export default function NewVisitorScreen() {
 
           <TouchableOpacity
             className={`rounded-full py-4 items-center mt-4 ${isValid ? 'bg-primary-500' : 'bg-border'}`}
-            onPress={() => mutation.mutate(form)}
+            onPress={() => mutation.mutate({ ...form, name: form.name.trim() })}
             disabled={!isValid || isPending}
             style={{ minHeight: t.touchTarget }}
+            accessibilityState={{ disabled: !isValid || isPending, busy: isPending }}
             accessibilityRole="button"
             accessibilityLabel="Add visitor to expected list"
           >

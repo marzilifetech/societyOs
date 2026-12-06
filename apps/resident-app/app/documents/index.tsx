@@ -31,6 +31,8 @@ const STATUS_META: Record<string, { badgeClass: string; label: string }> = {
   PROCESSING: { badgeClass: 'bg-primary-50 text-primary-500', label: 'Processing' },
   READY: { badgeClass: 'bg-tone-success text-tone-success-ink', label: 'Ready' },
   REJECTED: { badgeClass: 'bg-tone-danger text-tone-danger-ink', label: 'Rejected' },
+  // The office's approve sets DELIVERED — the list read "Pending" for it.
+  DELIVERED: { badgeClass: 'bg-tone-success text-tone-success-ink', label: 'Delivered' },
 };
 
 export default function DocumentsScreen() {

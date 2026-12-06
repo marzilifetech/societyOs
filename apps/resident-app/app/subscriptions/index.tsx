@@ -10,6 +10,14 @@ import { Text } from '@marzi/ui-native';
 
 import { api } from '../../src/lib/api';
 
+/** Words for the codes; the chosen values and the request keep the codes. */
+const TYPE_LABELS: Record<string, string> = { NEWSPAPER: 'Newspaper', MILK: 'Milk' };
+const FREQUENCY_LABELS: Record<string, string> = {
+  DAILY: 'Daily',
+  WEEKLY: 'Weekly',
+  MONTHLY: 'Monthly',
+};
+
 type IoniconName = keyof typeof Ionicons.glyphMap;
 
 type Subscription = {
@@ -147,7 +155,7 @@ export default function SubscriptionsScreen() {
                   <Text
                     className={`text-xs font-semibold mt-1 ${type === tt ? 'text-white' : 'text-foreground'}`}
                   >
-                    {tt}
+                    {TYPE_LABELS[tt] ?? tt}
                   </Text>
                 </TouchableOpacity>
               ))}
@@ -191,7 +199,7 @@ export default function SubscriptionsScreen() {
                       <Text
                         className={`text-xs font-semibold ${frequency === f ? 'text-white' : 'text-foreground'}`}
                       >
-                        {f}
+                        {FREQUENCY_LABELS[f] ?? f}
                       </Text>
                     </TouchableOpacity>
                   ))}
@@ -285,7 +293,8 @@ function SubCard({ sub, onAction }: { sub: Subscription; onAction?: (action: str
         <View className="flex-1">
           <Text className="text-foreground text-base font-bold">{sub.provider}</Text>
           <Text className="text-muted-foreground text-[13px] mt-0.5">
-            {sub.type} · Qty {sub.quantity} · {sub.frequency}
+            {TYPE_LABELS[sub.type] ?? sub.type} · Qty {sub.quantity} ·{' '}
+            {FREQUENCY_LABELS[sub.frequency] ?? sub.frequency}
           </Text>
         </View>
         <View className={`rounded-full px-2.5 py-1 ${meta.bgClass}`}>

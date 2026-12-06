@@ -25,6 +25,10 @@ type DocRequest = {
   requestedAt: string;
   completedAt?: string;
   notes?: string;
+  /** The file the office attached, when it attached one. */
+  url?: string | null;
+  /** Why the office rejected it. */
+  adminNotes?: string | null;
   rating?: number;
   ratingComment?: string;
 };
@@ -35,6 +39,8 @@ const STATUS_META: Record<string, { bg: string; text: string; label: string }> =
   READY: { bg: 'bg-tone-success', text: 'text-tone-success-ink', label: 'Ready' },
   COMPLETED: { bg: 'bg-tone-success', text: 'text-tone-success-ink', label: 'Completed' },
   REJECTED: { bg: 'bg-tone-danger', text: 'text-tone-danger-ink', label: 'Rejected' },
+  // The only completed status the backend writes (approve()).
+  DELIVERED: { bg: 'bg-tone-success', text: 'text-tone-success-ink', label: 'Delivered' },
 };
 
 export default function DocumentRequestDetail() {
@@ -91,7 +97,11 @@ export default function DocumentRequestDetail() {
     text: 'text-muted-foreground',
     label: data.status,
   };
-  const isCompleted = data.status === 'COMPLETED' || data.status === 'READY';
+  // Download needs a file: the office's file is optional, and without one
+  // the download route refuses.
+  const canDownload = Boolean(data.url);
+  // Rating is accepted for DELIVERED only (the backend's rate()).
+  const canRate = data.status === 'DELIVERED';
   const hasRated = data.rating != null && data.rating > 0;
 
   return (
@@ -142,9 +152,15 @@ export default function DocumentRequestDetail() {
               <Text className="text-foreground text-sm">{data.notes}</Text>
             </View>
           )}
+          {data.status === 'REJECTED' && data.adminNotes ? (
+            <View className="mt-3 pt-3 border-t border-border">
+              <Text className="text-muted-foreground text-xs mb-1">Reason from the office</Text>
+              <Text className="text-foreground text-sm">{data.adminNotes}</Text>
+            </View>
+          ) : null}
         </View>
 
-        {isCompleted && (
+        {canDownload && (
           <TouchableOpacity
             onPress={downloadFile}
             className="bg-primary-50 border border-primary-100 rounded-2xl py-4 items-center mb-5 flex-row justify-center gap-2"
@@ -157,7 +173,7 @@ export default function DocumentRequestDetail() {
           </TouchableOpacity>
         )}
 
-        {data.status === 'COMPLETED' && hasRated && (
+        {canRate && hasRated && (
           <View className="bg-tone-success border border-tone-success-border rounded-2xl p-4 mb-5">
             <Text className="text-foreground text-sm mb-1">Your rating</Text>
             <Text className="text-2xl">
@@ -172,7 +188,7 @@ export default function DocumentRequestDetail() {
           </View>
         )}
 
-        {data.status === 'COMPLETED' && !hasRated && (
+        {canRate && !hasRated && (
           <View className="mb-5">
             {!showRating ? (
               <TouchableOpacity
