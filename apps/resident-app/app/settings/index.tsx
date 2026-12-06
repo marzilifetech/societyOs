@@ -63,6 +63,14 @@ const ALL_SECTIONS: Section[] = [
         description: 'People living with you',
       },
       {
+        // Nothing linked here before, so the family "Emergency contact"
+        // switch led to a screen no one could open.
+        icon: 'call-outline',
+        label: 'Emergency contacts',
+        route: '/security',
+        description: 'Family, security and national numbers',
+      },
+      {
         icon: 'car-outline',
         label: 'Vehicles',
         route: '/vehicles',

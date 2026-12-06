@@ -27,7 +27,7 @@ import { api } from '../../src/lib/api';
 import { callNumber } from '../../src/lib/links';
 import { subscribe } from '../../src/lib/socket';
 import { useAuthStore } from '../../src/store/auth.store';
-import { pickSecurityContact } from '../../src/utils/emergency-contacts';
+import { pickSecurityContact, SOCIETY_CONTACTS_KEY } from '../../src/utils/emergency-contacts';
 import {
   SOS_CANCEL_REASONS,
   cancelNote,
@@ -182,7 +182,7 @@ function SosScreenInner() {
     staleTime: 5 * 60_000,
   });
   const { data: contactsData } = useQuery({
-    queryKey: ['emergency-contacts'],
+    queryKey: SOCIETY_CONTACTS_KEY,
     queryFn: () => api.get<unknown>('/residents/society/emergency-contacts'),
     staleTime: 30 * 60_000,
   });
