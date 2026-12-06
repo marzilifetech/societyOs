@@ -284,3 +284,50 @@ describe('labels for codes the screens printed', () => {
     expect(vehicleTypeLabel('CAR')).toBe('Car');
   });
 });
+
+describe('service request status', () => {
+  const {
+    findServiceCategory,
+    isServiceActive,
+    serviceProviderName,
+    serviceStatus,
+    serviceStepIndex,
+  } = require('../src/utils/service-request');
+
+  it('says each status in words, with a tone', () => {
+    expect(serviceStatus('PENDING')).toEqual({ label: 'Requested', tone: 'info' });
+    expect(serviceStatus('ASSIGNED')).toEqual({ label: 'Assigned', tone: 'progress' });
+    expect(serviceStatus('IN_PROGRESS')).toEqual({ label: 'In progress', tone: 'progress' });
+    expect(serviceStatus('COMPLETED')).toEqual({ label: 'Completed', tone: 'success' });
+    // CLOSED is the resident having confirmed the work.
+    expect(serviceStatus('CLOSED')).toEqual({ label: 'Completed', tone: 'success' });
+    expect(serviceStatus('REJECTED')).toEqual({ label: 'Rejected', tone: 'neutral' });
+    expect(serviceStatus('CANCELLED')).toEqual({ label: 'Cancelled', tone: 'neutral' });
+    expect(serviceStatus('ON_HOLD')).toEqual({ label: 'On hold', tone: 'neutral' });
+  });
+
+  it('only requests not yet finished are active', () => {
+    expect(['PENDING', 'ASSIGNED', 'IN_PROGRESS'].every(isServiceActive)).toBe(true);
+    expect(['COMPLETED', 'CLOSED', 'REJECTED', 'CANCELLED'].some(isServiceActive)).toBe(false);
+  });
+
+  it('places a request on its four steps', () => {
+    expect(serviceStepIndex('PENDING')).toBe(0);
+    expect(serviceStepIndex('ASSIGNED')).toBe(1);
+    expect(serviceStepIndex('IN_PROGRESS')).toBe(2);
+    expect(serviceStepIndex('COMPLETED')).toBe(3);
+    expect(serviceStepIndex('CLOSED')).toBe(3);
+  });
+
+  it('finds a category whichever case a link carries it in', () => {
+    expect(findServiceCategory('Plumber')?.value).toBe('Plumber');
+    expect(findServiceCategory('appliance repair')?.value).toBe('Appliance Repair');
+    expect(findServiceCategory('Gardener')).toBeUndefined();
+  });
+
+  it('names the provider from whichever shape the backend sent', () => {
+    expect(serviceProviderName({ assignedTo: { user: { name: 'Ravi' } } })).toBe('Ravi');
+    expect(serviceProviderName({ assignedTo: { name: 'Anil' } })).toBe('Anil');
+    expect(serviceProviderName({ assignedTo: null })).toBeNull();
+  });
+});
