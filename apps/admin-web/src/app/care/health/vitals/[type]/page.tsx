@@ -4,19 +4,14 @@ import { useQuery } from '@tanstack/react-query';
 import { Activity } from 'lucide-react';
 import { useParams } from 'next/navigation';
 
-import { CareHeader, CareBody } from '@/components/care/chrome';
-import { cn } from '@/components/primitives';
-import { careApi } from '@/lib/care-api';
+import { formatWhen } from '@marzi/ui-core';
+import { Card, EmptyState, ErrorState, Heading, Text } from '@marzi/ui-web';
 
-import {
-  VITAL_META,
-  MiniChart,
-  LoadingRows,
-  ErrorRetry,
-  cardClass,
-  isVitalType,
-  type VitalMeta,
-} from '../../_components';
+import { CareBody, CareHeader } from '@/components/care/chrome';
+import { careApi } from '@/lib/care-api';
+import { isVitalType } from '@/lib/care-health';
+
+import { LoadingRows, MiniChart, VITAL_META, type VitalMeta } from '../../_components';
 
 interface VitalReading {
   id: string;
@@ -34,19 +29,99 @@ interface VitalHistory {
 }
 
 const FALLBACK_META: VitalMeta = {
-  key: 'bp',
-  label: 'Vital',
-  short: 'Vital',
+  label: 'Reading',
+  short: 'Reading',
   unit: '',
   placeholder: '',
   Icon: Activity,
-  tile: 'bg-primary-50 text-primary-600',
+  tint: 'bg-band text-primary-ink',
 };
 
+function History({ data, meta }: { data: VitalHistory; meta: VitalMeta }) {
+  const unit = data.unit || meta.unit;
+  const stats = [
+    { label: 'Lowest', value: data.stats.min },
+    { label: 'Average', value: data.stats.avg },
+    { label: 'Highest', value: data.stats.max },
+  ];
+
+  return (
+    <div className="flex flex-col gap-4">
+      <Card className="flex flex-col gap-3">
+        <Text variant="label" tone="muted">
+          Last 30 days
+        </Text>
+        <MiniChart values={data.chart} recent={7} label={`${meta.label}, last 30 days`} />
+        <div className="flex justify-between">
+          <Text as="span" variant="caption" tone="muted">
+            30 days ago
+          </Text>
+          <Text as="span" variant="caption" tone="muted">
+            Today
+          </Text>
+        </div>
+      </Card>
+
+      <dl className="grid grid-cols-3 gap-3">
+        {stats.map((s) => (
+          <Card
+            key={s.label}
+            padding="sm"
+            className="flex flex-col items-center gap-0.5 text-center"
+          >
+            <Text as="dt" variant="caption" tone="muted" className="order-2">
+              {s.label}
+            </Text>
+            <Text as="dd" variant="title3" className="order-1 tabular-nums">
+              {s.value}
+              <span className="ml-1 text-caption text-muted-foreground">{unit}</span>
+            </Text>
+          </Card>
+        ))}
+      </dl>
+
+      <section className="flex flex-col gap-3" aria-labelledby="care-all-readings">
+        <Heading level={2} id="care-all-readings" className="text-headline">
+          All readings
+        </Heading>
+        {data.readings.length === 0 ? (
+          <EmptyState icon={<meta.Icon />} title="No readings in the last 30 days" />
+        ) : (
+          <ul className="flex flex-col gap-3">
+            {data.readings.map((r) => (
+              <li key={r.id}>
+                <Card className="flex flex-col gap-1">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="flex items-baseline gap-1">
+                      <Text as="span" variant="title3" className="tabular-nums">
+                        {r.value}
+                      </Text>
+                      <Text as="span" variant="caption" tone="muted">
+                        {r.unit || unit}
+                      </Text>
+                    </span>
+                    <Text as="span" variant="caption" tone="muted">
+                      {formatWhen(new Date(r.recordedAt))}
+                    </Text>
+                  </div>
+                  {r.notes && (
+                    <Text variant="body" tone="muted">
+                      {r.notes}
+                    </Text>
+                  )}
+                </Card>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}
+
 export default function VitalTypePage() {
-  const params = useParams<{ type: string }>();
-  const { type } = params;
-  const meta: VitalMeta = isVitalType(type) ? VITAL_META[type] : { ...FALLBACK_META, label: type };
+  const { type } = useParams<{ type: string }>();
+  const meta: VitalMeta = isVitalType(type) ? VITAL_META[type] : FALLBACK_META;
 
   const { data, isLoading, isError, refetch } = useQuery<VitalHistory>({
     queryKey: ['vitals-history', type],
@@ -54,90 +129,22 @@ export default function VitalTypePage() {
     enabled: !!type,
   });
 
+  let body: React.ReactNode = null;
+  if (isLoading) body = <LoadingRows count={2} height={120} />;
+  else if (isError)
+    body = (
+      <ErrorState
+        title="We couldn’t load this history"
+        body="Check your connection and try again."
+        onRetry={() => void refetch()}
+      />
+    );
+  else if (data) body = <History data={data} meta={meta} />;
+
   return (
     <>
       <CareHeader title={meta.label} subtitle="30-day history" back />
-
-      <CareBody>
-        {isLoading && <LoadingRows count={2} />}
-        {isError && <ErrorRetry message="Could not load history." onRetry={() => refetch()} />}
-
-        {data && (
-          <>
-            {/* Trend */}
-            <div className={cn(cardClass, 'mb-4 p-4')}>
-              <p className="mb-3 text-[13px] text-gray-500">30-day trend</p>
-              <MiniChart values={data.chart} recent={7} />
-              <div className="mt-2 flex justify-between">
-                <span className="text-[11px] text-gray-400">30 days ago</span>
-                <span className="text-[11px] text-gray-400">Today</span>
-              </div>
-            </div>
-
-            {/* Stats */}
-            <div className="mb-6 grid grid-cols-3 gap-3">
-              {[
-                { label: 'Minimum', value: data.stats.min },
-                { label: 'Average', value: data.stats.avg },
-                { label: 'Maximum', value: data.stats.max },
-              ].map((s) => (
-                <div
-                  key={s.label}
-                  className={cn(cardClass, 'flex flex-col items-center p-3 text-center')}
-                >
-                  <span className="text-[18px] font-bold leading-none text-gray-950">
-                    {s.value}
-                  </span>
-                  <span className="mt-1 text-[10px] text-gray-400">{data.unit || meta.unit}</span>
-                  <span className="mt-0.5 text-[11px] text-gray-500">{s.label}</span>
-                </div>
-              ))}
-            </div>
-
-            <h2 className="mb-3 text-[15px] font-semibold text-gray-950">All readings</h2>
-
-            {data.readings.length === 0 ? (
-              <div className={cn(cardClass, 'flex flex-col items-center p-8 text-center')}>
-                <div
-                  className={cn(
-                    'mb-3 flex h-14 w-14 items-center justify-center rounded-2xl',
-                    meta.tile,
-                  )}
-                >
-                  <meta.Icon className="h-7 w-7" />
-                </div>
-                <p className="text-[13px] text-gray-500">No readings recorded yet.</p>
-              </div>
-            ) : (
-              <ul className="space-y-3">
-                {data.readings.map((r) => (
-                  <li key={r.id} className={cn(cardClass, 'px-4 py-3.5')}>
-                    <div className="flex items-baseline justify-between">
-                      <span className="text-[18px] font-bold text-gray-950">
-                        {r.value}{' '}
-                        <span className="text-[12px] font-normal text-gray-400">
-                          {r.unit || data.unit || meta.unit}
-                        </span>
-                      </span>
-                      <span className="text-[12px] text-gray-500">
-                        {new Date(r.recordedAt).toLocaleDateString()}
-                      </span>
-                    </div>
-                    <p className="mt-0.5 text-[12px] text-gray-500">
-                      {new Date(r.recordedAt).toLocaleTimeString()}
-                    </p>
-                    {r.notes && (
-                      <p className="mt-1 text-[12px] italic text-gray-500">
-                        &ldquo;{r.notes}&rdquo;
-                      </p>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </>
-        )}
-      </CareBody>
+      <CareBody>{body}</CareBody>
     </>
   );
 }

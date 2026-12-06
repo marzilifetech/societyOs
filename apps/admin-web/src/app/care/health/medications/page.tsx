@@ -1,27 +1,27 @@
 'use client';
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  Plus,
   Check,
-  Sunrise,
-  Sun,
-  Sunset,
+  ChevronDown,
   Moon,
   Pill,
-  ChevronDown,
-  ChevronUp,
+  Plus,
+  Sun,
+  Sunrise,
+  Sunset,
   type LucideIcon,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
-import { toast } from 'sonner';
+import { useId, useState } from 'react';
 
-import { CareHeader, CareBody } from '@/components/care/chrome';
-import { Button, cn } from '@/components/primitives';
+import { Button, Card, EmptyState, ErrorState, Heading, Text, cn, showToast } from '@marzi/ui-web';
+
+import { CareBody, CareHeader } from '@/components/care/chrome';
 import { careApi } from '@/lib/care-api';
+import { clock12, frequencyLabel } from '@/lib/care-health';
 
-import { LoadingRows, ErrorRetry, cardClass } from '../_components';
+import { IconTile, LoadingRows } from '../_components';
 
 interface DoseEntry {
   id: string;
@@ -40,29 +40,77 @@ interface Medication {
   times: string[];
 }
 
-type Slot = 'morning' | 'afternoon' | 'evening' | 'night';
+type DaySlot = 'morning' | 'afternoon' | 'evening' | 'night';
 
 interface MedData {
-  todayDoses: Record<Slot, DoseEntry[]>;
+  todayDoses: Record<DaySlot, DoseEntry[]>;
   allMedications: Medication[];
 }
 
-const SLOTS: { key: Slot; label: string; Icon: LucideIcon; tint: string }[] = [
-  { key: 'morning', label: 'Morning', Icon: Sunrise, tint: 'text-amber-500' },
-  { key: 'afternoon', label: 'Afternoon', Icon: Sun, tint: 'text-orange-500' },
-  { key: 'evening', label: 'Evening', Icon: Sunset, tint: 'text-violet-500' },
-  { key: 'night', label: 'Night', Icon: Moon, tint: 'text-indigo-600' },
+const SLOTS: { key: DaySlot; label: string; Icon: LucideIcon }[] = [
+  { key: 'morning', label: 'Morning', Icon: Sunrise },
+  { key: 'afternoon', label: 'Afternoon', Icon: Sun },
+  { key: 'evening', label: 'Evening', Icon: Sunset },
+  { key: 'night', label: 'Night', Icon: Moon },
 ];
 
-export default function MedicationsPage() {
-  const router = useRouter();
+/** A dose to tick off: a checkbox, so "taken" is announced, not just drawn. */
+function DoseRow({
+  dose,
+  disabled,
+  onToggle,
+}: {
+  dose: DoseEntry;
+  disabled: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={dose.taken}
+      disabled={disabled}
+      onClick={onToggle}
+      className={cn(
+        'flex min-h-16 w-full items-center gap-3 rounded-card border border-card-border bg-card px-4 py-3 text-left shadow-card transition duration-fast',
+        'hover:shadow-card-raised disabled:opacity-60',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+      )}
+    >
+      <span
+        aria-hidden="true"
+        className={cn(
+          'flex size-8 shrink-0 items-center justify-center rounded-full border-2 [&_svg]:size-5',
+          dose.taken
+            ? 'border-success bg-tone-success text-tone-success-ink'
+            : 'border-border-strong',
+        )}
+      >
+        {dose.taken && <Check />}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <Text as="span" variant="bodyStrong" className={cn(dose.taken && 'line-through')}>
+          {dose.name}
+        </Text>
+        <Text as="span" variant="caption" tone="muted">
+          {dose.dosage} · {dose.time}
+        </Text>
+      </span>
+      <Text
+        as="span"
+        variant="label"
+        className={dose.taken ? 'text-tone-success-ink' : 'text-muted-foreground'}
+      >
+        {dose.taken ? 'Taken' : 'Tap when taken'}
+      </Text>
+    </button>
+  );
+}
+
+function Schedule({ data }: { data: MedData }) {
   const qc = useQueryClient();
   const [showAll, setShowAll] = useState(false);
-
-  const { data, isLoading, isError, refetch } = useQuery<MedData>({
-    queryKey: ['medications'],
-    queryFn: () => careApi.get<MedData>('/health/medications/today'),
-  });
+  const listId = useId();
 
   const { mutate: toggleDose, isPending: toggling } = useMutation({
     mutationFn: ({ id, taken }: { id: string; taken: boolean }) =>
@@ -71,157 +119,153 @@ export default function MedicationsPage() {
       qc.invalidateQueries({ queryKey: ['medications'] });
       qc.invalidateQueries({ queryKey: ['health-today'] });
     },
-    onError: (err: Error) => toast.error(err.message ?? 'Could not update dose.'),
+    onError: (err: Error) =>
+      showToast({
+        message: err.message || 'We couldn’t update that dose. Try again.',
+        tone: 'danger',
+      }),
   });
 
-  const noDoses = data ? SLOTS.every((s) => data.todayDoses[s.key].length === 0) : false;
+  const noDoses = SLOTS.every((s) => (data.todayDoses[s.key] ?? []).length === 0);
+
+  return (
+    <div className="flex flex-col gap-6">
+      {noDoses ? (
+        <EmptyState
+          icon={<Pill />}
+          title="Nothing to take today"
+          body="Add a medicine and its doses will show up here."
+        />
+      ) : (
+        <section className="flex flex-col gap-4" aria-labelledby="care-today-doses">
+          <Heading level={2} id="care-today-doses" className="text-headline">
+            Today
+          </Heading>
+          {SLOTS.map((slot) => {
+            const doses = data.todayDoses[slot.key] ?? [];
+            if (doses.length === 0) return null;
+            return (
+              <div key={slot.key} className="flex flex-col gap-2">
+                <Text
+                  as="span"
+                  variant="label"
+                  tone="muted"
+                  className="inline-flex items-center gap-2"
+                >
+                  <slot.Icon aria-hidden="true" className="size-5" />
+                  {slot.label}
+                </Text>
+                <ul className="flex flex-col gap-2">
+                  {doses.map((dose) => (
+                    <li key={dose.id}>
+                      <DoseRow
+                        dose={dose}
+                        disabled={toggling}
+                        onToggle={() => toggleDose({ id: dose.id, taken: !dose.taken })}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+        </section>
+      )}
+
+      <section className="flex flex-col gap-3">
+        <button
+          type="button"
+          aria-expanded={showAll}
+          aria-controls={listId}
+          onClick={() => setShowAll((s) => !s)}
+          className={cn(
+            'flex min-h-14 w-full items-center justify-between rounded-card border border-card-border bg-card px-4 text-left shadow-card',
+            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          )}
+        >
+          <Text as="span" variant="bodyStrong">
+            All my medicines ({data.allMedications.length})
+          </Text>
+          <ChevronDown
+            aria-hidden="true"
+            className={cn(
+              'size-5 text-primary-ink transition-transform duration-fast',
+              showAll && 'rotate-180',
+            )}
+          />
+        </button>
+        {showAll && (
+          <ul id={listId} className="flex flex-col gap-2">
+            {data.allMedications.length === 0 ? (
+              <li>
+                <Text variant="body" tone="muted" className="rounded-card bg-muted px-4 py-3">
+                  No medicines added yet.
+                </Text>
+              </li>
+            ) : (
+              data.allMedications.map((med) => (
+                <li key={med.id}>
+                  <Card className="flex items-center gap-3">
+                    <IconTile icon={Pill} tint="bg-tone-warning text-tone-warning-ink" />
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <Text as="span" variant="bodyStrong">
+                        {med.name}
+                      </Text>
+                      <Text as="span" variant="caption" tone="muted">
+                        {med.dosage} · {frequencyLabel(med.frequency)}
+                      </Text>
+                      {med.times.length > 0 && (
+                        <Text as="span" variant="caption" tone="muted">
+                          At {med.times.map(clock12).join(', ')}
+                        </Text>
+                      )}
+                    </div>
+                  </Card>
+                </li>
+              ))
+            )}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}
+
+export default function MedicationsPage() {
+  const router = useRouter();
+  const { data, isLoading, isError, refetch } = useQuery<MedData>({
+    queryKey: ['medications'],
+    queryFn: () => careApi.get<MedData>('/health/medications/today'),
+  });
+
+  let body: React.ReactNode = null;
+  if (isLoading) body = <LoadingRows />;
+  else if (isError)
+    body = (
+      <ErrorState
+        title="We couldn’t load your medicines"
+        body="Check your connection and try again."
+        onRetry={() => void refetch()}
+      />
+    );
+  else if (data) body = <Schedule data={data} />;
 
   return (
     <>
       <CareHeader
-        title="Medications"
+        title="Medicines"
         back
         right={
           <Button
             size="sm"
-            leadingIcon={<Plus className="h-4 w-4" />}
-            onClick={() => router.push('/care/health/medications/add')}
+            icon={<Plus />}
+            onPress={() => router.push('/care/health/medications/add')}
           >
             Add
           </Button>
         }
       />
-
-      <CareBody>
-        {isLoading && <LoadingRows />}
-        {isError && <ErrorRetry message="Could not load medications." onRetry={() => refetch()} />}
-
-        {data && (
-          <>
-            {noDoses ? (
-              <div className={cn(cardClass, 'mb-4 flex flex-col items-center p-8 text-center')}>
-                <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-50 text-primary-600">
-                  <Pill className="h-7 w-7" />
-                </div>
-                <p className="mb-1 text-[14px] font-semibold text-gray-900">No medications today</p>
-                <p className="text-[13px] text-gray-500">Tap Add to register a medication.</p>
-              </div>
-            ) : (
-              <>
-                <h2 className="mb-3 text-[15px] font-semibold text-gray-950">
-                  Today&apos;s schedule
-                </h2>
-                {SLOTS.map((slot) => {
-                  const doses = data.todayDoses[slot.key];
-                  if (!doses || doses.length === 0) return null;
-                  return (
-                    <div key={slot.key} className="mb-5">
-                      <div className="mb-2 flex items-center gap-2">
-                        <slot.Icon className={cn('h-4 w-4', slot.tint)} />
-                        <span className="text-[13px] font-semibold text-gray-500">
-                          {slot.label}
-                        </span>
-                      </div>
-                      <ul className="space-y-3">
-                        {doses.map((dose) => (
-                          <li key={dose.id}>
-                            <button
-                              onClick={() => toggleDose({ id: dose.id, taken: !dose.taken })}
-                              disabled={toggling}
-                              className={cn(
-                                cardClass,
-                                'flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors active:bg-gray-50 disabled:opacity-60',
-                              )}
-                            >
-                              <span
-                                className={cn(
-                                  'flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2',
-                                  dose.taken
-                                    ? 'border-primary-500 bg-primary-50'
-                                    : 'border-gray-300',
-                                )}
-                              >
-                                {dose.taken && <Check className="h-4 w-4 text-primary-600" />}
-                              </span>
-                              <span className="min-w-0 flex-1">
-                                <span
-                                  className={cn(
-                                    'block truncate text-[14px] font-semibold text-gray-950',
-                                    dose.taken && 'line-through opacity-60',
-                                  )}
-                                >
-                                  {dose.name}
-                                </span>
-                                <span className="block text-[12px] text-gray-500">
-                                  {dose.dosage} · {dose.time}
-                                </span>
-                              </span>
-                              {dose.taken && (
-                                <span className="shrink-0 text-[12px] font-medium text-primary-600">
-                                  Taken
-                                </span>
-                              )}
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  );
-                })}
-              </>
-            )}
-
-            {/* All medications */}
-            <button
-              onClick={() => setShowAll((s) => !s)}
-              className={cn(cardClass, 'mb-3 flex w-full items-center justify-between px-4 py-3.5')}
-            >
-              <span className="text-[14px] font-semibold text-gray-950">
-                All medications ({data.allMedications.length})
-              </span>
-              {showAll ? (
-                <ChevronUp className="h-4 w-4 text-primary-600" />
-              ) : (
-                <ChevronDown className="h-4 w-4 text-primary-600" />
-              )}
-            </button>
-
-            {showAll && (
-              <ul className="space-y-3">
-                {data.allMedications.length === 0 ? (
-                  <li className={cn(cardClass, 'px-4 py-4 text-center text-[13px] text-gray-500')}>
-                    No medications registered yet.
-                  </li>
-                ) : (
-                  data.allMedications.map((med) => (
-                    <li
-                      key={med.id}
-                      className={cn(cardClass, 'flex items-center gap-3 px-4 py-3.5')}
-                    >
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
-                        <Pill className="h-5 w-5" />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-[14px] font-semibold text-gray-950">
-                          {med.name}
-                        </p>
-                        <p className="text-[12px] text-gray-500">
-                          {med.dosage} · {med.frequency}
-                        </p>
-                        {med.times.length > 0 && (
-                          <p className="mt-0.5 text-[11px] text-gray-400">
-                            Times: {med.times.join(', ')}
-                          </p>
-                        )}
-                      </div>
-                    </li>
-                  ))
-                )}
-              </ul>
-            )}
-          </>
-        )}
-      </CareBody>
+      <CareBody>{body}</CareBody>
     </>
   );
 }

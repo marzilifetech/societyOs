@@ -2,7 +2,8 @@
 
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Toaster } from 'sonner';
+
+import { ToastHost } from '@marzi/ui-web';
 
 import { CARE_SCALE_KEY, careScale, type CareScale } from '@/lib/care-scale';
 import { useCareAuth } from '@/store/care-auth.store';
@@ -61,7 +62,7 @@ export default function CareLayout({ children }: { children: React.ReactNode }) 
       <div className="relative mx-auto min-h-screen max-w-md bg-background shadow-card">
         {gateReady ? children : <div className="min-h-screen bg-background" />}
       </div>
-      <Toaster position="top-center" richColors closeButton />
+      <ToastHost position="top-center" />
     </div>
   );
 }

@@ -2,24 +2,24 @@
 
 import { useQuery } from '@tanstack/react-query';
 import {
-  Upload,
-  ChevronRight,
   FileText,
   FlaskConical,
-  ScanLine,
-  Syringe,
-  ShieldCheck,
   Image as ImageIcon,
+  ScanLine,
+  ShieldCheck,
+  Syringe,
+  Upload,
   type LucideIcon,
 } from 'lucide-react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
-import { CareHeader, CareBody } from '@/components/care/chrome';
-import { Button, cn } from '@/components/primitives';
-import { careApi } from '@/lib/care-api';
+import { Button, ErrorState, Heading, Text } from '@marzi/ui-web';
 
-import { LoadingRows, ErrorRetry, cardClass } from '../_components';
+import { CareBody, CareHeader } from '@/components/care/chrome';
+import { careApi } from '@/lib/care-api';
+import { fmtDateTime } from '@/lib/care-medical';
+
+import { IconTile, LoadingRows, RowLink } from '../_components';
 
 interface HealthRecord {
   id: string;
@@ -42,13 +42,77 @@ const CATEGORIES: { key: keyof RecordsData; label: string; Icon: LucideIcon; tin
     key: 'prescriptions',
     label: 'Prescriptions',
     Icon: FileText,
-    tint: 'bg-violet-50 text-violet-600',
+    tint: 'bg-band text-primary-ink',
   },
-  { key: 'labReports', label: 'Lab Reports', Icon: FlaskConical, tint: 'bg-sky-50 text-sky-600' },
-  { key: 'scans', label: 'Scans & Imaging', Icon: ScanLine, tint: 'bg-orange-50 text-orange-600' },
-  { key: 'vaccination', label: 'Vaccination', Icon: Syringe, tint: 'bg-green-50 text-green-600' },
-  { key: 'insurance', label: 'Insurance', Icon: ShieldCheck, tint: 'bg-cyan-50 text-cyan-600' },
+  {
+    key: 'labReports',
+    label: 'Lab reports',
+    Icon: FlaskConical,
+    tint: 'bg-tone-info text-tone-info-ink',
+  },
+  {
+    key: 'scans',
+    label: 'Scans and X-rays',
+    Icon: ScanLine,
+    tint: 'bg-tone-progress text-tone-progress-ink',
+  },
+  {
+    key: 'vaccination',
+    label: 'Vaccinations',
+    Icon: Syringe,
+    tint: 'bg-tone-success text-tone-success-ink',
+  },
+  {
+    key: 'insurance',
+    label: 'Insurance',
+    Icon: ShieldCheck,
+    tint: 'bg-tone-neutral text-tone-neutral-ink',
+  },
 ];
+
+function Categories({ data }: { data: RecordsData }) {
+  return (
+    <div className="flex flex-col gap-6">
+      {CATEGORIES.map((cat) => {
+        const records = data[cat.key] ?? [];
+        const headingId = `care-records-${cat.key}`;
+        return (
+          <section key={cat.key} className="flex flex-col gap-3" aria-labelledby={headingId}>
+            <div className="flex items-center gap-2">
+              <IconTile icon={cat.Icon} tint={cat.tint} size="sm" />
+              <Heading level={2} id={headingId} className="text-headline">
+                {cat.label}
+              </Heading>
+              {records.length > 0 && (
+                <Text as="span" variant="caption" tone="muted">
+                  ({records.length})
+                </Text>
+              )}
+            </div>
+            {records.length === 0 ? (
+              <Text variant="body" tone="muted" className="rounded-card bg-muted px-4 py-3">
+                None added yet.
+              </Text>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {records.map((rec) => (
+                  <li key={rec.id}>
+                    <RowLink
+                      href={`/care/health/records/${rec.id}`}
+                      title={rec.name}
+                      subtitle={fmtDateTime(rec.date)}
+                      icon={rec.fileType === 'pdf' ? FileText : ImageIcon}
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        );
+      })}
+    </div>
+  );
+}
 
 export default function RecordsPage() {
   const router = useRouter();
@@ -56,6 +120,18 @@ export default function RecordsPage() {
     queryKey: ['health-records'],
     queryFn: () => careApi.get<RecordsData>('/health/records'),
   });
+
+  let body: React.ReactNode = null;
+  if (isLoading) body = <LoadingRows count={4} />;
+  else if (isError)
+    body = (
+      <ErrorState
+        title="We couldn’t load your records"
+        body="Your documents are safe. Check your connection and try again."
+        onRetry={() => void refetch()}
+      />
+    );
+  else if (data) body = <Categories data={data} />;
 
   return (
     <>
@@ -65,77 +141,14 @@ export default function RecordsPage() {
         right={
           <Button
             size="sm"
-            leadingIcon={<Upload className="h-4 w-4" />}
-            onClick={() => router.push('/care/health/records/upload')}
+            icon={<Upload />}
+            onPress={() => router.push('/care/health/records/upload')}
           >
             Upload
           </Button>
         }
       />
-
-      <CareBody>
-        {isLoading && <LoadingRows count={4} />}
-        {isError && <ErrorRetry message="Could not load records." onRetry={() => refetch()} />}
-
-        {data &&
-          CATEGORIES.map((cat) => {
-            const records = data[cat.key] ?? [];
-            return (
-              <section key={cat.key} className="mb-6">
-                <div className="mb-3 flex items-center gap-2">
-                  <span
-                    className={cn('flex h-8 w-8 items-center justify-center rounded-lg', cat.tint)}
-                  >
-                    <cat.Icon className="h-4 w-4" />
-                  </span>
-                  <h2 className="text-[14px] font-bold text-gray-950">{cat.label}</h2>
-                  {records.length > 0 && (
-                    <span className="text-[12px] text-gray-400">({records.length})</span>
-                  )}
-                </div>
-
-                {records.length === 0 ? (
-                  <div className={cn(cardClass, 'px-4 py-4 text-center')}>
-                    <p className="text-[12px] text-gray-400">
-                      No {cat.label.toLowerCase()} uploaded
-                    </p>
-                  </div>
-                ) : (
-                  <ul className="space-y-2">
-                    {records.map((rec) => (
-                      <li key={rec.id}>
-                        <Link
-                          href={`/care/health/records/${rec.id}`}
-                          className={cn(
-                            cardClass,
-                            'flex items-center gap-3 px-4 py-3.5 transition-colors active:bg-gray-50',
-                          )}
-                        >
-                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
-                            {rec.fileType === 'pdf' ? (
-                              <FileText className="h-5 w-5" />
-                            ) : (
-                              <ImageIcon className="h-5 w-5" />
-                            )}
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-[13px] font-semibold text-gray-950">
-                              {rec.name}
-                            </span>
-                            <span className="mt-0.5 block text-[11px] text-gray-500">
-                              {new Date(rec.date).toLocaleDateString()}
-                            </span>
-                          </span>
-                          <ChevronRight className="h-4 w-4 shrink-0 text-gray-300" />
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
-            );
-          })}
-      </CareBody>
+      <CareBody>{body}</CareBody>
     </>
   );
 }

@@ -2,33 +2,34 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
-import { toast } from 'sonner';
+import { useId, useState, type FormEvent } from 'react';
 
-import { CareHeader, CareBody } from '@/components/care/chrome';
-import { Button, Field, Input, cn } from '@/components/primitives';
+import { Button, ChipGroup, Text, TextField, showToast } from '@marzi/ui-web';
+
+import { CareBody, CareHeader } from '@/components/care/chrome';
 import { careApi } from '@/lib/care-api';
+import {
+  DOSE_SLOT_NAMES,
+  FREQUENCIES,
+  doseTimes,
+  medicationError,
+  type Frequency,
+} from '@/lib/care-health';
 
-type Frequency = 'once' | 'twice' | 'thrice' | 'custom';
-
-const FREQ_OPTIONS: { key: Frequency; label: string; slots: number }[] = [
-  { key: 'once', label: 'Once daily', slots: 1 },
-  { key: 'twice', label: 'Twice daily', slots: 2 },
-  { key: 'thrice', label: 'Thrice daily', slots: 3 },
-  { key: 'custom', label: 'Custom', slots: 4 },
-];
-
-const SLOT_NAMES = ['Morning', 'Afternoon', 'Evening', 'Night'];
+import { nativeFieldClass } from '../../_components';
 
 export default function AddMedicationPage() {
   const router = useRouter();
   const qc = useQueryClient();
+  const timeIdBase = useId();
   const [name, setName] = useState('');
   const [dosage, setDosage] = useState('');
   const [frequency, setFrequency] = useState<Frequency>('once');
   const [times, setTimes] = useState<string[]>(['08:00', '', '', '']);
+  const [tried, setTried] = useState(false);
 
-  const selectedFreq = FREQ_OPTIONS.find((f) => f.key === frequency)!;
+  const slots = FREQUENCIES.find((f) => f.value === frequency)?.slots ?? 1;
+  const error = medicationError(name, dosage);
 
   const { mutate, isPending } = useMutation({
     mutationFn: () =>
@@ -36,86 +37,69 @@ export default function AddMedicationPage() {
         name: name.trim(),
         dosage: dosage.trim(),
         frequency,
-        times: times.slice(0, selectedFreq.slots).filter(Boolean),
+        times: doseTimes(frequency, times),
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['medications'] });
       qc.invalidateQueries({ queryKey: ['health-today'] });
-      toast.success('Medication added');
+      showToast({ message: 'Medicine added', tone: 'success' });
       router.back();
     },
-    onError: (err: Error) => toast.error(err.message ?? 'Could not add medication.'),
+    onError: (err: Error) =>
+      showToast({ message: err.message || 'We couldn’t add it. Try again.', tone: 'danger' }),
   });
 
-  const onSubmit = (e: React.FormEvent) => {
+  const onSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) {
-      toast.error('Please enter a medication name.');
-      return;
-    }
-    if (!dosage.trim()) {
-      toast.error('Please enter a dosage.');
-      return;
-    }
-    mutate();
+    setTried(true);
+    if (!error) mutate();
   };
 
   return (
     <>
-      <CareHeader title="Add medication" back />
-
+      <CareHeader title="Add a medicine" back />
       <CareBody>
-        <form onSubmit={onSubmit} className="space-y-5">
-          <Field label="Medication name" required>
-            <Input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Metformin"
-              className="h-12 rounded-xl"
-              autoFocus
-            />
-          </Field>
+        <form noValidate onSubmit={onSubmit} className="flex flex-col gap-6">
+          <TextField
+            id="care-med-name"
+            label="Medicine name"
+            placeholder="For example: Metformin"
+            value={name}
+            onChangeText={setName}
+            error={tried && !name.trim() ? 'Enter the medicine’s name.' : undefined}
+            required
+          />
+          <TextField
+            id="care-med-dose"
+            label="Dose"
+            placeholder="For example: 500 mg"
+            value={dosage}
+            onChangeText={setDosage}
+            error={tried && !dosage.trim() ? 'Enter the dose, for example 500 mg.' : undefined}
+            required
+          />
 
-          <Field label="Dosage" required>
-            <Input
-              value={dosage}
-              onChange={(e) => setDosage(e.target.value)}
-              placeholder="e.g. 500mg"
-              className="h-12 rounded-xl"
+          <div className="flex flex-col gap-2">
+            <Text variant="label">How often?</Text>
+            <ChipGroup
+              accessibilityLabel="How often"
+              options={FREQUENCIES.map((f) => ({ value: f.value, label: f.label }))}
+              value={[frequency]}
+              onChange={(v) => v[0] && setFrequency(v[0])}
             />
-          </Field>
-
-          <div>
-            <p className="mb-2 text-[13px] font-medium text-gray-800">Frequency</p>
-            <div className="grid grid-cols-2 gap-2">
-              {FREQ_OPTIONS.map((f) => {
-                const active = frequency === f.key;
-                return (
-                  <button
-                    key={f.key}
-                    type="button"
-                    onClick={() => setFrequency(f.key)}
-                    className={cn(
-                      'h-11 rounded-xl border text-[13px] font-semibold transition-colors',
-                      active
-                        ? 'border-primary-600 bg-primary-600 text-white'
-                        : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300',
-                    )}
-                  >
-                    {f.label}
-                  </button>
-                );
-              })}
-            </div>
           </div>
 
-          <div>
-            <p className="mb-2 text-[13px] font-medium text-gray-800">Dose times</p>
-            <div className="space-y-3">
-              {Array.from({ length: selectedFreq.slots }).map((_, i) => (
-                <div key={i} className="flex items-center gap-3">
-                  <span className="w-24 text-[13px] text-gray-500">{SLOT_NAMES[i]}</span>
+          <fieldset className="flex flex-col gap-3">
+            <legend className="text-label text-foreground">Dose times</legend>
+            {DOSE_SLOT_NAMES.slice(0, slots).map((slotName, i) => {
+              const id = `${timeIdBase}-${slotName}`;
+              return (
+                <div key={slotName} className="flex items-center gap-3">
+                  <Text as="label" htmlFor={id} variant="body" tone="muted" className="w-28">
+                    {slotName}
+                  </Text>
                   <input
+                    id={id}
                     type="time"
                     value={times[i] ?? ''}
                     onChange={(e) => {
@@ -123,15 +107,15 @@ export default function AddMedicationPage() {
                       next[i] = e.target.value;
                       setTimes(next);
                     }}
-                    className="h-12 flex-1 rounded-xl border border-gray-300 bg-white px-3 text-[14px] text-gray-900 outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-100"
+                    className={nativeFieldClass}
                   />
                 </div>
-              ))}
-            </div>
-          </div>
+              );
+            })}
+          </fieldset>
 
-          <Button type="submit" fullWidth loading={isPending} className="h-12 rounded-xl">
-            {isPending ? 'Saving…' : 'Save medication'}
+          <Button type="submit" size="lg" fullWidth loading={isPending}>
+            {isPending ? 'Saving…' : 'Save medicine'}
           </Button>
         </form>
       </CareBody>

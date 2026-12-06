@@ -1,84 +1,238 @@
 'use client';
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  CalendarDays,
-  CheckCircle2,
-  XCircle,
-  Clock,
-  Stethoscope,
-  AlertCircle,
-  Check,
-  History,
-} from 'lucide-react';
-import { useParams, useRouter } from 'next/navigation';
-import { useMemo, useState } from 'react';
-import { toast } from 'sonner';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { CalendarDays, CheckCircle2, Clock, History, MinusCircle, XCircle } from 'lucide-react';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useMemo, useState } from 'react';
 
-import { CareHeader } from '@/components/care/chrome';
 import {
   Button,
-  EmptyState,
-  StatusPill,
-  Modal,
-  Field,
-  Textarea,
+  Card,
+  Dialog,
+  ErrorState,
+  Heading,
+  IconButton,
+  Skeleton,
+  StatusChip,
+  Text,
   cn,
-} from '@/components/primitives';
+  showToast,
+} from '@marzi/ui-web';
+
+import { CareFooter, CareHeader } from '@/components/care/chrome';
 import { careApi } from '@/lib/care-api';
+import {
+  appointmentSummary,
+  bookAgainHref,
+  dateOptions,
+  doctorSpeciality,
+  fmtDateTime,
+  isUpcoming,
+  removePastSlots,
+  statusMeta,
+  toStartIso,
+  type Appointment,
+  type AppointmentStatus,
+  type Slot,
+} from '@/lib/care-medical';
 
 import {
-  type Appointment,
-  type Slot,
-  statusMeta,
-  isUpcoming,
-  fmtDateTime,
-  getDateOptions,
-  filterPastTimeSlots,
-  doctorSpeciality,
-  StarRating,
+  CancelAppointmentDialog,
+  DayStrip,
+  DoctorAvatar,
+  RateAppointmentDialog,
+  SlotGrid,
 } from '../../_components';
 
-const CANCEL_REASONS = [
-  'Booked by mistake',
-  'Feeling better now',
-  'Appointment not needed',
-  "Can't make this time",
-];
+const OUTCOME_ICON: Record<AppointmentStatus, React.ComponentType<{ className?: string }>> = {
+  BOOKED: Clock,
+  CONFIRMED: Clock,
+  COMPLETED: CheckCircle2,
+  CANCELLED: XCircle,
+  NO_SHOW: MinusCircle,
+};
 
-/** Build an ISO datetime from a YYYY-MM-DD date and an "HH:MM AM/PM" slot. */
-function toStartIso(date: string, slot: string): string {
-  const d = new Date(date);
-  const m = slot.match(/(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
-  if (m) {
-    let hours = parseInt(m[1], 10);
-    const minutes = parseInt(m[2], 10);
-    const meridiem = m[3]?.toUpperCase();
-    if (meridiem === 'PM' && hours < 12) hours += 12;
-    if (meridiem === 'AM' && hours === 12) hours = 0;
-    d.setHours(hours, minutes, 0, 0);
-  }
-  return d.toISOString();
+const TONE_SURFACE = {
+  info: 'bg-tone-info text-tone-info-ink',
+  progress: 'bg-tone-progress text-tone-progress-ink',
+  success: 'bg-tone-success text-tone-success-ink',
+  warning: 'bg-tone-warning text-tone-warning-ink',
+  danger: 'bg-tone-danger text-tone-danger-ink',
+  neutral: 'bg-tone-neutral text-tone-neutral-ink',
+} as const;
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex items-start justify-between gap-4">
+      <Text as="dt" variant="body" tone="muted" className="shrink-0">
+        {label}
+      </Text>
+      <Text as="dd" variant="bodyStrong" className="text-balance text-right">
+        {children}
+      </Text>
+    </div>
+  );
 }
 
-export default function AppointmentDetail() {
+function Details({ apt }: { apt: Appointment }) {
+  const meta = statusMeta(apt.status);
+  const summary = appointmentSummary(apt.status);
+  const Icon = OUTCOME_ICON[apt.status] ?? Clock;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col items-center gap-1 py-4 text-center">
+        <span
+          aria-hidden="true"
+          className={cn(
+            'mb-2 flex size-20 items-center justify-center rounded-full [&_svg]:size-10',
+            TONE_SURFACE[summary.tone],
+          )}
+        >
+          <Icon />
+        </span>
+        <Heading level={2} className="text-title-3">
+          {summary.title}
+        </Heading>
+        <Text variant="body" tone="muted">
+          {summary.body}
+        </Text>
+      </div>
+
+      <Card padding="lg" className="flex flex-col gap-4">
+        <div className="flex items-center justify-between gap-2">
+          <Heading level={3} className="text-headline">
+            Booking details
+          </Heading>
+          <StatusChip tone={meta.tone}>{meta.label}</StatusChip>
+        </div>
+
+        {apt.doctor?.name && (
+          <div className="flex items-center gap-3 border-b border-border pb-4">
+            <DoctorAvatar />
+            <div className="flex min-w-0 flex-col">
+              <Text variant="bodyStrong">Dr. {apt.doctor.name}</Text>
+              {doctorSpeciality(apt.doctor) && (
+                <Text variant="caption" tone="muted">
+                  {doctorSpeciality(apt.doctor)}
+                </Text>
+              )}
+            </div>
+          </div>
+        )}
+
+        <dl className="flex flex-col gap-3">
+          <Row label="Date and time">{fmtDateTime(apt.date, apt.timeSlot)}</Row>
+          {apt.reason && <Row label="Reason">{apt.reason}</Row>}
+          {typeof apt.rating === 'number' && <Row label="Your rating">{apt.rating} out of 5</Row>}
+        </dl>
+
+        {apt.notes && (
+          <div className="flex flex-col gap-1 border-t border-border pt-4">
+            <Text variant="body" tone="muted">
+              Notes for the doctor
+            </Text>
+            <Text variant="body">{apt.notes}</Text>
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+function RescheduleDialog({
+  apt,
+  open,
+  pending,
+  onClose,
+  onConfirm,
+}: {
+  apt: Appointment;
+  open: boolean;
+  pending: boolean;
+  onClose: () => void;
+  onConfirm: (date: string, slot: string) => void;
+}) {
+  const router = useRouter();
+  const days = useMemo(() => dateOptions(new Date()), []);
+  const [date, setDate] = useState(days[0].value);
+  const [slot, setSlot] = useState<string | null>(null);
+
+  const { data: slots, isLoading } = useQuery<Slot[]>({
+    queryKey: ['medical', 'slots', apt.doctorId, date, 'reschedule'],
+    queryFn: () => careApi.get<Slot[]>(`/medical/slots?doctorId=${apt.doctorId}&date=${date}`),
+    enabled: open && !!apt.doctorId,
+  });
+
+  if (!apt.doctorId) {
+    return (
+      <Dialog
+        open={open}
+        onClose={onClose}
+        title="Choose a new time"
+        description="We can’t find the open times for this booking. You can book a new appointment instead."
+        footer={
+          <>
+            <Button onPress={() => router.push('/care/medical/book')}>
+              Book a new appointment
+            </Button>
+            <Button tone="ghost" onPress={onClose}>
+              Close
+            </Button>
+          </>
+        }
+      />
+    );
+  }
+
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title="Choose a new time"
+      description="Pick a day, then a time."
+      footer={
+        <>
+          <Button disabled={!slot} loading={pending} onPress={() => slot && onConfirm(date, slot)}>
+            Move appointment
+          </Button>
+          <Button tone="ghost" onPress={onClose}>
+            Keep current time
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        <DayStrip
+          options={days}
+          value={date}
+          onChange={(d) => {
+            setDate(d);
+            setSlot(null);
+          }}
+        />
+        <SlotGrid
+          slots={slots ? removePastSlots(slots, date, new Date()) : []}
+          loading={isLoading}
+          value={slot}
+          onChange={setSlot}
+        />
+      </div>
+    </Dialog>
+  );
+}
+
+function AppointmentDetail() {
   const params = useParams<{ id: string }>();
+  const search = useSearchParams();
   const router = useRouter();
   const qc = useQueryClient();
   const id = params?.id;
 
   const [showCancel, setShowCancel] = useState(false);
-  const [cancelReason, setCancelReason] = useState<string | null>(null);
-  const [cancelComment, setCancelComment] = useState('');
-
   const [showRate, setShowRate] = useState(false);
-  const [rating, setRating] = useState(0);
-  const [ratingComment, setRatingComment] = useState('');
-
-  const [showReschedule, setShowReschedule] = useState(false);
-  const dateOptions = useMemo(() => getDateOptions(), []);
-  const [rDate, setRDate] = useState(dateOptions[0].value);
-  const [rSlot, setRSlot] = useState<string | null>(null);
+  // "Reschedule" on the list opens this page with the picker already up.
+  const [showReschedule, setShowReschedule] = useState(search.get('reschedule') === '1');
 
   const {
     data: apt,
@@ -91,484 +245,150 @@ export default function AppointmentDetail() {
     enabled: !!id,
   });
 
-  const { data: slots, isLoading: loadingSlots } = useQuery<Slot[]>({
-    queryKey: ['medical', 'slots', apt?.doctorId, rDate, 'reschedule'],
-    queryFn: () => careApi.get<Slot[]>(`/medical/slots?doctorId=${apt?.doctorId}&date=${rDate}`),
-    enabled: showReschedule && !!apt?.doctorId,
-  });
-
   const invalidate = () => {
     qc.invalidateQueries({ queryKey: ['medical', 'appointment', id] });
     qc.invalidateQueries({ queryKey: ['medical', 'appointments'] });
   };
+  const failed = (fallback: string) => (e: Error) =>
+    showToast({ message: e.message || fallback, tone: 'danger' });
 
-  const cancelMutation = useMutation({
-    mutationFn: () =>
-      careApi.patch(`/medical/appointments/${id}/cancel`, {
-        reason: cancelReason ?? undefined,
-        comment: cancelComment.trim() || undefined,
-      }),
+  const cancel = useMutation({
+    mutationFn: (b: { reason: string; comment?: string }) =>
+      careApi.patch(`/medical/appointments/${id}/cancel`, b),
     onSuccess: () => {
       invalidate();
       setShowCancel(false);
-      toast.success('Appointment cancelled');
+      showToast({ message: 'Appointment cancelled', tone: 'success' });
     },
-    onError: (e: Error) => toast.error(e.message || 'Could not cancel'),
+    onError: failed('We couldn’t cancel it. Try again.'),
   });
 
-  const rateMutation = useMutation({
-    mutationFn: () =>
-      careApi.post(`/medical/appointments/${id}/rate`, {
-        rating,
-        comment: ratingComment.trim() || undefined,
-      }),
+  const rate = useMutation({
+    mutationFn: (b: { rating: number; comment?: string }) =>
+      careApi.post(`/medical/appointments/${id}/rate`, b),
     onSuccess: () => {
       invalidate();
       setShowRate(false);
-      toast.success('Thanks for your feedback');
+      showToast({ message: 'Thank you for your rating', tone: 'success' });
     },
-    onError: (e: Error) => toast.error(e.message || 'Could not submit rating'),
+    onError: failed('We couldn’t send that. Try again.'),
   });
 
-  const rescheduleMutation = useMutation({
-    mutationFn: () => {
-      const start = rSlot ? toStartIso(rDate, rSlot) : undefined;
-      return careApi.patch(`/medical/appointments/${id}/reschedule`, {
-        date: rDate,
-        timeSlot: rSlot,
-        start,
-        slotId: rSlot,
-      });
-    },
+  const reschedule = useMutation({
+    mutationFn: (v: { date: string; slot: string }) =>
+      careApi.patch(`/medical/appointments/${id}/reschedule`, {
+        date: v.date,
+        timeSlot: v.slot,
+        start: toStartIso(v.date, v.slot),
+        slotId: v.slot,
+      }),
     onSuccess: () => {
       invalidate();
       setShowReschedule(false);
-      setRSlot(null);
-      toast.success('Appointment rescheduled');
+      showToast({ message: 'Appointment moved', tone: 'success' });
     },
-    onError: (e: Error) => toast.error(e.message || 'Could not reschedule'),
+    onError: failed('We couldn’t move it. Try again.'),
   });
 
-  const historyBtn = (
-    <button
-      onClick={() => router.push('/care/medical/appointments')}
-      aria-label="Appointment history"
-      className="flex h-9 w-9 items-center justify-center rounded-full text-gray-700 transition-colors hover:bg-gray-100 active:bg-gray-200"
-    >
-      <History className="h-5 w-5" />
-    </button>
+  const history = (
+    <IconButton
+      icon={<History />}
+      accessibilityLabel="All my appointments"
+      onPress={() => router.push('/care/medical/appointments')}
+    />
   );
 
+  let body: React.ReactNode;
   if (isLoading) {
-    return (
+    body = (
+      <div className="flex flex-col gap-3">
+        <Skeleton height={160} radius={16} />
+        <Skeleton height={200} radius={16} />
+      </div>
+    );
+  } else if (isError || !apt) {
+    body = (
+      <ErrorState
+        title="We couldn’t load this appointment"
+        body="Check your connection and try again."
+        onRetry={() => void refetch()}
+      />
+    );
+  } else {
+    body = <Details apt={apt} />;
+  }
+
+  let footer: React.ReactNode = null;
+  if (apt && isUpcoming(apt.status)) {
+    footer = (
       <>
-        <CareHeader title="Appointment details" back right={historyBtn} />
-        <main className="space-y-3 px-4 pt-4">
-          <div className="h-40 animate-pulse rounded-2xl border border-gray-100 bg-white shadow-sm" />
-          <div className="h-28 animate-pulse rounded-2xl border border-gray-100 bg-white shadow-sm" />
-        </main>
+        <Button size="lg" fullWidth onPress={() => setShowReschedule(true)}>
+          Reschedule
+        </Button>
+        <Button size="lg" tone="ghost" fullWidth onPress={() => setShowCancel(true)}>
+          Cancel appointment
+        </Button>
+      </>
+    );
+  } else if (apt) {
+    const canRate = apt.status === 'COMPLETED' && typeof apt.rating !== 'number';
+    footer = (
+      <>
+        {canRate && (
+          <Button size="lg" fullWidth onPress={() => setShowRate(true)}>
+            Rate this visit
+          </Button>
+        )}
+        <Button
+          size="lg"
+          tone={canRate ? 'outline' : 'primary'}
+          fullWidth
+          icon={<CalendarDays />}
+          onPress={() => router.push(bookAgainHref(apt))}
+        >
+          Book again
+        </Button>
       </>
     );
   }
-
-  if (isError || !apt) {
-    return (
-      <>
-        <CareHeader title="Appointment details" back right={historyBtn} />
-        <main className="px-4 pt-4">
-          <EmptyState
-            icon={<AlertCircle className="h-5 w-5" />}
-            title="Couldn't load appointment"
-            description="Something went wrong. Please try again."
-            action={
-              <Button variant="primary" size="sm" onClick={() => refetch()}>
-                Retry
-              </Button>
-            }
-          />
-        </main>
-      </>
-    );
-  }
-
-  const meta = statusMeta(apt.status);
-  const isCancelled = apt.status === 'CANCELLED';
-  const isDone = apt.status === 'COMPLETED' || apt.status === 'NO_SHOW';
-  const booked = isUpcoming(apt.status);
-  const alreadyRated = typeof apt.rating === 'number';
-
-  const beacon = isCancelled
-    ? { Icon: XCircle, ring: 'bg-red-50', color: 'text-red-600' }
-    : isDone
-      ? { Icon: CheckCircle2, ring: 'bg-emerald-50', color: 'text-emerald-600' }
-      : { Icon: Clock, ring: 'bg-primary-50', color: 'text-primary-600' };
-
-  const title = isCancelled
-    ? 'Appointment cancelled'
-    : isDone
-      ? 'Appointment completed'
-      : 'Appointment booked';
-  const subtitle = isCancelled
-    ? 'Your doctor has been notified.'
-    : isDone
-      ? 'Your appointment has been completed.'
-      : 'Your appointment is confirmed.';
-
-  const visibleSlots = slots ? filterPastTimeSlots(slots, rDate) : [];
 
   return (
     <>
-      <CareHeader title="Appointment details" back right={historyBtn} />
-      <main className="px-4 pb-32 pt-4">
-        {/* Status beacon */}
-        <div className="flex flex-col items-center py-4 text-center">
-          <div
-            className={cn('flex h-20 w-20 items-center justify-center rounded-full', beacon.ring)}
-          >
-            <beacon.Icon className={cn('h-10 w-10', beacon.color)} />
-          </div>
-          <h2 className="mt-3 text-[18px] font-semibold text-gray-950">{title}</h2>
-          <p className="mt-1 text-[13px] text-gray-500">{subtitle}</p>
-        </div>
+      <CareHeader title="Appointment" back right={history} />
+      <main className="px-4 pb-8 pt-4">{body}</main>
+      {footer && <CareFooter>{footer}</CareFooter>}
 
-        {/* Booking details */}
-        <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-          <div className="mb-4 flex items-center justify-between">
-            <h3 className="text-[14px] font-semibold text-gray-950">Booking details</h3>
-            <StatusPill tone={meta.tone}>{meta.label}</StatusPill>
-          </div>
-
-          {apt.doctor?.name && (
-            <div className="mb-4 flex items-center gap-3 border-b border-gray-100 pb-4">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-700">
-                <Stethoscope className="h-5 w-5" />
-              </div>
-              <div className="min-w-0">
-                <p className="truncate text-[14px] font-semibold text-gray-950">
-                  Dr. {apt.doctor.name}
-                </p>
-                {doctorSpeciality(apt.doctor) && (
-                  <p className="truncate text-[12px] text-gray-500">
-                    {doctorSpeciality(apt.doctor)}
-                  </p>
-                )}
-              </div>
-            </div>
-          )}
-
-          <dl className="space-y-3">
-            <div className="flex items-start justify-between gap-4">
-              <dt className="shrink-0 text-[13px] text-gray-500">Date &amp; time</dt>
-              <dd className="text-right text-[13px] font-semibold text-gray-950">
-                {fmtDateTime(apt.date, apt.timeSlot)}
-              </dd>
-            </div>
-            {apt.reason && (
-              <div className="flex items-start justify-between gap-4">
-                <dt className="shrink-0 text-[13px] text-gray-500">Reason</dt>
-                <dd className="text-right text-[13px] font-semibold text-gray-950">{apt.reason}</dd>
-              </div>
-            )}
-            {alreadyRated && (
-              <div className="flex items-start justify-between gap-4">
-                <dt className="shrink-0 text-[13px] text-gray-500">Your rating</dt>
-                <dd className="text-right text-[13px] font-semibold text-gray-950">
-                  {apt.rating} / 5
-                </dd>
-              </div>
-            )}
-          </dl>
-
-          {apt.notes && (
-            <div className="mt-4 border-t border-gray-100 pt-4">
-              <p className="mb-1 text-[13px] text-gray-500">Notes for doctor</p>
-              <p className="text-[14px] leading-relaxed text-gray-800">{apt.notes}</p>
-            </div>
-          )}
-        </div>
-      </main>
-
-      {/* Sticky footer actions */}
-      <div className="sticky bottom-0 z-10 space-y-2.5 border-t border-gray-100 bg-white/95 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur">
-        {booked ? (
-          <>
-            <Button
-              variant="primary"
-              fullWidth
-              className="h-12 rounded-xl"
-              onClick={() => {
-                setRSlot(null);
-                setShowReschedule(true);
-              }}
-            >
-              Reschedule appointment
-            </Button>
-            <Button
-              variant="ghost"
-              fullWidth
-              className="h-12 rounded-xl text-red-600 hover:bg-red-50"
-              onClick={() => setShowCancel(true)}
-            >
-              Cancel appointment
-            </Button>
-          </>
-        ) : isDone ? (
-          <>
-            {!alreadyRated && (
-              <Button
-                variant="primary"
-                fullWidth
-                className="h-12 rounded-xl"
-                onClick={() => setShowRate(true)}
-              >
-                Rate experience
-              </Button>
-            )}
-            <Button
-              variant={alreadyRated ? 'primary' : 'secondary'}
-              fullWidth
-              className="h-12 rounded-xl"
-              leadingIcon={<CalendarDays className="h-4 w-4" />}
-              onClick={() =>
-                router.push(
-                  apt.doctorId
-                    ? `/care/medical/book?doctorId=${apt.doctorId}`
-                    : '/care/medical/book',
-                )
-              }
-            >
-              Book again
-            </Button>
-          </>
-        ) : (
-          <Button
-            variant="primary"
-            fullWidth
-            className="h-12 rounded-xl"
-            leadingIcon={<CalendarDays className="h-4 w-4" />}
-            onClick={() =>
-              router.push(
-                apt.doctorId ? `/care/medical/book?doctorId=${apt.doctorId}` : '/care/medical/book',
-              )
-            }
-          >
-            Book again
-          </Button>
-        )}
-      </div>
-
-      {/* Cancel modal */}
-      <Modal
-        open={showCancel}
-        onClose={() => setShowCancel(false)}
-        title="Cancel appointment?"
-        description="Please select a reason for cancellation."
-        footer={
-          <>
-            <Button variant="ghost" onClick={() => setShowCancel(false)}>
-              Keep it
-            </Button>
-            <Button
-              variant="danger"
-              disabled={!cancelReason}
-              loading={cancelMutation.isPending}
-              onClick={() => cancelMutation.mutate()}
-            >
-              Yes, cancel
-            </Button>
-          </>
-        }
-      >
-        <div className="space-y-2">
-          {CANCEL_REASONS.map((reason) => {
-            const selected = cancelReason === reason;
-            return (
-              <button
-                key={reason}
-                type="button"
-                onClick={() => setCancelReason(reason)}
-                className={cn(
-                  'flex h-11 w-full items-center justify-between rounded-xl border px-4 text-left text-[14px] transition-colors',
-                  selected
-                    ? 'border-gray-900 bg-white font-semibold text-gray-950'
-                    : 'border-transparent bg-gray-50 text-gray-700 hover:bg-gray-100',
-                )}
-              >
-                {reason}
-                {selected && <Check className="h-4 w-4" />}
-              </button>
-            );
-          })}
-        </div>
-        <div className="mt-4">
-          <Field label="Additional comments" hint="Optional">
-            <Textarea
-              value={cancelComment}
-              onChange={(e) => setCancelComment(e.target.value)}
-              placeholder="Describe why you're cancelling…"
-              maxLength={500}
-              rows={3}
-            />
-          </Field>
-        </div>
-      </Modal>
-
-      {/* Rate modal */}
-      <Modal
-        open={showRate}
-        onClose={() => setShowRate(false)}
-        title="Rate your experience"
-        description="Your feedback is very valuable to us."
-        footer={
-          <>
-            <Button variant="ghost" onClick={() => setShowRate(false)}>
-              Cancel
-            </Button>
-            <Button
-              variant="primary"
-              disabled={rating === 0}
-              loading={rateMutation.isPending}
-              onClick={() => rateMutation.mutate()}
-            >
-              Submit feedback
-            </Button>
-          </>
-        }
-      >
-        <div className="mb-4 flex justify-center">
-          <StarRating value={rating} onChange={setRating} />
-        </div>
-        <Field label="Write a review" hint="Optional">
-          <Textarea
-            value={ratingComment}
-            onChange={(e) => setRatingComment(e.target.value)}
-            placeholder="What did you like the most?"
-            maxLength={1000}
-            rows={3}
+      {apt && (
+        <>
+          <CancelAppointmentDialog
+            open={showCancel}
+            pending={cancel.isPending}
+            onClose={() => setShowCancel(false)}
+            onConfirm={(b) => cancel.mutate(b)}
           />
-        </Field>
-      </Modal>
-
-      {/* Reschedule modal */}
-      <Modal
-        open={showReschedule}
-        onClose={() => setShowReschedule(false)}
-        title="Reschedule appointment"
-        description="Pick a new date and time."
-        footer={
-          <>
-            <Button variant="ghost" onClick={() => setShowReschedule(false)}>
-              Cancel
-            </Button>
-            <Button
-              variant="primary"
-              disabled={!rSlot}
-              loading={rescheduleMutation.isPending}
-              onClick={() => rescheduleMutation.mutate()}
-            >
-              Confirm reschedule
-            </Button>
-          </>
-        }
-      >
-        {!apt.doctorId ? (
-          <div className="space-y-3">
-            <p className="text-[13px] text-gray-500">
-              We couldn&apos;t determine slots for this booking. You can book a fresh appointment
-              instead.
-            </p>
-            <Button
-              variant="secondary"
-              fullWidth
-              onClick={() => {
-                setShowReschedule(false);
-                router.push('/care/medical/book');
-              }}
-            >
-              Go to booking
-            </Button>
-          </div>
-        ) : (
-          <>
-            {/* Date strip */}
-            <div className="mb-4 flex gap-2 overflow-x-auto pb-1">
-              {dateOptions.map((opt) => {
-                const selected = rDate === opt.value;
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => {
-                      setRDate(opt.value);
-                      setRSlot(null);
-                    }}
-                    className={cn(
-                      'flex h-16 w-14 shrink-0 flex-col items-center justify-center rounded-xl border transition-colors',
-                      selected
-                        ? 'border-primary-500 bg-white ring-1 ring-primary-500'
-                        : 'border-gray-100 bg-gray-50 hover:bg-gray-100',
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        'text-[11px] font-medium',
-                        selected ? 'text-primary-700' : 'text-gray-500',
-                      )}
-                    >
-                      {opt.label}
-                    </span>
-                    <span
-                      className={cn(
-                        'text-[16px] font-semibold',
-                        selected ? 'text-primary-700' : 'text-gray-950',
-                      )}
-                    >
-                      {opt.day}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Slots */}
-            {loadingSlots ? (
-              <div className="flex flex-wrap gap-2">
-                {[0, 1, 2, 3].map((i) => (
-                  <div key={i} className="h-10 w-24 animate-pulse rounded-lg bg-gray-100" />
-                ))}
-              </div>
-            ) : !visibleSlots.length ? (
-              <div className="rounded-xl border border-gray-100 bg-gray-50 p-4 text-center text-[13px] text-gray-500">
-                No slots available for this date
-              </div>
-            ) : (
-              <div className="flex flex-wrap gap-2">
-                {visibleSlots.map((slot) => {
-                  const selected = rSlot === slot.timeSlot;
-                  return (
-                    <button
-                      key={slot.timeSlot}
-                      type="button"
-                      disabled={!slot.available}
-                      onClick={() => slot.available && setRSlot(slot.timeSlot)}
-                      className={cn(
-                        'h-10 min-w-[6rem] rounded-lg border px-3 text-[13px] font-medium transition-colors',
-                        selected
-                          ? 'border-primary-500 bg-white text-primary-700 ring-1 ring-primary-500'
-                          : slot.available
-                            ? 'border-gray-200 bg-gray-50 text-gray-900 hover:bg-gray-100'
-                            : 'cursor-not-allowed border-gray-100 bg-gray-100 text-gray-400',
-                      )}
-                    >
-                      {slot.timeSlot}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </>
-        )}
-      </Modal>
+          <RateAppointmentDialog
+            open={showRate}
+            pending={rate.isPending}
+            onClose={() => setShowRate(false)}
+            onConfirm={(b) => rate.mutate(b)}
+          />
+          <RescheduleDialog
+            apt={apt}
+            open={showReschedule && isUpcoming(apt.status)}
+            pending={reschedule.isPending}
+            onClose={() => setShowReschedule(false)}
+            onConfirm={(date, slot) => reschedule.mutate({ date, slot })}
+          />
+        </>
+      )}
     </>
+  );
+}
+
+export default function AppointmentDetailPage() {
+  return (
+    <Suspense fallback={<CareHeader title="Appointment" back />}>
+      <AppointmentDetail />
+    </Suspense>
   );
 }
