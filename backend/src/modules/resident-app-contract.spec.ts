@@ -19,6 +19,7 @@ import { CreateFamilyMemberDto } from './family-member/dto/family-member.dto';
 import { SubmitFeedbackDto } from './feedback/dto/feedback.dto';
 import { feedbackCategoryFor } from './feedback/feedback.service';
 import { CreateHousekeepingDto } from './housekeeping/dto/create-housekeeping.dto';
+import { UpdateProfileDto } from './resident/dto/resident.dto';
 import { CreateSubscriptionDto } from './subscription/dto/create-subscription.dto';
 import { CreateVendorOrderDto } from './vendor/dto/create-order.dto';
 
@@ -120,6 +121,13 @@ describe('resident app requests are accepted', () => {
     expect(problems).toEqual([]);
     expect(feedbackCategoryFor('Maintenance')).toEqual({ category: 'OTHER', topic: 'Maintenance' });
     expect(feedbackCategoryFor('Suggestion')).toEqual({ category: 'SUGGESTION', topic: null });
+  });
+
+  it('personal details with the email cleared, which arrives as null and stays null', async () => {
+    // The app sends null to remove an email; a string "null" would be saved.
+    const { dto, problems } = await check(UpdateProfileDto, { name: 'Asha Rao', email: null });
+    expect(problems).toEqual([]);
+    expect(dto.email).toBeNull();
   });
 
   it('still rejects fields nobody sends', async () => {

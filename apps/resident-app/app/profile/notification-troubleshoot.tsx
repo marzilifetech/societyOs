@@ -1,15 +1,26 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { router } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { router, type Href } from 'expo-router';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
 
-import { palette, tones } from '@marzi/tokens/native';
-import { Text } from '@marzi/ui-native';
+import { radiusRoles } from '@marzi/tokens/native';
+import {
+  Banner,
+  Button,
+  Card,
+  Divider,
+  ListRow,
+  Screen,
+  ScreenHeader,
+  Skeleton,
+  Text,
+  useDesignSystem,
+  useToast,
+} from '@marzi/ui-native';
 
-import { Display, rd } from '../../src/components/ui/redesign';
-import { Tappable } from '../../src/components/ui/Tappable';
+import { swallow } from '@societyos/mobile-core';
+
 import { useNotificationPermission } from '../../src/hooks/useNotificationPermission';
 import { APP_NAME } from '../../src/lib/app-version';
 import { UNFINISHED_SCREENS_ENABLED } from '../../src/lib/features';
@@ -17,8 +28,20 @@ import {
   ensurePermission,
   openChannelSettings,
   openNotificationSettings,
-  registerDeviceToken,
+  registerWithRetry,
 } from '../../src/lib/push';
+
+type IoniconName = keyof typeof Ionicons.glyphMap;
+
+type Link = {
+  icon: IoniconName;
+  label: string;
+  sub: string;
+  danger?: boolean;
+  onPress: () => Promise<void> | void;
+};
+
+const back = () => (router.canGoBack() ? router.back() : router.replace('/settings'));
 
 /**
  * Notification setup. Reached from Settings, or when a resident says alerts are
@@ -32,296 +55,238 @@ import {
  * deep-link to reliably does not belong on this screen.
  */
 export default function NotificationSetupScreen() {
+  const ds = useDesignSystem();
+  const toast = useToast();
   const { status, refresh } = useNotificationPermission();
   const [busy, setBusy] = useState(false);
+  const mounted = useRef(true);
+  useEffect(
+    () => () => {
+      mounted.current = false;
+    },
+    [],
+  );
   const granted = status === 'granted';
+
+  /** Opens an OS settings screen; one that will not open is said so. */
+  const openOs = useCallback(
+    async (open: () => Promise<void>) => {
+      try {
+        await open();
+      } catch (err) {
+        console.warn('[notifications] could not open the settings screen', err);
+        toast.show({
+          tone: 'danger',
+          message: 'We could not open your phone’s settings. Please try again.',
+        });
+      }
+    },
+    [toast],
+  );
 
   const allow = useCallback(async () => {
     if (busy) return;
     setBusy(true);
     try {
-      // 'denied' is terminal: Android will not re-show the dialog, so the only
-      // route left is the settings screen. 'undetermined' still gets the native
-      // prompt, which is always nicer than sending someone into Settings.
+      // 'denied' is terminal: the OS will not show its dialog again, so the
+      // only route left is the settings screen. 'undetermined' still gets the
+      // native prompt, which is always nicer than sending someone into Settings.
       if (status === 'denied') {
-        await openNotificationSettings();
+        await openOs(openNotificationSettings);
+        return;
+      }
+      let ok = false;
+      try {
+        ok = await ensurePermission();
+      } catch (err) {
+        console.warn('[notifications] permission request failed', err);
+      }
+      if (ok) {
+        void swallow(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
+        // Register this phone now, retrying a failed attempt: it used to wait
+        // for the next cold start, and a bad connection then meant no alerts.
+        void registerWithRetry({ isCancelled: () => !mounted.current });
       } else {
-        const ok = await ensurePermission();
-        if (ok) {
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-          // Allowing here used to register nothing until the next cold start.
-          await registerDeviceToken();
-        } else {
-          await openNotificationSettings();
-        }
+        await openOs(openNotificationSettings);
       }
     } finally {
-      setBusy(false);
-      refresh();
+      if (mounted.current) setBusy(false);
+      void refresh();
     }
-  }, [busy, status, refresh]);
+  }, [busy, status, refresh, openOs]);
 
-  return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
-      <View style={styles.topBar}>
-        <Tappable
-          onPress={() => router.back()}
-          hitSlop={12}
-          style={styles.backBtn}
-          pressedStyle={{ opacity: 0.7 }}
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-        >
-          <Ionicons name="chevron-back" size={22} color={palette.foreground} />
-        </Tappable>
-      </View>
-
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        <View style={styles.header}>
-          <Display size="lg">Notification setup</Display>
-          <Text style={styles.headerSub}>
-            {granted
-              ? `${APP_NAME} can alert you. Fine-tune what you hear below.`
-              : 'Two taps and you will never miss a visitor at your gate.'}
-          </Text>
-        </View>
-
-        {/* Hero status — the one thing that actually gates everything else. */}
-        <View style={[styles.hero, granted ? styles.heroOk : styles.heroOff]}>
-          <View
-            style={[styles.heroIcon, { backgroundColor: granted ? palette.card : palette.card }]}
-          >
-            <Ionicons
-              name={granted ? 'notifications' : 'notifications-off'}
-              size={26}
-              color={granted ? rd.green : tones.progress.ink}
-            />
-          </View>
-          <Text style={[styles.heroTitle, { color: granted ? '#14532D' : '#7C2D12' }]}>
-            {granted ? 'Notifications are on' : 'Notifications are off'}
-          </Text>
-          <Text style={[styles.heroText, { color: granted ? '#166534' : tones.warning.ink }]}>
-            {granted
-              ? 'You will hear about visitors, deliveries and emergencies.'
-              : 'Right now your phone is blocking every alert from this app, including emergencies.'}
-          </Text>
-          {!granted && (
-            <Tappable
-              onPress={allow}
-              style={styles.heroBtn}
-              pressedStyle={{ opacity: 0.85 }}
-              accessibilityRole="button"
-              accessibilityLabel="Turn on notifications"
-            >
-              <Text style={styles.heroBtnText}>
-                {busy ? 'Opening…' : status === 'denied' ? 'Turn on in Settings' : 'Turn on'}
-              </Text>
-            </Tappable>
-          )}
-        </View>
-
-        {/* Fine-tuning. Only useful once alerts can actually arrive, so it is
-            hidden while permission is off rather than shown as dead rows. */}
-        {granted && (
-          <>
-            <Text style={styles.sectionTitle}>Fine-tune</Text>
-            <View style={styles.card}>
-              <Row
-                icon="notifications-outline"
-                tint="#821A52"
-                label="All notification settings"
-                sub="Sounds, badges and lock-screen preview"
-                onPress={() => openNotificationSettings()}
-              />
-              {Platform.OS === 'android' && (
-                <>
-                  <Row
-                    icon="alert-circle-outline"
-                    tint={rd.crimson}
-                    label="Emergency alerts"
-                    sub="Make SOS ring even in Do Not Disturb"
-                    onPress={() => openChannelSettings('emergency_sos')}
-                  />
-                  <Row
-                    icon="people-outline"
-                    tint="#B45309"
-                    label="Visitors & deliveries"
-                    sub="Someone at your gate needs approval"
-                    onPress={() => openChannelSettings('deliveries')}
-                  />
-                  <Row
-                    icon="megaphone-outline"
-                    tint="#0284C7"
-                    label="Notices & community"
-                    sub="Society announcements"
-                    onPress={() => openChannelSettings('community')}
-                    last
-                  />
-                </>
-              )}
-            </View>
-            <Text style={styles.footnote}>
-              These open your phone's own settings, so the choices stick even if you reinstall.
-            </Text>
-          </>
-        )}
-
-        <Text style={styles.sectionTitle}>Still not arriving?</Text>
-        <View style={styles.card}>
-          {UNFINISHED_SCREENS_ENABLED ? (
-            <Row
-              icon="flask-outline"
-              tint="#F59E0B"
-              label="Test my notifications"
-              sub="Confirm alerts reach this phone"
-              onPress={() => router.push('/settings/notification-test' as any)}
-            />
-          ) : null}
-          <Row
-            icon="options-outline"
-            tint="#7C3AED"
-            label="Choose what you get alerted about"
-            sub="Turn individual alert types on or off"
-            onPress={() => router.push('/settings/notifications' as any)}
-            last
-          />
-        </View>
-      </ScrollView>
-    </SafeAreaView>
-  );
-}
-
-function Row({
-  icon,
-  tint,
-  label,
-  sub,
-  onPress,
-  last,
-}: {
-  icon: keyof typeof Ionicons.glyphMap;
-  tint: string;
-  label: string;
-  sub: string;
-  onPress: () => void;
-  last?: boolean;
-}) {
-  return (
-    <Tappable
-      onPress={() => {
-        Haptics.selectionAsync().catch(() => {});
-        onPress();
-      }}
-      style={[styles.row, !last && styles.rowDivider]}
-      pressedStyle={styles.rowPressed}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityHint={sub}
+  const icon = (name: IoniconName, danger = false) => (
+    <View
+      style={[
+        styles.iconCircle,
+        { backgroundColor: danger ? ds.tones.danger.surface : ds.colors['band-subtle'] },
+      ]}
     >
-      <View style={[styles.rowIcon, { backgroundColor: `${tint}1A` }]}>
-        <Ionicons name={icon} size={18} color={tint} />
+      <Ionicons
+        name={name}
+        size={20}
+        color={danger ? ds.tones.danger.ink : ds.colors['primary-ink']}
+      />
+    </View>
+  );
+
+  const links = (items: Link[]) => (
+    <Card padding="none">
+      {items.map((item, i) => (
+        <Fragment key={item.label}>
+          {i > 0 ? <Divider /> : null}
+          <ListRow
+            title={item.label}
+            subtitle={item.sub}
+            leading={icon(item.icon, item.danger)}
+            trailing="chevron"
+            onPress={() => {
+              void swallow(() => Haptics.selectionAsync());
+              void item.onPress();
+            }}
+          />
+        </Fragment>
+      ))}
+    </Card>
+  );
+
+  // Fine-tuning only helps once alerts can arrive, so it is hidden while
+  // permission is off rather than shown as dead rows.
+  const fineTune: Link[] = [
+    {
+      icon: 'notifications-outline',
+      label: 'All notification settings',
+      sub: 'Sounds, badges and lock-screen preview',
+      onPress: () => openOs(openNotificationSettings),
+    },
+    ...(Platform.OS === 'android'
+      ? [
+          {
+            icon: 'alert-circle-outline' as const,
+            label: 'Emergency alerts',
+            sub: 'Make SOS ring even in Do Not Disturb',
+            danger: true,
+            onPress: () => openOs(() => openChannelSettings('emergency_sos')),
+          },
+          {
+            icon: 'people-outline' as const,
+            label: 'Visitors & deliveries',
+            sub: 'Someone at your gate needs approval',
+            onPress: () => openOs(() => openChannelSettings('deliveries')),
+          },
+          {
+            icon: 'megaphone-outline' as const,
+            label: 'Notices & community',
+            sub: 'Society announcements',
+            onPress: () => openOs(() => openChannelSettings('community')),
+          },
+        ]
+      : []),
+  ];
+
+  const stillNot: Link[] = [
+    // The test screen is off on iOS (it redirects home), so its row is too.
+    ...(UNFINISHED_SCREENS_ENABLED
+      ? [
+          {
+            icon: 'flask-outline' as const,
+            label: 'Test my notifications',
+            sub: 'Confirm alerts reach this phone',
+            onPress: () => router.push('/settings/notification-test' as Href),
+          },
+        ]
+      : []),
+    {
+      icon: 'options-outline',
+      label: 'Choose what you get alerted about',
+      sub: 'Turn individual alert types on or off',
+      onPress: () => router.push('/settings/notifications'),
+    },
+  ];
+
+  let statusCard;
+  if (status === 'unknown') {
+    // The check has not answered: never flash "off" at someone whose alerts work.
+    statusCard = <Skeleton height={120} radius={radiusRoles.card} />;
+  } else if (granted) {
+    statusCard = (
+      <Banner
+        tone="success"
+        title="Notifications are on"
+        body="You will hear about visitors, deliveries and emergencies."
+      />
+    );
+  } else {
+    statusCard = (
+      <View style={styles.section}>
+        <Banner
+          tone="warning"
+          title="Notifications are off"
+          body={
+            status === 'denied'
+              ? 'Your phone is blocking every alert from this app, including emergencies. Only your phone’s settings can turn them back on.'
+              : 'Right now your phone is blocking every alert from this app, including emergencies.'
+          }
+        />
+        <Button
+          icon="notifications-outline"
+          fullWidth
+          loading={busy}
+          disabled={busy}
+          onPress={() => void allow()}
+        >
+          {status === 'denied' ? 'Turn on in phone settings' : 'Turn on notifications'}
+        </Button>
       </View>
-      <View style={styles.rowBody}>
-        <Text style={styles.rowLabel}>{label}</Text>
-        <Text style={styles.rowSub}>{sub}</Text>
+    );
+  }
+
+  return (
+    <Screen
+      header={
+        <ScreenHeader
+          variant="large"
+          title="Notification setup"
+          subtitle={
+            granted
+              ? `${APP_NAME} can alert you. Fine-tune what you hear below.`
+              : 'Two taps and you will never miss a visitor at your gate.'
+          }
+          onBack={back}
+        />
+      }
+    >
+      {statusCard}
+
+      {granted ? (
+        <View style={styles.section}>
+          <Text variant="overline" tone="muted">
+            Fine-tune
+          </Text>
+          {links(fineTune)}
+          <Text variant="caption" tone="muted">
+            These open your phone’s own settings, so the choices stick even if you reinstall.
+          </Text>
+        </View>
+      ) : null}
+
+      <View style={styles.section}>
+        <Text variant="overline" tone="muted">
+          Still not arriving?
+        </Text>
+        {links(stillNot)}
       </View>
-      <Ionicons name="chevron-forward" size={16} color={palette['muted-foreground']} />
-    </Tappable>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: palette.background },
-  topBar: { paddingHorizontal: 16, paddingTop: 8 },
-  backBtn: {
+  section: { gap: 8 },
+  iconCircle: {
     width: 40,
     height: 40,
-    borderRadius: 20,
-    backgroundColor: palette.card,
-    borderWidth: 1,
-    borderColor: rd.cardBorder,
+    borderRadius: radiusRoles.pill,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  scroll: { paddingBottom: 48 },
-  header: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 4 },
-  headerSub: { fontSize: 14, color: palette['muted-foreground'], marginTop: 6, lineHeight: 20 },
-
-  hero: {
-    marginHorizontal: 16,
-    marginTop: 18,
-    padding: 20,
-    borderRadius: rd.radiusCardLg,
-    alignItems: 'center',
-  },
-  heroOk: { backgroundColor: rd.greenSoft },
-  heroOff: { backgroundColor: rd.amberSoft },
-  heroIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 12,
-  },
-  heroTitle: { fontSize: 18, fontWeight: '700' },
-  heroText: { fontSize: 14, textAlign: 'center', marginTop: 6, lineHeight: 20 },
-  heroBtn: {
-    marginTop: 16,
-    alignSelf: 'stretch',
-    backgroundColor: '#B45309',
-    paddingVertical: 15,
-    borderRadius: rd.radiusPill,
-    alignItems: 'center',
-    minHeight: 52,
-    justifyContent: 'center',
-  },
-  heroBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
-
-  sectionTitle: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: palette['muted-foreground'],
-    textTransform: 'uppercase',
-    letterSpacing: 0.7,
-    paddingHorizontal: 22,
-    marginTop: 26,
-    marginBottom: 8,
-  },
-  card: {
-    marginHorizontal: 16,
-    backgroundColor: palette.card,
-    borderRadius: rd.radiusCardLg,
-    borderWidth: 1,
-    borderColor: rd.cardBorder,
-    overflow: 'hidden',
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 13,
-    minHeight: 64,
-  },
-  rowDivider: { borderBottomWidth: 1, borderBottomColor: 'rgba(0,0,0,0.05)' },
-  rowPressed: { backgroundColor: palette.muted },
-  rowIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  rowBody: { flex: 1 },
-  rowLabel: { fontSize: 15, fontWeight: '600', color: palette.foreground },
-  rowSub: { fontSize: 12, color: palette['muted-foreground'], marginTop: 2, lineHeight: 16 },
-
-  footnote: {
-    fontSize: 12,
-    color: palette['muted-foreground'],
-    paddingHorizontal: 22,
-    marginTop: 10,
-    lineHeight: 17,
   },
 });

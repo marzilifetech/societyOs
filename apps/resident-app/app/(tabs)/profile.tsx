@@ -1,29 +1,43 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { router } from 'expo-router';
-import { View, TouchableOpacity, ScrollView, Alert, Switch, Image, Linking } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import * as Haptics from 'expo-haptics';
+import { router, type Href } from 'expo-router';
+import { Fragment, useState } from 'react';
+import { Image, Linking, StyleSheet, View } from 'react-native';
 
-import { palette, tones } from '@marzi/tokens/native';
-import { Text } from '@marzi/ui-native';
+import { radiusRoles } from '@marzi/tokens/native';
+import type { StatusTone } from '@marzi/ui-core';
+import {
+  Card,
+  ConfirmDialog,
+  Divider,
+  ErrorState,
+  ListRow,
+  Screen,
+  ScreenHeader,
+  Skeleton,
+  StatusChip,
+  SwitchRow,
+  Text,
+  useDesignSystem,
+  useToast,
+} from '@marzi/ui-native';
 
-import { ErrorCard } from '../../src/components/ErrorCard';
-import { Display, StatusPill } from '../../src/components/ui';
-import { useTheme } from '../../src/hooks/useTheme';
+import { swallow } from '@societyos/mobile-core';
+
 import { api } from '../../src/lib/api';
+import { APP_NAME } from '../../src/lib/app-version';
 import { HEALTH_ENABLED } from '../../src/lib/features';
 import { useAccessibilityStore } from '../../src/store/accessibility.store';
 import { useAuthStore } from '../../src/store/auth.store';
 import { residentTypeLabel } from '../../src/utils/labels';
 
-// Soft card shadow matching the redesign-kit RoundCard surface.
-const cardShadow = {
-  shadowColor: '#000',
-  shadowOffset: { width: 0, height: 6 },
-  shadowOpacity: 0.06,
-  shadowRadius: 14,
-  elevation: 2,
-} as const;
+type Profile = {
+  type?: string | null;
+  showInDirectory?: boolean;
+  flat?: { block?: string | null; number?: string | null } | null;
+  user?: { name?: string | null; phone?: string | null } | null;
+};
 
 type DocsStatus = 'PENDING' | 'UPLOADED' | 'VERIFIED' | 'REJECTED';
 type MyDocs = {
@@ -38,521 +52,378 @@ type MyDocs = {
 
 type IoniconName = keyof typeof Ionicons.glyphMap;
 
-type MenuItem = { icon: IoniconName; label: string; route: string; tint: string };
+const PROFILE_KEY = ['resident-profile'] as const;
+const DOCS_KEY = ['my-documents'] as const;
 
-/** Chip showing where the KYC documents stand in the admin review cycle. */
-function DocStatusChip({ status }: { status: DocsStatus }) {
-  switch (status) {
-    case 'VERIFIED':
-      return <StatusPill label="Verified" tone="resolved" />;
-    case 'REJECTED':
-      return <StatusPill label="Re-upload needed" tone="cancelled" />;
-    case 'UPLOADED':
-      return <StatusPill label="Under review" tone="active" />;
-    default:
-      return <StatusPill label="Pending" tone="neutral" />;
+/** Where the KYC documents stand in the admin review cycle. */
+const DOC_STATUS: Record<DocsStatus, { label: string; tone: StatusTone }> = {
+  VERIFIED: { label: 'Verified', tone: 'success' },
+  REJECTED: { label: 'Re-upload needed', tone: 'danger' },
+  UPLOADED: { label: 'Under review', tone: 'progress' },
+  PENDING: { label: 'Pending', tone: 'neutral' },
+};
+
+const LINKS: { icon: IoniconName; label: string; route: string }[] = [
+  { icon: 'card-outline', label: 'Maintenance & dues', route: '/maintenance' },
+  { icon: 'restaurant-outline', label: 'Canteen menu', route: '/canteen' },
+  { icon: 'sparkles-outline', label: 'Events', route: '/events' },
+  // Gated by HEALTH_ENABLED (Play health policy) — see src/lib/features.ts.
+  ...(HEALTH_ENABLED
+    ? [{ icon: 'medkit-outline' as const, label: 'Medical appointments', route: '/medical' }]
+    : []),
+  { icon: 'chatbubble-ellipses-outline', label: 'Complaints & support', route: '/complaints' },
+  // Always here: even with permission granted, people need battery saver,
+  // Do Not Disturb and lock-screen fixes.
+  {
+    icon: 'notifications-outline',
+    label: 'Notifications not arriving?',
+    route: '/profile/notification-troubleshoot',
+  },
+  { icon: 'settings-outline', label: 'Settings', route: '/settings' },
+];
+
+function initialsOf(name: string): string | null {
+  const parts = name.split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || null;
+}
+
+export default function ProfileScreen() {
+  const ds = useDesignSystem();
+  const toast = useToast();
+  const qc = useQueryClient();
+  const clearAuth = useAuthStore((s) => s.clearAuth);
+  const seniorMode = useAccessibilityStore((s) => s.seniorMode);
+  const setSeniorMode = useAccessibilityStore((s) => s.setSeniorMode);
+  const [askingSignOut, setAskingSignOut] = useState(false);
+
+  const profile = useQuery<Profile>({
+    queryKey: PROFILE_KEY,
+    queryFn: () => api.get<Profile>('/residents/me'),
+  });
+
+  // KYC documents — read-only here. Only a 404 (profile set up, documents
+  // step skipped) means "none yet" and shows the upload nudge; any other
+  // failure is an error, not a missing upload.
+  const docs = useQuery<MyDocs | null>({
+    queryKey: DOCS_KEY,
+    queryFn: () =>
+      api.get<MyDocs>('/residents/documents/me').catch((err: unknown) => {
+        if ((err as { status?: number } | null)?.status === 404) return null;
+        throw err;
+      }),
+  });
+
+  /** The switch moves at once; a failed save puts it back and says so. */
+  const directory = useMutation<unknown, Error, boolean, { prev?: Profile }>({
+    mutationFn: (visible) => api.patch('/residents/me/directory-visibility', { visible }),
+    onMutate: async (visible) => {
+      await qc.cancelQueries({ queryKey: PROFILE_KEY });
+      const prev = qc.getQueryData<Profile>(PROFILE_KEY);
+      qc.setQueryData<Profile>(PROFILE_KEY, (old) =>
+        old ? { ...old, showInDirectory: visible } : old,
+      );
+      return { prev };
+    },
+    onError: (err, _visible, ctx) => {
+      if (ctx?.prev) qc.setQueryData(PROFILE_KEY, ctx.prev);
+      toast.show({ tone: 'danger', message: `Not saved. ${err.message || 'Please try again.'}` });
+    },
+    onSuccess: () => toast.show({ tone: 'success', message: 'Saved.' }),
+    onSettled: () => qc.invalidateQueries({ queryKey: PROFILE_KEY }),
+  });
+
+  const go = (route: string) => {
+    void swallow(() => Haptics.selectionAsync());
+    router.push(route as Href);
+  };
+
+  const signOut = async () => {
+    setAskingSignOut(false);
+    await clearAuth();
+    router.replace('/(auth)/society-select');
+  };
+
+  const iconCircle = (icon: IoniconName, danger = false) => (
+    <View
+      style={[
+        styles.iconCircle,
+        { backgroundColor: danger ? ds.tones.danger.surface : ds.colors['band-subtle'] },
+      ]}
+    >
+      <Ionicons
+        name={icon}
+        size={20}
+        color={danger ? ds.tones.danger.ink : ds.colors['primary-ink']}
+      />
+    </View>
+  );
+
+  // ── Who is signed in ────────────────────────────────────────────────────
+  let identity;
+  if (profile.isPending) {
+    identity = <Skeleton height={96} radius={radiusRoles.card} />;
+  } else if (profile.isError && !profile.data) {
+    identity = (
+      <ErrorState
+        body="Your profile could not be loaded. Please try again."
+        onRetry={() => void profile.refetch()}
+      />
+    );
+  } else {
+    const p = profile.data;
+    const name = p?.user?.name?.trim() || 'Your profile';
+    const initials = p?.user?.name ? initialsOf(p.user.name) : null;
+    const flat = p?.flat?.number
+      ? `Flat ${[p.flat.block, p.flat.number].filter(Boolean).join('-')}`
+      : '';
+    const where = [flat, residentTypeLabel(p?.type)].filter(Boolean).join(' · ');
+    identity = (
+      <Card accessibilityLabel="Edit your personal details" onPress={() => go('/profile/edit')}>
+        <View style={styles.identity}>
+          <View style={[styles.avatar, { backgroundColor: ds.colors['band-subtle'] }]}>
+            {initials ? (
+              <Text variant="title3" style={{ color: ds.colors['primary-ink'] }}>
+                {initials}
+              </Text>
+            ) : (
+              <Ionicons name="person" size={28} color={ds.colors['primary-ink']} />
+            )}
+          </View>
+          <View style={styles.flex1}>
+            <Text variant="headline" numberOfLines={1}>
+              {name}
+            </Text>
+            {p?.user?.phone ? (
+              <Text variant="caption" tone="muted">
+                {p.user.phone}
+              </Text>
+            ) : null}
+            {where ? (
+              <Text variant="caption" tone="muted">
+                {where}
+              </Text>
+            ) : null}
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={ds.colors['muted-foreground']} />
+        </View>
+      </Card>
+    );
   }
+
+  // ── KYC documents ───────────────────────────────────────────────────────
+  /* Read-only: documents go through admin review, and re-uploading after
+     that would restart it, which confused residents. Missing documents get
+     a nudge to the upload screen instead of an edit button. */
+  const d = docs.data;
+  const hasDocs = !!d && !!(d.aadhaarUrl || d.panUrl || d.addressProofUrl);
+  let documents;
+  if (docs.isPending) {
+    documents = <Skeleton height={120} radius={radiusRoles.card} />;
+  } else if (docs.isError && docs.data === undefined) {
+    documents = (
+      <ErrorState
+        body="Your documents could not be loaded. They are safe; please try again."
+        onRetry={() => void docs.refetch()}
+      />
+    );
+  } else if (!hasDocs || !d) {
+    documents = (
+      <Card padding="none">
+        <ListRow
+          title="Upload your identity documents"
+          subtitle="Aadhaar, PAN and address proof. Needed once for the society office."
+          leading={iconCircle('document-text-outline')}
+          trailing="chevron"
+          onPress={() => go('/(auth)/documents')}
+        />
+      </Card>
+    );
+  } else {
+    let aadhaarCaption: string | null = null;
+    if (d.aadhaarLast4) aadhaarCaption = `XXXX-XXXX-${d.aadhaarLast4}`;
+    else if (d.aadhaarUrl) aadhaarCaption = 'Number not provided';
+    documents = (
+      <Card padding="none">
+        <DocRow label="Aadhaar" imageUrl={d.aadhaarUrl} caption={aadhaarCaption} />
+        <Divider />
+        <DocRow label="PAN" imageUrl={d.panUrl} caption={d.panNumber} />
+        <Divider />
+        <DocRow label="Address proof" imageUrl={d.addressProofUrl} caption={null} />
+        {d.status === 'REJECTED' ? (
+          <>
+            <Divider />
+            <ListRow
+              title="Documents were not accepted"
+              subtitle="Upload them again for the society office"
+              leading={iconCircle('alert-circle-outline', true)}
+              trailing="chevron"
+              onPress={() => go('/(auth)/documents')}
+            />
+          </>
+        ) : null}
+      </Card>
+    );
+  }
+
+  return (
+    <Screen
+      header={<ScreenHeader variant="large" title="Profile" />}
+      onRefresh={() => {
+        void profile.refetch();
+        void docs.refetch();
+      }}
+      refreshing={profile.isRefetching || docs.isRefetching}
+    >
+      {identity}
+
+      <View style={styles.section}>
+        <View style={styles.sectionHead}>
+          <Text variant="overline" tone="muted">
+            My documents
+          </Text>
+          {hasDocs && d ? (
+            <StatusChip tone={DOC_STATUS[d.status]?.tone ?? 'neutral'}>
+              {DOC_STATUS[d.status]?.label ?? d.status}
+            </StatusChip>
+          ) : null}
+        </View>
+        {documents}
+      </View>
+
+      <View style={styles.section}>
+        <Text variant="overline" tone="muted">
+          Quick links
+        </Text>
+        <Card padding="none">
+          {LINKS.map((link, i) => (
+            <Fragment key={link.route}>
+              {i > 0 ? <Divider /> : null}
+              <ListRow
+                title={link.label}
+                leading={iconCircle(link.icon)}
+                trailing="chevron"
+                onPress={() => go(link.route)}
+              />
+            </Fragment>
+          ))}
+        </Card>
+      </View>
+
+      <View style={styles.section}>
+        <Text variant="overline" tone="muted">
+          Display and privacy
+        </Text>
+        <Card padding="none">
+          <SwitchRow
+            label="Larger text and buttons"
+            description="Bigger text, bigger buttons and stronger contrast."
+            value={seniorMode}
+            onValueChange={setSeniorMode}
+          />
+          <Divider />
+          <SwitchRow
+            label="Show me in the society directory"
+            description="Lets other residents find you."
+            value={profile.data?.showInDirectory ?? false}
+            onValueChange={(visible) => directory.mutate(visible)}
+            disabled={!profile.data || directory.isPending}
+          />
+        </Card>
+      </View>
+
+      <Card padding="none">
+        <ListRow
+          title="Sign out"
+          subtitle="Sign back in anytime with your phone number"
+          leading={iconCircle('log-out-outline', true)}
+          onPress={() => setAskingSignOut(true)}
+        />
+      </Card>
+
+      <ConfirmDialog
+        testID="sign-out-dialog"
+        visible={askingSignOut}
+        title="Sign out?"
+        body={`You will need your phone number to sign back in to ${APP_NAME}.`}
+        confirmLabel="Sign out"
+        cancelLabel="Stay signed in"
+        onConfirm={() => void signOut()}
+        onCancel={() => setAskingSignOut(false)}
+      />
+    </Screen>
+  );
 }
 
 /**
- * Single document row inside the My Documents card. Read-only thumbnail +
- * masked caption. Tap opens the full image in a viewer (no edit). When the
- * document is missing for whatever reason, renders a muted placeholder so
- * the layout doesn't shift.
+ * One document: a thumbnail and its masked number. Tapping opens the image
+ * in the phone's viewer (read-only). A missing one shows "Not uploaded" so
+ * the list does not shift.
  */
 function DocRow({
   label,
   imageUrl,
   caption,
-  t,
-  showDivider,
 }: {
   label: string;
   imageUrl: string | null;
   caption: string | null;
-  t: any;
-  showDivider?: boolean;
 }) {
+  const ds = useDesignSystem();
+  const toast = useToast();
   const open = () => {
     if (!imageUrl) return;
-    // Open the signed URL in the system image viewer — no edit affordance.
-    Linking.openURL(imageUrl).catch(() => {
-      /* swallow — the row still shows the thumbnail */
+    Linking.openURL(imageUrl).catch((err: unknown) => {
+      console.warn('[profile] could not open a document', err);
+      toast.show({
+        tone: 'danger',
+        message: 'That document could not be opened. Please try again.',
+      });
     });
   };
+  const thumb = imageUrl ? (
+    <Image
+      source={{ uri: imageUrl }}
+      style={[styles.thumb, { backgroundColor: ds.colors.muted }]}
+    />
+  ) : (
+    <View style={[styles.thumb, styles.center, { backgroundColor: ds.colors.muted }]}>
+      <Ionicons name="image-outline" size={20} color={ds.colors['muted-foreground']} />
+    </View>
+  );
   return (
-    <TouchableOpacity
-      onPress={open}
-      disabled={!imageUrl}
-      accessibilityRole={imageUrl ? 'button' : 'text'}
-      accessibilityLabel={imageUrl ? `View ${label}` : `${label} not uploaded`}
-      className={`flex-row items-center ${showDivider ? 'border-t border-card-border' : ''}`}
-      style={{
-        minHeight: t.touchTarget,
-        paddingHorizontal: t.cardPadding,
-        paddingVertical: t.cardPadding * 0.75,
-      }}
-    >
-      {imageUrl ? (
-        <Image
-          source={{ uri: imageUrl }}
-          style={{ width: 44, height: 44, borderRadius: 8, backgroundColor: palette.card }}
-        />
-      ) : (
-        <View
-          style={{
-            width: 44,
-            height: 44,
-            borderRadius: 8,
-            backgroundColor: palette.muted,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Ionicons name="image-outline" size={20} color={palette['muted-foreground']} />
-        </View>
-      )}
-      <View style={{ marginLeft: 12, flex: 1 }}>
-        <Text style={{ fontSize: t.fontBase }} className="text-foreground font-semibold">
-          {label}
-        </Text>
-        <Text
-          style={{ fontSize: t.fontSm }}
-          className={imageUrl ? 'text-muted-foreground font-mono' : 'text-muted-foreground'}
-        >
-          {imageUrl ? (caption ?? 'Tap to view') : 'Not uploaded'}
-        </Text>
-      </View>
-      {imageUrl ? <Ionicons name="eye-outline" size={t.iconSm} color={t.accentPrimary} /> : null}
-    </TouchableOpacity>
+    <ListRow
+      title={label}
+      subtitle={imageUrl ? (caption ?? 'Tap to view') : 'Not uploaded'}
+      leading={thumb}
+      trailing={
+        imageUrl ? (
+          <Ionicons name="eye-outline" size={20} color={ds.colors['primary-ink']} />
+        ) : undefined
+      }
+      onPress={imageUrl ? open : undefined}
+    />
   );
 }
 
-const MENU_ITEMS: MenuItem[] = [
-  { icon: 'card', label: 'Maintenance & Dues', route: '/maintenance', tint: '#0EA5E9' },
-  { icon: 'restaurant', label: 'Canteen Menu', route: '/canteen', tint: '#D97706' },
-  { icon: 'sparkles', label: 'Events', route: '/events', tint: '#DB2777' },
-  // 'Medical Appointments' is gated by HEALTH_ENABLED (Play health-policy) — see src/lib/features.ts.
-  ...(HEALTH_ENABLED
-    ? [
-        {
-          icon: 'medkit',
-          label: 'Medical Appointments',
-          route: '/medical',
-          tint: '#16A34A',
-        } as MenuItem,
-      ]
-    : []),
-  {
-    icon: 'chatbubble-ellipses',
-    label: 'Complaints & Support',
-    route: '/complaints',
-    tint: '#7C3AED',
+const styles = StyleSheet.create({
+  flex1: { flex: 1, gap: 2 },
+  identity: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  avatar: {
+    width: 60,
+    height: 60,
+    borderRadius: radiusRoles.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  // Always-on entry to the troubleshoot screen — even when permission is
-  // granted users may need to tweak battery saver / DnD / lockscreen.
-  {
-    icon: 'notifications-outline',
-    label: 'Notifications troubleshooting',
-    route: '/profile/notification-troubleshoot',
-    tint: '#B45309',
+  iconCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: radiusRoles.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  { icon: 'settings-outline', label: 'Settings', route: '/settings', tint: '#821A52' },
-];
-
-export default function ProfileScreen() {
-  const clearAuth = useAuthStore((s) => s.clearAuth);
-  const seniorMode = useAccessibilityStore((s) => s.seniorMode);
-  const setSeniorMode = useAccessibilityStore((s) => s.setSeniorMode);
-  const t = useTheme();
-  const qc = useQueryClient();
-
-  const { data: profile } = useQuery({
-    queryKey: ['resident-profile'],
-    queryFn: () => api.get<any>('/residents/me'),
-  });
-
-  // KYC documents — read-only on this screen. Only a 404 (profile-setup
-  // completed but documents step skipped) means "none yet" and shows the
-  // upload nudge; any other failure is an error, not a missing upload.
-  const {
-    data: myDocs,
-    isError: docsError,
-    refetch: refetchDocs,
-  } = useQuery<MyDocs | null>({
-    queryKey: ['my-documents'],
-    queryFn: () =>
-      api.get<MyDocs>('/residents/documents/me').catch((err: any) => {
-        if (err?.status === 404) return null;
-        throw err;
-      }),
-  });
-
-  const directoryMutation = useMutation({
-    mutationFn: (visible: boolean) => api.patch('/residents/me/directory-visibility', { visible }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['resident-profile'] }),
-    onError: (err: Error) =>
-      Alert.alert('Error', err.message ?? 'Could not update directory visibility.'),
-  });
-
-  const handleLogout = () => {
-    Alert.alert('Sign Out', 'Are you sure?', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Sign Out',
-        style: 'destructive',
-        onPress: async () => {
-          await clearAuth();
-          router.replace('/(auth)/society-select');
-        },
-      },
-    ]);
-  };
-
-  const name = profile?.user?.name ?? 'Resident';
-  const phone = profile?.user?.phone ?? '';
-  const flatNo = profile ? `Flat ${profile.flat.block}-${profile.flat.number}` : '';
-  const residentType = residentTypeLabel(profile?.type);
-
-  return (
-    <SafeAreaView className="flex-1 bg-background">
-      <ScrollView showsVerticalScrollIndicator={false}>
-        {/* Header */}
-        <View
-          style={{
-            paddingHorizontal: t.screenPadding,
-            paddingTop: 16,
-            paddingBottom: t.sectionGap,
-          }}
-        >
-          <View className="flex-row justify-between items-center mb-6">
-            <Display size="md">Profile</Display>
-            {seniorMode && (
-              <View className="bg-primary-50 border border-primary-500 rounded-full px-3 py-1">
-                <Text className="text-primary-500 font-semibold" style={{ fontSize: t.fontXs }}>
-                  Larger Fonts
-                </Text>
-              </View>
-            )}
-          </View>
-
-          {/* No notification-permission warning here. Permission is requested
-              once by NotificationOnboarding right after sign-in, and recovery
-              lives in Settings → Notifications and the setup screen. */}
-
-          {/* Profile Card */}
-          <TouchableOpacity
-            className="bg-card border border-card-border rounded-2xl flex-row items-center"
-            style={{ padding: t.cardPadding, ...cardShadow }}
-            onPress={() => router.push('/profile/edit' as any)}
-            accessibilityRole="button"
-            accessibilityLabel="Edit profile"
-          >
-            <View
-              className="rounded-full bg-primary-50 items-center justify-center"
-              style={{
-                width: t.iconXl + 16,
-                height: t.iconXl + 16,
-                marginRight: t.cardPadding * 0.75,
-              }}
-            >
-              <Ionicons name="person-circle" size={t.iconXl + 8} color={t.accentPrimary} />
-            </View>
-            <View className="flex-1">
-              <Text className="text-foreground font-bold" style={{ fontSize: t.fontLg }}>
-                {name}
-              </Text>
-              {phone ? (
-                <Text className="text-muted-foreground" style={{ fontSize: t.fontSm }}>
-                  {phone}
-                </Text>
-              ) : null}
-              <Text className="text-muted-foreground mt-0.5" style={{ fontSize: t.fontXs }}>
-                {flatNo}
-                {residentType ? ` · ${residentType}` : ''}
-              </Text>
-              <Text className="text-primary-500 font-semibold mt-1" style={{ fontSize: t.fontXs }}>
-                Edit profile →
-              </Text>
-            </View>
-            <Ionicons name="chevron-forward" size={t.iconSm} color={palette['muted-foreground']} />
-          </TouchableOpacity>
-        </View>
-
-        {/* KYC Documents — read-only summary. Edit is intentionally NOT
-            offered here: documents go through admin review (VERIFIED state)
-            and re-uploading after that would re-trigger review, confusing
-            elderly users. If they're not uploaded yet, the section nudges
-            them to the upload screen instead of showing an edit button. */}
-        <View style={{ paddingHorizontal: t.screenPadding, marginBottom: t.sectionGap }}>
-          <View className="flex-row items-center justify-between mb-4">
-            <Display size="sm">My Documents</Display>
-            {myDocs && (myDocs.aadhaarUrl || myDocs.panUrl || myDocs.addressProofUrl) ? (
-              <DocStatusChip status={myDocs.status} />
-            ) : null}
-          </View>
-
-          {docsError && myDocs === undefined ? (
-            <ErrorCard
-              message="Your documents couldn't be loaded. Please try again — they are safe."
-              onRetry={() => refetchDocs()}
-            />
-          ) : myDocs === undefined ? null : !myDocs ||
-            (!myDocs.aadhaarUrl && !myDocs.panUrl && !myDocs.addressProofUrl) ? (
-            // No documents uploaded — nudge card.
-            <TouchableOpacity
-              onPress={() => router.push('/(auth)/documents' as any)}
-              accessibilityRole="button"
-              accessibilityLabel="Upload your identity documents"
-              className="bg-primary-50 border border-primary-500 rounded-2xl"
-              style={{ padding: t.cardPadding }}
-            >
-              <View className="flex-row items-center">
-                <View
-                  className="rounded-full items-center justify-center"
-                  style={{
-                    width: t.iconXl,
-                    height: t.iconXl,
-                    backgroundColor: palette.card,
-                    marginRight: 12,
-                  }}
-                >
-                  <Ionicons name="document-text-outline" size={t.iconMd} color={t.accentPrimary} />
-                </View>
-                <View className="flex-1">
-                  <Text className="text-primary-500 font-bold" style={{ fontSize: t.fontBase }}>
-                    Upload KYC documents
-                  </Text>
-                  <Text
-                    className="text-muted-foreground mt-0.5"
-                    style={{ fontSize: t.fontSm, lineHeight: t.fontSm * t.lineHeightBase }}
-                  >
-                    Aadhaar, PAN, and address proof. Needed once for the society office.
-                  </Text>
-                </View>
-                <Ionicons name="chevron-forward" size={t.iconSm} color={t.accentPrimary} />
-              </View>
-            </TouchableOpacity>
-          ) : (
-            // Documents present — show read-only thumbnails + masked numbers.
-            <View
-              className="bg-card border border-card-border rounded-2xl overflow-hidden"
-              style={cardShadow}
-            >
-              <DocRow
-                label="Aadhaar"
-                imageUrl={myDocs.aadhaarUrl}
-                caption={
-                  myDocs.aadhaarLast4
-                    ? `XXXX-XXXX-${myDocs.aadhaarLast4}`
-                    : myDocs.aadhaarUrl
-                      ? 'Number not provided'
-                      : null
-                }
-                t={t}
-              />
-              <DocRow
-                label="PAN"
-                imageUrl={myDocs.panUrl}
-                caption={myDocs.panNumber ?? null}
-                t={t}
-                showDivider
-              />
-              <DocRow
-                label="Address proof"
-                imageUrl={myDocs.addressProofUrl}
-                caption={null}
-                t={t}
-                showDivider
-              />
-              {myDocs.status === 'REJECTED' ? (
-                <TouchableOpacity
-                  onPress={() => router.push('/(auth)/documents' as any)}
-                  className="bg-tone-danger border-t border-tone-danger-border flex-row items-center"
-                  style={{ minHeight: t.touchTarget, paddingHorizontal: t.cardPadding }}
-                >
-                  <Ionicons name="alert-circle" size={t.iconSm} color={tones.danger.ink} />
-                  <Text
-                    className="text-tone-danger-ink font-semibold ml-2"
-                    style={{ fontSize: t.fontSm }}
-                  >
-                    Documents were rejected — tap to re-upload
-                  </Text>
-                </TouchableOpacity>
-              ) : null}
-            </View>
-          )}
-        </View>
-
-        {/* Menu */}
-        <View style={{ paddingHorizontal: t.screenPadding, marginBottom: t.sectionGap }}>
-          <Display size="sm" style={{ marginBottom: 16 }}>
-            Quick Links
-          </Display>
-          <View
-            className="bg-card border border-card-border rounded-2xl overflow-hidden"
-            style={cardShadow}
-          >
-            {MENU_ITEMS.map((item, idx) => (
-              <TouchableOpacity
-                key={item.route}
-                className={`flex-row items-center ${idx < MENU_ITEMS.length - 1 ? 'border-b border-card-border' : ''}`}
-                style={{
-                  minHeight: t.touchTarget,
-                  paddingHorizontal: t.cardPadding,
-                  paddingVertical: t.cardPadding * 0.75,
-                }}
-                onPress={() => router.push(item.route as any)}
-                accessibilityRole="button"
-                accessibilityLabel={item.label}
-              >
-                <View
-                  className="rounded-full items-center justify-center"
-                  style={{
-                    width: t.iconMd + 14,
-                    height: t.iconMd + 14,
-                    marginRight: 12,
-                    backgroundColor: `${item.tint}1A`,
-                  }}
-                >
-                  <Ionicons name={item.icon} size={t.iconSm} color={item.tint} />
-                </View>
-                <Text style={{ fontSize: t.fontBase }} className="flex-1 text-foreground">
-                  {item.label}
-                </Text>
-                <Ionicons
-                  name="chevron-forward"
-                  size={t.iconSm}
-                  color={palette['muted-foreground']}
-                />
-              </TouchableOpacity>
-            ))}
-          </View>
-        </View>
-
-        {/* Accessibility */}
-        <View style={{ paddingHorizontal: t.screenPadding, marginBottom: t.sectionGap }}>
-          <Display size="sm" style={{ marginBottom: 16 }}>
-            Accessibility
-          </Display>
-          <View
-            className="bg-card border border-card-border rounded-2xl overflow-hidden"
-            style={cardShadow}
-          >
-            <View
-              className="flex-row items-center"
-              style={{
-                minHeight: t.touchTarget,
-                paddingHorizontal: t.cardPadding,
-                paddingVertical: t.cardPadding * 0.75,
-              }}
-            >
-              <View
-                className="rounded-full items-center justify-center"
-                style={{
-                  width: t.iconMd + 14,
-                  height: t.iconMd + 14,
-                  marginRight: 12,
-                  backgroundColor: `${t.accentPrimary}1A`,
-                }}
-              >
-                <Ionicons name="eye-outline" size={t.iconSm} color={t.accentPrimary} />
-              </View>
-              <View className="flex-1 mr-3">
-                <Text style={{ fontSize: t.fontBase }} className="text-foreground font-semibold">
-                  Larger Fonts
-                </Text>
-                <Text
-                  style={{ fontSize: t.fontSm, lineHeight: t.fontSm * t.lineHeightBase }}
-                  className="text-muted-foreground mt-0.5"
-                >
-                  Larger text, bigger buttons, higher contrast
-                </Text>
-              </View>
-              <Switch
-                value={seniorMode}
-                onValueChange={setSeniorMode}
-                trackColor={{ false: palette.border, true: t.accentPrimary }}
-                thumbColor={palette.card}
-                accessibilityLabel={`Senior mode toggle. Currently ${seniorMode ? 'on' : 'off'}`}
-                accessibilityRole="switch"
-              />
-            </View>
-          </View>
-        </View>
-
-        {/* Privacy */}
-        <View style={{ paddingHorizontal: t.screenPadding, marginBottom: t.sectionGap }}>
-          <Display size="sm" style={{ marginBottom: 16 }}>
-            Privacy
-          </Display>
-          <View
-            className="bg-card border border-card-border rounded-2xl overflow-hidden"
-            style={cardShadow}
-          >
-            <View
-              className="flex-row items-center"
-              style={{
-                minHeight: t.touchTarget,
-                paddingHorizontal: t.cardPadding,
-                paddingVertical: t.cardPadding * 0.75,
-              }}
-            >
-              <View
-                className="rounded-full items-center justify-center"
-                style={{
-                  width: t.iconMd + 14,
-                  height: t.iconMd + 14,
-                  marginRight: 12,
-                  backgroundColor: `${t.accentPrimary}1A`,
-                }}
-              >
-                <Ionicons name="shield-checkmark" size={t.iconSm} color={t.accentPrimary} />
-              </View>
-              <View className="flex-1 mr-3">
-                <Text style={{ fontSize: t.fontBase }} className="text-foreground font-semibold">
-                  Show in society directory
-                </Text>
-                <Text
-                  style={{ fontSize: t.fontSm, lineHeight: t.fontSm * t.lineHeightBase }}
-                  className="text-muted-foreground mt-0.5"
-                >
-                  Allow other residents to find you
-                </Text>
-              </View>
-              <Switch
-                value={profile?.showInDirectory ?? false}
-                onValueChange={(val) => directoryMutation.mutate(val)}
-                disabled={directoryMutation.isPending}
-                trackColor={{ false: palette.border, true: t.accentPrimary }}
-                thumbColor={palette.card}
-                accessibilityLabel={`Directory visibility toggle. Currently ${profile?.showInDirectory ? 'on' : 'off'}`}
-                accessibilityRole="switch"
-              />
-            </View>
-          </View>
-        </View>
-
-        {/* Sign Out */}
-        <View style={{ paddingHorizontal: t.screenPadding, marginBottom: 32 }}>
-          <TouchableOpacity
-            className="bg-card border border-card-border rounded-2xl flex-row items-center justify-center gap-2"
-            style={{
-              minHeight: t.touchTarget,
-              paddingVertical: t.cardPadding * 0.875,
-              ...cardShadow,
-            }}
-            onPress={handleLogout}
-            accessibilityRole="button"
-            accessibilityLabel="Sign out of your account"
-          >
-            <Ionicons name="log-out-outline" size={t.iconSm} color={tones.danger.ink} />
-            <Text style={{ fontSize: t.fontBase }} className="text-tone-danger-ink font-semibold">
-              Sign Out
-            </Text>
-          </TouchableOpacity>
-        </View>
-      </ScrollView>
-    </SafeAreaView>
-  );
-}
+  section: { gap: 8 },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  thumb: { width: 44, height: 44, borderRadius: radiusRoles.control },
+  center: { alignItems: 'center', justifyContent: 'center' },
+});
