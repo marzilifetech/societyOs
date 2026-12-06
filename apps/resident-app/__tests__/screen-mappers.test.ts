@@ -174,6 +174,51 @@ describe('complaintCategoryLabel', () => {
   });
 });
 
+describe('complaint status', () => {
+  const {
+    complaintStatus,
+    complaintStepIndex,
+    findComplaintCategory,
+    isComplaintActive,
+  } = require('../src/utils/complaint');
+
+  it('says each status the backend can send in words, with a tone', () => {
+    // The backend's ComplaintStatus is OPEN, UNDER_REVIEW, RESOLVED, CLOSED,
+    // REJECTED. The old screens also drew "Assigned" and "In Progress",
+    // steps no complaint could ever reach.
+    expect(complaintStatus('OPEN')).toEqual({ label: 'Raised', tone: 'info' });
+    expect(complaintStatus('UNDER_REVIEW')).toEqual({ label: 'Being reviewed', tone: 'progress' });
+    expect(complaintStatus('RESOLVED')).toEqual({ label: 'Resolved', tone: 'success' });
+    expect(complaintStatus('CLOSED')).toEqual({ label: 'Resolved', tone: 'success' });
+    // The society turned it down; the resident cancelled nothing.
+    expect(complaintStatus('REJECTED')).toEqual({ label: 'Rejected', tone: 'neutral' });
+    expect(complaintStatus('SOMETHING_NEW')).toEqual({ label: 'Something new', tone: 'neutral' });
+  });
+
+  it('only open complaints are active', () => {
+    expect(isComplaintActive('OPEN')).toBe(true);
+    expect(isComplaintActive('under_review')).toBe(true);
+    expect(isComplaintActive('RESOLVED')).toBe(false);
+    expect(isComplaintActive('CLOSED')).toBe(false);
+    expect(isComplaintActive('REJECTED')).toBe(false);
+  });
+
+  it('places a complaint on the three steps it can be on', () => {
+    expect(complaintStepIndex('OPEN')).toBe(0);
+    expect(complaintStepIndex('UNDER_REVIEW')).toBe(1);
+    expect(complaintStepIndex('RESOLVED')).toBe(2);
+    expect(complaintStepIndex('CLOSED')).toBe(2);
+  });
+
+  it('finds a category by its wire value or by the label older links carried', () => {
+    expect(findComplaintCategory('NEIGHBOR')?.label).toBe('Neighbour');
+    expect(findComplaintCategory('Neighbour')?.value).toBe('NEIGHBOR');
+    expect(findComplaintCategory('noise')?.value).toBe('NOISE');
+    expect(findComplaintCategory('NOPE')).toBeUndefined();
+    expect(findComplaintCategory(undefined)).toBeUndefined();
+  });
+});
+
 describe('visitorStatusDisplay', () => {
   // The list read "Expected" for every pass still EXPECTED — including ones the
   // household rejected, deliveries left at security, and passes that ran out.
