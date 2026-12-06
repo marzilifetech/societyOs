@@ -66,3 +66,27 @@ export function todaysMenus(menus: Menu[] | undefined, now: Date = new Date()): 
   const today = localDateString(now);
   return (menus ?? []).filter((m) => m.date.slice(0, 10) === today);
 }
+
+const shortDay = new Intl.DateTimeFormat('en-IN', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+});
+
+/** "Today, Lunch" · "Tomorrow, Dinner" · "Wed, 9 Dec, Breakfast". */
+export function menuHeading(menu: Pick<Menu, 'date' | 'mealType'>, now: Date = new Date()): string {
+  const day = menu.date.slice(0, 10);
+  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  let when: string;
+  if (day === localDateString(now)) when = 'Today';
+  else if (day === localDateString(tomorrow)) when = 'Tomorrow';
+  else when = shortDay.format(new Date(`${day}T00:00:00Z`));
+  return `${when}, ${mealLabel(menu.mealType)}`;
+}
+
+const MEAL_ORDER: string[] = MEALS.map((m) => m.value);
+
+/** Menus by day, then breakfast to dinner. */
+export const byDayAndMeal = (a: Menu, b: Menu) =>
+  a.date.localeCompare(b.date) || MEAL_ORDER.indexOf(a.mealType) - MEAL_ORDER.indexOf(b.mealType);
