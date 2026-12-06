@@ -2,10 +2,17 @@ import { useState } from 'react';
 import { TextInput, View } from 'react-native';
 
 import { radiusRoles } from '@marzi/tokens/native';
-import type { TextFieldProps } from '@marzi/ui-core';
+import type { TextFieldProps as ContractTextFieldProps } from '@marzi/ui-core';
 
 import { Text } from './Text';
 import { useDesignSystem } from './useTokens';
+
+export type TextFieldProps = ContractTextFieldProps & {
+  /** Several lines (a note, a description): starts at the top, shows the room. */
+  multiline?: boolean;
+  /** How many lines of room a multiline field shows before it scrolls. Default 4. */
+  lines?: number;
+};
 
 /**
  * A labelled text field. The label is always visible above the field (a
@@ -27,6 +34,8 @@ export function TextField({
   autoComplete,
   maxLength,
   disabled = false,
+  multiline = false,
+  lines = 4,
   testID,
 }: TextFieldProps) {
   const ds = useDesignSystem();
@@ -77,11 +86,16 @@ export function TextField({
           maxLength={maxLength}
           editable={!disabled}
           maxFontSizeMultiplier={2}
+          multiline={multiline || undefined}
+          textAlignVertical={multiline ? 'top' : undefined}
           style={{
             flex: 1,
             fontSize: ds.sizes.fontLg,
             color: ds.colors.foreground,
             paddingVertical: 10,
+            minHeight: multiline
+              ? Math.round(lines * ds.sizes.fontLg * ds.sizes.lineHeightBase) + 20
+              : undefined,
           }}
         />
       </View>

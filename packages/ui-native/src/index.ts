@@ -56,7 +56,7 @@ export { EmptyState } from './EmptyState';
 export { ErrorState } from './ErrorState';
 export { Skeleton } from './Skeleton';
 export { useReducedMotion } from './useReducedMotion';
-export { TextField } from './TextField';
+export { TextField, type TextFieldProps } from './TextField';
 export { SegmentedControl } from './SegmentedControl';
 export { MediaCard } from './MediaCard';
 export { ConfirmDialog } from './ConfirmDialog';
