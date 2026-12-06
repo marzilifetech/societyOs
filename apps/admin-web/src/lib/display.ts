@@ -219,3 +219,25 @@ export function orderItemCount(items: unknown): number | null {
     return sum + (Number.isFinite(quantity) && quantity > 0 ? quantity : 1);
   }, 0);
 }
+
+const WALLET_TXN_STATUS: Record<string, { label: string; color: string }> = {
+  COMPLETED: { label: 'Completed', color: 'bg-green-100 text-green-700' },
+  PENDING: { label: 'Pending', color: 'bg-amber-100 text-amber-700' },
+  FAILED: { label: 'Failed', color: 'bg-red-100 text-red-700' },
+};
+
+/**
+ * A wallet transaction's state (WalletTxnStatus: PENDING | COMPLETED |
+ * FAILED). The page keyed SUCCESS, which never comes, so it read "COMPLETED".
+ */
+export function walletTxnStatus(status: string | null | undefined): {
+  label: string;
+  color: string;
+} {
+  return (
+    WALLET_TXN_STATUS[status ?? ''] ?? {
+      label: humanizeEnum(status) || '—',
+      color: 'bg-gray-100 text-gray-600',
+    }
+  );
+}

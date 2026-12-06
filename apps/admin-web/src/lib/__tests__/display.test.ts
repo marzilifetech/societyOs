@@ -24,6 +24,7 @@ import {
   plural,
   serviceRequestStatus,
   visitorApproval,
+  walletTxnStatus,
 } from '@/lib/display';
 
 describe('flatLabel', () => {
@@ -261,5 +262,19 @@ describe('dayLabel', () => {
     expect(dayLabel(null)).toBe('—');
     expect(dayLabel(undefined)).toBe('—');
     expect(dayLabel('not a date')).toBe('—');
+  });
+});
+
+describe('walletTxnStatus', () => {
+  // The page keyed SUCCESS, which the enum does not have (PENDING | COMPLETED
+  // | FAILED), so every completed transaction read the raw "COMPLETED".
+  it('names each wallet transaction state', () => {
+    expect(walletTxnStatus('COMPLETED').label).toBe('Completed');
+    expect(walletTxnStatus('PENDING').label).toBe('Pending');
+    expect(walletTxnStatus('FAILED').label).toBe('Failed');
+  });
+
+  it('an unknown state in words', () => {
+    expect(walletTxnStatus('ON_HOLD').label).toBe('On hold');
   });
 });

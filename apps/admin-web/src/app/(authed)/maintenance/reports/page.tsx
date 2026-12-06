@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { plural } from '@/lib/display';
 
 interface AgingBucket {
   count: number;
@@ -201,7 +202,9 @@ export default function MaintenanceReportsPage() {
                 />
               </div>
               {typeof data.summary.billCount === 'number' && (
-                <p className="shrink-0 text-sm text-gray-400">{data.summary.billCount} bills</p>
+                <p className="shrink-0 text-sm text-gray-400">
+                  {plural(data.summary.billCount, 'bill')}
+                </p>
               )}
             </div>
           )}

@@ -8,28 +8,24 @@ import { toast } from 'sonner';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { flatLabel, walletTxnStatus } from '@/lib/display';
 
 type WalletTxn = {
   id: string;
   type: string;
-  amount: number;
+  // A Decimal: it arrives as a string ("1500.00").
+  amount: number | string;
   description?: string;
   reference?: string;
   status: string;
   createdAt: string;
-  resident?: { user?: { name?: string }; flat?: { flatNumber?: string } };
+  resident?: { user?: { name?: string }; flat?: { block?: string | null; number?: string | null } };
 };
 
 const TYPE_META: Record<string, { label: string; color: string }> = {
   CREDIT: { label: 'Credit', color: 'bg-green-100 text-green-700' },
   DEBIT: { label: 'Debit', color: 'bg-amber-100 text-amber-700' },
   REFUND: { label: 'Refund', color: 'bg-teal-100 text-teal-700' },
-};
-
-const STATUS_META: Record<string, { label: string; color: string }> = {
-  SUCCESS: { label: 'Success', color: 'bg-green-100 text-green-700' },
-  PENDING: { label: 'Pending', color: 'bg-amber-100 text-amber-700' },
-  FAILED: { label: 'Failed', color: 'bg-red-100 text-red-700' },
 };
 
 type ResidentOption = {
@@ -298,17 +294,14 @@ export default function WalletPage() {
                     label: txn.type,
                     color: 'bg-gray-100 text-gray-600',
                   };
-                  const statusMeta = STATUS_META[txn.status] ?? {
-                    label: txn.status,
-                    color: 'bg-gray-100 text-gray-600',
-                  };
+                  const statusMeta = walletTxnStatus(txn.status);
                   return (
                     <tr key={txn.id} className="hover:bg-gray-50">
                       <td className="px-4 py-3 text-sm font-medium text-gray-900">
                         {txn.resident?.user?.name ?? '—'}
                       </td>
                       <td className="px-4 py-3 text-sm text-gray-600">
-                        {txn.resident?.flat?.flatNumber ?? '—'}
+                        {flatLabel(txn.resident?.flat)}
                       </td>
                       <td className="px-4 py-3">
                         <span
@@ -321,7 +314,7 @@ export default function WalletPage() {
                         </span>
                       </td>
                       <td className="px-4 py-3 text-sm font-medium text-gray-900">
-                        ₹{txn.amount.toLocaleString('en-IN')}
+                        ₹{Number(txn.amount).toLocaleString('en-IN')}
                       </td>
                       <td className="max-w-xs truncate px-4 py-3 text-sm text-gray-600">
                         {txn.description ?? '—'}
