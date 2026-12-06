@@ -5,7 +5,7 @@ import {
   BadRequestException,
   ConflictException,
 } from '@nestjs/common';
-import { AgmMeetingStatus } from '@prisma/client';
+import { AgmMeetingStatus, Prisma } from '@prisma/client';
 
 import { VoteDto, VoteChoice, CreateResolutionDto } from './dto/agm.dto';
 import { PushService } from '../../common/notification/push.service';
@@ -187,48 +187,87 @@ export class AgmService {
     };
   }
 
-  async getMeeting(id: string) {
-    const meeting = await this.prisma.agmMeeting.findUnique({
-      where: { id },
+  /**
+   * Another society's meeting is "not found". The by-id lookups here took no
+   * society, so any resident could vote on, proxy for, or read the results of
+   * a meeting anywhere.
+   */
+  private async openResolution(where: Prisma.AgmResolutionWhereInput) {
+    const resolution = await this.prisma.agmResolution.findFirst({
+      where,
+      include: { meeting: { select: { status: true } } },
+    });
+    if (!resolution) throw new NotFoundException('Resolution not found');
+    if (resolution.meeting.status === AgmMeetingStatus.COMPLETED) {
+      throw new BadRequestException({
+        code: 'VOTING_CLOSED',
+        message: 'Voting is closed for this meeting',
+      });
+    }
+    const deadline = (resolution.votes as Record<string, unknown> | null)?.__deadline;
+    if (typeof deadline === 'string' && new Date(deadline).getTime() <= Date.now()) {
+      throw new BadRequestException({
+        code: 'VOTING_CLOSED',
+        message: 'Voting has closed for this resolution',
+      });
+    }
+    return resolution;
+  }
+
+  /**
+   * Changes a resolution's votes JSON by compare-and-set: the write only
+   * lands if the votes are still what was read, else it reads again. A plain
+   * read-then-write let two ballots cast at once overwrite one another.
+   */
+  private async changeVotes(
+    where: Prisma.AgmResolutionWhereInput,
+    change: (votes: Record<string, unknown>) => Record<string, unknown>,
+  ) {
+    // Sequential by design: each retry must read what the last write left.
+    for (let attempt = 0; attempt < 5; attempt++) {
+      // eslint-disable-next-line no-await-in-loop
+      const resolution = await this.openResolution(where);
+      const current = (resolution.votes as Record<string, unknown>) ?? {};
+      const next = change({ ...current });
+      // eslint-disable-next-line no-await-in-loop
+      const { count } = await this.prisma.agmResolution.updateMany({
+        where: { id: resolution.id, votes: { equals: current as Prisma.InputJsonObject } },
+        data: { votes: next as Prisma.InputJsonObject },
+      });
+      if (count === 1) return { ...resolution, votes: next };
+    }
+    throw new ConflictException({
+      code: 'VOTE_BUSY',
+      message: 'Many people are voting right now. Please try again.',
+    });
+  }
+
+  /** The per-meeting route: the resolution must belong to that meeting. */
+  async vote(meetingId: string, userId: string, societyId: string, dto: VoteDto) {
+    const inMeeting = await this.prisma.agmResolution.findFirst({
+      where: { id: dto.resolutionId, meetingId, meeting: { societyId } },
+      select: { id: true },
+    });
+    if (!inMeeting) throw new NotFoundException('Resolution not found in this meeting');
+    return this.castResolutionVote(dto.resolutionId, userId, societyId, dto.vote);
+  }
+
+  /**
+   * Each resolution's counts, as the admin console reads them
+   * (`resolutionId`, `forCount`…). It returned the raw ballot — every
+   * resident's vote — counted the stored deadline as a vote, and had no
+   * `resolutionId`, so the console showed nothing.
+   */
+  async getResults(meetingId: string, societyId: string) {
+    const meeting = await this.prisma.agmMeeting.findFirst({
+      where: { id: meetingId, societyId },
       include: { resolutions: true },
     });
     if (!meeting) throw new NotFoundException('Meeting not found');
-    return meeting;
-  }
-
-  async vote(meetingId: string, userId: string, dto: VoteDto) {
-    await this.getMeeting(meetingId);
-    const resident = await requireResidentByUserId(this.prisma, userId);
-
-    const resolution = await this.prisma.agmResolution.findUnique({
-      where: { id: dto.resolutionId },
-    });
-    if (!resolution || resolution.meetingId !== meetingId) {
-      throw new NotFoundException('Resolution not found in this meeting');
-    }
-
-    const currentVotes = (resolution.votes as Record<string, string>) ?? {};
-    // Idempotent: overwrite existing vote
-    currentVotes[resident.id] = dto.vote;
-
-    return this.prisma.agmResolution.update({
-      where: { id: dto.resolutionId },
-      data: { votes: currentVotes },
-    });
-  }
-
-  async getResults(meetingId: string) {
-    const meeting = await this.getMeeting(meetingId);
-    return meeting.resolutions.map((resolution) => {
-      const votes = (resolution.votes as Record<string, any>) ?? {};
-      const counts = { FOR: 0, AGAINST: 0, ABSTAIN: 0, total: 0 };
-      for (const [key, vote] of Object.entries(votes)) {
-        if (key === '__proxies') continue;
-        counts[vote as keyof typeof counts]++;
-        counts.total++;
-      }
-      return { ...resolution, voteSummary: counts };
-    });
+    return meeting.resolutions.map((r) => ({
+      resolutionId: r.id,
+      ...this.decorateResolution(r),
+    }));
   }
 
   /**
@@ -249,39 +288,27 @@ export class AgmService {
     return this.decorateMeeting(meeting, viewer?.id);
   }
 
-  async castResolutionVote(resolutionId: string, userId: string, vote: VoteChoice) {
-    const resolution = await this.prisma.agmResolution.findUnique({ where: { id: resolutionId } });
-    if (!resolution) throw new NotFoundException('Resolution not found');
-
-    const meeting = await this.prisma.agmMeeting.findUnique({
-      where: { id: resolution.meetingId },
-    });
-    if (!meeting || meeting.status === 'COMPLETED') {
-      throw new BadRequestException('Voting is closed for this meeting');
-    }
-
+  async castResolutionVote(
+    resolutionId: string,
+    userId: string,
+    societyId: string,
+    vote: VoteChoice,
+  ) {
     const resident = await requireResidentByUserId(this.prisma, userId);
-    const currentVotes = (resolution.votes as Record<string, any>) ?? {};
-
-    if (currentVotes[resident.id]) {
-      throw new ConflictException('You have already voted on this resolution');
-    }
-
-    currentVotes[resident.id] = vote;
-
-    const updated = await this.prisma.agmResolution.update({
-      where: { id: resolutionId },
-      data: { votes: currentVotes },
-    });
-
-    const counts = { FOR: 0, AGAINST: 0, ABSTAIN: 0, total: 0 };
-    for (const [key, v] of Object.entries(currentVotes)) {
-      if (key === '__proxies') continue;
-      counts[v as keyof typeof counts]++;
-      counts.total++;
-    }
-
-    return { ...updated, voteSummary: counts };
+    const updated = await this.changeVotes(
+      { id: resolutionId, meeting: { societyId } },
+      (votes) => {
+        if (votes[resident.id]) {
+          throw new ConflictException({
+            code: 'ALREADY_VOTED',
+            message: 'You have already voted on this resolution',
+          });
+        }
+        return { ...votes, [resident.id]: vote };
+      },
+    );
+    // Counts and your own vote, never the ballot itself.
+    return this.decorateResolution(updated, resident.id);
   }
 
   async createResolution(societyId: string, dto: CreateResolutionDto) {
@@ -305,36 +332,30 @@ export class AgmService {
     });
   }
 
-  async assignProxy(resolutionId: string, userId: string, proxyResidentId: string) {
-    const resolution = await this.prisma.agmResolution.findUnique({ where: { id: resolutionId } });
-    if (!resolution) throw new NotFoundException('Resolution not found');
-
-    const meeting = await this.prisma.agmMeeting.findUnique({
-      where: { id: resolution.meetingId },
-    });
-    if (!meeting || meeting.status === 'COMPLETED') {
-      throw new BadRequestException('Proxy assignment is closed for this meeting');
-    }
-
+  async assignProxy(
+    resolutionId: string,
+    userId: string,
+    societyId: string,
+    proxyResidentId: string,
+  ) {
     const resident = await requireResidentByUserId(this.prisma, userId);
-
-    const proxyResident = await this.prisma.resident.findUnique({ where: { id: proxyResidentId } });
-    if (!proxyResident) throw new NotFoundException('Proxy resident not found');
-
     if (resident.id === proxyResidentId) {
       throw new BadRequestException('Cannot assign yourself as proxy');
     }
-
-    // Store proxies in the votes JSON under the reserved key "__proxies"
-    const currentVotes = (resolution.votes as Record<string, any>) ?? {};
-    const currentProxies: Record<string, string> = currentVotes['__proxies'] ?? {};
-    currentProxies[resident.id] = proxyResidentId;
-    currentVotes['__proxies'] = currentProxies;
-
-    await this.prisma.agmResolution.update({
-      where: { id: resolutionId },
-      data: { votes: currentVotes },
+    const proxyResident = await this.prisma.resident.findFirst({
+      where: { id: proxyResidentId, user: { societyId } },
+      select: { id: true },
     });
+    if (!proxyResident) throw new NotFoundException('Proxy resident not found');
+
+    // Proxies live in the votes JSON under the reserved key "__proxies".
+    await this.changeVotes({ id: resolutionId, meeting: { societyId } }, (votes) => ({
+      ...votes,
+      __proxies: {
+        ...((votes.__proxies as Record<string, string> | undefined) ?? {}),
+        [resident.id]: proxyResidentId,
+      },
+    }));
 
     return {
       resolutionId,
