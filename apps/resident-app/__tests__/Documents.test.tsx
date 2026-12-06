@@ -3,8 +3,10 @@
  *
  * What would make these fail: a request with no document chosen, or
  * "Something else" with no word of what; the "needed by" date the server
- * keeps never being sent; a comment field the server throws away; a
- * turned-down request with no reason; a rating sent as nothing; an alert.
+ * keeps never being sent; a comment field the server throws away; DELIVERED
+ * (the only finished status the office writes) not read as finished; a
+ * download offered with no file; a turned-down request with no reason; a
+ * rating sent as nothing; an alert.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
@@ -208,6 +210,15 @@ describe('one request', () => {
     expect(await screen.findByText('Maintenance Receipt')).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'Open the document' }));
     await waitFor(() => expect(openSpy).toHaveBeenCalledWith('https://signed.example/r.pdf'));
+  });
+
+  it('offers no file when the office attached none, and says where to collect it', async () => {
+    requests = [{ ...ready, url: null }];
+    mockParams = { id: 'd2' };
+    renderScreen(DocumentDetailScreen);
+
+    expect(await screen.findByText('Ready at the office')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Open the document' })).toBeNull();
   });
 
   it('rates a finished request with a star chosen', async () => {
