@@ -101,6 +101,11 @@ off the rendered tree, so the override cannot be dropped silently.
 Negative-tested: removing `palette={PALETTE}` from staff-app's shim fails two
 tests by name.
 
+**Done (2026-12).** Both overrides are gone, each as an approved snapshot
+change: the banner is the scheme's `info` tone in both apps, so the `palette`
+prop went with them. Its row and dismiss became full touch targets in the
+same change (they were 44 and 32dp).
+
 ### `NetworkBanner`: why it was not extracted at first
 
 This one is not drift. The two copies disagree about something no reviewer would
