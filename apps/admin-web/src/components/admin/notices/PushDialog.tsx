@@ -55,15 +55,15 @@ export function PushDialog({ open, sending, onClose, onSend }: Props) {
         description="It goes to phones only; it does not appear on the notice board."
         footer={
           <>
-            <Button tone="outline" onPress={onClose}>
-              Cancel
-            </Button>
             <Button
               onPress={() => setConfirming(true)}
               disabled={!ready || sending}
               loading={sending}
             >
               {form.scheduledAt ? 'Schedule…' : 'Send…'}
+            </Button>
+            <Button tone="outline" onPress={onClose}>
+              Cancel
             </Button>
           </>
         }

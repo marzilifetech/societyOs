@@ -43,7 +43,10 @@ type AddProps = {
   onSave: (form: AddResidentForm) => void;
 };
 
-/** Add one person by hand; they are active at once, with no approval step. */
+/**
+ * Add one person by hand. The backend creates them waiting for approval
+ * (createResident sets PENDING), so they land under "To approve".
+ */
 export function AddResidentDialog({ open, flats, saving, onClose, onSave }: AddProps) {
   const [form, setForm] = useState<AddResidentForm>(EMPTY_RESIDENT);
   useEffect(() => {
@@ -57,18 +60,18 @@ export function AddResidentDialog({ open, flats, saving, onClose, onSave }: AddP
       open={open}
       onClose={onClose}
       title="Add a resident"
-      description="They can sign in to the app with this phone number straight away."
+      description="They are added as waiting for approval. Approve them under To approve to let them into the app."
       footer={
         <>
-          <Button tone="outline" onPress={onClose}>
-            Cancel
-          </Button>
           <Button
             onPress={() => onSave(form)}
             disabled={!canAddResident(form) || saving}
             loading={saving}
           >
             Add resident
+          </Button>
+          <Button tone="outline" onPress={onClose}>
+            Cancel
           </Button>
         </>
       }
@@ -173,15 +176,15 @@ export function BulkMessageDialog({ open, selectedCount, sending, onClose, onSen
       description="It arrives as a notification, and stays in their app's inbox."
       footer={
         <>
-          <Button tone="outline" onPress={onClose}>
-            Cancel
-          </Button>
           <Button
             onPress={() => onSend(target, message.trim())}
             disabled={!ready || sending}
             loading={sending}
           >
             Send message
+          </Button>
+          <Button tone="outline" onPress={onClose}>
+            Cancel
           </Button>
         </>
       }
@@ -259,11 +262,11 @@ export function GrantAdminDialog({ name, roles, saving, onClose, onGrant }: Gran
       description="They keep their flat, bills, visitors and everything else in the resident app."
       footer={
         <>
-          <Button tone="outline" onPress={onClose}>
-            Cancel
-          </Button>
           <Button onPress={() => onGrant(roleKey)} disabled={!roleKey || saving} loading={saving}>
             Give admin access
+          </Button>
+          <Button tone="outline" onPress={onClose}>
+            Cancel
           </Button>
         </>
       }
@@ -307,9 +310,6 @@ export function RejectResidentDialog({ name, saving, onClose, onReject }: Reject
       description="They are told why, so they can correct it and ask again."
       footer={
         <>
-          <Button tone="outline" onPress={onClose}>
-            Keep waiting
-          </Button>
           <Button
             tone="destructive"
             onPress={() => onReject(reason.trim())}
@@ -317,6 +317,9 @@ export function RejectResidentDialog({ name, saving, onClose, onReject }: Reject
             loading={saving}
           >
             Reject request
+          </Button>
+          <Button tone="outline" onPress={onClose}>
+            Keep waiting
           </Button>
         </>
       }

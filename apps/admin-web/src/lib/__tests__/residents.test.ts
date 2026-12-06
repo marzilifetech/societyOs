@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   REJECT_REASON_MIN,
+  aadhaarCaption,
+  ageLabel,
   bulkMessageSummary,
   canAddResident,
   documentsView,
@@ -13,6 +15,7 @@ import {
   kycPips,
   rejectReasonError,
   residentFlat,
+  residentEditPayload,
   residentStatusView,
   residentTower,
   type AdminResident,
@@ -48,6 +51,9 @@ describe('documentsView', () => {
     expect(documentsView('UPLOADED')).toEqual({ label: 'Documents to review', tone: 'info' });
     expect(documentsView('VERIFIED')).toEqual({ label: 'Documents verified', tone: 'success' });
     expect(documentsView(undefined)).toEqual({ label: 'No documents yet', tone: 'neutral' });
+  });
+  it('rejected documents are shown as rejected, not as missing', () => {
+    expect(documentsView('REJECTED')).toEqual({ label: 'Documents rejected', tone: 'danger' });
   });
 });
 
@@ -194,5 +200,56 @@ describe('importOutcome', () => {
       'Added 5 residents. 1 already registered. 1 row could not be added.',
     );
     expect(importOutcome({ created: 1, skipped: 0, errors: [] })).toBe('Added 1 resident.');
+  });
+});
+
+describe('ageLabel', () => {
+  const today = new Date('2026-12-07T06:00:00.000Z');
+  it('whole years, counting the birthday only once it has come', () => {
+    expect(ageLabel('1950-12-07', today)).toBe('76 years');
+    expect(ageLabel('1950-12-08', today)).toBe('75 years');
+    expect(ageLabel('1950-01-01T00:00:00.000Z', today)).toBe('76 years');
+  });
+  it('nothing for no date or a date that does not parse', () => {
+    expect(ageLabel(null, today)).toBeNull();
+    expect(ageLabel('not a date', today)).toBeNull();
+  });
+});
+
+describe('aadhaarCaption', () => {
+  it('only the last four digits ever reach the console', () => {
+    expect(aadhaarCaption('1234')).toBe('XXXX XXXX 1234');
+    expect(aadhaarCaption(null)).toBe('Number not given');
+  });
+});
+
+describe('residentEditPayload', () => {
+  const form = {
+    dateOfBirth: '1950-12-07',
+    roleNote: '  Treasurer ',
+    emergencyName: '',
+    emergencyPhone: '',
+  };
+  it('trims, and clears what was emptied instead of leaving it as it was', () => {
+    expect(residentEditPayload(form)).toEqual({
+      dateOfBirth: '1950-12-07',
+      roleNote: 'Treasurer',
+      emergencyContact: null,
+    });
+    expect(residentEditPayload({ ...form, dateOfBirth: '', roleNote: ' ' })).toEqual({
+      dateOfBirth: null,
+      roleNote: null,
+      emergencyContact: null,
+    });
+  });
+  it('an emergency contact with either part', () => {
+    expect(
+      residentEditPayload({ ...form, emergencyName: ' Arun ', emergencyPhone: '' })
+        .emergencyContact,
+    ).toEqual({ name: 'Arun' });
+    expect(
+      residentEditPayload({ ...form, emergencyName: 'Arun', emergencyPhone: '+91 98450 00000' })
+        .emergencyContact,
+    ).toEqual({ name: 'Arun', phone: '+91 98450 00000' });
   });
 });

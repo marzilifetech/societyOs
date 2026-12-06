@@ -56,11 +56,11 @@ export function NoticeFormDialog({ open, notice, saving, onClose, onSave }: Prop
       }
       footer={
         <>
-          <Button tone="outline" onPress={onClose}>
-            Cancel
-          </Button>
           <Button onPress={() => onSave(form)} disabled={!ready || saving} loading={saving}>
             {editing ? 'Save changes' : 'Publish notice'}
+          </Button>
+          <Button tone="outline" onPress={onClose}>
+            Cancel
           </Button>
         </>
       }
