@@ -1,0 +1,24 @@
+{
+  "$comment": "Directories with no colour literal left. A new one here is a lint error, not a capped warning, so a migrated directory cannot drift back. Add a directory when its last literal goes; never remove one. See docs/guidelines/DESIGN-SYSTEM.md §12.",
+  "colourLiterals": [
+    "app/budget/**",
+    "app/bylaws/**",
+    "app/concierge/**",
+    "app/directory/**",
+    "app/housekeeping/**",
+    "app/infrastructure/**",
+    "app/marzi-events/**",
+    "app/packages/**",
+    "app/pest-control/**",
+    "app/security/**",
+    "app/travel/**",
+    "app/vendors/**",
+    "src/components/auth/**",
+    "src/components/marzi-events/**",
+    "src/contexts/**",
+    "src/hooks/**",
+    "src/store/**",
+    "src/theme/**",
+    "src/utils/**"
+  ]
+}

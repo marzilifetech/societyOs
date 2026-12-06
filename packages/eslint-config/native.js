@@ -14,12 +14,17 @@ const { NO_COLOUR_LITERALS, DEPRECATED_PACKAGES } = require('./lib/rules');
  *   tsconfigRootDir?: string,
  *   ignores?: string[],
  *   colourLiterals?: 'error'|'warn'|'off',
+ *   dsMigrated?: string[],
  *   aliasImports?: boolean,
  * }} [options]
  * @returns {import('eslint').Linter.Config[]}
  */
 function native(options = {}) {
   const colourLiterals = options.colourLiterals ?? 'warn';
+  // Globs (relative to the app) that have no colour literal left — the app's
+  // ds-migrated.json. There a new one is an error instead of a capped warning,
+  // so a migrated directory cannot drift back. The list only grows.
+  const dsMigrated = options.dsMigrated ?? [];
   // Default OFF. See the no-restricted-imports override below.
   const aliasImports = options.aliasImports ?? false;
 
@@ -148,6 +153,17 @@ function native(options = {}) {
         ],
       },
     },
+    ...(dsMigrated.length > 0 && colourLiterals !== 'off'
+      ? [
+          {
+            files: dsMigrated,
+            rules: {
+              'react-native/no-color-literals': 'error',
+              'no-restricted-syntax': ['error', ...NO_COLOUR_LITERALS],
+            },
+          },
+        ]
+      : []),
     {
       // Route files under app/ hold routing and layout only, and Expo Router
       // requires a default export per route.
