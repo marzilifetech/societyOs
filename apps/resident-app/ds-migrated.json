@@ -42,6 +42,9 @@
     "src/components/concierge/**",
     "app/complaints/**",
     "src/components/complaints/**",
-    "src/components/requests/**"
+    "src/components/requests/**",
+    "app/services/**",
+    "app/(tabs)/services.tsx",
+    "src/components/services/**"
   ]
 }
