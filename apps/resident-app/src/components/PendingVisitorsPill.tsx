@@ -1,18 +1,27 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { Alert, Animated, Image, Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { Animated, Image, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { palette, tones } from '@marzi/tokens/native';
-import { Text } from '@marzi/ui-native';
+import { radiusRoles, shadows } from '@marzi/tokens/native';
+import {
+  Badge,
+  Button,
+  Tappable,
+  Text,
+  useDesignSystem,
+  useReducedMotion,
+  useToast,
+} from '@marzi/ui-native';
 
-import { deliveryPartnerLabel } from '../utils/visitor';
-import { Tappable } from './ui/Tappable';
+import { swallow } from '@societyos/mobile-core';
+
 import { api } from '../lib/api';
 import { useAuthStore } from '../store/auth.store';
+import { decisionToast, deliveryPartnerLabel } from '../utils/visitor';
 
 type Visitor = {
   id: string;
@@ -26,30 +35,32 @@ type Visitor = {
 };
 
 type Decision = 'APPROVE' | 'REJECT' | 'LEAVE_AT_SECURITY';
+type DecisionResult = { decision?: string | null; applied?: boolean };
+
+const PHOTO = 56;
 
 /**
- * Persistent in-app approval CARD that surfaces PENDING gate approvals across
- * every screen. Photo + name + inline Approve / Reject buttons so the resident
- * can decide without leaving what they were doing. Compared to a slim pill,
- * this is intentionally LARGER (NoBrokerHood-style) so action targets are
- * unmissable and the photo is recognisable at a glance.
+ * The gate-approval card that floats over every tab while someone waits at
+ * the gate for this household: photo, name, and the same three choices, in
+ * the same words, as the review screen — so the resident can answer without
+ * leaving what they were doing.
  *
- * Auto-hides when count reaches 0; pulses on count increase so a fresh
- * arrival catches the eye even if push was missed. Positioned just below the
- * safe-area inset so it never blocks navigation. pointerEvents='box-none' on
- * the wrapper so taps outside the card pass through.
+ * The newest waiting visitor gets the card; "+N more" leads to the Visitors
+ * tab. The card body opens the full review. A fresh arrival pulses the card
+ * twice, unless the phone asks for reduced motion. The outcome, or a failure,
+ * is said in a toast; the card leaves once the gate has the answer.
  *
- * Multiple pending → the most recent renders as the big card; a small
- * "+N more" pip is overlaid. Tap card body → review screen for that one;
- * tap "+N more" → /(tabs)/visitors with everything sorted pending-first.
+ * pointerEvents="box-none" on the wrapper lets taps around the card through.
  */
 export function PendingVisitorsPill() {
+  const ds = useDesignSystem();
+  const toast = useToast();
   const insets = useSafeAreaInsets();
+  const reduceMotion = useReducedMotion();
   const token = useAuthStore((s) => s.token);
   const qc = useQueryClient();
   const pulse = useRef(new Animated.Value(0)).current;
   const lastCount = useRef(0);
-  const [busy, setBusy] = useState<Decision | null>(null);
 
   const { data: visitors = [] } = useQuery<Visitor[]>({
     queryKey: ['my-visitors'],
@@ -62,158 +73,139 @@ export function PendingVisitorsPill() {
   const pending = visitors.filter((v) => v.approvalStatus === 'PENDING');
   const count = pending.length;
   const top = pending[0];
-  const isDelivery = top?.type === 'DELIVERY';
 
-  const decide = useMutation({
-    mutationFn: async (action: Decision) => {
-      if (!top) return null;
-      await api.post(`/visitors/${top.id}/decision`, { action });
+  const decide = useMutation<DecisionResult | null, Error, Decision>({
+    mutationFn: (action) => api.post<DecisionResult>(`/visitors/${top?.id}/decision`, { action }),
+    onMutate: () => {
+      void swallow(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium));
     },
-    onMutate: async (action) => {
-      setBusy(action);
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-    },
-    onError: (err: any) => {
-      Alert.alert(
-        'Not sent',
-        err?.message ?? 'Your answer did not reach security. Please try again.',
-      );
-    },
-    onSettled: () => {
-      setBusy(null);
-      qc.invalidateQueries({ queryKey: ['my-visitors'] });
-    },
+    onSuccess: (result) => toast.show(decisionToast(result ?? {})),
+    onError: (err) =>
+      toast.show({
+        tone: 'danger',
+        message: err.message || 'Your answer did not reach the gate. Please try again.',
+      }),
+    onSettled: () => void qc.invalidateQueries({ queryKey: ['my-visitors'] }),
   });
 
   useEffect(() => {
-    if (count > lastCount.current) {
+    if (count > lastCount.current && !reduceMotion) {
       pulse.setValue(0);
-      Animated.sequence([
-        Animated.timing(pulse, { toValue: 1, duration: 240, useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 0, duration: 240, useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 1, duration: 240, useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 0, duration: 240, useNativeDriver: true }),
-      ]).start();
+      const beat = (toValue: number) =>
+        Animated.timing(pulse, { toValue, duration: 240, useNativeDriver: true });
+      Animated.sequence([beat(1), beat(0), beat(1), beat(0)]).start();
     }
     lastCount.current = count;
-  }, [count, pulse]);
+  }, [count, pulse, reduceMotion]);
 
   if (count === 0 || !top) return null;
 
+  const delivery = top.type === 'DELIVERY';
+  const partner = delivery ? deliveryPartnerLabel(top.deliveryPartner) : undefined;
+  let kind = 'Guest at the gate';
+  if (delivery) kind = partner ? `${partner} delivery` : 'Delivery';
+  const name = top.name?.trim() || (delivery ? 'Delivery agent' : 'Visitor');
+  const busy = (d: Decision) => decide.isPending && decide.variables === d;
   const scale = pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.04] });
-  const openReview = () => router.push(`/visitor/review/${top.id}` as any);
-  const openHistory = () => router.push('/(tabs)/visitors' as any);
 
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { top: insets.top + 56 }]}>
       <Animated.View style={{ transform: [{ scale }] }}>
-        <View style={styles.card}>
-          {/* Header strip with type chip + more-count */}
-          <View style={styles.headerStrip}>
-            <View
-              style={[
-                styles.typeChip,
-                { backgroundColor: isDelivery ? tones.warning.surface : tones.info.surface },
-              ]}
-            >
-              <Ionicons
-                name={isDelivery ? 'cube' : 'person'}
-                size={12}
-                color={isDelivery ? tones.warning.ink : '#1E40AF'}
-              />
-              <Text
-                style={[styles.typeChipText, { color: isDelivery ? tones.warning.ink : '#1E40AF' }]}
-                numberOfLines={1}
-              >
-                {isDelivery
-                  ? (deliveryPartnerLabel(top.deliveryPartner)?.toUpperCase() ?? 'DELIVERY')
-                  : 'GUEST AT GATE'}
-              </Text>
-            </View>
+        <View
+          style={[
+            styles.card,
+            shadows.cardRaised,
+            {
+              backgroundColor: ds.colors.card,
+              borderColor: ds.tones.warning.border,
+              padding: ds.sizes.cardPadding,
+              gap: ds.sizes.cardPadding,
+            },
+          ]}
+        >
+          <View style={styles.between}>
+            <Badge tone={delivery ? 'progress' : 'info'}>{kind}</Badge>
             {count > 1 ? (
-              <Pressable onPress={openHistory} hitSlop={10}>
-                <View style={styles.morePip}>
-                  <Text style={styles.morePipText}>+{count - 1} more</Text>
-                </View>
-              </Pressable>
+              <Button
+                tone="ghost"
+                size="sm"
+                accessibilityLabel={`See all ${count} visitors waiting`}
+                onPress={() => router.push('/(tabs)/visitors')}
+              >
+                {`+${count - 1} more`}
+              </Button>
             ) : null}
           </View>
 
-          {/* Identity row */}
-          <Pressable onPress={openReview} style={styles.identity}>
+          <Tappable
+            accessibilityRole="button"
+            accessibilityLabel={`${name}${top.phone ? `, ${top.phone}` : ''}. Opens full details.`}
+            onPress={() => router.push(`/visitor/review/${top.id}`)}
+            style={styles.identity}
+          >
             {top.photoUrl ? (
               <Image source={{ uri: top.photoUrl }} style={styles.photo} />
             ) : (
-              <View style={[styles.photo, styles.photoFallback]}>
+              <View style={[styles.photo, styles.center, { backgroundColor: ds.colors.muted }]}>
                 <Ionicons
-                  name={isDelivery ? 'cube' : 'person'}
+                  name={delivery ? 'cube-outline' : 'person-outline'}
                   size={28}
-                  color={palette['muted-foreground']}
+                  color={ds.colors['muted-foreground']}
                 />
               </View>
             )}
-            <View style={{ flex: 1 }}>
-              <Text style={styles.name} numberOfLines={1}>
-                {top.name || (isDelivery ? 'Delivery agent' : 'Visitor')}
+            <View style={styles.flex1}>
+              <Text variant="headline" numberOfLines={1}>
+                {name}
               </Text>
-              {top.phone ? (
-                <Text style={styles.phone} numberOfLines={1}>
-                  {top.phone}
-                </Text>
-              ) : (
-                <Text style={styles.phone}>Tap photo for full details</Text>
-              )}
+              <Text variant="caption" tone="muted" numberOfLines={1}>
+                {top.phone || 'Tap for full details'}
+              </Text>
             </View>
-            <Ionicons name="chevron-forward" size={20} color={palette['muted-foreground']} />
-          </Pressable>
+            <Ionicons name="chevron-forward" size={20} color={ds.colors['muted-foreground']} />
+          </Tappable>
 
-          {/* Action buttons — stacked vertically, full-width. Stacking
-              guarantees both labels fit on the narrowest phones and gives a
-              ≥56px tap target per industry-standard accessibility minimums.
-              Order matches typical reading: APPROVE first (most common, top),
-              then Leave (deliveries only), then REJECT (destructive, bottom). */}
-          <View style={styles.actions}>
-            <Tappable
+          {/* Stacked, full width: every label fits the narrowest phone at
+              senior size, and each is a full-height target. Approve first,
+              the destructive choice last. */}
+          <View style={{ gap: ds.sizes.sectionGap / 2 }}>
+            <Button
+              size="lg"
+              fullWidth
+              icon="checkmark-circle-outline"
+              loading={busy('APPROVE')}
+              disabled={decide.isPending}
+              accessibilityLabel={`Let ${name} in`}
               onPress={() => decide.mutate('APPROVE')}
-              disabled={!!busy}
-              accessibilityRole="button"
-              accessibilityLabel="Approve visitor"
-              style={[styles.actionBtn, styles.approveBtn, busy === 'APPROVE' && { opacity: 0.6 }]}
-              pressedStyle={{ opacity: 0.88 }}
             >
-              <Ionicons name="checkmark-circle" size={20} color="#FFFFFF" />
-              <Text style={styles.approveText}>
-                {isDelivery ? 'Approve & let them up' : 'Approve entry'}
-              </Text>
-            </Tappable>
-            {isDelivery ? (
-              <Tappable
+              {delivery ? 'Let them in' : 'Approve entry'}
+            </Button>
+            {/* Only a delivery can be left at the desk; a guest has no such option. */}
+            {delivery ? (
+              <Button
+                size="lg"
+                tone="secondary"
+                fullWidth
+                icon="cube-outline"
+                loading={busy('LEAVE_AT_SECURITY')}
+                disabled={decide.isPending}
                 onPress={() => decide.mutate('LEAVE_AT_SECURITY')}
-                disabled={!!busy}
-                accessibilityRole="button"
-                accessibilityLabel="Leave at security"
-                style={[
-                  styles.actionBtn,
-                  styles.leaveBtn,
-                  busy === 'LEAVE_AT_SECURITY' && { opacity: 0.6 },
-                ]}
-                pressedStyle={{ opacity: 0.88 }}
               >
-                <Ionicons name="arrow-down-circle" size={20} color="#FFFFFF" />
-                <Text style={styles.leaveText}>Leave at security</Text>
-              </Tappable>
+                Leave it at security
+              </Button>
             ) : null}
-            <Tappable
+            <Button
+              size="lg"
+              tone="destructive"
+              fullWidth
+              icon="close-circle-outline"
+              loading={busy('REJECT')}
+              disabled={decide.isPending}
+              accessibilityLabel={`Turn ${name} away`}
               onPress={() => decide.mutate('REJECT')}
-              disabled={!!busy}
-              accessibilityRole="button"
-              accessibilityLabel="Reject visitor"
-              style={[styles.actionBtn, styles.rejectBtn, busy === 'REJECT' && { opacity: 0.6 }]}
-              pressedStyle={{ opacity: 0.88 }}
             >
-              <Ionicons name="close-circle" size={20} color="#FFFFFF" />
-              <Text style={styles.rejectText}>Reject</Text>
-            </Tappable>
+              {delivery ? 'Turn away' : 'Deny entry'}
+            </Button>
           </View>
         </View>
       </Animated.View>
@@ -221,99 +213,17 @@ export function PendingVisitorsPill() {
   );
 }
 
-const APPROVE_GREEN = '#16A34A';
-const LEAVE_AMBER = '#D97706';
-const REJECT_RED = '#B91C1C';
-
 const styles = StyleSheet.create({
-  wrap: {
-    position: 'absolute',
-    left: 12,
-    right: 12,
-    zIndex: 50,
-  },
-  card: {
-    backgroundColor: palette.card,
-    borderRadius: 20,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: '#FDE68A',
-    shadowColor: '#0F172A',
-    shadowOpacity: 0.22,
-    shadowRadius: 22,
-    shadowOffset: { width: 0, height: 10 },
-    elevation: 12,
-  },
-  headerStrip: {
+  wrap: { position: 'absolute', left: 12, right: 12, zIndex: 50 },
+  card: { borderRadius: radiusRoles.panel, borderWidth: 1 },
+  between: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 10,
-  },
-  typeChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 999,
-    maxWidth: '70%',
-  },
-  typeChipText: { fontSize: 10, fontWeight: '800', letterSpacing: 0.8 },
-  morePip: {
-    backgroundColor: palette.muted,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 999,
-  },
-  morePipText: { fontSize: 11, fontWeight: '700', color: palette['muted-foreground'] },
-  identity: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    marginBottom: 12,
-  },
-  photo: {
-    width: 56,
-    height: 56,
-    borderRadius: 12,
-    backgroundColor: palette.muted,
-  },
-  photoFallback: { alignItems: 'center', justifyContent: 'center' },
-  name: { fontSize: 16, fontWeight: '700', color: palette.foreground },
-  phone: { fontSize: 12, color: palette['muted-foreground'], marginTop: 2 },
-  actions: { gap: 10 },
-  actionBtn: {
-    width: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
     gap: 8,
-    minHeight: 56,
-    borderRadius: 14,
-    paddingHorizontal: 16,
   },
-  approveBtn: {
-    backgroundColor: APPROVE_GREEN,
-    shadowColor: APPROVE_GREEN,
-    shadowOpacity: 0.32,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 3,
-  },
-  approveText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
-  leaveBtn: { backgroundColor: LEAVE_AMBER },
-  leaveText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
-  // Reject is a filled destructive button (matches Approve weight) — outlined
-  // earlier looked optional next to the green CTA. Filled red is the
-  // industry-standard for destructive primary action.
-  rejectBtn: {
-    backgroundColor: REJECT_RED,
-    shadowColor: REJECT_RED,
-    shadowOpacity: 0.28,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 3,
-  },
-  rejectText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
+  identity: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  photo: { width: PHOTO, height: PHOTO, borderRadius: radiusRoles.control },
+  center: { alignItems: 'center', justifyContent: 'center' },
+  flex1: { flex: 1 },
 });
