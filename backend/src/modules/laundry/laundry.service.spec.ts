@@ -1,4 +1,4 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { LaundryBookingStatus } from '@prisma/client';
 
@@ -131,6 +131,95 @@ describe('LaundryService — cross-tenant guard', () => {
       await expect(
         service.updateStatus('b1', 'soc-1', LaundryBookingStatus.DELIVERED),
       ).rejects.toThrow(ForbiddenException);
+    });
+  });
+
+  /**
+   * Booking a slot. What would make these fail: offering or accepting a time
+   * that has already passed today, or a slot someone else holds — the slot
+   * list hid a taken slot but a booking for it went straight through.
+   */
+  describe('slots and booking', () => {
+    // Monday 7 Dec 2026, 12:30 pm in India.
+    const NOW = new Date('2026-12-07T07:00:00.000Z');
+    beforeEach(() => {
+      jest.useFakeTimers({ now: NOW, doNotFake: ['nextTick', 'setImmediate'] });
+      mockPrisma.resident.findUnique.mockResolvedValue({
+        id: 'r1',
+        user: { societyId: 'soc-1' },
+      });
+      mockPrisma.laundryBooking.findMany.mockResolvedValue([]);
+      mockPrisma.laundryBooking.findFirst = jest.fn().mockResolvedValue(null);
+      mockPrisma.laundryBooking.create.mockImplementation(async ({ data }: any) => ({
+        id: 'b9',
+        ...data,
+      }));
+    });
+    afterEach(() => jest.useRealTimers());
+
+    it("offers only today's slots that are still to come", async () => {
+      await expect(service.getSlots('soc-1', '2026-12-07')).resolves.toEqual(['14:00', '16:00']);
+      await expect(service.getSlots('soc-1', '2026-12-08')).resolves.toEqual([
+        '09:00',
+        '11:00',
+        '14:00',
+        '16:00',
+      ]);
+    });
+
+    it('offers no slots on a day that has passed', async () => {
+      await expect(service.getSlots('soc-1', '2026-12-06')).resolves.toEqual([]);
+    });
+
+    it('books a free slot that is still to come', async () => {
+      const booked = await service.createBooking('u1', 'soc-1', {
+        date: '2026-12-07',
+        timeSlot: '14:00',
+        type: 'WASH_AND_FOLD',
+      });
+      expect(booked).toMatchObject({ date: '2026-12-07', timeSlot: '14:00' });
+    });
+
+    it('refuses a time that has passed', async () => {
+      await expect(
+        service.createBooking('u1', 'soc-1', {
+          date: '2026-12-07',
+          timeSlot: '09:00',
+          type: 'WASH_AND_FOLD',
+        }),
+      ).rejects.toMatchObject({ response: { code: 'SLOT_PASSED' } });
+      expect(mockPrisma.laundryBooking.create).not.toHaveBeenCalled();
+    });
+
+    it('refuses a time that is not one of the slots', async () => {
+      await expect(
+        service.createBooking('u1', 'soc-1', {
+          date: '2026-12-08',
+          timeSlot: '03:00',
+          type: 'WASH_AND_FOLD',
+        }),
+      ).rejects.toMatchObject({ response: { code: 'SLOT_INVALID' } });
+      expect(mockPrisma.laundryBooking.create).not.toHaveBeenCalled();
+    });
+
+    it('refuses a slot someone in the society already holds', async () => {
+      mockPrisma.laundryBooking.findFirst.mockResolvedValue({ id: 'b1' });
+      await expect(
+        service.createBooking('u1', 'soc-1', {
+          date: '2026-12-08',
+          timeSlot: '11:00',
+          type: 'WASH_AND_FOLD',
+        }),
+      ).rejects.toThrow(ConflictException);
+      expect(mockPrisma.laundryBooking.findFirst).toHaveBeenCalledWith({
+        where: {
+          societyId: 'soc-1',
+          scheduledAt: new Date('2026-12-08T05:30:00.000Z'),
+          status: { not: LaundryBookingStatus.CANCELLED },
+        },
+        select: { id: true },
+      });
+      expect(mockPrisma.laundryBooking.create).not.toHaveBeenCalled();
     });
   });
 });
