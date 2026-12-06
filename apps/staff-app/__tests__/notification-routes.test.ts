@@ -56,6 +56,14 @@ describe('categoryOf / visuals', () => {
     expect(visualForNotification('nonsense').icon).toBe('notifications');
   });
 
+  it('colours by design-system tone, so an SOS reads as danger and a task as info', () => {
+    expect(visualForNotification('emergency_sos').tone).toBe('danger');
+    expect(visualForNotification('SOS_TRIGGERED').tone).toBe('danger');
+    expect(visualForNotification('staff_tasks').tone).toBe('info');
+    expect(visualForNotification('payments').tone).toBe('success');
+    expect(visualForNotification('nonsense').tone).toBe('neutral');
+  });
+
   it('flags emergencies', () => {
     expect(isEmergencyNotification('sos')).toBe(true);
     expect(isEmergencyNotification('staff_tasks')).toBe(false);
