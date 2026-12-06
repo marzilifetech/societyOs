@@ -1,8 +1,10 @@
 'use client';
 
-import { ArrowLeft, ArrowRight, Building2, ShieldCheck, Headphones, Layers } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Building2, Headphones, Layers, ShieldCheck } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useState, type FormEvent } from 'react';
+
+import { Banner, Button, Heading, Text, TextField, TextLink } from '@marzi/ui-web';
 
 import {
   unwrapApiEnvelope,
@@ -10,8 +12,8 @@ import {
   type AdminVerifyOtpPayload,
 } from '@societyos/api-client';
 
-import { Button, Field, Input } from '@/components/primitives';
 import { api } from '@/lib/api';
+import { nationalNumber, spacedNumber } from '@/lib/phone-input';
 import { useAuthStore } from '@/store/auth.store';
 
 type Step = 'phone' | 'otp' | '2fa';
@@ -34,8 +36,6 @@ type PendingAdminTotp = {
   otp: string;
   societyId: string;
 };
-
-const STEP_ORDER: Step[] = ['phone', 'otp', '2fa'];
 
 const VALUE_PROPS: Array<{
   icon: React.ComponentType<{ className?: string }>;
@@ -97,7 +97,13 @@ function LoginPageInner() {
     }
   }, []);
 
-  const handleSendOtp = async (e: React.FormEvent) => {
+  // Each step's field takes focus when the step appears: the button that led
+  // here has gone, and focus must not fall back to the top of the page.
+  useEffect(() => {
+    document.getElementById(`login-${step}`)?.focus();
+  }, [step]);
+
+  const handleSendOtp = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
     if (!SOCIETY_ID) {
@@ -130,7 +136,7 @@ function LoginPageInner() {
     }
   };
 
-  const handleVerify = async (e: React.FormEvent) => {
+  const handleVerify = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
     if (!SOCIETY_ID) {
@@ -172,7 +178,7 @@ function LoginPageInner() {
     }
   };
 
-  const handle2fa = async (e: React.FormEvent) => {
+  const handle2fa = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
     setLoading(true);
@@ -209,95 +215,75 @@ function LoginPageInner() {
     }
   };
 
-  const stepIndex = STEP_ORDER.indexOf(step);
-
   return (
-    <div className="flex min-h-screen bg-gray-50">
-      {/* Brand panel — hidden on small screens. Solid magenta with a subtle
-          diagonal pattern overlay; intentionally low-key so the form is the
-          centre of attention. */}
-      <aside className="relative hidden w-[42%] overflow-hidden bg-primary-700 text-white lg:flex xl:w-[44%]">
-        <div
-          aria-hidden
-          className="absolute inset-0 opacity-[0.08]"
-          style={{
-            backgroundImage: 'radial-gradient(circle at 1px 1px, white 1px, transparent 0)',
-            backgroundSize: '24px 24px',
-          }}
-        />
-        <div className="relative flex w-full flex-col justify-between p-12 xl:p-16">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/10 backdrop-blur-sm">
-              <Layers className="h-5 w-5" />
-            </div>
-            <span className="text-[15px] font-semibold tracking-tight">SocietyOS</span>
+    <div className="flex min-h-screen bg-background text-foreground">
+      {/* The brand on a maroon band, as on the website. Wide screens only; the
+          form is the point of the page. */}
+      <aside className="hidden w-[42%] flex-col justify-between bg-primary p-12 text-primary-foreground lg:flex xl:w-[44%] xl:p-16">
+        <div className="flex items-center gap-3">
+          <div
+            aria-hidden="true"
+            className="flex size-10 items-center justify-center rounded-control bg-primary-foreground/10 [&_svg]:size-5"
+          >
+            <Layers />
           </div>
-
-          <div className="max-w-md">
-            <h1 className="text-[42px] font-semibold leading-[1.05] tracking-tight xl:text-[48px]">
-              The control room for your community.
-            </h1>
-            <p className="mt-5 text-[15px] leading-relaxed text-white/75">
-              Operate every society you manage from one calm dashboard — residents, staff, billing,
-              and emergencies, all in one place.
-            </p>
-          </div>
-
-          <ul className="max-w-md space-y-5">
-            {VALUE_PROPS.map(({ icon: Icon, title, body }) => (
-              <li key={title} className="flex gap-3.5">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 backdrop-blur-sm">
-                  <Icon className="h-4 w-4" />
-                </div>
-                <div>
-                  <p className="text-[14px] font-medium">{title}</p>
-                  <p className="mt-0.5 text-[13px] leading-relaxed text-white/70">{body}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <Text as="span" variant="headline">
+            SocietyOS
+          </Text>
         </div>
+
+        <div className="max-w-md">
+          <Heading level={1} className="text-display text-primary-band-foreground">
+            The control room for your community.
+          </Heading>
+          <Text variant="body" className="mt-5 text-primary-foreground/80">
+            Operate every society you manage from one calm dashboard — residents, staff, billing,
+            and emergencies, all in one place.
+          </Text>
+        </div>
+
+        <ul className="flex max-w-md flex-col gap-5">
+          {VALUE_PROPS.map(({ icon: Icon, title, body }) => (
+            <li key={title} className="flex gap-4">
+              <div
+                aria-hidden="true"
+                className="flex size-10 shrink-0 items-center justify-center rounded-control bg-primary-foreground/10 [&_svg]:size-5"
+              >
+                <Icon />
+              </div>
+              <div>
+                <Text variant="bodyStrong">{title}</Text>
+                <Text variant="caption" className="mt-0.5 text-primary-foreground/80">
+                  {body}
+                </Text>
+              </div>
+            </li>
+          ))}
+        </ul>
       </aside>
 
-      {/* Form panel */}
       <main className="flex flex-1 items-center justify-center p-6 sm:p-10">
-        <div className="w-full max-w-[400px]">
-          {/* Compact mobile-only brand mark */}
-          <div className="mb-8 flex items-center gap-2 lg:hidden">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-700 text-white">
-              <Layers className="h-4 w-4" />
+        <div className="flex w-full max-w-md flex-col gap-6">
+          {/* The brand, on a narrow screen where the band is hidden. */}
+          <div className="flex items-center gap-2 lg:hidden">
+            <div
+              aria-hidden="true"
+              className="flex size-10 items-center justify-center rounded-control bg-primary text-primary-foreground [&_svg]:size-5"
+            >
+              <Layers />
             </div>
-            <span className="text-[14px] font-semibold tracking-tight text-gray-950">
+            <Text as="span" variant="headline">
               SocietyOS
-            </span>
+            </Text>
           </div>
 
           {sessionExpired && (
-            <div className="mb-6 rounded-lg border border-amber-200 bg-amber-50 p-3">
-              <p className="text-[13px] leading-snug text-amber-900">
-                Your session ended automatically. Sign in again to continue.
-              </p>
-            </div>
+            <Banner
+              tone="info"
+              title="Your session ended"
+              body="You were signed out automatically. Sign in again to carry on."
+            />
           )}
-
-          {/* Step indicator — three dots, current is filled */}
-          <div className="mb-6 flex items-center gap-2" aria-label={`Step ${stepIndex + 1} of 3`}>
-            {STEP_ORDER.map((s, i) => (
-              <span
-                key={s}
-                className={`h-1 rounded-full transition-all ${
-                  i === stepIndex
-                    ? 'w-8 bg-primary-700'
-                    : i < stepIndex
-                      ? 'w-8 bg-primary-200'
-                      : 'w-4 bg-gray-200'
-                }`}
-              />
-            ))}
-            <span className="ml-auto text-[12px] font-medium text-gray-500">
-              {stepIndex + 1} of 3
-            </span>
-          </div>
 
           {step === 'phone' && (
             <PhoneStep
@@ -343,33 +329,46 @@ function LoginPageInner() {
             />
           )}
 
-          <p className="mt-8 text-center text-[12px] text-gray-500">
-            Trouble signing in? Reach the platform team at{' '}
-            <a className="text-gray-700 underline" href="mailto:platform@marzitech.in">
-              platform@marzitech.in
-            </a>
-          </p>
+          <Text variant="caption" tone="muted" className="text-center">
+            Trouble signing in? Write to the platform team at{' '}
+            <TextLink href="mailto:platform@marzitech.in">platform@marzitech.in</TextLink>
+          </Text>
         </div>
       </main>
     </div>
   );
 }
 
-// ──────────────────────────────────────────────────────────────────────────────
-// Step components — kept inline rather than separate files because the login
-// page is the only consumer and the steps share visual identity.
-// ──────────────────────────────────────────────────────────────────────────────
+// The steps share one look and have one consumer, so they live here.
 
 function StepHeader({ title, subtitle }: { title: string; subtitle: string }) {
   return (
-    <div className="mb-6">
-      <h2 className="text-[24px] font-semibold leading-tight tracking-tight text-gray-950">
+    <div className="flex flex-col gap-2">
+      <Heading level={2} className="text-title-1">
         {title}
-      </h2>
-      <p className="mt-1.5 text-[14px] leading-relaxed text-gray-500">{subtitle}</p>
+      </Heading>
+      <Text variant="body" tone="muted">
+        {subtitle}
+      </Text>
     </div>
   );
 }
+
+function BackButton({ onPress, children }: { onPress: () => void; children: string }) {
+  return (
+    <div>
+      <Button tone="ghost" size="sm" icon={<ArrowLeft />} onPress={onPress} className="-ml-4">
+        {children}
+      </Button>
+    </div>
+  );
+}
+
+type StepProps = {
+  loading: boolean;
+  error: string;
+  onSubmit: (e: FormEvent) => void;
+};
 
 function PhoneStep({
   phone,
@@ -377,47 +376,35 @@ function PhoneStep({
   loading,
   error,
   onSubmit,
-}: {
-  phone: string;
-  setPhone: (v: string) => void;
-  loading: boolean;
-  error: string;
-  onSubmit: (e: React.FormEvent) => void;
-}) {
+}: StepProps & { phone: string; setPhone: (v: string) => void }) {
   return (
-    <form onSubmit={onSubmit} className="space-y-5">
+    <form onSubmit={onSubmit} className="flex flex-col gap-6" noValidate>
       <StepHeader
         title="Sign in"
-        subtitle="Enter your registered mobile number. We'll send you a one-time code."
+        subtitle="Enter your registered mobile number. We’ll send you a one-time code."
       />
-
-      <Field label="Mobile number" required error={error || undefined}>
-        <div className="flex h-9 overflow-hidden rounded-lg border border-gray-300 bg-white transition-colors focus-within:border-gray-900 focus-within:ring-4 focus-within:ring-gray-200">
-          <span className="flex items-center border-r border-gray-300 bg-gray-50 px-3 text-[13px] font-medium text-gray-500">
-            +91
-          </span>
-          <input
-            type="tel"
-            inputMode="numeric"
-            autoComplete="tel-national"
-            placeholder="10-digit number"
-            className="flex-1 px-3 text-sm text-gray-900 outline-none placeholder:text-gray-400"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-            autoFocus
-          />
-        </div>
-      </Field>
-
+      <TextField
+        id="login-phone"
+        label="Mobile number"
+        prefix="+91"
+        keyboardType="phone-pad"
+        autoComplete="tel-national"
+        placeholder="10-digit number"
+        value={phone}
+        onChangeText={(v) => setPhone(nationalNumber(v))}
+        error={error || undefined}
+        required
+      />
       <Button
         type="submit"
+        size="lg"
         fullWidth
-        size="md"
         loading={loading}
         disabled={phone.length !== 10}
-        trailingIcon={!loading ? <ArrowRight className="h-4 w-4" /> : undefined}
+        icon={<ArrowRight />}
+        iconPosition="trailing"
       >
-        {loading ? 'Sending OTP…' : 'Continue'}
+        {loading ? 'Sending the code…' : 'Continue'}
       </Button>
     </form>
   );
@@ -433,73 +420,54 @@ function OtpStep({
   onSubmit,
   onResend,
   onBack,
-}: {
+}: StepProps & {
   phone: string;
   otp: string;
   setOtp: (v: string) => void;
-  loading: boolean;
-  error: string;
   resendCountdown: number;
-  onSubmit: (e: React.FormEvent) => void;
   onResend: () => void;
   onBack: () => void;
 }) {
   return (
-    <form onSubmit={onSubmit} className="space-y-5">
-      <button
-        type="button"
-        onClick={onBack}
-        className="mb-1 inline-flex items-center gap-1.5 text-[13px] text-gray-500 transition-colors hover:text-gray-900"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" /> Change number
-      </button>
-
+    <form onSubmit={onSubmit} className="flex flex-col gap-6" noValidate>
+      <BackButton onPress={onBack}>Change number</BackButton>
       <StepHeader
         title="Enter the code"
-        subtitle={`A 4-digit OTP was sent to +91 ${phone.slice(0, 5)} ${phone.slice(5)}.`}
+        subtitle={`We sent a 4-digit code to ${spacedNumber(phone)}.`}
       />
-
-      <Field label="One-time code" required error={error || undefined}>
-        <div className="relative">
-          <input
-            type="text"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            placeholder="••••"
-            maxLength={4}
-            className="h-14 w-full rounded-lg border border-gray-300 bg-white text-center text-[28px] font-semibold tracking-[0.4em] text-gray-900 outline-none transition-colors placeholder:text-gray-300 focus:border-gray-900 focus:ring-4 focus:ring-gray-200"
-            value={otp}
-            onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 4))}
-            autoFocus
-          />
-        </div>
-      </Field>
-
-      <div className="flex items-center justify-between text-[12px]">
-        <span className="text-gray-500">Didn&apos;t receive it?</span>
+      <TextField
+        id="login-otp"
+        label="One-time code"
+        keyboardType="number-pad"
+        autoComplete="one-time-code"
+        maxLength={4}
+        value={otp}
+        onChangeText={(v) => setOtp(v.replace(/\D/g, '').slice(0, 4))}
+        error={error || undefined}
+        required
+      />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Text variant="caption" tone="muted">
+          Didn’t get it?
+        </Text>
         {resendCountdown > 0 ? (
-          <span className="text-gray-400">Resend in {resendCountdown}s</span>
+          <Text variant="caption" tone="muted" testID="resend-countdown">
+            You can ask again in {resendCountdown}s
+          </Text>
         ) : (
-          <button
-            type="button"
-            onClick={onResend}
-            disabled={loading}
-            className="font-medium text-gray-900 hover:underline disabled:opacity-40"
-          >
-            Resend OTP
-          </button>
+          <TextLink onPress={onResend}>Send the code again</TextLink>
         )}
       </div>
-
       <Button
         type="submit"
+        size="lg"
         fullWidth
-        size="md"
         loading={loading}
         disabled={otp.length !== 4}
-        trailingIcon={!loading ? <ArrowRight className="h-4 w-4" /> : undefined}
+        icon={<ArrowRight />}
+        iconPosition="trailing"
       >
-        {loading ? 'Verifying…' : 'Verify & sign in'}
+        {loading ? 'Checking…' : 'Verify and sign in'}
       </Button>
     </form>
   );
@@ -512,52 +480,35 @@ function TotpStep({
   error,
   onSubmit,
   onBack,
-}: {
-  code: string;
-  setCode: (v: string) => void;
-  loading: boolean;
-  error: string;
-  onSubmit: (e: React.FormEvent) => void;
-  onBack: () => void;
-}) {
+}: StepProps & { code: string; setCode: (v: string) => void; onBack: () => void }) {
   return (
-    <form onSubmit={onSubmit} className="space-y-5">
-      <button
-        type="button"
-        onClick={onBack}
-        className="mb-1 inline-flex items-center gap-1.5 text-[13px] text-gray-500 transition-colors hover:text-gray-900"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" /> Back
-      </button>
-
+    <form onSubmit={onSubmit} className="flex flex-col gap-6" noValidate>
+      <BackButton onPress={onBack}>Back</BackButton>
       <StepHeader
         title="Two-factor code"
         subtitle="Enter the 6-digit code from your authenticator app."
       />
-
-      <Field label="Authenticator code" required error={error || undefined}>
-        <input
-          type="text"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          placeholder="••••••"
-          maxLength={6}
-          className="h-14 w-full rounded-lg border border-gray-300 bg-white text-center text-[28px] font-semibold tracking-[0.4em] text-gray-900 outline-none transition-colors placeholder:text-gray-300 focus:border-gray-900 focus:ring-4 focus:ring-gray-200"
-          value={code}
-          onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-          autoFocus
-        />
-      </Field>
-
+      <TextField
+        id="login-2fa"
+        label="Authenticator code"
+        keyboardType="number-pad"
+        autoComplete="one-time-code"
+        maxLength={6}
+        value={code}
+        onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))}
+        error={error || undefined}
+        required
+      />
       <Button
         type="submit"
+        size="lg"
         fullWidth
-        size="md"
         loading={loading}
         disabled={code.length !== 6}
-        trailingIcon={!loading ? <ShieldCheck className="h-4 w-4" /> : undefined}
+        icon={<ShieldCheck />}
+        iconPosition="trailing"
       >
-        {loading ? 'Verifying…' : 'Verify & sign in'}
+        {loading ? 'Checking…' : 'Verify and sign in'}
       </Button>
     </form>
   );
