@@ -41,6 +41,9 @@
     "src/contexts/**",
     "src/hooks/**",
     "src/lib/notification-routes.ts",
-    "src/store/**"
+    "src/store/**",
+    "src/lib/notifications.ts",
+    "src/components/BootScreen.tsx",
+    "src/lib/upload.ts"
   ]
 }
