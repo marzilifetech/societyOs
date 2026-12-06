@@ -4,7 +4,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { FileText, ExternalLink, Trash2 } from 'lucide-react';
 import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { toast } from 'sonner';
+
+import { showToast } from '@marzi/ui-web';
 
 import { CareHeader, CareBody } from '@/components/care/chrome';
 import { Button, Modal, cn } from '@/components/primitives';
@@ -49,10 +50,11 @@ export default function RecordDetailPage() {
     mutationFn: () => careApi.delete(`/health/records/${id}`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['health-records'] });
-      toast.success('Record deleted');
+      showToast({ message: 'Record deleted', tone: 'success' });
       router.back();
     },
-    onError: (err: Error) => toast.error(err.message ?? 'Could not delete record.'),
+    onError: (err: Error) =>
+      showToast({ message: err.message ?? 'Could not delete record.', tone: 'danger' }),
   });
 
   return (

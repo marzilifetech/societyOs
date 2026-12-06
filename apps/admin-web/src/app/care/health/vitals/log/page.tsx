@@ -3,7 +3,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
-import { toast } from 'sonner';
+
+import { showToast } from '@marzi/ui-web';
 
 import { CareHeader, CareBody } from '@/components/care/chrome';
 import { Button, Field, Textarea, cn } from '@/components/primitives';
@@ -29,16 +30,17 @@ function LogVitalInner() {
       qc.invalidateQueries({ queryKey: ['vitals'] });
       qc.invalidateQueries({ queryKey: ['vitals-history'] });
       qc.invalidateQueries({ queryKey: ['health-today'] });
-      toast.success('Reading saved');
+      showToast({ message: 'Reading saved', tone: 'success' });
       router.back();
     },
-    onError: (err: Error) => toast.error(err.message ?? 'Could not save reading.'),
+    onError: (err: Error) =>
+      showToast({ message: err.message ?? 'Could not save reading.', tone: 'danger' }),
   });
 
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!value.trim()) {
-      toast.error('Please enter a value.');
+      showToast({ message: 'Please enter a value.', tone: 'danger' });
       return;
     }
     mutate();

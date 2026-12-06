@@ -4,7 +4,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { UploadCloud, CheckCircle2, FileText, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
-import { toast } from 'sonner';
+
+import { showToast } from '@marzi/ui-web';
 
 import { CareHeader, CareBody } from '@/components/care/chrome';
 import { Button, Field, Input, cn } from '@/components/primitives';
@@ -46,10 +47,11 @@ export default function UploadRecordPage() {
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['health-records'] });
-      toast.success('Record uploaded');
+      showToast({ message: 'Record uploaded', tone: 'success' });
       router.back();
     },
-    onError: (err: Error) => toast.error(err.message ?? 'Could not upload record.'),
+    onError: (err: Error) =>
+      showToast({ message: err.message ?? 'Could not upload record.', tone: 'danger' }),
   });
 
   const handleFile = async (file: File | undefined) => {
@@ -64,7 +66,10 @@ export default function UploadRecordPage() {
     } catch (err) {
       setFileName(null);
       setUploadedKey(null);
-      toast.error(err instanceof Error ? err.message : 'Could not upload file.');
+      showToast({
+        message: err instanceof Error ? err.message : 'Could not upload file.',
+        tone: 'danger',
+      });
     } finally {
       setUploading(false);
     }
@@ -73,15 +78,15 @@ export default function UploadRecordPage() {
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!docType) {
-      toast.error('Select a document type.');
+      showToast({ message: 'Select a document type.', tone: 'danger' });
       return;
     }
     if (!docName.trim()) {
-      toast.error('Enter a document name.');
+      showToast({ message: 'Enter a document name.', tone: 'danger' });
       return;
     }
     if (!uploadedKey) {
-      toast.error('Please choose a file.');
+      showToast({ message: 'Please choose a file.', tone: 'danger' });
       return;
     }
     mutate();

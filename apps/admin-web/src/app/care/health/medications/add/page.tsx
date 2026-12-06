@@ -3,7 +3,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { toast } from 'sonner';
+
+import { showToast } from '@marzi/ui-web';
 
 import { CareHeader, CareBody } from '@/components/care/chrome';
 import { Button, Field, Input, cn } from '@/components/primitives';
@@ -41,20 +42,21 @@ export default function AddMedicationPage() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['medications'] });
       qc.invalidateQueries({ queryKey: ['health-today'] });
-      toast.success('Medication added');
+      showToast({ message: 'Medication added', tone: 'success' });
       router.back();
     },
-    onError: (err: Error) => toast.error(err.message ?? 'Could not add medication.'),
+    onError: (err: Error) =>
+      showToast({ message: err.message ?? 'Could not add medication.', tone: 'danger' }),
   });
 
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
-      toast.error('Please enter a medication name.');
+      showToast({ message: 'Please enter a medication name.', tone: 'danger' });
       return;
     }
     if (!dosage.trim()) {
-      toast.error('Please enter a dosage.');
+      showToast({ message: 'Please enter a dosage.', tone: 'danger' });
       return;
     }
     mutate();

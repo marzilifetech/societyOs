@@ -15,7 +15,8 @@ import {
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { toast } from 'sonner';
+
+import { showToast } from '@marzi/ui-web';
 
 import { CareHeader, CareBody } from '@/components/care/chrome';
 import { Button, cn } from '@/components/primitives';
@@ -71,7 +72,8 @@ export default function MedicationsPage() {
       qc.invalidateQueries({ queryKey: ['medications'] });
       qc.invalidateQueries({ queryKey: ['health-today'] });
     },
-    onError: (err: Error) => toast.error(err.message ?? 'Could not update dose.'),
+    onError: (err: Error) =>
+      showToast({ message: err.message ?? 'Could not update dose.', tone: 'danger' }),
   });
 
   const noDoses = data ? SLOTS.every((s) => data.todayDoses[s.key].length === 0) : false;
