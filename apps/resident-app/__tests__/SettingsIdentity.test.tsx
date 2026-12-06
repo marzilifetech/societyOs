@@ -100,6 +100,16 @@ it('each row says what it is for, and goes there', async () => {
   expect(router.push).toHaveBeenCalledWith('/family');
 });
 
+it('emergency contacts can be found — nothing linked to them before', async () => {
+  renderSettings();
+  fireEvent.press(
+    await screen.findByRole('button', {
+      name: 'Emergency contacts, Family, security and national numbers',
+    }),
+  );
+  expect(router.push).toHaveBeenCalledWith('/security');
+});
+
 it('a web page opens in the in-app browser, not as an app route', async () => {
   renderSettings();
   fireEvent.press(await screen.findByRole('button', { name: /^Help & contact/ }));

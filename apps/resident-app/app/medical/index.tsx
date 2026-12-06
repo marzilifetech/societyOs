@@ -60,7 +60,7 @@ export default function MedicalScreen() {
   });
 
   const { data: contacts, refetch: refetchContacts } = useQuery<EmergencyContact[]>({
-    queryKey: ['emergency-contacts'],
+    queryKey: ['medical-emergency-contacts'],
     queryFn: () => api.get<EmergencyContact[]>('/medical/emergency-contacts'),
   });
 

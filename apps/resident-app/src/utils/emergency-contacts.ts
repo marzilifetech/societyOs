@@ -1,6 +1,13 @@
 /** Made-up numbers older servers seeded into every society; never dial them. */
 const PLACEHOLDER_PHONES = new Set(['+91-9000000099', '+91-9000000088', '+91-108', '+91-101']);
 
+/**
+ * The cache key for `GET /residents/society/emergency-contacts`, shared by the
+ * SOS and Emergency contacts screens. Nothing else may use it: the medical hub
+ * once cached a different endpoint's list under the same key.
+ */
+export const SOCIETY_CONTACTS_KEY = ['emergency-contacts'] as const;
+
 /** A society emergency number, as set by the admin in society settings. */
 export type EmergencyContact = { label: string; phone: string };
 
