@@ -1,108 +1,123 @@
 /**
- * Pins apps/resident-app/src/components/AppUpdateBanner.tsx across its move into
- * @marzi/ui-native.
+ * The resident app's update gate: apps/resident-app/src/components/AppUpdateGate.tsx,
+ * the shared ui-native gate fed by this app's update policy.
  *
- * There was no snapshot for this component before the extraction, so
- * byte-identity could not be proved the usual way. Instead these tests assert
- * the FOUR colour values this app shipped before the move, read back off the
- * rendered tree. The shared component takes them as a `palette` prop precisely
- * so the extraction moves no pixels; if someone deletes this app's override to
- * adopt the shared `info` tone, these assertions fail and say so — which is
- * the reviewable moment that change deserves.
+ * The "new version" banner used to be drawn by a shim that kept this app's
+ * old hard-coded blue. It now takes the design system's info tone — an
+ * approved visual change (see the snapshot commit). These tests pin the
+ * gate's three outcomes and the banner's behaviour.
  *
- * Dismissal is deliberately session-only: the next foreground should nudge
- * again until the user actually updates. That is asserted here so nobody
- * "fixes" it by persisting the flag.
+ * What would make these fail: a failed policy fetch blocking the app; an
+ * "immediate" policy that still lets the app through; the banner back on a
+ * colour that is not a token; a store link that crashes the shell when it
+ * cannot open; a dismissal written to storage, so the nudge never returns.
  */
+
+jest.mock('../src/hooks/useAppUpdate', () => ({ useAppUpdate: jest.fn() }));
 
 import { fireEvent, render } from '@testing-library/react-native';
 import React from 'react';
-import { Linking } from 'react-native';
+import { Linking, Text } from 'react-native';
 
-import { AppUpdateBanner } from '../src/components/AppUpdateBanner';
+import { tones } from '@marzi/tokens/native';
 
-const SURFACE = '#EAF1FD';
-const BORDER = 'rgba(29,78,216,0.16)';
-const INK = '#1D4ED8';
+import { AppUpdateGate } from '../src/components/AppUpdateGate';
+import { useAppUpdate } from '../src/hooks/useAppUpdate';
 
-const flat = (style: unknown): Record<string, unknown> =>
-  Object.assign({}, ...[style].flat(Infinity).filter(Boolean));
+const mockPolicy = useAppUpdate as jest.Mock;
 
-describe('AppUpdateBanner', () => {
+function policy(level: 'none' | 'flexible' | 'immediate', message: string | null = 'x') {
+  return { level, updateUrl: 'https://example.test/app', updateMessage: message };
+}
+
+function renderGate() {
+  return render(
+    <AppUpdateGate>
+      <Text>The app</Text>
+    </AppUpdateGate>,
+  );
+}
+
+describe('AppUpdateGate', () => {
   beforeEach(() => {
     jest.restoreAllMocks();
     jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
   });
 
-  it('renders the server message', () => {
-    const { getByText } = render(
-      <AppUpdateBanner url="https://example.test/app" message="Version 2 is out" />,
-    );
+  it('shows the app alone while the policy is unknown — a failed fetch never blocks', () => {
+    mockPolicy.mockReturnValue(null);
+    const { getByText, queryByLabelText } = renderGate();
+    expect(getByText('The app')).toBeTruthy();
+    expect(queryByLabelText(/tap to update/i)).toBeNull();
+  });
+
+  it('asks for this app’s policy', () => {
+    mockPolicy.mockReturnValue(null);
+    renderGate();
+    expect(mockPolicy).toHaveBeenCalledWith('resident');
+  });
+
+  it('replaces the app with the update screen when the update is required', () => {
+    mockPolicy.mockReturnValue(policy('immediate', null));
+    const { getByText, queryByText } = renderGate();
+    expect(queryByText('The app')).toBeNull();
+    expect(getByText('Please update the app')).toBeTruthy();
+  });
+});
+
+describe('the update banner', () => {
+  beforeEach(() => {
+    jest.restoreAllMocks();
+    jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+  });
+
+  it('sits above the app with the server message', () => {
+    mockPolicy.mockReturnValue(policy('flexible', 'Version 2 is out'));
+    const { getByText } = renderGate();
     expect(getByText('Version 2 is out')).toBeTruthy();
+    expect(getByText('The app')).toBeTruthy();
   });
 
   it('falls back to default copy when the server sends none', () => {
-    const { getByText } = render(<AppUpdateBanner url="https://example.test/app" message={null} />);
+    mockPolicy.mockReturnValue(policy('flexible', null));
+    const { getByText } = renderGate();
     expect(getByText(/newer version is ready/i)).toBeTruthy();
   });
 
-  it('keeps this app’s four colour values across the extraction', () => {
-    const tree = render(
-      <AppUpdateBanner url="https://example.test/app" message="x" />,
-    ).toJSON() as {
-      props: Record<string, unknown>;
-      children: Array<{ props: Record<string, unknown> }>;
-    };
-
-    expect(flat(tree.props.style).backgroundColor).toBe(SURFACE);
-    const row = flat(tree.children[0].props.style);
-    expect(row.backgroundColor).toBe(SURFACE);
-    expect(row.borderBottomColor).toBe(BORDER);
-    // The label and both glyphs share `ink`.
-    expect(JSON.stringify(tree)).toContain(INK);
+  it('is drawn in the design system’s info tone', () => {
+    mockPolicy.mockReturnValue(policy('flexible'));
+    const json = JSON.stringify(renderGate().toJSON());
+    expect(json).toContain(tones.info.surface);
+    expect(json).toContain(tones.info.border);
+    expect(json).toContain(tones.info.ink);
+    // The old shim's own surface and border are gone (its ink equalled the tone's).
+    expect(json).not.toContain('#EAF1FD');
+    expect(json).not.toContain('rgba(29,78,216,0.16)');
   });
 
-  it('sits above the network banner, so the more critical fix is seen first', () => {
-    const tree = render(
-      <AppUpdateBanner url="https://example.test/app" message="x" />,
-    ).toJSON() as { props: Record<string, unknown> };
-    // 8500 vs the navigator's 8000.
-    expect(flat(tree.props.style).zIndex).toBe(8500);
-  });
-
-  it('opens the store URL when the row is tapped', () => {
-    const { getByLabelText } = render(
-      <AppUpdateBanner url="https://example.test/app" message="x" />,
-    );
+  it('opens the store when tapped, and survives a store link that will not open', () => {
+    mockPolicy.mockReturnValue(policy('flexible'));
+    const { getByLabelText } = renderGate();
     fireEvent.press(getByLabelText(/tap to update/i));
     expect(Linking.openURL).toHaveBeenCalledWith('https://example.test/app');
-  });
 
-  it('swallows a failed openURL rather than crashing the shell', () => {
     jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('no handler'));
-    const { getByLabelText } = render(<AppUpdateBanner url="not-a-url" message="x" />);
     expect(() => fireEvent.press(getByLabelText(/tap to update/i))).not.toThrow();
   });
 
   it('hides for this session when dismissed, and does not persist it', () => {
-    const { getByLabelText, toJSON } = render(
-      <AppUpdateBanner url="https://example.test/app" message="x" />,
-    );
-    fireEvent.press(getByLabelText(/dismiss update notice/i));
-    expect(toJSON()).toBeNull();
+    mockPolicy.mockReturnValue(policy('flexible'));
+    const first = renderGate();
+    fireEvent.press(first.getByLabelText(/dismiss update notice/i));
+    expect(first.queryByLabelText(/tap to update/i)).toBeNull();
+    expect(first.getByText('The app')).toBeTruthy();
 
-    // A fresh mount is a fresh session: the nudge comes back. Dismissal is
-    // intentionally NOT written to storage.
-    expect(
-      render(<AppUpdateBanner url="https://example.test/app" message="x" />).toJSON(),
-    ).not.toBeNull();
+    // A fresh mount is a fresh session: the nudge comes back.
+    expect(renderGate().getByLabelText(/tap to update/i)).toBeTruthy();
   });
 
   it('renders a snapshot', () => {
-    expect(
-      render(
-        <AppUpdateBanner url="https://example.test/app" message="Update available" />,
-      ).toJSON(),
-    ).toMatchSnapshot();
+    mockPolicy.mockReturnValue(policy('flexible', 'Update available'));
+    expect(renderGate().toJSON()).toMatchSnapshot();
   });
 });

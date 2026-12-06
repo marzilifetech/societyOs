@@ -61,6 +61,9 @@ jest.mock('@tanstack/react-query', () => ({
   useMutation: () => ({ mutate: jest.fn(), isPending: false }),
   QueryClient: jest.fn(),
   QueryClientProvider: ({ children }: any) => children,
+  // The real one: ErrorCard reads it to tell "offline" from "failed", and a
+  // test drives it with onlineManager.setOnline().
+  onlineManager: jest.requireActual('@tanstack/react-query').onlineManager,
 }));
 
 // Vector icons rely on expo-font which needs native registration we don't have
