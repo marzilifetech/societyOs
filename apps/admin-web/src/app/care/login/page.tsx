@@ -1,19 +1,31 @@
 'use client';
 
-import { ArrowLeft, ArrowRight, HeartPulse, Search, Building2, Check } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Building2, Check, HeartPulse } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useState, type FormEvent } from 'react';
+
+import {
+  Banner,
+  Button,
+  Card,
+  EmptyState,
+  Heading,
+  Spinner,
+  Text,
+  TextField,
+  TextLink,
+} from '@marzi/ui-web';
 
 import { isVerifyOtpTotpChallenge, type VerifyOtpPayload } from '@societyos/api-client';
 
 import { BackButton } from '@/components/care/chrome';
-import { Button, Field } from '@/components/primitives';
 import { careApi } from '@/lib/care-api';
+import { filterSocieties, type SocietyOption } from '@/lib/care-login';
 import { returnToResidentApp, useInResidentApp } from '@/lib/care-shell';
+import { nationalNumber, spacedNumber } from '@/lib/phone-input';
 import { useCareAuth } from '@/store/care-auth.store';
 
 type Step = 'society' | 'phone' | 'otp';
-type SocietyOption = { id: string; name: string; city?: string };
 
 const FALLBACK_SOCIETY_ID = process.env.NEXT_PUBLIC_SOCIETY_ID ?? '';
 
@@ -41,8 +53,9 @@ function CareLoginInner() {
       localStorage.removeItem('care_token');
       localStorage.removeItem('care_refresh_token');
       localStorage.removeItem('care-auth');
-    } catch {
-      /* private mode — non-fatal */
+    } catch (err) {
+      // Private mode can refuse storage; there is then no session to clear.
+      console.warn('[care] could not clear the stored session', err);
     }
   }, []);
 
@@ -74,10 +87,6 @@ function CareLoginInner() {
     return () => clearTimeout(t);
   }, [step, resend]);
 
-  const filteredSocieties = societies.filter((s) =>
-    `${s.name} ${s.city ?? ''}`.toLowerCase().includes(societySearch.trim().toLowerCase()),
-  );
-
   const sendOtp = async () => {
     if (!society) return;
     setError('');
@@ -87,13 +96,13 @@ function CareLoginInner() {
       setStep('otp');
       setResend(30);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to send OTP.');
+      setError(err instanceof Error ? err.message : 'We couldn’t send the code. Try again.');
     } finally {
       setLoading(false);
     }
   };
 
-  const verify = async (e: React.FormEvent) => {
+  const verify = async (e: FormEvent) => {
     e.preventDefault();
     if (!society) return;
     setError('');
@@ -105,7 +114,7 @@ function CareLoginInner() {
         societyId: society.id,
       });
       if (isVerifyOtpTotpChallenge(res)) {
-        setError('This number needs 2-factor sign-in, which isn’t available here.');
+        setError('This number needs two-factor sign-in, which isn’t available here.');
         return;
       }
       setAuth(res.accessToken, res.refreshToken, {
@@ -119,191 +128,244 @@ function CareLoginInner() {
       });
       router.replace('/care');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Sign-in failed.');
+      setError(err instanceof Error ? err.message : 'Sign-in failed. Try again.');
     } finally {
       setLoading(false);
     }
   };
 
+  const visible = filterSocieties(societies, societySearch);
+
   return (
-    <div className="flex min-h-screen flex-col bg-gradient-to-b from-primary-700 to-primary-800 text-white">
+    <div className="flex min-h-screen flex-col bg-primary text-primary-foreground">
       <div className={inApp ? 'px-6 pb-8 pt-4' : 'px-6 pb-8 pt-14'}>
         {inApp && (
           <div className="mb-4">
             <BackButton onClick={returnToResidentApp} label="Back to the app" />
           </div>
         )}
-        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 backdrop-blur">
-          <HeartPulse className="h-6 w-6" />
+        <div
+          aria-hidden="true"
+          className="mb-4 flex size-12 items-center justify-center rounded-card bg-primary-foreground/15 [&_svg]:size-6"
+        >
+          <HeartPulse />
         </div>
-        <h1 className="text-[26px] font-semibold leading-tight tracking-tight">Marzi Care</h1>
-        <p className="mt-1 text-[14px] text-white/75">
-          Doctors, appointments, health & emergencies — for your community.
-        </p>
+        <Heading level={1} className="text-title-1 text-primary-band-foreground">
+          Marzi Care
+        </Heading>
+        <Text variant="body" className="mt-1 text-primary-foreground/80">
+          Doctors, appointments, health and emergencies — for your community.
+        </Text>
       </div>
 
-      <div className="flex-1 rounded-t-3xl bg-gray-50 px-5 pb-10 pt-6 text-gray-900">
+      <div className="flex flex-1 flex-col gap-6 rounded-t-panel bg-background px-5 pb-10 pt-6 text-foreground">
         {sessionExpired && (
-          <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3">
-            <p className="text-[13px] text-amber-900">Your session ended. Please sign in again.</p>
-          </div>
+          <Banner tone="warning" title="Your session ended" body="Sign in again to carry on." />
         )}
 
         {step === 'society' && (
-          <div>
-            <h2 className="text-[20px] font-semibold tracking-tight">Find your society</h2>
-            <p className="mb-4 mt-1 text-[13px] text-gray-500">Select the community you live in.</p>
-            <div className="relative mb-3">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-              <input
-                value={societySearch}
-                onChange={(e) => setSocietySearch(e.target.value)}
-                placeholder="Search by name or city"
-                className="h-11 w-full rounded-xl border border-gray-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-100"
-              />
-            </div>
-            {societiesLoading ? (
-              <p className="py-8 text-center text-[13px] text-gray-500">Loading societies…</p>
-            ) : filteredSocieties.length === 0 ? (
-              <p className="py-8 text-center text-[13px] text-gray-500">
-                No societies available yet.
-              </p>
-            ) : (
-              <ul className="space-y-2">
-                {filteredSocieties.map((s) => (
-                  <li key={s.id}>
-                    <button
-                      onClick={() => {
-                        setSociety(s);
-                        setStep('phone');
-                        setError('');
-                      }}
-                      className="flex w-full items-center gap-3 rounded-xl border border-gray-200 bg-white p-3 text-left transition-colors hover:border-primary-300 active:bg-gray-50"
-                    >
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-700">
-                        <Building2 className="h-5 w-5" />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="truncate text-[14px] font-medium text-gray-950">{s.name}</p>
-                        {s.city && <p className="truncate text-[12px] text-gray-500">{s.city}</p>}
-                      </div>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
+          <div className="flex flex-col gap-4">
+            <StepHeader title="Find your society" subtitle="Choose the community you live in." />
+            <TextField
+              id="care-society-search"
+              label="Search"
+              placeholder="Society name or city"
+              value={societySearch}
+              onChangeText={setSocietySearch}
+            />
+            <SocietyResults
+              loading={societiesLoading}
+              total={societies.length}
+              visible={visible}
+              onPick={(s) => {
+                setSociety(s);
+                setStep('phone');
+                setError('');
+              }}
+            />
           </div>
         )}
 
         {step === 'phone' && society && (
           <form
+            noValidate
+            className="flex flex-col gap-6"
             onSubmit={(e) => {
               e.preventDefault();
-              sendOtp();
+              void sendOtp();
             }}
           >
-            <button
-              type="button"
-              onClick={() => {
+            <StepBack
+              onPress={() => {
                 setStep('society');
                 setError('');
               }}
-              className="mb-4 inline-flex items-center gap-1.5 text-[13px] text-gray-500"
             >
-              <ArrowLeft className="h-3.5 w-3.5" /> {society.name}
-            </button>
-            <h2 className="text-[20px] font-semibold tracking-tight">Enter your mobile number</h2>
-            <p className="mb-4 mt-1 text-[13px] text-gray-500">
-              We’ll send a one-time code to verify it’s you.
-            </p>
-            <Field label="Mobile number" required error={error || undefined}>
-              <div className="flex h-12 overflow-hidden rounded-xl border border-gray-200 bg-white focus-within:border-primary-500 focus-within:ring-4 focus-within:ring-primary-100">
-                <span className="flex items-center border-r border-gray-200 bg-gray-50 px-3 text-[14px] font-medium text-gray-500">
-                  +91
-                </span>
-                <input
-                  type="tel"
-                  inputMode="numeric"
-                  autoComplete="tel-national"
-                  placeholder="10-digit number"
-                  className="flex-1 px-3 text-[15px] text-gray-900 outline-none"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                  autoFocus
-                />
-              </div>
-            </Field>
+              {society.name}
+            </StepBack>
+            <StepHeader
+              title="Enter your mobile number"
+              subtitle="We’ll send a one-time code to check it’s you."
+            />
+            <TextField
+              id="care-phone"
+              label="Mobile number"
+              prefix="+91"
+              keyboardType="phone-pad"
+              autoComplete="tel-national"
+              placeholder="10-digit number"
+              value={phone}
+              onChangeText={(v) => setPhone(nationalNumber(v))}
+              error={error || undefined}
+              required
+            />
             <Button
               type="submit"
+              size="lg"
               fullWidth
               loading={loading}
               disabled={phone.length !== 10}
-              trailingIcon={!loading ? <ArrowRight className="h-4 w-4" /> : undefined}
-              className="mt-5 h-12 rounded-xl"
+              icon={<ArrowRight />}
+              iconPosition="trailing"
             >
-              {loading ? 'Sending…' : 'Send code'}
+              {loading ? 'Sending the code…' : 'Send code'}
             </Button>
           </form>
         )}
 
         {step === 'otp' && society && (
-          <form onSubmit={verify}>
-            <button
-              type="button"
-              onClick={() => {
+          <form noValidate className="flex flex-col gap-6" onSubmit={verify}>
+            <StepBack
+              onPress={() => {
                 setStep('phone');
                 setOtp('');
                 setError('');
               }}
-              className="mb-4 inline-flex items-center gap-1.5 text-[13px] text-gray-500"
             >
-              <ArrowLeft className="h-3.5 w-3.5" /> Change number
-            </button>
-            <h2 className="text-[20px] font-semibold tracking-tight">Enter the code</h2>
-            <p className="mb-4 mt-1 text-[13px] text-gray-500">
-              Sent to +91 {phone.slice(0, 5)} {phone.slice(5)}.
-            </p>
-            <Field label="One-time code" required error={error || undefined}>
-              <input
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                placeholder="••••"
-                maxLength={6}
-                className="h-14 w-full rounded-xl border border-gray-200 bg-white text-center text-[26px] font-semibold tracking-[0.4em] outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-100"
-                value={otp}
-                onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                autoFocus
-              />
-            </Field>
-            <div className="mt-2 flex items-center justify-between text-[12px]">
-              <span className="text-gray-500">Didn’t get it?</span>
+              Change number
+            </StepBack>
+            <StepHeader title="Enter the code" subtitle={`Sent to ${spacedNumber(phone)}.`} />
+            <TextField
+              id="care-otp"
+              label="One-time code"
+              keyboardType="number-pad"
+              autoComplete="one-time-code"
+              maxLength={6}
+              value={otp}
+              onChangeText={(v) => setOtp(v.replace(/\D/g, '').slice(0, 6))}
+              error={error || undefined}
+              required
+            />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Text variant="caption" tone="muted">
+                Didn’t get it?
+              </Text>
               {resend > 0 ? (
-                <span className="text-gray-400">Resend in {resend}s</span>
+                <Text variant="caption" tone="muted">
+                  You can ask again in {resend}s
+                </Text>
               ) : (
-                <button
-                  type="button"
-                  onClick={sendOtp}
-                  disabled={loading}
-                  className="font-medium text-primary-700 disabled:opacity-40"
-                >
-                  Resend code
-                </button>
+                <TextLink onPress={() => void sendOtp()}>Send the code again</TextLink>
               )}
             </div>
             <Button
               type="submit"
+              size="lg"
               fullWidth
               loading={loading}
               disabled={otp.length < 4}
-              trailingIcon={!loading ? <Check className="h-4 w-4" /> : undefined}
-              className="mt-5 h-12 rounded-xl"
+              icon={<Check />}
+              iconPosition="trailing"
             >
-              {loading ? 'Verifying…' : 'Verify & continue'}
+              {loading ? 'Checking…' : 'Verify and continue'}
             </Button>
           </form>
         )}
       </div>
+    </div>
+  );
+}
+
+function SocietyResults({
+  loading,
+  total,
+  visible,
+  onPick,
+}: {
+  loading: boolean;
+  total: number;
+  visible: SocietyOption[];
+  onPick: (s: SocietyOption) => void;
+}) {
+  if (loading) {
+    return (
+      <div className="flex justify-center py-8">
+        <Spinner label="Loading societies" />
+      </div>
+    );
+  }
+  if (total === 0) {
+    return (
+      <EmptyState
+        title="No societies yet"
+        body="The society list isn’t available right now. Try again in a moment."
+      />
+    );
+  }
+  if (visible.length === 0) {
+    return (
+      <EmptyState title="No matches" body="Check the spelling, or search by your city instead." />
+    );
+  }
+  return (
+    <ul className="flex flex-col gap-3">
+      {visible.map((s) => (
+        <li key={s.id}>
+          <Card padding="sm" onPress={() => onPick(s)}>
+            <span className="flex min-h-12 items-center gap-3">
+              <span
+                aria-hidden="true"
+                className="flex size-10 shrink-0 items-center justify-center rounded-control bg-band text-primary-ink [&_svg]:size-5"
+              >
+                <Building2 />
+              </span>
+              <span className="flex min-w-0 flex-col">
+                <Text as="span" variant="bodyStrong" className="break-words">
+                  {s.name}
+                </Text>
+                {s.city && (
+                  <Text as="span" variant="caption" tone="muted" className="break-words">
+                    {s.city}
+                  </Text>
+                )}
+              </span>
+            </span>
+          </Card>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function StepHeader({ title, subtitle }: { title: string; subtitle: string }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <Heading level={2} className="text-title-2">
+        {title}
+      </Heading>
+      <Text variant="body" tone="muted">
+        {subtitle}
+      </Text>
+    </div>
+  );
+}
+
+function StepBack({ onPress, children }: { onPress: () => void; children: string }) {
+  return (
+    <div>
+      <Button tone="ghost" size="sm" icon={<ArrowLeft />} onPress={onPress} className="-ml-4">
+        {children}
+      </Button>
     </div>
   );
 }

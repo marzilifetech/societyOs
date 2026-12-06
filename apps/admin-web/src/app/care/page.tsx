@@ -1,48 +1,51 @@
 'use client';
 
-import { Stethoscope, HeartPulse, CalendarDays, Pill, FileText, Home, LogOut } from 'lucide-react';
+import { CalendarDays, FileText, HeartPulse, Home, LogOut, Pill, Stethoscope } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+
+import { Banner, Button, Heading, IconButton, Text, cn } from '@marzi/ui-web';
 
 import { BottomNav, CareBody } from '@/components/care/chrome';
 import { returnToResidentApp, useInResidentApp } from '@/lib/care-shell';
 import { useCareAuth } from '@/store/care-auth.store';
 
+/** Each tile's icon circle takes a role, so the five read apart without hex. */
 const QUICK = [
   {
     href: '/care/medical',
     title: 'Medical',
-    desc: 'Doctors & appointments',
+    desc: 'Doctors and appointments',
     icon: Stethoscope,
-    tint: 'bg-primary-50 text-primary-700',
+    tint: 'bg-band text-primary-ink',
   },
   {
     href: '/care/health',
     title: 'Health',
-    desc: 'Vitals, meds & records',
+    desc: 'Vitals, medicines and records',
     icon: HeartPulse,
-    tint: 'bg-teal-50 text-teal-700',
+    tint: 'bg-tone-success text-tone-success-ink',
   },
   {
     href: '/care/medical/appointments',
     title: 'My appointments',
-    desc: 'Upcoming & past visits',
+    desc: 'Upcoming and past visits',
     icon: CalendarDays,
-    tint: 'bg-indigo-50 text-indigo-700',
+    tint: 'bg-tone-info text-tone-info-ink',
   },
   {
     href: '/care/health/medications',
-    title: 'Medications',
-    desc: "Today's reminders",
+    title: 'Medicines',
+    desc: 'Today’s reminders',
     icon: Pill,
-    tint: 'bg-amber-50 text-amber-700',
+    tint: 'bg-tone-warning text-tone-warning-ink',
   },
   {
     href: '/care/health/records',
     title: 'Records',
-    desc: 'Reports & documents',
+    desc: 'Reports and documents',
     icon: FileText,
-    tint: 'bg-sky-50 text-sky-700',
+    tint: 'bg-tone-neutral text-tone-neutral-ink',
   },
 ];
 
@@ -60,61 +63,79 @@ export default function CareHome() {
   return (
     <>
       {/* Slim, generic top bar — no personal name/society, just the wordmark. */}
-      <header className="sticky top-0 z-10 flex h-14 items-center justify-between border-b border-gray-100 bg-white/95 px-5 backdrop-blur">
-        <span className="text-[16px] font-semibold tracking-tight text-primary-800">
+      <header className="sticky top-0 z-10 flex min-h-16 items-center justify-between border-b border-border bg-card/95 px-4 backdrop-blur">
+        <Text as="span" variant="headline" className="text-primary-ink">
           Marzi Care
-        </span>
+        </Text>
         {inApp ? (
-          <button
-            type="button"
-            onClick={returnToResidentApp}
-            aria-label="Back to Home"
-            className="-mr-2 flex h-12 items-center gap-1.5 rounded-full px-3 text-[14px] font-semibold text-primary-800 transition-colors active:bg-primary-50"
+          <Button
+            tone="ghost"
+            size="sm"
+            icon={<Home />}
+            onPress={returnToResidentApp}
+            accessibilityLabel="Back to Home"
+            className="-mr-2"
           >
-            <Home className="h-5 w-5" aria-hidden />
             Home
-          </button>
+          </Button>
         ) : (
-          <button
-            type="button"
-            onClick={() => {
+          <IconButton
+            icon={<LogOut />}
+            accessibilityLabel="Sign out"
+            className="-mr-2"
+            onPress={() => {
               clearAuth();
               router.replace('/care/login');
             }}
-            aria-label="Sign out"
-            className="-mr-1.5 flex h-9 w-9 items-center justify-center rounded-full text-gray-500 transition-colors hover:bg-gray-100"
-          >
-            <LogOut className="h-4 w-4" />
-          </button>
+          />
         )}
       </header>
 
-      <CareBody>
+      <CareBody className="flex flex-col gap-4">
+        <Heading level={1} className="text-title-2">
+          How can we help?
+        </Heading>
+
         {pending && (
-          <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3">
-            <p className="text-[13px] font-medium text-amber-900">Awaiting approval</p>
-            <p className="mt-0.5 text-[12px] text-amber-800">
-              Your society admin needs to approve your account before you can book appointments or
-              log health data.
-            </p>
-          </div>
+          <Banner
+            tone="warning"
+            title="Waiting for approval"
+            body="Your society admin needs to approve your account before you can book appointments or log health readings."
+          />
         )}
 
-        <div className="grid grid-cols-2 gap-3">
+        <ul className="grid grid-cols-2 gap-3">
           {QUICK.map((q) => (
-            <Link
-              key={q.href}
-              href={q.href}
-              className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm transition-colors active:bg-gray-50"
-            >
-              <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${q.tint}`}>
-                <q.icon className="h-5 w-5" />
-              </div>
-              <p className="mt-3 text-[14px] font-semibold text-gray-950">{q.title}</p>
-              <p className="mt-0.5 text-[12px] text-gray-500">{q.desc}</p>
-            </Link>
+            <li key={q.href}>
+              <Link
+                href={q.href}
+                className={cn(
+                  'flex h-full flex-col gap-3 rounded-card border border-card-border bg-card p-4 text-card-foreground shadow-card',
+                  'transition duration-fast ease-out-marzi hover:shadow-card-raised motion-safe:active:scale-press',
+                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+                )}
+              >
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'flex size-12 items-center justify-center rounded-control [&_svg]:size-6',
+                    q.tint,
+                  )}
+                >
+                  <q.icon />
+                </span>
+                <span className="flex flex-col gap-0.5">
+                  <Text as="span" variant="bodyStrong">
+                    {q.title}
+                  </Text>
+                  <Text as="span" variant="caption" tone="muted">
+                    {q.desc}
+                  </Text>
+                </span>
+              </Link>
+            </li>
           ))}
-        </div>
+        </ul>
       </CareBody>
 
       <BottomNav />

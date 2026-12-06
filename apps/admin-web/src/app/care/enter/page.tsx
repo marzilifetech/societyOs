@@ -4,6 +4,8 @@ import { HeartPulse, AlertCircle } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 
+import { Button, Heading, Spinner, Text } from '@marzi/ui-web';
+
 import { CARE_API_BASE } from '@/lib/care-api';
 import { returnToResidentApp, useInResidentApp } from '@/lib/care-shell';
 import { useCareAuth, type CareUser } from '@/store/care-auth.store';
@@ -77,37 +79,47 @@ function EnterInner() {
   }, [token, setAuth, router]);
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-primary-700 to-primary-800 px-8 text-center text-white">
+    <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-primary px-8 text-center text-primary-foreground">
+      <div
+        aria-hidden="true"
+        className="flex size-14 items-center justify-center rounded-card bg-primary-foreground/15 [&_svg]:size-7"
+      >
+        {error ? <AlertCircle /> : <HeartPulse />}
+      </div>
       {!error ? (
         <>
-          <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15">
-            <HeartPulse className="h-7 w-7" />
-          </div>
-          <p className="text-[16px] font-semibold">Signing you in…</p>
-          <div className="mt-4 h-6 w-6 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+          <Text variant="headline">Signing you in…</Text>
+          <Spinner label="Signing you in" className="text-primary-foreground" />
         </>
       ) : (
         <>
-          <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15">
-            <AlertCircle className="h-7 w-7" />
-          </div>
-          <p className="text-[16px] font-semibold">Couldn&apos;t sign you in</p>
-          <p className="mt-2 max-w-xs text-[13px] text-white/80">{error}</p>
-          <button
-            onClick={() => router.replace('/care/login')}
-            className="mt-6 h-11 rounded-xl bg-white px-5 text-[14px] font-semibold text-primary-800"
-          >
-            Sign in with OTP instead
-          </button>
-          {inApp && (
-            <button
-              type="button"
-              onClick={returnToResidentApp}
-              className="mt-3 h-12 px-5 text-[14px] font-semibold text-white underline-offset-4 hover:underline"
+          <Heading level={1} className="text-headline text-primary-band-foreground">
+            We couldn’t sign you in
+          </Heading>
+          <Text variant="body" className="max-w-xs text-primary-foreground/80">
+            {error}
+          </Text>
+          <div className="mt-2 flex w-full max-w-xs flex-col gap-3">
+            <Button
+              tone="inverse"
+              size="lg"
+              fullWidth
+              onPress={() => router.replace('/care/login')}
             >
-              Back to the app
-            </button>
-          )}
+              Sign in with a code instead
+            </Button>
+            {inApp && (
+              <Button
+                tone="ghost"
+                size="lg"
+                fullWidth
+                onPress={returnToResidentApp}
+                className="text-primary-foreground hover:bg-primary-foreground/10"
+              >
+                Back to the app
+              </Button>
+            )}
+          </div>
         </>
       )}
     </div>
