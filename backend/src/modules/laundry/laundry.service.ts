@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   ForbiddenException,
   Logger,
@@ -165,8 +166,11 @@ export class LaundryService {
     });
 
     const bookedTimes = new Set(bookings.map((b) => istParts(b.scheduledAt).time));
+    const now = Date.now();
 
-    return SLOTS.filter((s) => !bookedTimes.has(s));
+    // A slot whose time has passed is not offered — today's morning slots
+    // were, and booking one went through.
+    return SLOTS.filter((s) => !bookedTimes.has(s) && istInstant(date, s).getTime() > now);
   }
 
   async createBooking(
@@ -191,6 +195,31 @@ export class LaundryService {
       throw new BadRequestException({
         code: 'SLOT_REQUIRED',
         message: 'Pick a date and a time slot.',
+      });
+    }
+    if (!dto.scheduledAt && !SLOTS.includes(dto.timeSlot as string)) {
+      throw new BadRequestException({
+        code: 'SLOT_INVALID',
+        message: 'Pick one of the laundry slots.',
+      });
+    }
+    if (scheduledAt.getTime() <= Date.now()) {
+      throw new BadRequestException({
+        code: 'SLOT_PASSED',
+        message: 'That time has passed. Pick a later slot.',
+      });
+    }
+    // The slot list hides a taken slot, but a booking for one went straight
+    // through. Not atomic — two residents in the same instant can still both
+    // get it — but no longer open to anyone with a stale list.
+    const taken = await this.prisma.laundryBooking.findFirst({
+      where: { societyId, scheduledAt, status: { not: LaundryBookingStatus.CANCELLED } },
+      select: { id: true },
+    });
+    if (taken) {
+      throw new ConflictException({
+        code: 'SLOT_TAKEN',
+        message: 'That slot was just booked. Pick another time.',
       });
     }
     const created = await this.prisma.laundryBooking.create({

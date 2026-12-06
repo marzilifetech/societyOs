@@ -1,5 +1,7 @@
 import { formatINR } from '@marzi/ui-core';
 
+import { timeLabel } from '../../utils/day-label';
+
 /**
  * An amenity as `GET /amenities` gives it: the opening hours, slot length and
  * price are unpacked by the server from the schedule an admin sets.
@@ -37,13 +39,7 @@ const toMinutes = (hhmm: string) => {
 const toHHMM = (minutes: number) =>
   `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 
-/** "18:00" → "6:00 pm". */
-export function timeLabel(hhmm: string): string {
-  const total = toMinutes(hhmm);
-  const h = Math.floor(total / 60) % 24;
-  const m = String(total % 60).padStart(2, '0');
-  return `${h % 12 || 12}:${m} ${h < 12 ? 'am' : 'pm'}`;
-}
+export { timeLabel };
 
 export const slotLabel = (start: string, end: string) => `${timeLabel(start)} to ${timeLabel(end)}`;
 

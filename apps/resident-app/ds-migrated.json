@@ -61,6 +61,8 @@
     "src/components/vehicles/**",
     "app/family/**",
     "src/components/family/**",
-    "src/components/emergency/**"
+    "src/components/emergency/**",
+    "app/laundry/**",
+    "src/components/laundry/**"
   ]
 }

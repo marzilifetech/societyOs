@@ -23,3 +23,12 @@ export function dayLabel(day: string, now: Date = new Date()): string {
   if (key === dayKey(1, now)) return 'Tomorrow';
   return shortDay.format(new Date(`${key}T00:00:00Z`));
 }
+
+/** "18:00" → "6:00 pm"; "09:00" → "9:00 am". */
+export function timeLabel(hhmm: string): string {
+  const [hours, minutes] = hhmm.split(':').map(Number);
+  const total = hours * 60 + (minutes || 0);
+  const h = Math.floor(total / 60) % 24;
+  const m = String(total % 60).padStart(2, '0');
+  return `${h % 12 || 12}:${m} ${h < 12 ? 'am' : 'pm'}`;
+}
