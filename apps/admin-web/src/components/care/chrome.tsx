@@ -24,14 +24,12 @@ export function CareHeader({
 }) {
   const router = useRouter();
   return (
-    <header className="sticky top-0 z-20 border-b border-gray-100 bg-white/95 backdrop-blur">
-      <div className="flex h-14 items-center gap-3 px-4">
+    <header className="sticky top-0 z-20 border-b border-border bg-card/95 backdrop-blur">
+      <div className="flex min-h-16 items-center gap-3 px-4">
         {back && <BackButton onClick={() => router.back()} label="Back" />}
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-[16px] font-semibold leading-tight text-gray-950">
-            {title}
-          </h1>
-          {subtitle && <p className="truncate text-[12px] text-gray-500">{subtitle}</p>}
+          <h1 className="truncate text-headline text-foreground">{title}</h1>
+          {subtitle && <p className="truncate text-caption text-muted-foreground">{subtitle}</p>}
         </div>
         {right}
       </div>
@@ -50,9 +48,9 @@ export function BackButton({ onClick, label }: { onClick: () => void; label: str
       type="button"
       onClick={onClick}
       aria-label={label}
-      className="group -ml-2 flex h-12 w-12 shrink-0 items-center justify-center rounded-full"
+      className="group -ml-2 flex size-12 shrink-0 items-center justify-center rounded-pill focus-visible:outline-none"
     >
-      <span className="flex h-10 w-10 items-center justify-center rounded-full border border-black/[0.07] bg-white text-gray-900 shadow-sm transition-colors group-active:bg-gray-50">
+      <span className="flex size-10 items-center justify-center rounded-pill border border-card-border bg-card text-foreground shadow-card transition-colors group-focus-visible:ring-2 group-focus-visible:ring-ring group-active:bg-muted">
         <ChevronLeft className="h-5 w-5" aria-hidden />
       </span>
     </button>
@@ -79,20 +77,29 @@ const TABS = [
 export function BottomNav() {
   const pathname = usePathname();
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-md border-t border-gray-100 bg-white pb-[env(safe-area-inset-bottom)]">
+    <nav
+      aria-label="Care sections"
+      className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-md border-t border-border bg-card pb-[env(safe-area-inset-bottom)]"
+    >
       <ul className="grid grid-cols-3">
         {TABS.map((t) => {
           const active = t.match(pathname);
           return (
             <li key={t.href}>
+              {/* 12px at least, and the current tab bold and announced — not
+                  marked by colour alone. */}
               <Link
                 href={t.href}
+                aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'flex flex-col items-center gap-0.5 py-2.5 text-[11px] font-medium transition-colors',
-                  active ? 'text-primary-700' : 'text-gray-400 hover:text-gray-600',
+                  'flex min-h-14 flex-col items-center justify-center gap-0.5 text-caption transition-colors',
+                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+                  active
+                    ? 'font-bold text-primary-ink'
+                    : 'text-muted-foreground hover:text-foreground',
                 )}
               >
-                <t.icon className="h-5 w-5" />
+                <t.icon aria-hidden className="size-6" />
                 {t.label}
               </Link>
             </li>
