@@ -26,8 +26,13 @@ COPY . .
 RUN pnpm install --frozen-lockfile --filter @societyos/backend...
 
 WORKDIR /repo/backend
+# The image must start: fail the build — before any running container is
+# replaced — if the entry file is not where CMD looks. (2026-12-06: a .ts
+# file under scripts/ moved the compiler's root, the build emitted
+# dist/src/main.container.js, and the new container crash-looped.)
 RUN pnpm exec prisma generate \
- && pnpm run build
+ && pnpm run build \
+ && test -f dist/main.container.js
 
 ENV NODE_ENV=production
 ENV PORT=3000
