@@ -93,6 +93,20 @@ describe('TextField', () => {
     fireEvent.changeText(screen.getByLabelText('Name'), 'Asha');
     expect(onChangeText).toHaveBeenCalledWith('Asha');
   });
+
+  it('takes several lines when asked, starting at the top and showing room for them', () => {
+    render(<TextField label="Note" value="" onChangeText={jest.fn()} multiline lines={4} />);
+    const input = screen.getByLabelText('Note');
+    expect(input.props.multiline).toBe(true);
+    expect(input.props.textAlignVertical).toBe('top');
+    // Four lines of the body size, not one row that grows only once typed in.
+    expect(flat(input).minHeight).toBeGreaterThanOrEqual(4 * 18);
+  });
+
+  it('stays one line by default', () => {
+    render(<TextField label="Name" value="" onChangeText={jest.fn()} />);
+    expect(screen.getByLabelText('Name').props.multiline).toBeFalsy();
+  });
 });
 
 describe('SegmentedControl', () => {

@@ -1,47 +1,55 @@
 import { Ionicons } from '@expo/vector-icons';
-import * as Location from 'expo-location';
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  TextInput,
-  TouchableOpacity,
+  StyleSheet,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Text } from '@marzi/ui-native';
+import { shadows } from '@marzi/tokens/native';
+import {
+  Banner,
+  Button,
+  Card,
+  Tappable,
+  Text,
+  TextField,
+  useDesignSystem,
+  useToast,
+} from '@marzi/ui-native';
 
 import { unwrapApiEnvelope } from '@societyos/api-client';
-import { colors } from '@societyos/theme';
 
+import { AppHeader } from '../../src/components/ui/AppHeader';
 import { api } from '../../src/lib/api';
 import { getPosition } from '../../src/lib/geo';
 import i18nInstance from '../../src/lib/i18n';
 
+const SOS_BUTTON = 176;
+
 /**
- * Emergency / SOS — moved out of the Home tab FAB (which is now "Add Entry")
- * into a dedicated screen reachable from Profile.
+ * Emergency / SOS, reachable from Profile (the Home FAB is "Add Entry").
  *
- * Flow identical to the previous FAB:
- *   1. Big red button -> POST /sos/staff with current location (best-effort).
- *   2. After the alert is created, offer an optional follow-up note via
- *      PATCH /sos/:id/note. Skipping is fine; the alert already reached ops.
+ *   1. The big button → POST /sos/staff with the current location, if one is
+ *      to hand.
+ *   2. Then an optional note on the same alert (PATCH /sos/:id/note).
+ *      Skipping is fine: the alert has already reached the team.
  *
- * Location permission is requested LAZILY — we never block the SOS itself
- * on the permission dialog. If the user denies, the alert still ships, just
- * without coordinates. Matches the previous FAB behaviour.
+ * Location is never asked for here: a permission dialog must not stand
+ * between a person in trouble and the alert.
  */
 export default function SosScreen() {
   const { t } = useTranslation(undefined, { i18n: i18nInstance });
+  const ds = useDesignSystem();
+  const toast = useToast();
 
   const [sending, setSending] = useState(false);
-  const [noteOpen, setNoteOpen] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [alertId, setAlertId] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [savingNote, setSavingNote] = useState(false);
@@ -49,175 +57,197 @@ export default function SosScreen() {
   const sendSos = async () => {
     if (sending) return;
     setSending(true);
+    setFailed(false);
     try {
-      let lat: number | undefined;
-      let lng: number | undefined;
-      // Coordinates are best-effort and STRICTLY time-boxed. Two rules here:
-      //
-      //   prompt: false — never put a permission dialog between a person in
-      //   trouble and the alert. If location was not granted earlier (check-in
-      //   asks for it), the SOS still goes out without coordinates.
-      //
-      //   timeoutMs: 4000 — getCurrentPositionAsync can hang indefinitely
-      //   indoors, which is exactly where an SOS is likely to be raised. A
-      //   late alert with a location is worse than a fast one without.
+      // Best effort and strictly time-boxed. prompt: false: never a
+      // permission dialog first (check-in asks for location earlier).
+      // timeoutMs: a fix can hang indoors, which is where an SOS is likely
+      // raised; a fast alert without a location beats a late one with it.
       const fix = await getPosition({ prompt: false, timeoutMs: 4000 });
-      if (fix.ok) {
-        lat = fix.position.lat;
-        lng = fix.position.lng;
-      }
       const body: { lat?: number; lng?: number } = {};
-      if (lat != null) body.lat = lat;
-      if (lng != null) body.lng = lng;
+      if (fix.ok) {
+        body.lat = fix.position.lat;
+        body.lng = fix.position.lng;
+      }
       const raw = await api.post<object>('/sos/staff', body);
       const alert = unwrapApiEnvelope<{ id: string }>(raw);
       setAlertId(alert.id);
       setNote('');
-      setNoteOpen(true);
-    } catch {
-      Alert.alert(t('home.alertSosFailTitle'), t('home.alertSosFailBody'));
+    } catch (err) {
+      console.warn('[sos] alert not sent', err);
+      // On screen, beside the button, until the next try: not a modal that
+      // has to be dismissed before trying again.
+      setFailed(true);
     } finally {
       setSending(false);
     }
   };
 
+  const closeNote = () => {
+    setAlertId(null);
+    setNote('');
+  };
+
   const sendNote = async () => {
-    if (!alertId) return;
     const text = note.trim();
-    if (!text) {
+    if (!alertId || !text) {
       closeNote();
       return;
     }
     setSavingNote(true);
     try {
       await api.patch(`/sos/${alertId}/note`, { note: text });
-      Alert.alert(t('home.alertNoteSentTitle'), t('home.alertNoteSentBody'));
-    } catch {
-      Alert.alert(t('home.alertNoteFailTitle'), t('home.alertNoteFailBody'));
+      toast.show({
+        message: `${t('home.alertNoteSentTitle')}. ${t('home.alertNoteSentBody')}`,
+        tone: 'success',
+      });
+    } catch (err) {
+      console.warn('[sos] note not sent', err);
+      toast.show({
+        message: `${t('home.alertNoteFailTitle')}. ${t('home.alertNoteFailBody')}`,
+        tone: 'danger',
+      });
     } finally {
       setSavingNote(false);
       closeNote();
     }
   };
 
-  const closeNote = () => {
-    setNoteOpen(false);
-    setAlertId(null);
-    setNote('');
-  };
+  const red = ds.colors.destructive;
+  const onRed = ds.colors['destructive-foreground'];
 
   return (
-    <SafeAreaView className="flex-1 bg-white dark:bg-gray-950">
-      {/* Header */}
-      <View className="flex-row items-center px-4 py-3 border-b border-gray-100 dark:border-gray-800">
-        <TouchableOpacity
-          onPress={() => router.back()}
-          hitSlop={12}
-          accessibilityRole="button"
-          accessibilityLabel={t('common.back') ?? 'Back'}
+    <SafeAreaView
+      testID="staff-sos"
+      edges={['top']}
+      style={[styles.fill, { backgroundColor: ds.colors.background }]}
+    >
+      <AppHeader title="Emergency SOS" />
+      <KeyboardAvoidingView
+        style={styles.fill}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={[
+            styles.content,
+            { padding: ds.sizes.screenPadding, gap: ds.sizes.sectionGap },
+          ]}
         >
-          <Ionicons name="chevron-back" size={24} color={colors.primary[500]} />
-        </TouchableOpacity>
-        <Text className="ml-2 text-lg font-bold text-gray-900 dark:text-gray-100">
-          {t('home.sosModalTitle')}
-        </Text>
-      </View>
-
-      <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 24 }}>
-        <View className="items-center mt-8">
-          <View className="w-24 h-24 rounded-full bg-red-50 dark:bg-red-950/40 items-center justify-center mb-6">
-            <Ionicons name="warning" size={48} color="#DC2626" />
-          </View>
-          <Text className="text-xl font-bold text-gray-900 dark:text-gray-100 text-center">
-            {t('home.sosModalTitle')}
-          </Text>
-          <Text className="text-sm text-gray-500 dark:text-gray-400 mt-2 text-center max-w-[280px]">
-            {t('home.sosModalBody')}
-          </Text>
-        </View>
-
-        <View className="flex-1 items-center justify-center my-10">
-          <TouchableOpacity
-            onPress={sendSos}
-            disabled={sending}
-            accessibilityRole="button"
-            accessibilityLabel={t('home.sosModalTitle')}
-            className="w-44 h-44 rounded-full bg-red-500 items-center justify-center shadow-2xl"
-            style={{ opacity: sending ? 0.7 : 1 }}
-          >
-            {sending ? (
-              <ActivityIndicator color="#fff" size="large" />
-            ) : (
-              <>
-                <Ionicons name="alert" size={56} color="#fff" />
-                <Text className="text-white font-bold text-2xl mt-1">SOS</Text>
-              </>
-            )}
-          </TouchableOpacity>
-          <Text className="text-xs text-gray-500 dark:text-gray-500 mt-6 text-center">
-            Sends your location to the operations team.
-          </Text>
-        </View>
-      </ScrollView>
-
-      {/* Optional follow-up note */}
-      {noteOpen && (
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          className="absolute inset-0"
-        >
-          <View className="flex-1 bg-black/50 justify-end">
-            <View className="bg-white dark:bg-gray-900 rounded-t-3xl px-6 pt-6 pb-8 border-t border-gray-100 dark:border-gray-800">
-              <Text className="text-lg font-bold text-gray-900 dark:text-gray-100 mb-1">
-                {t('home.alertNoteSentTitle')}
-              </Text>
-              <Text className="text-xs text-gray-500 dark:text-gray-400 mb-4">
-                {t('home.sosModalBody')}
-              </Text>
-              <Text className="text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">
-                {t('home.noteOptional')}
-              </Text>
-              <TextInput
-                className="bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-xl px-4 py-3 text-sm text-gray-900 dark:text-gray-100 min-h-[100px]"
-                placeholder={t('home.sosNotePlaceholder')}
-                placeholderTextColor="#9CA3AF"
-                value={note}
-                onChangeText={setNote}
-                multiline
-                textAlignVertical="top"
-                maxLength={2000}
+          {alertId ? (
+            // Sent: say so first, then the optional note.
+            <View style={styles.gap}>
+              <Banner
+                tone="success"
+                title={t('home.sosModalTitle')}
+                body={t('home.sosModalBody')}
               />
-              <View className="flex-row gap-3 mt-5">
-                <TouchableOpacity
-                  className="flex-1 bg-gray-100 dark:bg-gray-800 rounded-xl py-3 items-center"
-                  onPress={closeNote}
-                >
-                  <Text className="text-sm font-semibold text-gray-700 dark:text-gray-200">
-                    {t('home.skip')}
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  className="flex-1 bg-primary-500 dark:bg-primary-600 rounded-xl py-3 items-center"
-                  onPress={sendNote}
-                  disabled={savingNote || note.trim().length === 0}
-                >
-                  {savingNote ? (
-                    <ActivityIndicator color="#fff" />
-                  ) : (
-                    <Text
-                      className={`text-sm font-semibold ${
-                        note.trim().length === 0 ? 'text-gray-400' : 'text-white'
-                      }`}
-                    >
-                      {t('home.sendNote')}
-                    </Text>
-                  )}
-                </TouchableOpacity>
-              </View>
+              <Card>
+                <View style={styles.gap}>
+                  <TextField
+                    label={t('home.noteOptional')}
+                    value={note}
+                    onChangeText={setNote}
+                    placeholder={t('home.sosNotePlaceholder')}
+                    maxLength={2000}
+                    multiline
+                    lines={3}
+                  />
+                  <View style={styles.row}>
+                    <View style={styles.flex1}>
+                      <Button tone="outline" fullWidth onPress={closeNote}>
+                        {t('home.skip')}
+                      </Button>
+                    </View>
+                    <View style={styles.flex1}>
+                      <Button
+                        fullWidth
+                        icon="send"
+                        disabled={note.trim().length === 0}
+                        loading={savingNote}
+                        onPress={() => void sendNote()}
+                      >
+                        {t('home.sendNote')}
+                      </Button>
+                    </View>
+                  </View>
+                </View>
+              </Card>
             </View>
-          </View>
-        </KeyboardAvoidingView>
-      )}
+          ) : (
+            <>
+              <View style={[styles.centred, styles.gapTight]}>
+                <Text variant="title2" accessibilityRole="header" style={styles.centredText}>
+                  Need help now?
+                </Text>
+                <Text variant="body" tone="muted" style={styles.centredText}>
+                  Press the button to alert security and the office. Your location goes with it.
+                </Text>
+              </View>
+
+              {failed ? (
+                <Banner
+                  tone="danger"
+                  title={t('home.alertSosFailTitle')}
+                  body={t('home.alertSosFailBody')}
+                />
+              ) : null}
+
+              <View style={[styles.centred, styles.grow]}>
+                <Tappable
+                  onPress={() => void sendSos()}
+                  disabled={sending}
+                  accessibilityRole="button"
+                  accessibilityLabel="Send SOS"
+                  accessibilityHint="Alerts security and the office straight away"
+                  accessibilityState={{ busy: sending, disabled: sending }}
+                  style={[
+                    styles.sos,
+                    shadows.cardRaised,
+                    { backgroundColor: red },
+                    sending ? styles.busy : null,
+                  ]}
+                >
+                  {sending ? (
+                    <ActivityIndicator color={onRed} size="large" />
+                  ) : (
+                    <>
+                      <Ionicons name="alert" size={56} color={onRed} />
+                      <Text variant="title1" style={{ color: onRed }}>
+                        SOS
+                      </Text>
+                    </>
+                  )}
+                </Tappable>
+              </View>
+
+              <Text variant="caption" tone="muted" style={styles.centredText}>
+                {sending ? 'Sending your alert…' : 'Sends your location to the operations team.'}
+              </Text>
+            </>
+          )}
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  flex1: { flex: 1 },
+  content: { flexGrow: 1 },
+  grow: { flexGrow: 1, justifyContent: 'center', paddingVertical: 24 },
+  gap: { gap: 12 },
+  gapTight: { gap: 6 },
+  row: { flexDirection: 'row', gap: 12 },
+  centred: { alignItems: 'center' },
+  centredText: { textAlign: 'center' },
+  busy: { opacity: 0.8 },
+  sos: {
+    width: SOS_BUTTON,
+    height: SOS_BUTTON,
+    borderRadius: SOS_BUTTON / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});
