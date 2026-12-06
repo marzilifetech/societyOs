@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { plural } from '@/lib/display';
 
 type Post = {
   id: string;
@@ -76,7 +77,7 @@ export default function CommunityPage() {
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-gray-900">Community Board</h1>
         <p className="mt-1 text-sm text-gray-500">
-          {posts?.length ?? 0} posts · Moderate and pin community posts
+          {plural(posts?.length ?? 0, 'post')} · Moderate and pin community posts
         </p>
       </div>
 

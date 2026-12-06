@@ -19,10 +19,12 @@ import {
   laundryNextStep,
   laundryStatus,
   leaveDays,
+  onIstDay,
   orderItemCount,
   personName,
   plural,
   serviceRequestStatus,
+  topDishSummary,
   visitorApproval,
   walletTxnStatus,
 } from '@/lib/display';
@@ -276,5 +278,31 @@ describe('walletTxnStatus', () => {
 
   it('an unknown state in words', () => {
     expect(walletTxnStatus('ON_HOLD').label).toBe('On hold');
+  });
+});
+
+describe('topDishSummary', () => {
+  // The analytics send ratings per dish, not orders: the card read
+  // "undefined orders".
+  it('reads the average and the number of ratings', () => {
+    expect(topDishSummary({ averageRating: 4.5, totalRatings: 1 })).toBe('4.5 avg · 1 rating');
+    expect(topDishSummary({ averageRating: 3, totalRatings: 3 })).toBe('3.0 avg · 3 ratings');
+  });
+
+  it('never says "undefined"', () => {
+    expect(topDishSummary({})).toBe('No ratings yet');
+  });
+});
+
+describe('onIstDay', () => {
+  // The Laundry date picker filtered nothing: the API ignores ?date.
+  it('matches a booking to the India calendar day it falls on', () => {
+    // 19:00 UTC on 4 Dec is 00:30 on 5 Dec in India.
+    expect(onIstDay('2026-12-04T19:00:00.000Z', '2026-12-05')).toBe(true);
+    expect(onIstDay('2026-12-04T19:00:00.000Z', '2026-12-04')).toBe(false);
+  });
+
+  it('an unreadable date matches no day', () => {
+    expect(onIstDay('soon', '2026-12-05')).toBe(false);
   });
 });

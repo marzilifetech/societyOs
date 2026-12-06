@@ -8,7 +8,7 @@ import { toast } from 'sonner';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { fromDateTimeLocalValue, formatDateTime } from '@/lib/datetime';
-import { humanizeEnum } from '@/lib/display';
+import { humanizeEnum, plural } from '@/lib/display';
 
 type Resolution = {
   id: string;
@@ -111,7 +111,7 @@ export default function AGMPage() {
       <div className="mb-6 flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">AGM Management</h1>
-          <p className="mt-1 text-sm text-gray-500">{meetings?.length ?? 0} meetings</p>
+          <p className="mt-1 text-sm text-gray-500">{plural(meetings?.length ?? 0, 'meeting')}</p>
         </div>
         <button
           onClick={() => setShowMeetingForm(!showMeetingForm)}

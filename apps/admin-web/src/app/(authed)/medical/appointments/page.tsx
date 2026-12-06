@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { plural } from '@/lib/display';
 
 interface Doctor {
   id: string;
@@ -82,7 +83,9 @@ export default function AppointmentsPage() {
       <div className="mb-6 flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Appointments</h1>
-          <p className="mt-1 text-sm text-gray-500">{appointments?.length ?? 0} appointments</p>
+          <p className="mt-1 text-sm text-gray-500">
+            {plural(appointments?.length ?? 0, 'appointment')}
+          </p>
         </div>
         <button
           onClick={() => appointments && exportCSV(appointments)}

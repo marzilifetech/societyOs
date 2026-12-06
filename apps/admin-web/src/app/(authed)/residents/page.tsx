@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api, downloadAdminFile } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { plural } from '@/lib/display';
 
 const STATUS_META: Record<string, { label: string; color: string }> = {
   ACTIVE: { label: 'Active', color: 'bg-green-100 text-green-700' },
@@ -860,13 +861,14 @@ export default function ResidentsPage() {
               <div className="space-y-3">
                 <div className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm">
                   <p className="font-medium text-green-700">
-                    {importResult.created} residents created, {importResult.skipped} skipped
+                    {plural(importResult.created, 'resident')} created, {importResult.skipped}{' '}
+                    skipped
                   </p>
                 </div>
                 {importResult.errors.length > 0 && (
                   <div className="max-h-40 overflow-y-auto rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs">
                     <p className="mb-2 font-medium text-red-700">
-                      Errors ({importResult.errors.length} rows):
+                      Errors ({plural(importResult.errors.length, 'row')}):
                     </p>
                     {importResult.errors.map((e, i) => (
                       <p key={i} className="text-red-600">
@@ -896,9 +898,9 @@ export default function ResidentsPage() {
               <div className="space-y-3">
                 <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm">
                   <p className="font-medium text-blue-800">
-                    {importPreview.valid?.length ?? 0} valid rows,{' '}
-                    {importPreview.errors?.length ?? 0} errors, {importPreview.skipped ?? 0} will be
-                    skipped
+                    {plural(importPreview.valid?.length ?? 0, 'valid row')},{' '}
+                    {plural(importPreview.errors?.length ?? 0, 'error')},{' '}
+                    {importPreview.skipped ?? 0} will be skipped
                   </p>
                 </div>
                 {importPreview.errors?.length > 0 && (

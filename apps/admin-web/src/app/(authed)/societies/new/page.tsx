@@ -17,6 +17,7 @@ import { toast } from 'sonner';
 
 import { Button, Card, Field, Input, Textarea } from '@/components/primitives';
 import { api } from '@/lib/api';
+import { plural } from '@/lib/display';
 import { useAuthStore } from '@/store/auth.store';
 
 type Step = 1 | 2 | 3 | 4 | 5;
@@ -175,8 +176,8 @@ export default function NewSocietyPage() {
           <span className="font-medium text-gray-800">{result.society?.name}</span> is ready.
         </p>
         <p className="mb-6 text-sm text-gray-500">
-          {result.flats?.created ?? 0} flats · {result.residents?.created ?? 0} residents · admin{' '}
-          {result.admin?.name}
+          {plural(result.flats?.created ?? 0, 'flat')} ·{' '}
+          {plural(result.residents?.created ?? 0, 'resident')} · admin {result.admin?.name}
         </p>
         <div className="flex justify-center gap-3">
           <Link href="/societies">
@@ -382,7 +383,8 @@ export default function NewSocietyPage() {
             </label>
             {flatsCsv && (
               <p className="text-[13px] text-green-600">
-                Loaded {flatsName} · {Math.max(0, flatsCsv.trim().split('\n').length - 1)} rows
+                Loaded {flatsName} ·{' '}
+                {plural(Math.max(0, flatsCsv.trim().split('\n').length - 1), 'row')}
               </p>
             )}
           </div>

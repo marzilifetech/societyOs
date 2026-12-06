@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api, downloadAdminFile } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { plural } from '@/lib/display';
 
 type FlatRow = {
   id: string;
@@ -96,7 +97,7 @@ export default function FlatsPage() {
       setShowImport(false);
       setImportCsv('');
       setPreview(null);
-      toast.success(`Imported ${data.created} flats (${data.skipped} skipped)`);
+      toast.success(`Imported ${plural(data.created, 'flat')} (${data.skipped} skipped)`);
     },
     onError: (err: Error) => toast.error(err.message),
   });
@@ -272,7 +273,8 @@ export default function FlatsPage() {
             {preview && (
               <div className="max-h-40 overflow-y-auto rounded-xl bg-gray-50 p-3 text-xs">
                 <p className="mb-1 font-medium">
-                  Preview: {preview.valid?.length ?? 0} valid, {preview.errors?.length ?? 0} errors
+                  Preview: {preview.valid?.length ?? 0} valid,{' '}
+                  {plural(preview.errors?.length ?? 0, 'error')}
                 </p>
                 {preview.errors?.map((e: any) => (
                   <p key={e.row} className="text-red-600">

@@ -123,7 +123,7 @@ export default function InfrastructurePage() {
       setShowImport(false);
       setImportCsv('');
       setPreview(null);
-      toast.success(`Imported ${data.created} items (${data.skipped} skipped)`);
+      toast.success(`Imported ${plural(data.created, 'item')} (${data.skipped} skipped)`);
     },
     onError: (err: Error) => toast.error(err.message),
   });
@@ -549,7 +549,8 @@ export default function InfrastructurePage() {
             {preview && (
               <div className="max-h-40 overflow-y-auto rounded-xl bg-gray-50 p-3 text-xs">
                 <p className="mb-1 font-medium">
-                  Preview: {preview.valid?.length ?? 0} valid, {preview.errors?.length ?? 0} errors
+                  Preview: {preview.valid?.length ?? 0} valid,{' '}
+                  {plural(preview.errors?.length ?? 0, 'error')}
                 </p>
                 {preview.errors?.map((e: any) => (
                   <p key={e.row} className="text-red-600">

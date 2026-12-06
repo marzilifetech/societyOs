@@ -241,3 +241,24 @@ export function walletTxnStatus(status: string | null | undefined): {
     }
   );
 }
+
+/**
+ * A top dish on the canteen dashboard: "4.5 avg · 3 ratings". The analytics
+ * send ratings per dish, not orders — the card read "undefined orders".
+ */
+export function topDishSummary(dish: {
+  averageRating?: number | null;
+  totalRatings?: number | null;
+}): string {
+  const count = dish.totalRatings ?? 0;
+  if (!count) return 'No ratings yet';
+  return `${(dish.averageRating ?? 0).toFixed(1)} avg · ${plural(count, 'rating')}`;
+}
+
+/** Whether an instant falls on a YYYY-MM-DD calendar day in India. */
+export function onIstDay(iso: string | null | undefined, day: string): boolean {
+  if (!iso) return false;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return false;
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(date) === day;
+}

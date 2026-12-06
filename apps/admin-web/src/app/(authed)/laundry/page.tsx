@@ -8,7 +8,14 @@ import { toast } from 'sonner';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
-import { flatLabel, humanizeEnum, laundryNextStep, laundryStatus, personName } from '@/lib/display';
+import {
+  flatLabel,
+  humanizeEnum,
+  laundryNextStep,
+  laundryStatus,
+  onIstDay,
+  personName,
+} from '@/lib/display';
 
 type LaundryBooking = {
   id: string;
@@ -41,10 +48,9 @@ export default function LaundryBookingsPage() {
   const [status, setStatus] = useState<(typeof STATUSES)[number]>('ALL');
   const [dateFilter, setDateFilter] = useState('');
 
-  const buildQuery = (s: (typeof STATUSES)[number], date: string) => {
+  const buildQuery = (s: (typeof STATUSES)[number]) => {
     const params = new URLSearchParams();
     if (s !== 'ALL') params.set('status', s);
-    if (date) params.set('date', date);
     const qs = params.toString();
     return `/laundry/admin/laundry/bookings${qs ? `?${qs}` : ''}`;
   };
@@ -55,14 +61,19 @@ export default function LaundryBookingsPage() {
   });
 
   const {
-    data: bookings,
+    data: statusBookings,
     isLoading,
     isError,
     refetch,
   } = useQuery({
-    queryKey: ['admin-laundry', status, dateFilter],
-    queryFn: () => api.get<LaundryBooking[]>(buildQuery(status, dateFilter)),
+    queryKey: ['admin-laundry', status],
+    queryFn: () => api.get<LaundryBooking[]>(buildQuery(status)),
   });
+  // The picked day, in India time. The API has no date filter (it ignored
+  // ?date=), so the picker filtered nothing; the page holds every booking.
+  const bookings = dateFilter
+    ? statusBookings?.filter((b) => onIstDay(b.date, dateFilter))
+    : statusBookings;
 
   const updateMutation = useMutation({
     mutationFn: ({ id, newStatus }: { id: string; newStatus: string }) =>

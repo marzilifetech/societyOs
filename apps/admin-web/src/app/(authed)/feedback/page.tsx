@@ -8,7 +8,7 @@ import { toast } from 'sonner';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
-import { feedbackState, flatLabel, humanizeEnum, personName } from '@/lib/display';
+import { feedbackState, flatLabel, humanizeEnum, personName, plural } from '@/lib/display';
 
 type Feedback = {
   id: string;
@@ -64,7 +64,7 @@ export default function FeedbackPage() {
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-gray-900">Feedback</h1>
         <p className="mt-1 text-sm text-gray-500">
-          {feedbacks?.length ?? 0} submissions · {pending} pending review
+          {plural(feedbacks?.length ?? 0, 'submission')} · {pending} pending review
         </p>
       </div>
 

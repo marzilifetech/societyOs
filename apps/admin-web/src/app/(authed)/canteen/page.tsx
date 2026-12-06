@@ -9,7 +9,7 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { formatCurrency } from '@/lib/datetime';
-import { plural } from '@/lib/display';
+import { topDishSummary } from '@/lib/display';
 
 type MealType = 'BREAKFAST' | 'LUNCH' | 'SNACKS' | 'DINNER';
 type Tab = 'menu' | 'preorders';
@@ -31,7 +31,13 @@ interface Menu {
 }
 
 interface AnalyticsResponse {
-  topDishes: { name: string; count: number }[];
+  /** Ratings per dish (getMenuAnalytics) — not orders. */
+  topDishes: {
+    dishId: string;
+    name: string;
+    averageRating?: number | null;
+    totalRatings?: number | null;
+  }[];
 }
 
 interface PreOrderItem {
@@ -570,13 +576,13 @@ export default function CanteenPage() {
               ) : (
                 <div className="space-y-3">
                   {analytics.topDishes.slice(0, 3).map((d, i) => (
-                    <div key={d.name} className="flex items-center gap-3">
+                    <div key={d.dishId} className="flex items-center gap-3">
                       <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary-100 text-xs font-bold text-primary-600">
                         {i + 1}
                       </span>
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium text-gray-800">{d.name}</p>
-                        <p className="text-xs text-gray-400">{plural(d.count, 'order')}</p>
+                        <p className="text-xs text-gray-400">{topDishSummary(d)}</p>
                       </div>
                     </div>
                   ))}

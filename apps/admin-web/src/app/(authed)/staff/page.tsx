@@ -399,7 +399,9 @@ export default function StaffPage() {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold text-gray-900">Staff</h1>
-            <p className="mt-1 text-sm text-gray-500">{staff?.length ?? 0} staff members</p>
+            <p className="mt-1 text-sm text-gray-500">
+              {plural(staff?.length ?? 0, 'staff member')}
+            </p>
           </div>
           <div className="flex gap-2">
             <button
@@ -728,8 +730,8 @@ export default function StaffPage() {
             {importPreview && (
               <div className="mt-3 max-h-32 overflow-y-auto rounded-xl bg-gray-50 p-3 text-xs">
                 <p>
-                  {importPreview.valid?.length ?? 0} valid, {importPreview.errors?.length ?? 0}{' '}
-                  errors
+                  {importPreview.valid?.length ?? 0} valid,{' '}
+                  {plural(importPreview.errors?.length ?? 0, 'error')}
                 </p>
                 {importPreview.errors?.map((e: any) => (
                   <p key={e.row} className="text-red-600">
