@@ -1,5 +1,9 @@
 import { View } from 'react-native';
 
+import { useDesignSystem } from '@marzi/ui-native';
+
+const DOT = 18;
+
 /**
  * Four filled/empty dots showing PIN progress.
  *
@@ -18,23 +22,28 @@ export function PinDots({
   filled: number;
   error?: boolean;
 }) {
+  const ds = useDesignSystem();
+  // Drawn on the maroon band: filled in the band's foreground, open ones
+  // outlined in its cream, all of them in the danger tone after a wrong PIN.
+  const fill = error ? ds.tones.danger.border : ds.colors['primary-foreground'];
+  const open = error ? ds.tones.danger.border : ds.colors['primary-band-foreground'];
   return (
     <View
-      style={{ flexDirection: 'row', justifyContent: 'center', gap: 18 }}
+      style={{ flexDirection: 'row', justifyContent: 'center', gap: DOT }}
       accessibilityLabel={`${filled} of ${length} digits entered`}
     >
       {Array.from({ length }).map((_, i) => {
         const on = i < filled;
         return (
           <View
-            key={i}
+            key={`dot-${i}`}
             style={{
-              width: 18,
-              height: 18,
-              borderRadius: 9,
+              width: DOT,
+              height: DOT,
+              borderRadius: DOT / 2,
               borderWidth: 2,
-              borderColor: error ? '#FCA5A5' : on ? '#FFFFFF' : 'rgba(255,255,255,0.45)',
-              backgroundColor: on ? (error ? '#FCA5A5' : '#FFFFFF') : 'transparent',
+              borderColor: on ? fill : open,
+              backgroundColor: on ? fill : undefined,
             }}
           />
         );
