@@ -1,47 +1,65 @@
-import { router, Stack } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { Stack } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { View, TouchableOpacity, ScrollView } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Text } from '@marzi/ui-native';
+import { Tappable, Text, useDesignSystem } from '@marzi/ui-native';
 
+import { SettingsGroup } from '../../src/components/settings/SettingsGroup';
+import { AppHeader } from '../../src/components/ui/AppHeader';
 import i18nInstance, { SUPPORTED_LOCALES, setLocale, type AppLocale } from '../../src/lib/i18n';
 
 export default function LanguageScreen() {
   const { t, i18n } = useTranslation(undefined, { i18n: i18nInstance });
+  const ds = useDesignSystem();
   const current = i18n.language as AppLocale;
 
   return (
-    <SafeAreaView className="flex-1 bg-gray-50" edges={['top']}>
+    <SafeAreaView
+      testID="staff-language"
+      edges={['top']}
+      style={[styles.fill, { backgroundColor: ds.colors.background }]}
+    >
       <Stack.Screen options={{ headerShown: false }} />
-      <View className="bg-primary-500 px-5 py-4 flex-row items-center">
-        <TouchableOpacity
-          onPress={() => router.back()}
-          className="w-10 h-10 items-center justify-center"
-        >
-          <Text className="text-white text-2xl">‹</Text>
-        </TouchableOpacity>
-        <Text className="text-white text-lg font-bold ml-2">{t('settings.language')}</Text>
-      </View>
-      <ScrollView className="flex-1" contentContainerClassName="p-5">
-        <View className="bg-white rounded-2xl overflow-hidden">
-          {SUPPORTED_LOCALES.map((l, idx) => (
-            <TouchableOpacity
-              key={l.code}
-              onPress={async () => {
-                await setLocale(l.code);
-              }}
-              className={`px-5 py-4 flex-row items-center justify-between ${idx < SUPPORTED_LOCALES.length - 1 ? 'border-b border-gray-50' : ''}`}
-            >
-              <View>
-                <Text className="text-sm font-semibold text-gray-900">{l.native}</Text>
-                <Text className="text-xs text-gray-400 mt-0.5">{l.name}</Text>
-              </View>
-              {current === l.code ? <Text className="text-primary-500 text-lg">✓</Text> : null}
-            </TouchableOpacity>
-          ))}
-        </View>
+      <AppHeader title={t('settings.language')} />
+      <ScrollView contentContainerStyle={{ padding: ds.sizes.screenPadding }}>
+        <SettingsGroup>
+          {SUPPORTED_LOCALES.map((l) => {
+            const chosen = current === l.code;
+            return (
+              <Tappable
+                key={l.code}
+                onPress={() => void setLocale(l.code)}
+                accessibilityRole="radio"
+                accessibilityLabel={`${l.native}, ${l.name}`}
+                accessibilityState={{ checked: chosen }}
+                style={[
+                  styles.row,
+                  { minHeight: ds.sizes.listRowMinHeight, paddingHorizontal: ds.sizes.cardPadding },
+                ]}
+                pressedStyle={{ backgroundColor: ds.colors.muted }}
+              >
+                <View style={styles.flex1}>
+                  <Text variant="bodyStrong">{l.native}</Text>
+                  <Text variant="caption" tone="muted">
+                    {l.name}
+                  </Text>
+                </View>
+                {chosen ? (
+                  <Ionicons name="checkmark-circle" size={24} color={ds.colors['primary-ink']} />
+                ) : null}
+              </Tappable>
+            );
+          })}
+        </SettingsGroup>
       </ScrollView>
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  flex1: { flex: 1 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
+});

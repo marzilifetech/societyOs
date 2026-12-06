@@ -1,44 +1,73 @@
+import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
-import { router, Stack } from 'expo-router';
+import { Stack } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { View, TouchableOpacity, ScrollView, Linking } from 'react-native';
+import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Text } from '@marzi/ui-native';
+import { radiusRoles } from '@marzi/tokens/native';
+import { Card, Tappable, Text, useDesignSystem } from '@marzi/ui-native';
 
+import { swallow } from '@societyos/mobile-core';
+
+import { SettingsGroup } from '../../src/components/settings/SettingsGroup';
+import { AppHeader } from '../../src/components/ui/AppHeader';
 import i18nInstance from '../../src/lib/i18n';
+
+const LINKS = [
+  { label: 'Terms of Service', url: 'https://societyos.app/terms' },
+  { label: 'Privacy Policy', url: 'https://societyos.app/privacy' },
+  { label: 'Open Source Licences', url: 'https://societyos.app/licences' },
+];
 
 export default function AboutScreen() {
   const { t } = useTranslation(undefined, { i18n: i18nInstance });
+  const ds = useDesignSystem();
+  const name = Constants.expoConfig?.name ?? 'Marzi Staff';
   const version = Constants.expoConfig?.version ?? '1.0.0';
   const build = Constants.expoConfig?.runtimeVersion ?? 'dev';
 
   return (
-    <SafeAreaView className="flex-1 bg-gray-50" edges={['top']}>
+    <SafeAreaView
+      testID="staff-about"
+      edges={['top']}
+      style={[styles.fill, { backgroundColor: ds.colors.background }]}
+    >
       <Stack.Screen options={{ headerShown: false }} />
-      <View className="bg-primary-500 px-5 py-4 flex-row items-center">
-        <TouchableOpacity
-          onPress={() => router.back()}
-          className="w-10 h-10 items-center justify-center"
-        >
-          <Text className="text-white text-2xl">‹</Text>
-        </TouchableOpacity>
-        <Text className="text-white text-lg font-bold ml-2">{t('settings.about')}</Text>
-      </View>
-      <ScrollView className="flex-1" contentContainerClassName="p-5 gap-3">
-        <View className="bg-white rounded-2xl p-6 items-center">
-          <Text className="text-5xl mb-2">🏢</Text>
-          <Text className="text-lg font-bold text-gray-900">SocietyOS Staff</Text>
-          <Text className="text-sm text-gray-500 mt-1">
-            Version {version} ({String(build)})
-          </Text>
-        </View>
-        <View className="bg-white rounded-2xl overflow-hidden">
-          <Link label="Terms of Service" url="https://societyos.app/terms" />
-          <Link label="Privacy Policy" url="https://societyos.app/privacy" />
-          <Link label="Open Source Licences" url="https://societyos.app/licences" last />
-        </View>
-        <Text className="text-xs text-gray-400 text-center mt-4">
+      <AppHeader title={t('settings.about')} />
+      <ScrollView contentContainerStyle={[styles.content, { padding: ds.sizes.screenPadding }]}>
+        <Card padding="lg">
+          <View style={styles.app}>
+            <View style={[styles.mark, { backgroundColor: ds.colors['band-subtle'] }]}>
+              <Ionicons name="business" size={28} color={ds.colors['primary-ink']} />
+            </View>
+            <Text variant="title3">{name}</Text>
+            <Text variant="caption" tone="muted">
+              Version {version} ({String(build)})
+            </Text>
+          </View>
+        </Card>
+        <SettingsGroup>
+          {LINKS.map((l) => (
+            <Tappable
+              key={l.url}
+              onPress={() => void swallow(() => Linking.openURL(l.url))}
+              accessibilityRole="link"
+              accessibilityLabel={l.label}
+              style={[
+                styles.link,
+                { minHeight: ds.sizes.listRowMinHeight, paddingHorizontal: ds.sizes.cardPadding },
+              ]}
+              pressedStyle={{ backgroundColor: ds.colors.muted }}
+            >
+              <Text variant="bodyStrong" style={styles.flex1}>
+                {l.label}
+              </Text>
+              <Ionicons name="open-outline" size={18} color={ds.colors['muted-foreground']} />
+            </Tappable>
+          ))}
+        </SettingsGroup>
+        <Text variant="caption" tone="muted" style={styles.center}>
           © {new Date().getFullYear()} SocietyOS. All rights reserved.
         </Text>
       </ScrollView>
@@ -46,14 +75,18 @@ export default function AboutScreen() {
   );
 }
 
-function Link({ label, url, last }: { label: string; url: string; last?: boolean }) {
-  return (
-    <TouchableOpacity
-      onPress={() => Linking.openURL(url).catch(() => {})}
-      className={`px-5 py-4 flex-row items-center justify-between ${!last ? 'border-b border-gray-50' : ''}`}
-    >
-      <Text className="text-sm font-medium text-gray-900">{label}</Text>
-      <Text className="text-gray-300 text-lg">›</Text>
-    </TouchableOpacity>
-  );
-}
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  flex1: { flex: 1 },
+  content: { gap: 16 },
+  app: { alignItems: 'center', gap: 6 },
+  mark: {
+    width: 56,
+    height: 56,
+    borderRadius: radiusRoles.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  link: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
+  center: { textAlign: 'center' },
+});
