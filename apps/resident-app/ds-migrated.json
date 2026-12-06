@@ -69,6 +69,8 @@
     "app/agm/**",
     "src/components/agm/**",
     "app/documents/**",
-    "src/components/documents/**"
+    "src/components/documents/**",
+    "app/feedback/**",
+    "src/components/feedback/**"
   ]
 }
