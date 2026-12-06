@@ -1,22 +1,25 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, Stack } from 'expo-router';
-import {
-  View,
-  TouchableOpacity,
-  ScrollView,
-  ActivityIndicator,
-  Alert,
-  RefreshControl,
-} from 'react-native';
+import { useState } from 'react';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Text } from '@marzi/ui-native';
+import { radiusRoles } from '@marzi/tokens/native';
+import {
+  Button,
+  Card,
+  ConfirmDialog,
+  EmptyState,
+  Skeleton,
+  Text,
+  useDesignSystem,
+  useToast,
+} from '@marzi/ui-native';
 
 import { flatLabel, type ResidentBrief } from '@societyos/api-client';
-import { colors } from '@societyos/theme';
 
 import { ErrorCard } from '../../src/components/ErrorCard';
-import { AppHeader, Card, EmptyState } from '../../src/components/ui';
+import { AppHeader } from '../../src/components/ui/AppHeader';
 import { api } from '../../src/lib/api';
 import { getUnwrappedArray } from '../../src/lib/unwrapped-get';
 
@@ -52,8 +55,14 @@ function residentFlat(r: VisitorResident | null | undefined): string | null {
   );
 }
 
+const reason = (err: unknown) =>
+  err instanceof Error && err.message ? err.message : 'Please try again.';
+
 export default function VisitorApprovalsScreen() {
+  const ds = useDesignSystem();
+  const toast = useToast();
   const qc = useQueryClient();
+  const [rejecting, setRejecting] = useState<VisitorRow | null>(null);
 
   const {
     data: visitors = [],
@@ -68,111 +77,151 @@ export default function VisitorApprovalsScreen() {
   });
 
   const approve = useMutation({
-    mutationFn: (id: string) => api.patch(`/staff/visitors/${id}/approve`, {}),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['staff-visitors-pending'] });
+    mutationFn: (v: VisitorRow) => api.patch(`/staff/visitors/${v.id}/approve`, {}),
+    onSuccess: (_res, v) => {
+      void qc.invalidateQueries({ queryKey: ['staff-visitors-pending'] });
+      toast.show({ message: `${v.name} is allowed in`, tone: 'success' });
     },
-    onError: (err: any) => Alert.alert('Could not approve', err?.message ?? 'Try again'),
+    onError: (err: unknown, v) =>
+      toast.show({ message: `Could not approve ${v.name}. ${reason(err)}`, tone: 'danger' }),
   });
 
   const reject = useMutation({
-    mutationFn: (id: string) => api.patch(`/staff/visitors/${id}/reject`, {}),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['staff-visitors-pending'] });
+    mutationFn: (v: VisitorRow) => api.patch(`/staff/visitors/${v.id}/reject`, {}),
+    onSuccess: (_res, v) => {
+      void qc.invalidateQueries({ queryKey: ['staff-visitors-pending'] });
+      toast.show({ message: `${v.name} was turned away`, tone: 'neutral' });
     },
-    onError: (err: any) => Alert.alert('Could not reject', err?.message ?? 'Try again'),
+    onError: (err: unknown, v) =>
+      toast.show({ message: `Could not reject ${v.name}. ${reason(err)}`, tone: 'danger' }),
   });
 
-  const confirmReject = (visitor: VisitorRow) => {
-    Alert.alert('Reject visitor?', `${visitor.name} will not be allowed entry.`, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Reject', style: 'destructive', onPress: () => reject.mutate(visitor.id) },
-    ]);
-  };
+  let body;
+  if (isLoading) {
+    body = (
+      <View style={[styles.gap, { padding: ds.sizes.screenPadding }]}>
+        <Skeleton height={160} radius={radiusRoles.card} />
+        <Skeleton height={160} radius={radiusRoles.card} />
+      </View>
+    );
+  } else if (isError) {
+    body = <ErrorCard message="Could not load pending visitors." onRetry={() => void refetch()} />;
+  } else {
+    const busy = approve.isPending || reject.isPending;
+    body = (
+      <ScrollView
+        contentContainerStyle={[styles.gap, { padding: ds.sizes.screenPadding }]}
+        refreshControl={
+          <RefreshControl
+            refreshing={isFetching && !isLoading}
+            onRefresh={() => void refetch()}
+            tintColor={ds.colors['primary-ink']}
+            colors={[ds.colors['primary-ink']]}
+          />
+        }
+      >
+        {visitors.length === 0 ? (
+          <Card padding="none">
+            <EmptyState
+              icon="checkmark-circle-outline"
+              title="No pending approvals"
+              body="New visitor requests from residents will appear here."
+            />
+          </Card>
+        ) : (
+          visitors.map((v) => (
+            <Card key={v.id}>
+              <View style={styles.gapTight}>
+                <Text variant="title3">{v.name}</Text>
+                <Text variant="body" tone="muted">
+                  Visiting {residentName(v.resident) ?? 'resident'} · Flat{' '}
+                  {residentFlat(v.resident) ?? '—'}
+                </Text>
+                {v.purpose ? <Text variant="body">{v.purpose}</Text> : null}
+                {v.phone ? (
+                  <Text variant="caption" tone="muted">
+                    {v.phone}
+                  </Text>
+                ) : null}
+              </View>
+              {/* Equal targets, the decision named in each. */}
+              <View style={[styles.actions, { marginTop: ds.sizes.sectionGap }]}>
+                <View style={styles.flex1}>
+                  <Button
+                    tone="outline"
+                    fullWidth
+                    icon="close"
+                    disabled={busy}
+                    loading={reject.isPending && reject.variables?.id === v.id}
+                    onPress={() => setRejecting(v)}
+                    accessibilityLabel={`Reject ${v.name}`}
+                  >
+                    Reject
+                  </Button>
+                </View>
+                <View style={styles.flex1}>
+                  <Button
+                    fullWidth
+                    icon="checkmark"
+                    disabled={busy}
+                    loading={approve.isPending && approve.variables?.id === v.id}
+                    onPress={() => approve.mutate(v)}
+                    accessibilityLabel={`Approve ${v.name}`}
+                  >
+                    Approve
+                  </Button>
+                </View>
+              </View>
+            </Card>
+          ))
+        )}
+      </ScrollView>
+    );
+  }
 
   return (
-    <SafeAreaView className="flex-1 bg-gray-50" edges={['top']}>
+    <SafeAreaView
+      testID="staff-visitors"
+      edges={['top']}
+      style={[styles.fill, { backgroundColor: ds.colors.background }]}
+    >
       <Stack.Screen options={{ headerShown: false }} />
-
       <AppHeader
-        title="Visitor Approvals"
-        subtitle="Pending today"
+        title="Visitor approvals"
+        subtitle="Waiting today"
         right={
-          <TouchableOpacity
-            onPress={() => router.push('/scan/qr' as any)}
-            className="bg-white/20 rounded-full px-3 py-2"
+          <Button
+            size="sm"
+            tone="inverse"
+            icon="qr-code-outline"
+            onPress={() => router.push('/scan/qr' as never)}
           >
-            <Text className="text-white text-xs font-semibold">Scan QR</Text>
-          </TouchableOpacity>
+            Scan QR
+          </Button>
         }
       />
-
-      {isLoading ? (
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator color={colors.primary[500]} />
-        </View>
-      ) : isError ? (
-        <ErrorCard message="Could not load pending visitors." onRetry={() => refetch()} />
-      ) : (
-        <ScrollView
-          className="flex-1 px-5 pt-4"
-          refreshControl={
-            <RefreshControl refreshing={isFetching && !isLoading} onRefresh={refetch} />
-          }
-        >
-          {visitors.length === 0 ? (
-            <Card padding="none" className="mt-4">
-              <EmptyState
-                icon="checkmark-circle-outline"
-                title="No pending approvals"
-                body="New visitor requests from residents will appear here."
-              />
-            </Card>
-          ) : (
-            <View className="gap-3 pb-8">
-              {visitors.map((v) => {
-                const unitLabel = residentFlat(v.resident) ?? '—';
-                const busy = approve.isPending || reject.isPending;
-                const approving = approve.isPending && approve.variables === v.id;
-
-                return (
-                  <View key={v.id} className="bg-white rounded-2xl p-4 shadow-sm">
-                    <Text className="text-lg font-bold text-gray-900">{v.name}</Text>
-                    <Text className="text-xs text-gray-500 mt-1">
-                      Visiting {residentName(v.resident) ?? 'resident'} · Flat {unitLabel}
-                    </Text>
-                    {v.purpose ? (
-                      <Text className="text-sm text-gray-600 mt-2">{v.purpose}</Text>
-                    ) : null}
-                    {v.phone ? <Text className="text-xs text-gray-400 mt-1">{v.phone}</Text> : null}
-
-                    <View className="flex-row gap-3 mt-4">
-                      <TouchableOpacity
-                        className="flex-1 bg-red-50 border border-red-200 rounded-xl py-3 items-center"
-                        disabled={busy}
-                        onPress={() => confirmReject(v)}
-                      >
-                        <Text className="text-red-600 font-semibold text-sm">Reject</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        className="flex-1 bg-green-500 rounded-xl py-3 items-center"
-                        disabled={busy}
-                        onPress={() => approve.mutate(v.id)}
-                      >
-                        {approving ? (
-                          <ActivityIndicator color="#fff" />
-                        ) : (
-                          <Text className="text-white font-semibold text-sm">Approve</Text>
-                        )}
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-                );
-              })}
-            </View>
-          )}
-        </ScrollView>
-      )}
+      {body}
+      <ConfirmDialog
+        visible={!!rejecting}
+        title="Reject this visitor?"
+        body={rejecting ? `${rejecting.name} will not be allowed in.` : undefined}
+        confirmLabel="Reject"
+        destructive
+        testID="reject-dialog"
+        onConfirm={() => {
+          if (rejecting) reject.mutate(rejecting);
+          setRejecting(null);
+        }}
+        onCancel={() => setRejecting(null)}
+      />
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  flex1: { flex: 1 },
+  gap: { gap: 12 },
+  gapTight: { gap: 4 },
+  actions: { flexDirection: 'row', gap: 12 },
+});
