@@ -1,0 +1,127 @@
+/**
+ * Staff → Duty (attendance), on the design system.
+ *
+ * What would make these fail: check-in hidden behind the calendar; a
+ * location problem shown as a dead, unexplained button instead of the reason
+ * and the one action that fixes it; check-out happening on the first tap,
+ * with no chance to take it back; the calendar fetched before anyone opens
+ * it; light-only colours at night.
+ */
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { palettes } from '@marzi/tokens/native';
+
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (key: string, opts?: Record<string, unknown>) =>
+      (opts?.defaultValue as string | undefined) ?? key,
+    i18n: { language: 'en' },
+  }),
+  initReactI18next: { type: '3rdParty', init: jest.fn() },
+}));
+
+const mockScheme = { colorScheme: 'light' as 'light' | 'dark' };
+jest.mock('nativewind', () => ({ useColorScheme: () => mockScheme }));
+
+const mockAttendance = {
+  todayRecord: null as null | Record<string, unknown>,
+  todayPending: false,
+  history: [],
+  historyLoading: false,
+  distance: 40,
+  insideGeofence: true,
+  locationIssue: null as null | string,
+  refreshPosition: jest.fn(),
+  checkedIn: false,
+  checkedOut: false,
+  checkIn: jest.fn(),
+  checkOut: jest.fn(),
+  isCheckingIn: false,
+  isCheckingOut: false,
+};
+const mockUseAttendance = jest.fn((..._args: unknown[]) => mockAttendance);
+jest.mock('../src/hooks/useAttendance', () => ({
+  useAttendance: (...args: unknown[]) => mockUseAttendance(...args),
+}));
+jest.mock('../src/components/attendance/MonthGrid', () => ({ MonthGrid: () => null }));
+jest.mock('../src/components/attendance/DayDetailSheet', () => ({ DayDetailSheet: () => null }));
+
+import AttendanceScreen from '../app/(tabs)/attendance';
+import { DesignSystemRoot } from '../src/components/DesignSystemRoot';
+
+const metrics = {
+  frame: { x: 0, y: 0, width: 360, height: 800 },
+  insets: { top: 24, left: 0, right: 0, bottom: 0 },
+};
+
+const renderDuty = () =>
+  render(
+    <SafeAreaProvider initialMetrics={metrics}>
+      <DesignSystemRoot fontsReady>
+        <AttendanceScreen />
+      </DesignSystemRoot>
+    </SafeAreaProvider>,
+  );
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockScheme.colorScheme = 'light';
+  Object.assign(mockAttendance, {
+    todayRecord: null,
+    insideGeofence: true,
+    locationIssue: null,
+    checkedIn: false,
+    checkedOut: false,
+  });
+});
+
+it('checks in from the first card, without opening the calendar', () => {
+  renderDuty();
+  fireEvent.press(screen.getByRole('button', { name: 'duty.markCheckIn' }));
+  expect(mockAttendance.checkIn).toHaveBeenCalled();
+  // The calendar's history is not fetched until it is opened.
+  expect(mockUseAttendance).toHaveBeenLastCalledWith(expect.any(Number), expect.any(Number), false);
+});
+
+it('says why location blocks check-in, and offers the fix', () => {
+  mockAttendance.locationIssue = 'blocked';
+  renderDuty();
+  expect(screen.getByText('Location access is needed to check in')).toBeTruthy();
+  fireEvent.press(screen.getByRole('link', { name: 'Try again' }));
+  expect(mockAttendance.refreshPosition).toHaveBeenCalled();
+});
+
+it('asks before checking out', () => {
+  mockAttendance.checkedIn = true;
+  renderDuty();
+  fireEvent.press(screen.getByRole('button', { name: 'duty.markCheckOut' }));
+  expect(mockAttendance.checkOut).not.toHaveBeenCalled();
+  expect(screen.getByText('duty.checkOutConfirm')).toBeTruthy();
+  fireEvent.press(screen.getByRole('button', { name: 'duty.checkOut' }));
+  expect(mockAttendance.checkOut).toHaveBeenCalled();
+});
+
+it('says the day is done once both are marked', () => {
+  Object.assign(mockAttendance, { checkedIn: true, checkedOut: true });
+  renderDuty();
+  expect(screen.getByText('duty.attendanceMarked')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'duty.markCheckOut' })).toBeNull();
+});
+
+it('opens the calendar on request, and only then fetches it', () => {
+  renderDuty();
+  const toggle = screen.getByRole('button', { name: 'duty.monthlyCalendar' });
+  expect(toggle.props.accessibilityState).toEqual(expect.objectContaining({ expanded: false }));
+  fireEvent.press(toggle);
+  expect(mockUseAttendance).toHaveBeenLastCalledWith(expect.any(Number), expect.any(Number), true);
+  expect(screen.getByRole('button', { name: 'Next month' })).toBeTruthy();
+});
+
+it('draws from the dark palette at night', () => {
+  mockScheme.colorScheme = 'dark';
+  renderDuty();
+  const bg = StyleSheet.flatten(screen.getByTestId('staff-attendance').props.style).backgroundColor;
+  expect(bg).toBe(palettes.dark.background);
+});

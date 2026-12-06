@@ -10,6 +10,8 @@ import { AppState, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { ToastHost } from '@marzi/ui-native';
+
 import { BRAND_FONTS, toBannerPayload, useBootGate } from '@societyos/mobile-core';
 
 import '../src/lib/nativewind';
@@ -109,9 +111,13 @@ export default function RootLayout() {
           <I18nextProvider i18n={i18n} defaultNS="translation">
             <DesignSystemRoot fontsReady={fontsLoaded}>
               <QueryClientProvider client={queryClient}>
-                <NotificationProvider>
-                  <RootShell />
-                </NotificationProvider>
+                {/* Toasts over every screen: "Saved", "Photo updated". Inside
+                    the design-system and safe-area providers it reads. */}
+                <ToastHost>
+                  <NotificationProvider>
+                    <RootShell />
+                  </NotificationProvider>
+                </ToastHost>
               </QueryClientProvider>
             </DesignSystemRoot>
           </I18nextProvider>

@@ -6,6 +6,8 @@
  * "Resolve dispute" closes a job (CLOSED). The screens knew neither, so both
  * sat in Active Tasks as "Pending" for good.
  */
+import { statusToTone, type StatusTone as ChipTone } from '@marzi/ui-core';
+
 import { FINISHED_TASK_TONES, TASK_STATUS_TONES, toneFor, type StatusTone } from './status-theme';
 
 const ACTIVE = new Set(['PENDING', 'ASSIGNED', 'IN_PROGRESS']);
@@ -37,4 +39,15 @@ export function taskStatusKey(status: string | null | undefined): string {
 export function taskTone(status: string | null | undefined): StatusTone {
   if (status === 'CLOSED' || status === 'CANCELLED') return FINISHED_TASK_TONES[status];
   return toneFor(TASK_STATUS_TONES, status, 'PENDING');
+}
+
+/**
+ * The design-system tone for a task's chip: the shared task tones, a closed
+ * job as done, a cancelled one as over. An unknown status looks like pending
+ * work, matching taskStatusKey's label.
+ */
+export function taskStatusTone(status: string | null | undefined): ChipTone {
+  if (status === 'CLOSED') return 'success';
+  if (status === 'CANCELLED') return 'neutral';
+  return statusToTone('task', taskStatusKey(status));
 }

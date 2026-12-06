@@ -1,22 +1,31 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { memo, useState, useEffect, useCallback } from 'react';
+import { memo, useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View, FlatList, TouchableOpacity, ActivityIndicator, RefreshControl } from 'react-native';
+import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Text } from '@marzi/ui-native';
+import { radiusRoles } from '@marzi/tokens/native';
+import {
+  Button,
+  Card,
+  ChipGroup,
+  Skeleton,
+  StatusChip,
+  Tappable,
+  Text,
+  useDesignSystem,
+} from '@marzi/ui-native';
 
 import { flatLabel, type ServiceRequest } from '@societyos/api-client';
-import { colors } from '@societyos/theme';
 
 import { ElapsedChip } from '../../src/components/task/ElapsedChip';
 import { PriorityBadge } from '../../src/components/task/PriorityBadge';
 import { TaskEmptyState } from '../../src/components/task/TaskEmptyState';
-import { Card, FilterChips, StatusChip } from '../../src/components/ui';
+import { AppHeader } from '../../src/components/ui/AppHeader';
 import i18nInstance from '../../src/lib/i18n';
-import { taskStatusKey, taskTone } from '../../src/lib/task-status';
+import { taskStatusKey, taskStatusTone } from '../../src/lib/task-status';
 import { getUnwrappedArray } from '../../src/lib/unwrapped-get';
 
 const FILTER_IDS = ['all', 'pending', 'inProgress', 'completed'] as const;
@@ -38,18 +47,20 @@ const FILTER_MAP: Record<FilterId, string[]> = {
   completed: ['COMPLETED', 'CLOSED'],
 };
 
-type TaskListItem = ServiceRequest;
+type TaskListItem = ServiceRequest & { scheduledTime?: string | null };
 
-function localeTag(lang: string) {
-  return lang === 'en' ? 'en-IN' : `${lang}-IN`;
+/** en-IN, hi-IN…; before i18n has a language, en-IN (`undefined-IN` throws). */
+function localeTag(lang: string | undefined) {
+  return !lang || lang === 'en' ? 'en-IN' : `${lang}-IN`;
 }
 
 export default function TasksScreen() {
   const { t } = useTranslation(undefined, { i18n: i18nInstance });
+  const ds = useDesignSystem();
   const [filter, setFilter] = useState<FilterId>('all');
 
   useEffect(() => {
-    AsyncStorage.getItem(FILTER_KEY).then((v: string | null) => {
+    void AsyncStorage.getItem(FILTER_KEY).then((v: string | null) => {
       if (!v) return;
       if ((FILTER_IDS as readonly string[]).includes(v)) setFilter(v as FilterId);
       else if (LEGACY_TO_ID[v]) setFilter(LEGACY_TO_ID[v]);
@@ -57,7 +68,10 @@ export default function TasksScreen() {
   }, []);
 
   useEffect(() => {
-    AsyncStorage.setItem(FILTER_KEY, filter).catch(() => {});
+    AsyncStorage.setItem(FILTER_KEY, filter).catch((err: unknown) => {
+      // Only the remembered filter is lost; the list itself is unaffected.
+      console.warn('[tasks] could not remember the filter', err);
+    });
   }, [filter]);
 
   const {
@@ -75,125 +89,174 @@ export default function TasksScreen() {
     return allowed.length === 0 || allowed.includes(task.status);
   });
 
-  const onRefresh = useCallback(() => refetch(), [refetch]);
+  const onRefresh = useCallback(() => void refetch(), [refetch]);
   const renderTask = useCallback(({ item }: { item: TaskListItem }) => <TaskRow item={item} />, []);
 
-  return (
-    <SafeAreaView className="flex-1 bg-gray-50 dark:bg-gray-950">
-      <View className="px-6 pb-4 pt-6">
-        <View className="mb-4 flex-row items-center justify-between">
-          <Text className="font-heading text-2xl text-gray-900 dark:text-gray-100">
-            {t('tasks.title')}
-          </Text>
-        </View>
+  let body;
+  if (isLoading) {
+    body = (
+      <View
+        style={[styles.gap, { padding: ds.sizes.screenPadding }]}
+        accessibilityLabel="Loading tasks"
+      >
+        {[0, 1, 2].map((i) => (
+          <Skeleton key={i} height={140} radius={radiusRoles.card} />
+        ))}
+      </View>
+    );
+  } else if (filtered.length === 0) {
+    body = <TaskEmptyState />;
+  } else {
+    body = (
+      <FlatList
+        data={filtered}
+        keyExtractor={(task) => task.id}
+        initialNumToRender={10}
+        maxToRenderPerBatch={10}
+        windowSize={7}
+        contentContainerStyle={[
+          styles.gap,
+          { paddingHorizontal: ds.sizes.screenPadding, paddingBottom: ds.sizes.sectionGap * 2 },
+        ]}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefetching}
+            onRefresh={onRefresh}
+            tintColor={ds.colors['primary-ink']}
+            colors={[ds.colors['primary-ink']]}
+          />
+        }
+        renderItem={renderTask}
+      />
+    );
+  }
 
-        <FilterChips
-          className="mb-2"
-          options={FILTER_IDS.map((fid) => ({ id: fid, label: t(`tasks.filters.${fid}`) }))}
-          selected={filter}
-          onSelect={setFilter}
+  return (
+    <SafeAreaView
+      testID="staff-tasks"
+      edges={['top']}
+      style={[styles.fill, { backgroundColor: ds.colors.background }]}
+    >
+      <AppHeader title={t('tasks.title')} showBack={false} />
+      <View style={{ padding: ds.sizes.screenPadding }}>
+        <ChipGroup
+          accessibilityLabel={t('tasks.title')}
+          options={FILTER_IDS.map((fid) => ({ value: fid, label: t(`tasks.filters.${fid}`) }))}
+          value={[filter]}
+          onChange={(next) => setFilter(next[0] ?? filter)}
         />
       </View>
-
-      {isLoading ? (
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator color={colors.primary[500]} />
-        </View>
-      ) : filtered.length === 0 ? (
-        <TaskEmptyState />
-      ) : (
-        <FlatList
-          data={filtered}
-          keyExtractor={(task) => task.id}
-          initialNumToRender={10}
-          maxToRenderPerBatch={10}
-          windowSize={7}
-          contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 32 }}
-          ItemSeparatorComponent={() => <View className="h-3" />}
-          refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={onRefresh} />}
-          renderItem={renderTask}
-        />
-      )}
+      {body}
     </SafeAreaView>
   );
 }
 
 /**
  * One task. "Start work" and "Mark complete" open the screens that take the
- * before/after photos — they used to change the status straight from the
- * list, which skipped the proof-of-work photos entirely.
+ * before/after photos: they used to change the status straight from the
+ * list, which skipped the proof-of-work photos entirely. The details and the
+ * action are separate targets, so a screen reader reaches both.
  */
 const TaskRow = memo(function TaskRow({ item }: { item: TaskListItem }) {
   const { t } = useTranslation(undefined, { i18n: i18nInstance });
+  const ds = useDesignSystem();
   const loc = localeTag(i18nInstance.language);
-  // CLOSED and CANCELLED keep their own label — they read "Pending" before.
+  // CLOSED and CANCELLED keep their own label; they read "Pending" before.
   const statusLabel = t(`tasks.status.${taskStatusKey(item.status)}`);
+  const flat = flatLabel(item.resident?.flat);
+  const created = new Date(item.createdAt).toLocaleDateString(loc, {
+    day: 'numeric',
+    month: 'short',
+  });
 
   return (
-    <TouchableOpacity activeOpacity={0.85} onPress={() => router.push(`/tasks/${item.id}` as any)}>
-      <Card>
-        <View className="mb-2 flex-row items-start justify-between">
-          <View className="mr-3 flex-1">
-            <Text className="font-semibold text-sm text-gray-900 dark:text-gray-100">
-              {item.category}
-            </Text>
-            {flatLabel(item.resident?.flat) ? (
-              <Text className="mt-0.5 text-xs text-gray-400 dark:text-gray-500">
+    <Card>
+      <Tappable
+        onPress={() => router.push(`/tasks/${item.id}` as never)}
+        accessibilityRole="button"
+        accessibilityLabel={[item.category, statusLabel, item.description]
+          .filter(Boolean)
+          .join(', ')}
+        style={[styles.gapTight, { minHeight: ds.sizes.touchTarget }]}
+      >
+        <View style={styles.between}>
+          <View style={styles.flex1}>
+            <Text variant="bodyStrong">{item.category}</Text>
+            {flat ? (
+              <Text variant="caption" tone="muted">
                 {item.resident?.user?.name ? `${item.resident.user.name} · ` : ''}
-                {t('home.flat', { number: flatLabel(item.resident?.flat) })}
+                {t('home.flat', { number: flat })}
               </Text>
             ) : null}
           </View>
-          <StatusChip tone={taskTone(item.status)} label={statusLabel} />
+          <StatusChip tone={taskStatusTone(item.status)}>{statusLabel}</StatusChip>
         </View>
 
-        <Text className="mb-3 text-sm leading-5 text-gray-600 dark:text-gray-400" numberOfLines={2}>
-          {item.description}
-        </Text>
+        {item.description ? (
+          <Text variant="body" tone="muted" numberOfLines={2}>
+            {item.description}
+          </Text>
+        ) : null}
 
-        <View className="mb-3 flex-row items-center gap-2">
-          <Text className="text-xs text-gray-400 dark:text-gray-500">
-            {new Date(item.createdAt).toLocaleDateString(loc, {
-              day: 'numeric',
-              month: 'short',
-            })}
+        <View style={styles.meta}>
+          <Text variant="caption" tone="muted">
+            {created}
           </Text>
           <PriorityBadge createdAt={item.createdAt} status={item.status} />
-          {item.status === 'IN_PROGRESS' && <ElapsedChip taskId={item.id} />}
+          {item.status === 'IN_PROGRESS' ? <ElapsedChip taskId={item.id} /> : null}
         </View>
-        {(item as any).scheduledTime && (
-          <View className="mb-3 flex-row items-center gap-1.5">
-            <Text className="text-xs text-primary-500 dark:text-primary-400">
-              Scheduled:{' '}
-              {new Date((item as any).scheduledTime).toLocaleString(loc, {
-                day: 'numeric',
-                month: 'short',
-                hour: '2-digit',
-                minute: '2-digit',
-              })}
-            </Text>
-          </View>
-        )}
 
-        {item.status === 'ASSIGNED' && (
-          <TouchableOpacity
-            className="items-center rounded-full bg-amber-500 py-2.5 dark:bg-amber-600"
+        {item.scheduledTime ? (
+          <Text variant="caption" tone="primary">
+            Scheduled:{' '}
+            {new Date(item.scheduledTime).toLocaleString(loc, {
+              day: 'numeric',
+              month: 'short',
+              hour: '2-digit',
+              minute: '2-digit',
+            })}
+          </Text>
+        ) : null}
+      </Tappable>
+
+      {item.status === 'ASSIGNED' ? (
+        <View style={styles.action}>
+          <Button
+            fullWidth
+            icon="play"
             onPress={() => router.push(`/tasks/${item.id}/start` as never)}
-            accessibilityRole="button"
           >
-            <Text className="font-semibold text-sm text-white">{t('tasks.startWork')}</Text>
-          </TouchableOpacity>
-        )}
-        {item.status === 'IN_PROGRESS' && (
-          <TouchableOpacity
-            className="items-center rounded-full bg-green-500 py-2.5 dark:bg-green-600"
+            {t('tasks.startWork')}
+          </Button>
+        </View>
+      ) : null}
+      {item.status === 'IN_PROGRESS' ? (
+        <View style={styles.action}>
+          <Button
+            fullWidth
+            tone="secondary"
+            icon="checkmark-done"
             onPress={() => router.push(`/tasks/${item.id}/complete` as never)}
-            accessibilityRole="button"
           >
-            <Text className="font-semibold text-sm text-white">{t('tasks.markComplete')}</Text>
-          </TouchableOpacity>
-        )}
-      </Card>
-    </TouchableOpacity>
+            {t('tasks.markComplete')}
+          </Button>
+        </View>
+      ) : null}
+    </Card>
   );
+});
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  flex1: { flex: 1 },
+  gap: { gap: 12 },
+  gapTight: { gap: 8 },
+  between: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  meta: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
+  action: { marginTop: 12 },
 });
