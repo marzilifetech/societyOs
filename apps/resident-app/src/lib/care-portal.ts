@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 
 import { api } from './api';
+import { useAccessibilityStore } from '../store/accessibility.store';
 
 /**
  * Web "Care" portal base. Override with EXPO_PUBLIC_CARE_URL; defaults to the
@@ -49,14 +50,18 @@ export function isCareCloseMessage(data: string, fromUrl: string): boolean {
  * If the mint fails (offline/expired) we still open the portal; it OTP-logs-in.
  */
 export async function openCarePortal(): Promise<void> {
-  let url = `${CARE_WEB_URL}/care`;
+  // The portal draws at the app's scale: senior mode's stronger borders and
+  // secondary text carry over. Always sent, so turning it off is carried too.
+  const scale = useAccessibilityStore.getState().seniorMode ? 'senior' : 'default';
+  let url = `${CARE_WEB_URL}/care?scale=${scale}`;
   try {
     const res = await api.post<{ token?: string }>('/auth/care-handoff', {});
     if (res?.token) {
-      url = `${CARE_WEB_URL}/care/enter?t=${encodeURIComponent(res.token)}`;
+      url = `${CARE_WEB_URL}/care/enter?t=${encodeURIComponent(res.token)}&scale=${scale}`;
     }
-  } catch {
+  } catch (err) {
     // Non-fatal — open the portal and let it OTP-login.
+    console.warn('[care-portal] handoff token not minted; opening for OTP sign-in', err);
   }
   router.push({ pathname: '/plus', params: { url } });
 }
