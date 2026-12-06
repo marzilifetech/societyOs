@@ -5,6 +5,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 
 import { CreatePreOrderDto, UpdatePreOrderStatusDto } from './dto/pre-order.dto';
 import { PushService } from '../../common/notification/push.service';
@@ -12,6 +13,42 @@ import { formatIstDate } from '../../common/utils/ist-time.util';
 import { requireResidentByUserId } from '../../common/utils/resident-context';
 import { PrismaService } from '../../prisma/prisma.service';
 
+/**
+ * The society a request acts in. A missing one must fail rather than reach
+ * Prisma as `societyId: undefined`, which matches every society.
+ */
+function requireSociety(societyId: string | undefined): string {
+  if (!societyId) throw new ForbiddenException('No society on this session');
+  return societyId;
+}
+
+/**
+ * The columns an admin edit may set. The bodies are untyped, and passing them
+ * through let an edit set `societyId` or `menuId` — moving a menu or a dish
+ * into another society.
+ */
+const MENU_FIELDS = ['date', 'mealType'] as const;
+const DISH_FIELDS = [
+  'name',
+  'price',
+  'calories',
+  'allergens',
+  'isVeg',
+  'isAvailable',
+  'imageUrl',
+] as const;
+
+function pick(dto: Record<string, unknown> | undefined, keys: readonly string[]) {
+  const out: Record<string, unknown> = {};
+  for (const key of keys) if (dto?.[key] !== undefined) out[key] = dto[key];
+  return out;
+}
+
+/**
+ * Canteen records are reached by id, and an id lookup is not scoped by the
+ * tenant extension — a dish has no `societyId` of its own, only its menu's.
+ * Every lookup by id below therefore names the society.
+ */
 @Injectable()
 export class CanteenService {
   private readonly logger = new Logger(CanteenService.name);
@@ -41,9 +78,25 @@ export class CanteenService {
     });
   }
 
-  async getDish(id: string) {
-    const dish = await this.prisma.canteenDish.findUnique({
-      where: { id },
+  private async menuInSociety(menuId: string, societyId: string | undefined) {
+    const menu = await this.prisma.canteenMenu.findFirst({
+      where: { id: menuId, societyId: requireSociety(societyId) },
+    });
+    if (!menu) throw new NotFoundException('Menu not found');
+    return menu;
+  }
+
+  private async dishInSociety(dishId: string, societyId: string | undefined) {
+    const dish = await this.prisma.canteenDish.findFirst({
+      where: { id: dishId, menu: { societyId: requireSociety(societyId) } },
+    });
+    if (!dish) throw new NotFoundException('Dish not found');
+    return dish;
+  }
+
+  async getDish(id: string, societyId: string | undefined) {
+    const dish = await this.prisma.canteenDish.findFirst({
+      where: { id, menu: { societyId: requireSociety(societyId) } },
       include: {
         menu: true,
         dishRatings: {
@@ -85,12 +138,12 @@ export class CanteenService {
     dishId: string,
     userId: string,
     dto: { rating: number; comment?: string; preOrderId?: string },
+    societyId: string | undefined,
   ) {
     if (typeof dto.rating !== 'number' || dto.rating < 1 || dto.rating > 5) {
       throw new BadRequestException('rating must be a number between 1 and 5');
     }
-    const dish = await this.prisma.canteenDish.findUnique({ where: { id: dishId } });
-    if (!dish) throw new NotFoundException('Dish not found');
+    await this.dishInSociety(dishId, societyId);
 
     const resident = await requireResidentByUserId(this.prisma, userId);
 
@@ -158,16 +211,17 @@ export class CanteenService {
     });
   }
 
-  async updateMenu(menuId: string, dto: any) {
-    await this.prisma.canteenMenu.findUniqueOrThrow({ where: { id: menuId } });
+  async updateMenu(menuId: string, dto: Record<string, unknown>, societyId: string | undefined) {
+    await this.menuInSociety(menuId, societyId);
     return this.prisma.canteenMenu.update({
       where: { id: menuId },
-      data: dto,
+      data: pick(dto, MENU_FIELDS) as Prisma.CanteenMenuUpdateInput,
       include: { dishes: true },
     });
   }
 
-  async deleteMenu(menuId: string) {
+  async deleteMenu(menuId: string, societyId: string | undefined) {
+    await this.menuInSociety(menuId, societyId);
     await this.prisma.canteenDish.deleteMany({ where: { menuId } });
     return this.prisma.canteenMenu.delete({ where: { id: menuId } });
   }
@@ -226,16 +280,25 @@ export class CanteenService {
   async addDish(
     menuId: string,
     dto: { name: string; price: number; calories?: number; allergens?: string[]; isVeg: boolean },
+    societyId: string | undefined,
   ) {
-    await this.prisma.canteenMenu.findUniqueOrThrow({ where: { id: menuId } });
-    return this.prisma.canteenDish.create({ data: { ...dto, menuId } });
+    await this.menuInSociety(menuId, societyId);
+    const { name, price, calories, allergens, isVeg } = dto;
+    return this.prisma.canteenDish.create({
+      data: { name, price, calories, allergens, isVeg, menuId },
+    });
   }
 
-  async updateDish(dishId: string, dto: any) {
-    return this.prisma.canteenDish.update({ where: { id: dishId }, data: dto });
+  async updateDish(dishId: string, dto: Record<string, unknown>, societyId: string | undefined) {
+    await this.dishInSociety(dishId, societyId);
+    return this.prisma.canteenDish.update({
+      where: { id: dishId },
+      data: pick(dto, DISH_FIELDS) as Prisma.CanteenDishUpdateInput,
+    });
   }
 
-  async deleteDish(dishId: string) {
+  async deleteDish(dishId: string, societyId: string | undefined) {
+    await this.dishInSociety(dishId, societyId);
     return this.prisma.canteenDish.delete({ where: { id: dishId } });
   }
 
@@ -246,7 +309,11 @@ export class CanteenService {
 
     const dishIds = dto.items.map((i) => i.dishId);
     const dishes = await this.prisma.canteenDish.findMany({
-      where: { id: { in: dishIds }, isAvailable: true },
+      where: {
+        id: { in: dishIds },
+        isAvailable: true,
+        menu: { societyId: requireSociety(societyId) },
+      },
     });
 
     if (dishes.length !== dishIds.length) {
@@ -320,9 +387,9 @@ export class CanteenService {
     });
   }
 
-  async getPreOrder(id: string, userId: string, role: string) {
-    const order = await this.prisma.canteenPreOrder.findUnique({
-      where: { id },
+  async getPreOrder(id: string, userId: string, role: string, societyId: string | undefined) {
+    const order = await this.prisma.canteenPreOrder.findFirst({
+      where: { id, societyId: requireSociety(societyId) },
       include: { resident: { include: { user: true, flat: true } } },
     });
     if (!order) throw new NotFoundException('Pre-order not found');
@@ -347,8 +414,14 @@ export class CanteenService {
     return this.prisma.canteenPreOrder.update({ where: { id }, data: { status: 'CANCELLED' } });
   }
 
-  async updatePreOrderStatus(id: string, dto: UpdatePreOrderStatusDto) {
-    const order = await this.prisma.canteenPreOrder.findUnique({ where: { id } });
+  async updatePreOrderStatus(
+    id: string,
+    dto: UpdatePreOrderStatusDto,
+    societyId: string | undefined,
+  ) {
+    const order = await this.prisma.canteenPreOrder.findFirst({
+      where: { id, societyId: requireSociety(societyId) },
+    });
     if (!order) throw new NotFoundException('Pre-order not found');
     const updated = await this.prisma.canteenPreOrder.update({
       where: { id },

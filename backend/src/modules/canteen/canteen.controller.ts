@@ -43,8 +43,8 @@ export class CanteenController {
 
   @Get('dishes/:id')
   @Roles(UserRole.RESIDENT, UserRole.ADMIN, UserRole.SUPER_ADMIN)
-  getDish(@Param('id') id: string) {
-    return this.canteenService.getDish(id);
+  getDish(@Param('id') id: string, @SocietyId() societyId: string) {
+    return this.canteenService.getDish(id, societyId);
   }
 
   @Post('dishes/:id/rate')
@@ -52,9 +52,10 @@ export class CanteenController {
   rateDish(
     @Param('id') id: string,
     @CurrentUser() user: JwtPayload,
+    @SocietyId() societyId: string,
     @Body() dto: { rating: number; comment?: string; preOrderId?: string },
   ) {
-    return this.canteenService.rateDish(id, user.sub, dto);
+    return this.canteenService.rateDish(id, user.sub, dto, societyId);
   }
 
   @Post('menu')
@@ -97,8 +98,12 @@ export class CanteenController {
 
   @Get('pre-orders/:id')
   @Roles(UserRole.RESIDENT, UserRole.ADMIN, UserRole.SUPER_ADMIN)
-  getPreOrder(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
-    return this.canteenService.getPreOrder(id, user.sub, user.role);
+  getPreOrder(
+    @Param('id') id: string,
+    @CurrentUser() user: JwtPayload,
+    @SocietyId() societyId: string,
+  ) {
+    return this.canteenService.getPreOrder(id, user.sub, user.role, societyId);
   }
 
   @Patch('pre-orders/:id/cancel')
@@ -109,8 +114,12 @@ export class CanteenController {
 
   @Patch('pre-orders/:id/status')
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
-  updatePreOrderStatus(@Param('id') id: string, @Body() dto: UpdatePreOrderStatusDto) {
-    return this.canteenService.updatePreOrderStatus(id, dto);
+  updatePreOrderStatus(
+    @Param('id') id: string,
+    @SocietyId() societyId: string,
+    @Body() dto: UpdatePreOrderStatusDto,
+  ) {
+    return this.canteenService.updatePreOrderStatus(id, dto, societyId);
   }
 
   // ── Admin endpoints ──────────────────────────────────────────────────────────
@@ -176,35 +185,36 @@ export class CanteenController {
 
   @Put('/admin/canteen/menus/:id')
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
-  updateMenu(@Param('id') id: string, @Body() dto: any) {
-    return this.canteenService.updateMenu(id, dto);
+  updateMenu(@Param('id') id: string, @SocietyId() societyId: string, @Body() dto: any) {
+    return this.canteenService.updateMenu(id, dto, societyId);
   }
 
   @Delete('/admin/canteen/menus/:id')
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
-  deleteMenu(@Param('id') id: string) {
-    return this.canteenService.deleteMenu(id);
+  deleteMenu(@Param('id') id: string, @SocietyId() societyId: string) {
+    return this.canteenService.deleteMenu(id, societyId);
   }
 
   @Post('/admin/canteen/menus/:id/dishes')
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
   addDish(
     @Param('id') menuId: string,
+    @SocietyId() societyId: string,
     @Body()
     dto: { name: string; price: number; calories?: number; allergens?: string[]; isVeg: boolean },
   ) {
-    return this.canteenService.addDish(menuId, dto);
+    return this.canteenService.addDish(menuId, dto, societyId);
   }
 
   @Patch('/admin/canteen/dishes/:id')
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
-  updateDish(@Param('id') id: string, @Body() dto: any) {
-    return this.canteenService.updateDish(id, dto);
+  updateDish(@Param('id') id: string, @SocietyId() societyId: string, @Body() dto: any) {
+    return this.canteenService.updateDish(id, dto, societyId);
   }
 
   @Delete('/admin/canteen/dishes/:id')
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
-  deleteDish(@Param('id') id: string) {
-    return this.canteenService.deleteDish(id);
+  deleteDish(@Param('id') id: string, @SocietyId() societyId: string) {
+    return this.canteenService.deleteDish(id, societyId);
   }
 }
