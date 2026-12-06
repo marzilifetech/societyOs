@@ -50,6 +50,8 @@
     "app/profile/**",
     "app/(tabs)/profile.tsx",
     "app/domestic-help/**",
-    "src/components/domestic-help/**"
+    "src/components/domestic-help/**",
+    "app/community/**",
+    "src/components/community/**"
   ]
 }
