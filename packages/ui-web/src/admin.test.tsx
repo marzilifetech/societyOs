@@ -95,6 +95,20 @@ describe('DataTable', () => {
     expect(within(table).getByRole('cell', { name: 'Vikram Shah' })).toBeInTheDocument();
   });
 
+  it('keeps its visually hidden text inside its own scroll box', () => {
+    // A hidden header or label is `sr-only`: position absolute. With no
+    // positioned ancestor its containing block is the viewport, so in a table
+    // wider than a phone it escaped the scroll box and widened the whole page
+    // (937px on a 390px screen). jsdom has no layout; the class is the fix.
+    render(
+      <DataTable caption="Residents" columns={columns} rows={residents} rowKey={(r) => r.id} />,
+    );
+    expect(screen.getByRole('region', { name: 'Residents' })).toHaveClass(
+      'relative',
+      'overflow-x-auto',
+    );
+  });
+
   it('lines numbers up: right-aligned, equal-width digits', () => {
     render(
       <DataTable caption="Residents" columns={columns} rows={residents} rowKey={(r) => r.id} />,

@@ -78,7 +78,8 @@ export function DataTable<Row>({
       tabIndex={0}
       data-testid={testID}
       className={cn(
-        'overflow-x-auto rounded-card border border-card-border bg-card text-card-foreground shadow-card',
+        // `relative`: sr-only text inside is positioned against this box, not the page.
+        'relative overflow-x-auto rounded-card border border-card-border bg-card text-card-foreground shadow-card',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         className,
       )}
