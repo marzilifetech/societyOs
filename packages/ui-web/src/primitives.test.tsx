@@ -367,6 +367,13 @@ describe('Badge and StatusChip', () => {
     expect(chip.closest('[class*="bg-tone-warning"]')).toHaveClass('text-tone-warning-ink');
   });
 
+  it('keeps a status on one line, so a narrow table column does not break “Checked out” in two', () => {
+    render(<StatusChip tone="neutral">Checked out</StatusChip>);
+    expect(screen.getByText('Checked out').closest('[class*="bg-tone-neutral"]')).toHaveClass(
+      'whitespace-nowrap',
+    );
+  });
+
   it('a badge over a photo is the website’s solid maroon pill', () => {
     render(<Badge onMedia>Free entry</Badge>);
     expect(screen.getByText('Free entry').closest('.bg-primary')).toHaveClass(

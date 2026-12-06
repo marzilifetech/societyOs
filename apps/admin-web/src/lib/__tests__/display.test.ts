@@ -25,7 +25,6 @@ import {
   plural,
   serviceRequestStatus,
   topDishSummary,
-  visitorApproval,
   walletTxnStatus,
 } from '@/lib/display';
 
@@ -225,18 +224,6 @@ describe('dateRange', () => {
 
   it('shows a one-day window once', () => {
     expect(dateRange('2026-12-04T05:00:00.000Z', '2026-12-04T15:00:00.000Z')).toBe('4 Dec');
-  });
-});
-
-describe('visitorApproval', () => {
-  it('names a delivery left at security, instead of an empty cell', () => {
-    expect(visitorApproval('LEFT_AT_SECURITY').label).toBe('Left at security');
-  });
-
-  it('labels the other states, and treats no status as approved', () => {
-    expect(visitorApproval('PENDING').label).toBe('Needs approval');
-    expect(visitorApproval('REJECTED').label).toBe('Rejected');
-    expect(visitorApproval(null).label).toBe('Approved');
   });
 });
 

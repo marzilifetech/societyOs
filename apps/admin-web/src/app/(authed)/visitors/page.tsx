@@ -1,405 +1,346 @@
 'use client';
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { KeyRound } from 'lucide-react';
 import { useState } from 'react';
-import { toast } from 'sonner';
 
-import type { Visitor, VisitorStatus } from '@societyos/api-client';
+import { resolveAsyncState } from '@marzi/ui-core';
+import {
+  AsyncState,
+  Badge,
+  Button,
+  ChipGroup,
+  ConfirmDialog,
+  DataTable,
+  PageHeader,
+  SegmentedControl,
+  Skeleton,
+  StatusChip,
+  Text,
+  TextField,
+  showToast,
+  type DataColumn,
+} from '@marzi/ui-web';
 
-import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
-import { cn } from '@/lib/cn';
-import { dateRange, flatLabel, visitorApproval } from '@/lib/display';
+import { dateRange, flatLabel } from '@/lib/display';
+import {
+  STATUS_FILTERS,
+  filterVisitors,
+  visitorActions,
+  visitorApprovalView,
+  visitorCounts,
+  visitorStatusView,
+  visitorsQuery,
+  visitTimes,
+  type AdminVisitor,
+  type ApprovalFilter,
+  type DateFilter,
+  type StatusFilter,
+} from '@/lib/visitors';
 
-const STATUS_META: Record<VisitorStatus, { label: string; color: string }> = {
-  PENDING: { label: 'Expected', color: 'bg-blue-100 text-blue-700' },
-  CHECKED_IN: { label: 'Inside', color: 'bg-green-100 text-green-700' },
-  CHECKED_OUT: { label: 'Checked Out', color: 'bg-gray-100 text-gray-600' },
-  DENIED: { label: 'Denied', color: 'bg-red-100 text-red-700' },
-  EXPIRED: { label: 'Expired', color: 'bg-amber-100 text-amber-700' },
-};
-
-const STATUS_FILTERS = ['ALL', 'PENDING', 'CHECKED_IN', 'CHECKED_OUT', 'DENIED'] as const;
-type StatusFilter = (typeof STATUS_FILTERS)[number];
-
-type DateFilter = 'TODAY' | 'WEEK' | 'ALL';
-type ApprovalFilter = 'ALL' | 'NEEDS_APPROVAL';
-
-const DATE_TABS: Array<{ key: DateFilter; label: string }> = [
-  { key: 'TODAY', label: 'Today' },
-  { key: 'WEEK', label: 'This Week' },
-  { key: 'ALL', label: 'All' },
+const DATE_OPTIONS: { value: DateFilter; label: string }[] = [
+  { value: 'TODAY', label: 'Today' },
+  { value: 'WEEK', label: 'This week' },
+  { value: 'ALL', label: 'All' },
 ];
 
-type VisitorWithResident = Visitor & {
-  resident?: { name: string; unit?: { flatNumber?: string | null; tower?: string | null } };
-  // PENDING | APPROVED | REJECTED | LEFT_AT_SECURITY; null when pre-approved.
-  approvalStatus?: string | null;
-  type?: 'GUEST' | 'DELIVERY';
-  deliveryPartner?: string | null;
-};
+const failed = (fallback: string) => (err: unknown) =>
+  showToast({ tone: 'danger', message: (err as Error)?.message || fallback });
 
-function formatTime(iso?: string) {
-  if (!iso) return '—';
-  return new Date(iso).toLocaleTimeString('en-IN', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: true,
-  });
-}
-
-function VisitorAvatar({ name }: { name: string }) {
-  const initials = name
-    .split(' ')
-    .map((n) => n[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
+function LoadingRows() {
   return (
-    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-200">
-      <span className="text-xs font-semibold text-gray-500">{initials}</span>
+    <div className="flex flex-col gap-3 rounded-card border border-card-border bg-card p-4">
+      {Array.from({ length: 5 }, (_, i) => (
+        <Skeleton key={i} height={44} />
+      ))}
     </div>
   );
 }
 
 export default function VisitorsPage() {
   const qc = useQueryClient();
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
   const [dateFilter, setDateFilter] = useState<DateFilter>('TODAY');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
   const [approvalFilter, setApprovalFilter] = useState<ApprovalFilter>('ALL');
   const [search, setSearch] = useState('');
+  const [rejecting, setRejecting] = useState<AdminVisitor | null>(null);
 
-  const queryParams = new URLSearchParams();
-  if (dateFilter === 'TODAY') queryParams.set('date', 'today');
-  if (dateFilter === 'WEEK') queryParams.set('date', 'week');
-  if (statusFilter !== 'ALL') queryParams.set('status', statusFilter);
-  const queryString = queryParams.toString();
-
-  const {
-    data: visitors,
-    isLoading,
-    isError,
-    refetch,
-  } = useQuery({
+  const query = useQuery({
     queryKey: ['admin-visitors', dateFilter, statusFilter],
-    queryFn: () =>
-      api.get<VisitorWithResident[]>(`/admin/visitors${queryString ? `?${queryString}` : ''}`),
+    queryFn: () => api.get<AdminVisitor[]>(visitorsQuery(dateFilter, statusFilter)),
   });
+  const visitors = query.data ?? [];
+  const refresh = () => qc.invalidateQueries({ queryKey: ['admin-visitors'] });
 
-  const checkInMutation = useMutation({
-    mutationFn: (qrToken: string) => api.post('/visitors/check-in', { qrToken }),
-    onSuccess: () => {
-      toast.success('Visitor checked in');
-      qc.invalidateQueries({ queryKey: ['admin-visitors'] });
+  const checkIn = useMutation({
+    mutationFn: (v: AdminVisitor) => api.post('/visitors/check-in', { qrToken: v.qrToken }),
+    onSuccess: (_d, v) => {
+      showToast({ tone: 'success', message: `${v.name} is checked in.` });
+      void refresh();
     },
-    onError: (err: any) => toast.error(err?.message ?? 'Failed to check in visitor'),
+    onError: failed('Could not check the visitor in. Please try again.'),
   });
-
-  const checkOutMutation = useMutation({
-    mutationFn: (id: string) => api.patch(`/visitors/${id}/check-out`, {}),
-    onSuccess: () => {
-      toast.success('Visitor checked out');
-      qc.invalidateQueries({ queryKey: ['admin-visitors'] });
+  const checkOut = useMutation({
+    mutationFn: (v: AdminVisitor) => api.patch(`/visitors/${v.id}/check-out`, {}),
+    onSuccess: (_d, v) => {
+      showToast({ tone: 'success', message: `${v.name} is checked out.` });
+      void refresh();
     },
-    onError: (err: any) => toast.error(err?.message ?? 'Failed to check out visitor'),
+    onError: failed('Could not check the visitor out. Please try again.'),
   });
-
-  const approveMutation = useMutation({
-    mutationFn: (id: string) => api.patch(`/admin/visitors/${id}/approve`, {}),
-    onSuccess: () => {
-      toast.success('Visitor approved');
-      qc.invalidateQueries({ queryKey: ['admin-visitors'] });
+  const approve = useMutation({
+    mutationFn: (v: AdminVisitor) => api.patch(`/admin/visitors/${v.id}/approve`, {}),
+    onSuccess: (_d, v) => {
+      showToast({ tone: 'success', message: `${v.name} is approved. The gate can let them in.` });
+      void refresh();
     },
-    onError: (err: any) => toast.error(err?.message ?? 'Failed to approve visitor'),
+    onError: failed('Could not approve the visitor. Please try again.'),
   });
-
-  const rejectMutation = useMutation({
-    mutationFn: (id: string) => api.patch(`/admin/visitors/${id}/reject`, {}),
-    onSuccess: () => {
-      toast.success('Visitor rejected');
-      qc.invalidateQueries({ queryKey: ['admin-visitors'] });
+  const reject = useMutation({
+    mutationFn: (v: AdminVisitor) => api.patch(`/admin/visitors/${v.id}/reject`, {}),
+    onSuccess: (_d, v) => {
+      showToast({ tone: 'success', message: `${v.name} won’t be let in.` });
+      void refresh();
     },
-    onError: (err: any) => toast.error(err?.message ?? 'Failed to reject visitor'),
+    onError: failed('Could not reject the visitor. Please try again.'),
   });
 
-  const needsApprovalCount = visitors?.filter((v) => v.approvalStatus === 'PENDING').length ?? 0;
+  const counts = visitorCounts(visitors);
+  const shown = filterVisitors(visitors, { approval: approvalFilter, search });
+  const state = resolveAsyncState(query, { isEmpty: () => shown.length === 0 });
+  /** True for the one row whose action is in flight, so only its button spins. */
+  const busy = (m: { isPending: boolean; variables?: AdminVisitor }, v: AdminVisitor) =>
+    m.isPending && m.variables?.id === v.id;
 
-  const filtered = (visitors ?? []).filter((v) => {
-    if (approvalFilter === 'NEEDS_APPROVAL' && v.approvalStatus !== 'PENDING') return false;
-    if (!search) return true;
-    const q = search.toLowerCase();
-    return (
-      v.name.toLowerCase().includes(q) ||
-      v.phone?.includes(q) ||
-      (v.purpose ?? '').toLowerCase().includes(q) ||
-      v.resident?.name?.toLowerCase().includes(q)
-    );
-  });
+  const columns: DataColumn<AdminVisitor>[] = [
+    {
+      key: 'visitor',
+      header: 'Visitor',
+      cell: (v) => (
+        <div className="flex min-w-48 flex-col gap-1">
+          <Text as="span" variant="bodyStrong">
+            {v.name}
+          </Text>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge tone={v.type === 'DELIVERY' ? 'progress' : 'neutral'}>
+              {v.type === 'DELIVERY' ? 'Delivery' : 'Guest'}
+            </Badge>
+            {v.deliveryPartner ? (
+              <Text as="span" variant="caption" tone="muted">
+                {v.deliveryPartner}
+              </Text>
+            ) : null}
+            {v.phone ? (
+              <Text as="span" variant="caption" tone="muted">
+                {v.phone}
+              </Text>
+            ) : null}
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'purpose',
+      header: 'Purpose',
+      cell: (v) => <span className="block min-w-32">{v.purpose || '—'}</span>,
+    },
+    {
+      key: 'host',
+      header: 'Visiting',
+      cell: (v) => (
+        <div className="flex flex-col">
+          <Text as="span" variant="body" className="whitespace-nowrap">
+            {v.resident?.name ?? '—'}
+          </Text>
+          <Text as="span" variant="caption" tone="muted">
+            {flatLabel({ block: v.resident?.unit?.tower, number: v.resident?.unit?.flatNumber })}
+          </Text>
+        </div>
+      ),
+    },
+    {
+      key: 'times',
+      header: 'When',
+      cell: (v) => {
+        const valid = dateRange(v.validFrom, v.validTill);
+        return (
+          <div className="flex flex-col whitespace-nowrap">
+            <Text as="span" variant="caption">
+              {visitTimes(v)}
+            </Text>
+            {valid !== '—' ? (
+              <Text as="span" variant="caption" tone="muted">
+                Valid {valid}
+              </Text>
+            ) : null}
+          </div>
+        );
+      },
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      cell: (v) => {
+        const status = visitorStatusView(v.status);
+        const approval = visitorApprovalView(v.approvalStatus);
+        return (
+          <div className="flex flex-col gap-1">
+            <StatusChip tone={status.tone}>{status.label}</StatusChip>
+            <StatusChip tone={approval.tone}>{approval.label}</StatusChip>
+          </div>
+        );
+      },
+    },
+    {
+      key: 'actions',
+      header: 'Actions',
+      hideHeader: true,
+      cell: (v) => (
+        <div className="flex items-center justify-end gap-2">
+          {visitorActions(v).map((action) => {
+            switch (action) {
+              case 'approve':
+                return (
+                  <Button
+                    key={action}
+                    size="sm"
+                    loading={busy(approve, v)}
+                    onPress={() => approve.mutate(v)}
+                    accessibilityLabel={`Approve ${v.name}`}
+                  >
+                    Approve
+                  </Button>
+                );
+              case 'reject':
+                return (
+                  <Button
+                    key={action}
+                    size="sm"
+                    tone="outline"
+                    loading={busy(reject, v)}
+                    onPress={() => setRejecting(v)}
+                    accessibilityLabel={`Reject ${v.name}`}
+                  >
+                    Reject
+                  </Button>
+                );
+              case 'check-in':
+                return (
+                  <Button
+                    key={action}
+                    size="sm"
+                    tone="secondary"
+                    loading={busy(checkIn, v)}
+                    onPress={() => checkIn.mutate(v)}
+                    accessibilityLabel={`Check in ${v.name}`}
+                  >
+                    Check in
+                  </Button>
+                );
+              case 'check-out':
+                return (
+                  <Button
+                    key={action}
+                    size="sm"
+                    tone="outline"
+                    loading={busy(checkOut, v)}
+                    onPress={() => checkOut.mutate(v)}
+                    accessibilityLabel={`Check out ${v.name}`}
+                  >
+                    Check out
+                  </Button>
+                );
+              default:
+                return null;
+            }
+          })}
+        </div>
+      ),
+    },
+  ];
 
-  const counts: Partial<Record<StatusFilter, number>> = {
-    ALL: visitors?.length ?? 0,
-    PENDING: visitors?.filter((v) => v.status === 'PENDING').length ?? 0,
-    CHECKED_IN: visitors?.filter((v) => v.status === 'CHECKED_IN').length ?? 0,
-    CHECKED_OUT: visitors?.filter((v) => v.status === 'CHECKED_OUT').length ?? 0,
-    DENIED: visitors?.filter((v) => v.status === 'DENIED').length ?? 0,
-  };
+  const statusOptions = STATUS_FILTERS.map((f) => ({
+    value: f,
+    label: `${f === 'ALL' ? 'All' : visitorStatusView(f).label} (${counts[f]})`,
+  }));
 
   return (
-    <div className="p-6 lg:p-8">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Visitors</h1>
-        <p className="mt-1 text-sm text-gray-500">{visitors?.length ?? 0} total</p>
-      </div>
+    <div className="flex flex-col gap-6 p-6 lg:p-8">
+      <PageHeader
+        title="Visitors"
+        description="Who is expected, who is inside, and who is waiting for a resident to answer."
+      />
 
-      {/* Date filter tabs */}
-      <div className="mb-4 flex w-fit gap-1 rounded-xl bg-gray-100 p-1">
-        {DATE_TABS.map(({ key, label }) => (
-          <button
-            key={key}
-            onClick={() => setDateFilter(key)}
-            className={cn(
-              'rounded-lg px-4 py-1.5 text-sm font-medium transition-colors',
-              dateFilter === key
-                ? 'bg-white text-gray-900 shadow-sm'
-                : 'text-gray-500 hover:text-gray-700',
-            )}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      {/* Approval filter */}
-      <div className="mb-4 flex gap-2">
-        <button
-          onClick={() => setApprovalFilter('ALL')}
-          className={cn(
-            'rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
-            approvalFilter === 'ALL'
-              ? 'border-primary-500 bg-primary-500 text-white'
-              : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300',
-          )}
-        >
-          All Visitors
-        </button>
-        <button
-          onClick={() => setApprovalFilter('NEEDS_APPROVAL')}
-          className={cn(
-            'flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
-            approvalFilter === 'NEEDS_APPROVAL'
-              ? 'border-amber-500 bg-amber-500 text-white'
-              : 'border-amber-200 bg-white text-amber-700 hover:border-amber-300',
-          )}
-        >
-          Pending Approval
-          {needsApprovalCount > 0 && (
-            <span
-              className={cn(
-                'rounded-full px-1.5 py-0.5 text-xs font-semibold',
-                approvalFilter === 'NEEDS_APPROVAL'
-                  ? 'bg-white text-amber-600'
-                  : 'bg-amber-100 text-amber-700',
-              )}
-            >
-              {needsApprovalCount}
-            </span>
-          )}
-        </button>
-      </div>
-
-      {/* Search + status filters */}
-      <div className="mb-5 flex flex-wrap gap-3">
-        <input
-          type="text"
-          placeholder="Search by name, phone, purpose..."
-          className="w-64 rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-primary-400"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
+      <div className="flex flex-col gap-4">
+        <div className="max-w-md">
+          <SegmentedControl
+            accessibilityLabel="Period"
+            options={DATE_OPTIONS}
+            value={dateFilter}
+            onChange={setDateFilter}
+          />
+        </div>
+        <ChipGroup
+          accessibilityLabel="Approval"
+          options={[
+            { value: 'ALL', label: 'All visitors' },
+            { value: 'NEEDS_APPROVAL', label: `Waiting for approval (${counts.needsApproval})` },
+          ]}
+          value={[approvalFilter]}
+          onChange={(next) => setApprovalFilter(next[0] ?? 'ALL')}
         />
-        <div className="flex flex-wrap gap-2">
-          {STATUS_FILTERS.map((f) => (
-            <button
-              key={f}
-              onClick={() => setStatusFilter(f)}
-              className={cn(
-                'flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
-                statusFilter === f
-                  ? 'border-primary-500 bg-primary-500 text-white'
-                  : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300',
-              )}
-            >
-              {f === 'ALL' ? 'All' : (STATUS_META[f as VisitorStatus]?.label ?? f)}
-              <span
-                className={cn(
-                  'rounded-full px-1.5 py-0.5 text-xs',
-                  statusFilter === f ? 'bg-white text-primary-600' : 'bg-gray-100 text-gray-600',
-                )}
-              >
-                {counts[f] ?? 0}
-              </span>
-            </button>
-          ))}
+        <ChipGroup
+          accessibilityLabel="Status"
+          options={statusOptions}
+          value={[statusFilter]}
+          onChange={(next) => setStatusFilter(next[0] ?? 'ALL')}
+        />
+        <div className="max-w-md">
+          <TextField
+            label="Search visitors"
+            placeholder="Name, phone, purpose or resident"
+            value={search}
+            onChangeText={setSearch}
+          />
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
-        {isLoading ? (
-          <div className="py-16 text-center text-gray-400">Loading…</div>
-        ) : isError ? (
-          <ErrorState
-            onRetry={refetch}
-            message="Visitors couldn't be loaded. Your data is safe — please try again."
-          />
-        ) : !filtered.length ? (
-          <div className="py-16 text-center">
-            <KeyRound className="mx-auto mb-3 h-10 w-10 text-gray-300" />
-            <p className="text-sm text-gray-500">No visitors found</p>
-            <p className="mt-1 text-xs text-gray-400">
-              Visitor entries will appear here as they are added.
-            </p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-gray-50">
-                <tr>
-                  {[
-                    'Visitor',
-                    'Type',
-                    'Partner',
-                    'Phone',
-                    'Purpose',
-                    'Host',
-                    'Flat',
-                    'Entry',
-                    'Exit',
-                    'Valid',
-                    'Approval',
-                    'Status',
-                    '',
-                  ].map((h) => (
-                    <th
-                      key={h}
-                      className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500"
-                    >
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-50">
-                {filtered.map((v) => {
-                  const meta = STATUS_META[v.status];
-                  const approvalMeta = visitorApproval(v.approvalStatus);
-                  const isPending = v.status === 'PENDING';
-                  const isInside = v.status === 'CHECKED_IN';
-                  const needsApproval = v.approvalStatus === 'PENDING';
-                  return (
-                    <tr key={v.id} className="hover:bg-gray-50">
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-2.5">
-                          <VisitorAvatar name={v.name} />
-                          <span className="text-sm font-medium text-gray-900">{v.name}</span>
-                        </div>
-                      </td>
-                      <td className="px-4 py-3">
-                        {v.type === 'DELIVERY' ? (
-                          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">
-                            Delivery
-                          </span>
-                        ) : (
-                          <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-bold text-gray-700">
-                            Guest
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-xs text-gray-600">
-                        {v.deliveryPartner ?? '—'}
-                      </td>
-                      <td className="px-4 py-3 text-sm text-gray-600">{v.phone ?? '—'}</td>
-                      <td className="px-4 py-3 text-sm text-gray-600">{v.purpose}</td>
-                      <td className="px-4 py-3 text-sm text-gray-700">{v.resident?.name ?? '—'}</td>
-                      <td className="px-4 py-3 text-sm text-gray-500">
-                        {flatLabel({
-                          block: v.resident?.unit?.tower,
-                          number: v.resident?.unit?.flatNumber,
-                        })}
-                      </td>
-                      <td className="px-4 py-3 text-xs text-gray-500">
-                        {formatTime(v.checkedInAt)}
-                      </td>
-                      <td className="px-4 py-3 text-xs text-gray-500">
-                        {formatTime(v.checkedOutAt)}
-                      </td>
-                      <td className="px-4 py-3 text-xs text-gray-400">
-                        {dateRange(v.validFrom, v.validTill)}
-                      </td>
-                      <td className="px-4 py-3">
-                        <span
-                          className={cn(
-                            'rounded-full px-2.5 py-1 text-xs font-medium',
-                            approvalMeta.color,
-                          )}
-                        >
-                          {approvalMeta.label}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <span
-                          className={cn('rounded-full px-2.5 py-1 text-xs font-medium', meta.color)}
-                        >
-                          {meta.label}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-2">
-                          {needsApproval && (
-                            <>
-                              <button
-                                onClick={() => approveMutation.mutate(v.id)}
-                                disabled={approveMutation.isPending}
-                                className="whitespace-nowrap rounded-lg bg-green-100 px-3 py-1.5 text-xs font-medium text-green-700 transition-colors hover:bg-green-200 disabled:opacity-50"
-                              >
-                                Approve
-                              </button>
-                              <button
-                                onClick={() => rejectMutation.mutate(v.id)}
-                                disabled={rejectMutation.isPending}
-                                className="whitespace-nowrap rounded-lg bg-red-100 px-3 py-1.5 text-xs font-medium text-red-700 transition-colors hover:bg-red-200 disabled:opacity-50"
-                              >
-                                Reject
-                              </button>
-                            </>
-                          )}
-                          {isPending && !needsApproval && (
-                            <button
-                              onClick={() => checkInMutation.mutate(v.qrToken)}
-                              disabled={checkInMutation.isPending}
-                              className="whitespace-nowrap rounded-lg bg-green-100 px-3 py-1.5 text-xs text-green-700 transition-colors hover:bg-green-200 disabled:opacity-50"
-                            >
-                              Check In
-                            </button>
-                          )}
-                          {isInside && (
-                            <button
-                              onClick={() => checkOutMutation.mutate(v.id)}
-                              disabled={checkOutMutation.isPending}
-                              className="whitespace-nowrap rounded-lg bg-gray-100 px-3 py-1.5 text-xs text-gray-700 transition-colors hover:bg-gray-200 disabled:opacity-50"
-                            >
-                              Check Out
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+      <AsyncState
+        state={state}
+        loading={<LoadingRows />}
+        onRetry={() => void query.refetch()}
+        empty={{
+          title: search || approvalFilter !== 'ALL' ? 'No visitors match' : 'No visitors yet',
+          body:
+            search || approvalFilter !== 'ALL'
+              ? 'Try another search or filter.'
+              : 'Visitors appear here as residents and the gate add them.',
+          icon: <KeyRound />,
+        }}
+      >
+        <DataTable
+          caption="Visitors"
+          columns={columns}
+          rows={shown}
+          rowKey={(v) => v.id}
+          density="compact"
+        />
+      </AsyncState>
+
+      <ConfirmDialog
+        visible={rejecting != null}
+        title={`Reject ${rejecting?.name ?? 'this visitor'}?`}
+        body="The gate will be told not to let them in. The resident can invite them again later."
+        confirmLabel="Reject visitor"
+        cancelLabel="Keep waiting"
+        destructive
+        onConfirm={() => {
+          if (rejecting) reject.mutate(rejecting);
+          setRejecting(null);
+        }}
+        onCancel={() => setRejecting(null)}
+      />
     </div>
   );
 }
