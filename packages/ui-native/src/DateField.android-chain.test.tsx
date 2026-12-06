@@ -1,10 +1,11 @@
 /**
- * Tests for the shared DateField, exercised through staff-app's shim.
+ * The shared DateField's picker behaviour per platform. (Moved here from
+ * staff-app, where it ran through a shim no screen used any more.)
  *
  * NEITHER app had a test for this component, which is how the two copies came
  * to differ by 106 lines without anyone noticing — including the bit that
- * matters: resident-app implements the Android two-leg datetime chain and this
- * app's copy did not. Android has no native `datetime` picker, so a single-leg
+ * matters: resident-app implemented the Android two-leg datetime chain and
+ * staff-app's copy did not. Android has no native `datetime` picker, so a single-leg
  * picker shows a DATE dialog and silently discards the time.
  *
  * Platform.OS is mocked per-test rather than globally, because the entire point
@@ -23,7 +24,7 @@ jest.mock('@react-native-community/datetimepicker', () => {
   };
 });
 
-import { DateField } from '../src/components/common/DateField';
+import { DateField } from './DateField';
 
 /** Drives the mocked picker's onChange the way the native module would. */
 function pick(picker: { props: Record<string, unknown> }, date: Date): void {
