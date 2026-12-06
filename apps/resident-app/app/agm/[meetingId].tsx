@@ -1,254 +1,209 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ScrollView, View, TouchableOpacity, Alert } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
-import { palette, tones } from '@marzi/tokens/native';
-import { plural } from '@marzi/ui-core';
-import { Text } from '@marzi/ui-native';
+import { radiusRoles } from '@marzi/tokens/native';
+import { formatWhen } from '@marzi/ui-core';
+import {
+  Button,
+  Card,
+  ConfirmDialog,
+  EmptyState,
+  ErrorState,
+  Screen,
+  ScreenHeader,
+  Skeleton,
+  Stack,
+  Text,
+  useDesignSystem,
+  useToast,
+} from '@marzi/ui-native';
 
+import {
+  canVote,
+  CHOICES,
+  choiceLabel,
+  isClosed,
+  MEETINGS_KEY,
+  tally,
+  type Choice,
+  type Meeting,
+  type Resolution,
+} from '../../src/components/agm/agm';
 import { api } from '../../src/lib/api';
 
-type Resolution = {
-  id: string;
-  title: string;
-  description: string;
-  votingDeadline: string;
-  myVote?: string;
-  forCount?: number;
-  againstCount?: number;
-  abstainCount?: number;
-};
+const toList = () => router.replace('/agm');
+const back = () => (router.canGoBack() ? router.back() : toList());
 
-type Meeting = {
-  id: string;
-  title: string;
-  date: string;
-  status: string;
-  resolutions: Resolution[];
-};
+type Ballot = { resolution: Resolution; vote: Choice };
 
-type IoniconName = keyof typeof Ionicons.glyphMap;
-
-const VOTE_OPTIONS: {
-  value: string;
-  label: string;
-  icon: IoniconName;
-  bgClass: string;
-  textClass: string;
-  borderClass: string;
-}[] = [
-  {
-    value: 'FOR',
-    label: 'For',
-    icon: 'checkmark-circle',
-    bgClass: 'bg-tone-success',
-    textClass: 'text-tone-success-ink',
-    borderClass: 'border-success',
-  },
-  {
-    value: 'AGAINST',
-    label: 'Against',
-    icon: 'close-circle',
-    bgClass: 'bg-tone-danger',
-    textClass: 'text-tone-danger-ink',
-    borderClass: 'border-destructive',
-  },
-  {
-    value: 'ABSTAIN',
-    label: 'Abstain',
-    icon: 'remove-circle',
-    bgClass: 'bg-tone-progress',
-    textClass: 'text-tone-progress-ink',
-    borderClass: 'border-warning',
-  },
-];
-
-export default function AGMMeetingScreen() {
+/**
+ * One meeting's resolutions, each voted on once. The server takes one
+ * ballot, so a vote is confirmed before it is sent. The count so far shows
+ * only once you have voted or voting has closed, so it cannot sway a vote.
+ */
+export default function AgmMeetingScreen() {
   const { meetingId } = useLocalSearchParams<{ meetingId: string }>();
   const qc = useQueryClient();
+  const toast = useToast();
+  const ds = useDesignSystem();
+  const [ballot, setBallot] = useState<Ballot | null>(null);
 
-  const {
-    data: meetings,
-    isLoading,
-    isError,
-    refetch,
-  } = useQuery<Meeting[]>({
-    queryKey: ['agm-meetings'],
+  // There is a single-meeting read, but the list is already loaded by now.
+  const query = useQuery({
+    queryKey: MEETINGS_KEY,
     queryFn: () => api.get<Meeting[]>('/agm/meetings'),
   });
+  const meeting = query.data?.find((m) => m.id === meetingId);
 
-  const meeting = meetings?.find((m: any) => m.id === meetingId);
-
-  const voteMutation = useMutation({
-    mutationFn: ({ resolutionId, vote }: { resolutionId: string; vote: string }) =>
-      api.post(`/agm/resolutions/${resolutionId}/vote`, { vote }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['agm-meetings'] }),
-    onError: () => Alert.alert('Error', 'Could not submit vote. Please try again.'),
+  const cast = useMutation<unknown, Error, Ballot>({
+    mutationFn: (b) => api.post(`/agm/resolutions/${b.resolution.id}/vote`, { vote: b.vote }),
+    onSuccess: (_res, b) => {
+      void qc.invalidateQueries({ queryKey: MEETINGS_KEY });
+      toast.show({ tone: 'success', message: `Your vote is in: ${choiceLabel(b.vote)}.` });
+    },
+    onError: (err) => {
+      void qc.invalidateQueries({ queryKey: MEETINGS_KEY });
+      toast.show({
+        tone: 'danger',
+        message: `Not counted. ${err.message || 'Please try again.'}`,
+      });
+    },
   });
 
-  if (isLoading) {
+  if (!meeting) {
+    let body;
+    if (query.isPending) body = <Skeleton height={240} radius={radiusRoles.card} />;
+    else if (query.isError) {
+      body = (
+        <ErrorState
+          body="This meeting could not be loaded. Please try again."
+          onRetry={() => void query.refetch()}
+        />
+      );
+    } else {
+      body = (
+        <EmptyState
+          icon="people-outline"
+          title="This meeting is no longer listed"
+          action={{ label: 'See all meetings', onPress: toList }}
+        />
+      );
+    }
     return (
-      <SafeAreaView className="flex-1 bg-background items-center justify-center">
-        <Text className="text-muted-foreground text-base">Loading…</Text>
-      </SafeAreaView>
+      <Screen header={<ScreenHeader variant="large" title="Meeting" onBack={back} />}>
+        {body}
+      </Screen>
     );
   }
 
-  if (isError || !meeting) {
+  const now = new Date();
+  const card = (r: Resolution, i: number) => {
+    const closed = isClosed(r, meeting, now);
+    const open = canVote(r, meeting, now);
+    let deadline: string | null = null;
+    if (closed) deadline = 'Voting has closed';
+    else if (r.votingDeadline)
+      deadline = `Voting closes ${formatWhen(new Date(r.votingDeadline), now)}`;
     return (
-      <SafeAreaView className="flex-1 bg-background items-center justify-center px-6">
-        <Text className="text-foreground text-base mb-4">Could not load meeting</Text>
-        <TouchableOpacity
-          onPress={() => refetch()}
-          className="bg-primary-500 rounded-2xl px-6 py-3"
-        >
-          <Text className="text-white font-semibold">Retry</Text>
-        </TouchableOpacity>
-      </SafeAreaView>
+      <Card key={r.id} padding="lg" testID={`resolution-${r.id}`}>
+        <Stack gap="sm">
+          <Text variant="caption" tone="muted">
+            {`Resolution ${i + 1}`}
+          </Text>
+          <Text variant="headline" accessibilityRole="header">
+            {r.title}
+          </Text>
+          {r.description ? <Text variant="body">{r.description}</Text> : null}
+          {deadline ? (
+            <Text variant="caption" tone="muted">
+              {deadline}
+            </Text>
+          ) : null}
+          {r.myVote ? (
+            <View style={styles.voted}>
+              <Ionicons
+                name="checkmark-circle"
+                size={ds.sizes.iconSm}
+                color={ds.tones.success.ink}
+                accessibilityElementsHidden
+                importantForAccessibility="no"
+              />
+              <Text variant="bodyStrong">{`You voted ${choiceLabel(r.myVote)}`}</Text>
+            </View>
+          ) : null}
+          {open ? (
+            <View style={styles.choices}>
+              {CHOICES.map((c) => (
+                <View key={c.value} style={styles.choice}>
+                  <Button
+                    tone="secondary"
+                    icon={c.icon}
+                    fullWidth
+                    disabled={cast.isPending}
+                    onPress={() => setBallot({ resolution: r, vote: c.value })}
+                  >
+                    {c.label}
+                  </Button>
+                </View>
+              ))}
+            </View>
+          ) : null}
+          {r.myVote || closed ? (
+            <Text variant="body" tone="muted">
+              {tally(r)}
+            </Text>
+          ) : null}
+        </Stack>
+      </Card>
     );
-  }
+  };
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
-      <View className="px-6 pt-4 pb-2 flex-row items-center">
-        <TouchableOpacity
-          onPress={() => router.back()}
-          className="min-h-[52px] justify-center mr-3 flex-row items-center"
-        >
-          <Ionicons name="chevron-back" size={20} color={palette['primary-ink']} />
-          <Text className="text-primary-500 text-base ml-1">Back</Text>
-        </TouchableOpacity>
-        <View className="flex-1">
-          <Text className="text-foreground text-xl font-bold" numberOfLines={1}>
-            {meeting.title}
-          </Text>
-          <Text className="text-muted-foreground text-xs mt-0.5">
-            {new Date(meeting.date).toLocaleDateString('en-IN', {
-              weekday: 'short',
-              day: 'numeric',
-              month: 'long',
-              year: 'numeric',
-            })}
-          </Text>
-        </View>
-      </View>
-
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 48 }}
-      >
-        {meeting.resolutions.length === 0 && (
-          <View className="bg-background rounded-2xl border border-border p-8 items-center mt-5">
-            <View className="w-16 h-16 rounded-2xl bg-primary-50 items-center justify-center mb-4">
-              <Ionicons name="people" size={32} color={palette['primary-ink']} />
-            </View>
-            <Text className="text-foreground text-base">No resolutions for this meeting</Text>
-          </View>
-        )}
-
-        {meeting.resolutions.map((resolution: any, idx: any) => {
-          const deadline = new Date(resolution.votingDeadline);
-          const isOpen = !resolution.myVote && deadline > new Date();
-          const isPast = deadline <= new Date();
-          const total =
-            (resolution.forCount ?? 0) +
-            (resolution.againstCount ?? 0) +
-            (resolution.abstainCount ?? 0);
-
-          return (
-            <View
-              key={resolution.id}
-              className="bg-background rounded-2xl border border-border p-4 mb-4"
-            >
-              <Text className="text-muted-foreground text-xs font-semibold mb-1.5">
-                RESOLUTION {idx + 1}
-              </Text>
-              <Text className="text-foreground text-base font-bold mb-2">{resolution.title}</Text>
-              <Text className="text-muted-foreground text-sm leading-5 mb-3">
-                {resolution.description}
-              </Text>
-
-              <Text className="text-muted-foreground text-xs mb-3">
-                Voting deadline:{' '}
-                {deadline.toLocaleDateString('en-IN', {
-                  day: 'numeric',
-                  month: 'short',
-                  year: 'numeric',
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })}
-              </Text>
-
-              {resolution.myVote && (
-                <View className="mb-3 flex-row items-center">
-                  <Ionicons name="checkmark-circle" size={16} color={tones.success.ink} />
-                  <Text className="text-muted-foreground text-sm ml-1.5">
-                    Your vote:{' '}
-                    <Text className="text-foreground font-bold">{resolution.myVote}</Text>
-                  </Text>
-                </View>
-              )}
-
-              {isOpen && (
-                <View className="flex-row" style={{ gap: 8 }}>
-                  {VOTE_OPTIONS.map((opt) => (
-                    <TouchableOpacity
-                      key={opt.value}
-                      onPress={() =>
-                        voteMutation.mutate({ resolutionId: resolution.id, vote: opt.value })
-                      }
-                      disabled={voteMutation.isPending}
-                      className={`flex-1 rounded-xl py-2.5 items-center min-h-[52px] justify-center border ${opt.bgClass} ${opt.borderClass}`}
-                    >
-                      <Ionicons
-                        name={opt.icon}
-                        size={18}
-                        color={
-                          opt.value === 'FOR'
-                            ? tones.success.ink
-                            : opt.value === 'AGAINST'
-                              ? tones.danger.ink
-                              : tones.progress.ink
-                        }
-                      />
-                      <Text className={`font-bold text-xs mt-0.5 ${opt.textClass}`}>
-                        {opt.label}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              )}
-
-              {isPast && !resolution.myVote && (
-                <Text className="text-muted-foreground text-sm italic">
-                  Voting period has ended
-                </Text>
-              )}
-
-              {total > 0 && (
-                <View className="mt-3 border-t border-border pt-3">
-                  <Text className="text-muted-foreground text-xs mb-2">
-                    RESULTS ({plural(total, 'vote')})
-                  </Text>
-                  <View className="flex-row" style={{ gap: 12 }}>
-                    <Text className="text-tone-success-ink text-sm font-semibold">
-                      For: {resolution.forCount ?? 0}
-                    </Text>
-                    <Text className="text-tone-danger-ink text-sm font-semibold">
-                      Against: {resolution.againstCount ?? 0}
-                    </Text>
-                    <Text className="text-tone-progress-ink text-sm font-semibold">
-                      Abstain: {resolution.abstainCount ?? 0}
-                    </Text>
-                  </View>
-                </View>
-              )}
-            </View>
-          );
-        })}
-      </ScrollView>
-    </SafeAreaView>
+    <Screen
+      header={
+        <ScreenHeader
+          variant="large"
+          title={meeting.title}
+          subtitle={formatWhen(new Date(meeting.date), now)}
+          onBack={back}
+        />
+      }
+      onRefresh={() => void query.refetch()}
+      refreshing={query.isRefetching}
+    >
+      {meeting.resolutions.length === 0 ? (
+        <EmptyState
+          icon="document-text-outline"
+          title="No resolutions yet"
+          body="Resolutions to vote on will appear here when the committee adds them."
+        />
+      ) : (
+        meeting.resolutions.map(card)
+      )}
+      <ConfirmDialog
+        testID="vote-dialog"
+        visible={ballot !== null}
+        title={ballot ? `Vote ${choiceLabel(ballot.vote)}?` : ''}
+        body={
+          ballot ? `On “${ballot.resolution.title}”. Your vote cannot be changed once sent.` : ''
+        }
+        confirmLabel={ballot ? `Vote ${choiceLabel(ballot.vote)}` : 'Vote'}
+        cancelLabel="Not yet"
+        onConfirm={() => {
+          if (ballot) cast.mutate(ballot);
+          setBallot(null);
+        }}
+        onCancel={() => setBallot(null)}
+      />
+    </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  voted: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  choices: { flexDirection: 'row', gap: 8 },
+  choice: { flex: 1 },
+});
