@@ -1,162 +1,272 @@
+// Salary slips: display only. Reads GET /staff/salary; nothing here moves money.
+
 import { useQuery } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { View, TouchableOpacity, ScrollView, ActivityIndicator, Modal } from 'react-native';
+import { useState } from 'react';
+import { Modal, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import WebView from 'react-native-webview';
 
-import { Text } from '@marzi/ui-native';
+import { palettes, radiusRoles } from '@marzi/tokens/native';
+import { formatINR } from '@marzi/ui-core';
+import {
+  Button,
+  Card,
+  Divider,
+  EmptyState,
+  IconButton,
+  SegmentedControl,
+  Skeleton,
+  Text,
+  useDesignSystem,
+} from '@marzi/ui-native';
 
 import { ErrorCard } from '../../src/components/ErrorCard';
-import { AppHeader, Card, EmptyState } from '../../src/components/ui';
+import { AppHeader } from '../../src/components/ui/AppHeader';
 import { getUnwrappedArray } from '../../src/lib/unwrapped-get';
 
 interface SalarySlip {
   id: string;
   period: string; // YYYY-MM
-  grossPay: number;
-  deductions: number;
-  netPay: number;
+  // Older API builds sent these Decimal amounts as strings.
+  grossPay: number | string;
+  deductions: number | string;
+  netPay: number | string;
   fileUrl?: string;
   generatedAt?: string;
 }
 
-function formatINR(n: number | string) {
-  return `₹${(Number(n) || 0).toLocaleString('en-IN')}`;
+const MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+/** "2026-03" → "March 2026"; anything malformed is shown as it came. */
+function periodLabel(period: string) {
+  const [y, m] = period.split('-');
+  const month = MONTHS[parseInt(m, 10) - 1];
+  return month && y ? `${month} ${y}` : period;
 }
 
-function periodLabel(p: string) {
-  const [y, m] = p.split('-');
-  const months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-  return `${months[Math.max(0, parseInt(m, 10) - 1)]} ${y}`;
-}
+const amount = (v: number | string) => Number(v) || 0;
+const inr = (v: number | string) => formatINR(amount(v));
+
+const CURRENT_YEAR = new Date().getFullYear();
+const YEARS = [CURRENT_YEAR - 2, CURRENT_YEAR - 1, CURRENT_YEAR].map((y) => ({
+  value: String(y),
+  label: String(y),
+}));
+
+/** The viewer is dark whatever the theme: a document reads best on black. */
+const VIEWER = palettes.dark;
 
 export default function SalaryScreen() {
-  const [year, setYear] = useState<number>(new Date().getFullYear());
-  const [pdfUrl, setPdfUrl] = useState<string | null>(null);
+  const ds = useDesignSystem();
+  const [year, setYear] = useState(String(CURRENT_YEAR));
+  const [open, setOpen] = useState<SalarySlip | null>(null);
 
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading, isError, error, refetch, isRefetching } = useQuery({
     queryKey: ['staff-salary', year],
     queryFn: () => getUnwrappedArray<SalarySlip>(`/staff/salary?year=${year}`),
   });
+  const slips = data ?? [];
+  const total = slips.reduce((sum, s) => sum + amount(s.netPay), 0);
 
-  const yearOptions = useMemo(() => {
-    const cur = new Date().getFullYear();
-    return [cur, cur - 1, cur - 2];
-  }, []);
-
-  // Number(): older API builds sent these Decimal amounts as strings, which
-  // `+` concatenated.
-  const total = (data ?? []).reduce((sum, s) => sum + (Number(s.netPay) || 0), 0);
+  let body;
+  if (isLoading) {
+    body = (
+      <View style={styles.gap}>
+        <Skeleton height={132} radius={radiusRoles.card} />
+        <Skeleton height={132} radius={radiusRoles.card} />
+      </View>
+    );
+  } else if (isError) {
+    body = (
+      <ErrorCard
+        message="Your salary slips couldn’t be loaded."
+        detail={error instanceof Error ? error.message : undefined}
+        onRetry={() => void refetch()}
+      />
+    );
+  } else if (slips.length === 0) {
+    body = (
+      <Card padding="none">
+        <EmptyState
+          icon="cash-outline"
+          title={`No salary slips for ${year}`}
+          body="Slips appear here once the office publishes them."
+        />
+      </Card>
+    );
+  } else {
+    body = (
+      <>
+        {slips.map((slip) => (
+          <SlipCard key={slip.id} slip={slip} onOpen={slip.fileUrl ? () => setOpen(slip) : null} />
+        ))}
+        <Card variant="tinted" tint="info">
+          <View
+            accessible
+            accessibilityLabel={`Total take-home in ${year}: ${formatINR(total)}`}
+            style={styles.between}
+          >
+            <Text variant="body">Total take-home in {year}</Text>
+            <Text variant="headline">{formatINR(total)}</Text>
+          </View>
+        </Card>
+      </>
+    );
+  }
 
   return (
-    <SafeAreaView className="flex-1 bg-gray-50" edges={['top']}>
+    <SafeAreaView
+      testID="staff-salary"
+      edges={['top']}
+      style={[styles.fill, { backgroundColor: ds.colors.background }]}
+    >
       <Stack.Screen options={{ headerShown: false }} />
-      <AppHeader title="Salary Slips" />
-
-      <View className="px-5 pt-4">
-        <View className="flex-row gap-2">
-          {yearOptions.map((y) => (
-            <TouchableOpacity
-              key={y}
-              onPress={() => setYear(y)}
-              className={`px-4 py-1.5 rounded-full border ${year === y ? 'bg-primary-500 border-primary-500' : 'bg-white border-gray-200'}`}
-            >
-              <Text
-                className={
-                  year === y ? 'text-white text-sm font-semibold' : 'text-gray-700 text-sm'
-                }
-              >
-                {y}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-      </View>
-
-      {isLoading ? (
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator />
-        </View>
-      ) : isError ? (
-        <ErrorCard
-          message="Your salary details couldn't be loaded. Please try again."
-          onRetry={() => refetch()}
+      <AppHeader title="Salary slips" />
+      <ScrollView
+        contentContainerStyle={[styles.content, { padding: ds.sizes.screenPadding }]}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefetching}
+            onRefresh={() => void refetch()}
+            tintColor={ds.colors['primary-ink']}
+            colors={[ds.colors['primary-ink']]}
+          />
+        }
+      >
+        <SegmentedControl<string>
+          accessibilityLabel="Year"
+          options={YEARS}
+          value={year}
+          onChange={setYear}
         />
-      ) : (
-        <ScrollView className="flex-1" contentContainerClassName="p-5 gap-3">
-          {(data ?? []).length === 0 ? (
-            <Card padding="none" className="mt-8">
-              <EmptyState icon="cash-outline" title={`No salary slips for ${year}`} />
-            </Card>
-          ) : (
-            (data ?? []).map((s) => (
-              <View key={s.id} className="bg-white rounded-2xl p-4 shadow-sm">
-                <View className="flex-row justify-between items-start mb-3">
-                  <Text className="text-base font-semibold text-gray-900">
-                    {periodLabel(s.period)}
-                  </Text>
-                  <Text className="text-lg font-bold text-primary-500">{formatINR(s.netPay)}</Text>
-                </View>
-                <View className="flex-row gap-4 mb-3">
-                  <View className="flex-1">
-                    <Text className="text-xs text-gray-400">Gross</Text>
-                    <Text className="text-sm font-medium text-gray-700">
-                      {formatINR(s.grossPay)}
-                    </Text>
-                  </View>
-                  <View className="flex-1">
-                    <Text className="text-xs text-gray-400">Deductions</Text>
-                    <Text className="text-sm font-medium text-gray-700">
-                      {formatINR(s.deductions)}
-                    </Text>
-                  </View>
-                </View>
-                {s.fileUrl ? (
-                  <TouchableOpacity
-                    onPress={() => setPdfUrl(s.fileUrl!)}
-                    className="bg-primary-50 rounded-xl py-2.5 items-center"
-                  >
-                    <Text className="text-primary-500 font-semibold text-sm">View PDF</Text>
-                  </TouchableOpacity>
-                ) : null}
-              </View>
-            ))
-          )}
-          {(data ?? []).length > 0 ? (
-            <View className="bg-white rounded-2xl p-4 mt-2 flex-row justify-between items-center">
-              <Text className="text-sm text-gray-500">Total earned in {year}</Text>
-              <Text className="text-base font-bold text-gray-900">{formatINR(total)}</Text>
-            </View>
-          ) : null}
-        </ScrollView>
-      )}
-
-      <Modal visible={!!pdfUrl} animationType="slide" onRequestClose={() => setPdfUrl(null)}>
-        <SafeAreaView className="flex-1 bg-black">
-          <View className="flex-row items-center justify-between px-4 py-3">
-            <TouchableOpacity onPress={() => setPdfUrl(null)} className="px-2 py-1">
-              <Text className="text-white text-base">Close</Text>
-            </TouchableOpacity>
-            <Text className="text-white font-semibold">Salary Slip</Text>
-            <View className="w-12" />
-          </View>
-          {pdfUrl ? <WebView source={{ uri: pdfUrl }} style={{ flex: 1 }} /> : null}
-        </SafeAreaView>
-      </Modal>
+        {body}
+      </ScrollView>
+      <PayslipViewer slip={open} onClose={() => setOpen(null)} />
     </SafeAreaView>
   );
 }
+
+function SlipCard({ slip, onOpen }: { slip: SalarySlip; onOpen: (() => void) | null }) {
+  const ds = useDesignSystem();
+  const period = periodLabel(slip.period);
+  const label =
+    `${period}. Take-home ${inr(slip.netPay)}. ` +
+    `Gross ${inr(slip.grossPay)}, deductions ${inr(slip.deductions)}.`;
+  return (
+    <Card testID={`slip-${slip.id}`}>
+      <View accessible accessibilityLabel={label} style={styles.gap}>
+        <View style={styles.between}>
+          <Text variant="headline">{period}</Text>
+          <View style={styles.end}>
+            <Text variant="title3" style={{ color: ds.colors['primary-ink'] }}>
+              {inr(slip.netPay)}
+            </Text>
+            <Text variant="caption" tone="muted">
+              Take-home
+            </Text>
+          </View>
+        </View>
+        <Divider />
+        <View style={styles.cells}>
+          <Cell label="Gross" value={inr(slip.grossPay)} />
+          <Cell label="Deductions" value={inr(slip.deductions)} />
+        </View>
+      </View>
+      {onOpen ? (
+        <View style={styles.action}>
+          <Button
+            tone="outline"
+            icon="document-text-outline"
+            fullWidth
+            accessibilityLabel={`View the ${period} payslip`}
+            onPress={onOpen}
+          >
+            View payslip
+          </Button>
+        </View>
+      ) : null}
+    </Card>
+  );
+}
+
+function Cell({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.flex1}>
+      <Text variant="caption" tone="muted">
+        {label}
+      </Text>
+      <Text variant="bodyStrong">{value}</Text>
+    </View>
+  );
+}
+
+function PayslipViewer({ slip, onClose }: { slip: SalarySlip | null; onClose: () => void }) {
+  return (
+    <Modal visible={!!slip} animationType="slide" onRequestClose={onClose}>
+      <SafeAreaView
+        testID="payslip-viewer"
+        style={[styles.fill, { backgroundColor: VIEWER.scrim }]}
+      >
+        <View style={styles.viewerBar}>
+          <Text
+            variant="headline"
+            numberOfLines={1}
+            style={[styles.flex1, { color: VIEWER.foreground }]}
+          >
+            {slip ? `${periodLabel(slip.period)} payslip` : 'Payslip'}
+          </Text>
+          <IconButton
+            icon="close"
+            tone="inverse"
+            accessibilityLabel="Close payslip"
+            onPress={onClose}
+          />
+        </View>
+        {slip?.fileUrl ? (
+          <WebView
+            source={{ uri: slip.fileUrl }}
+            style={styles.fill}
+            originWhitelist={['https://*']}
+          />
+        ) : null}
+      </SafeAreaView>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  flex1: { flex: 1 },
+  gap: { gap: 12 },
+  content: { gap: 12, flexGrow: 1 },
+  between: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  end: { alignItems: 'flex-end' },
+  cells: { flexDirection: 'row', gap: 16 },
+  action: { marginTop: 12 },
+  viewerBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+});

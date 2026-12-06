@@ -10,7 +10,7 @@
     "test": "jest",
     "bundle:size": "expo export --dump-sourcemap --platform all --output-dir dist && du -sh dist",
     "sourcemap:upload": "sentry-cli sourcemaps upload --release=${SENTRY_RELEASE:-staff@$npm_package_version} ./dist",
-    "lint": "eslint . --max-warnings 154",
+    "lint": "eslint . --max-warnings 124",
     "lint:fix": "eslint . --fix"
   },
   "dependencies": {

@@ -18,7 +18,11 @@ import React from 'react';
 
 import { REASSURE_DELAY_MS, SPINNER_DELAY_MS } from '@marzi/ui-native';
 
-import { BootScreen, SPLASH_BACKGROUND } from '../src/components/BootScreen';
+import appJson from '../app.json';
+import { BootScreen } from '../src/components/BootScreen';
+
+/** The native splash colour: what the boot screen must continue seamlessly. */
+const NATIVE_SPLASH = appJson.expo.splash.backgroundColor;
 
 describe('BootScreen', () => {
   beforeEach(() => {
@@ -27,9 +31,9 @@ describe('BootScreen', () => {
   });
   afterEach(() => jest.useRealTimers());
 
-  it('is the splash colour with nothing else at first', () => {
+  it('is the native splash colour with nothing else at first, so the hand-over is invisible', () => {
     render(<BootScreen />);
-    expect(screen.getByTestId('boot-screen')).toHaveStyle({ backgroundColor: SPLASH_BACKGROUND });
+    expect(screen.getByTestId('boot-screen')).toHaveStyle({ backgroundColor: NATIVE_SPLASH });
     expect(screen.queryByTestId('boot-spinner')).toBeNull();
   });
 
@@ -56,10 +60,5 @@ describe('BootScreen', () => {
     const root = screen.getByTestId('boot-screen');
     expect(root.props.accessibilityRole).toBe('progressbar');
     expect(root.props.accessibilityLabel).toBe('Loading, please wait');
-  });
-
-  it('matches app.json, so the native splash hands over invisibly', () => {
-    const appJson = require('../app.json');
-    expect(appJson.expo.splash.backgroundColor).toBe(SPLASH_BACKGROUND);
   });
 });

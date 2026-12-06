@@ -2,8 +2,13 @@ import * as SplashScreen from 'expo-splash-screen';
 
 import { BootScreen as SharedBootScreen } from '@marzi/ui-native';
 
-/** app.json `splash.backgroundColor` — also the Android window background. */
-export const SPLASH_BACKGROUND = '#6E0043';
+import appJson from '../../app.json';
+
+/**
+ * The native splash colour (also the Android window background), read from
+ * app.json so the boot screen cannot drift from it: one value, one place.
+ */
+const SPLASH_BACKGROUND = appJson.expo.splash.backgroundColor;
 
 function hideNativeSplash() {
   SplashScreen.hideAsync().catch((err: unknown) => {
