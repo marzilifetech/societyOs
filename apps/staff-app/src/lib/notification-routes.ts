@@ -1,5 +1,7 @@
 import type { Ionicons } from '@expo/vector-icons';
 
+import type { StatusTone } from '@marzi/ui-core';
+
 import { notificationEntityId, type NotificationData } from '@societyos/mobile-core';
 
 import { api } from './api';
@@ -97,36 +99,34 @@ export function inboxHref(item: {
   return hrefForNotification(legacy ?? item.type, (item.data ?? {}) as NotificationData);
 }
 
+/**
+ * A category's look: an icon, coloured by a design-system status tone (the
+ * same vocabulary as the resident banner and status chips), so it follows
+ * light/dark and never carries its own hex.
+ */
 export type NotificationVisual = {
   icon: keyof typeof Ionicons.glyphMap;
-  tint: string;
-  bg: string;
+  tone: StatusTone;
 };
-
-const SUCCESS_INK = '#1F7A45';
 
 const CATEGORY_VISUALS: Record<string, NotificationVisual> = {
-  visitor_approvals: { icon: 'person', tint: '#9A6B00', bg: '#FBF1D9' },
-  visitors_gate: { icon: 'person', tint: '#9A6B00', bg: '#FBF1D9' },
-  staff_tasks: { icon: 'checkbox', tint: '#2563EB', bg: '#DBEAFE' },
-  staff_help_requests: { icon: 'hand-left', tint: '#7C3AED', bg: '#EDE9FE' },
-  deliveries: { icon: 'cube', tint: '#0284C7', bg: '#E0F2FE' },
-  notices: { icon: 'megaphone', tint: '#9A6B00', bg: '#FBF1D9' },
-  notices_urgent: { icon: 'megaphone', tint: '#C42847', bg: '#FCE9EE' },
-  payments: { icon: 'card', tint: SUCCESS_INK, bg: '#E7F4EC' },
-  emergency_sos: { icon: 'alert', tint: '#C42847', bg: '#FCE9EE' },
-  complaints: { icon: 'chatbubble', tint: '#7C3AED', bg: '#EDE9FE' },
-  approval_results: { icon: 'checkmark-circle', tint: SUCCESS_INK, bg: '#E7F4EC' },
-  account_auth: { icon: 'shield-checkmark', tint: '#475569', bg: '#F1F5F9' },
-  leave: { icon: 'calendar', tint: '#2563EB', bg: '#DBEAFE' },
-  reviews: { icon: 'star', tint: '#9A6B00', bg: '#FBF1D9' },
+  visitor_approvals: { icon: 'person', tone: 'progress' },
+  visitors_gate: { icon: 'person', tone: 'progress' },
+  staff_tasks: { icon: 'checkbox', tone: 'info' },
+  staff_help_requests: { icon: 'hand-left', tone: 'info' },
+  deliveries: { icon: 'cube', tone: 'info' },
+  notices: { icon: 'megaphone', tone: 'progress' },
+  notices_urgent: { icon: 'megaphone', tone: 'danger' },
+  payments: { icon: 'card', tone: 'success' },
+  emergency_sos: { icon: 'alert', tone: 'danger' },
+  complaints: { icon: 'chatbubble', tone: 'info' },
+  approval_results: { icon: 'checkmark-circle', tone: 'success' },
+  account_auth: { icon: 'shield-checkmark', tone: 'neutral' },
+  leave: { icon: 'calendar', tone: 'info' },
+  reviews: { icon: 'star', tone: 'progress' },
 };
 
-const DEFAULT_VISUAL: NotificationVisual = {
-  icon: 'notifications',
-  tint: '#821A52',
-  bg: '#EFF4FB',
-};
+const DEFAULT_VISUAL: NotificationVisual = { icon: 'notifications', tone: 'neutral' };
 
 export function visualForNotification(type: string | undefined | null): NotificationVisual {
   return CATEGORY_VISUALS[categoryOf(type)] ?? DEFAULT_VISUAL;
