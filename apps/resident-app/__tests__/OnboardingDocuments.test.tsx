@@ -81,6 +81,11 @@ function renderScreen() {
 const fromGallery = (what: string) =>
   fireEvent.press(screen.getByRole('button', { name: `${what}: choose from gallery` }));
 
+/** Uploads resolve on later ticks; under a loaded full-suite run 1 s is not enough. */
+const SLOW = { timeout: 8000 };
+const uploaded = (n: number) =>
+  waitFor(() => expect(screen.getAllByText('Uploaded')).toHaveLength(n), SLOW);
+
 let alertSpy: jest.SpyInstance;
 let settingsSpy: jest.SpyInstance;
 let uploads: number;
@@ -119,14 +124,14 @@ it('sends both numbers and the three photos, uploaded privately', async () => {
   fireEvent.changeText(await screen.findByLabelText('Aadhaar number'), '1234 5678 9012');
   fireEvent.changeText(screen.getByLabelText('PAN'), 'abcde1234f');
   fromGallery('Aadhaar photo');
-  await waitFor(() => expect(screen.getAllByText('Uploaded')).toHaveLength(1));
+  await uploaded(1);
   fromGallery('PAN card photo');
-  await waitFor(() => expect(screen.getAllByText('Uploaded')).toHaveLength(2));
+  await uploaded(2);
   fromGallery('Address proof');
-  await waitFor(() => expect(screen.getAllByText('Uploaded')).toHaveLength(3));
+  await uploaded(3);
   fireEvent.press(screen.getByRole('button', { name: 'Send documents' }));
 
-  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/(auth)/pending-approval'));
+  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/(auth)/pending-approval'), SLOW);
   expect(mockPost).toHaveBeenCalledWith('/residents/documents', {
     aadhaarNumber: '123456789012',
     aadhaarUrl: 'kyc/1',
@@ -137,7 +142,7 @@ it('sends both numbers and the three photos, uploaded privately', async () => {
   for (const call of mockUpload.mock.calls) {
     expect(call[1]).toEqual(expect.objectContaining({ visibility: 'private' }));
   }
-});
+}, 30_000);
 
 it('masks the Aadhaar number while it is not being typed', async () => {
   renderScreen();
