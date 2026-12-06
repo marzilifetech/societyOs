@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { TextInput, View, type TextInputProps } from 'react-native';
 
 import { radiusRoles } from '@marzi/tokens/native';
 import type { TextFieldProps as ContractTextFieldProps } from '@marzi/ui-core';
@@ -12,6 +12,23 @@ export type TextFieldProps = ContractTextFieldProps & {
   multiline?: boolean;
   /** How many lines of room a multiline field shows before it scrolls. Default 4. */
   lines?: number;
+};
+
+/**
+ * iOS autofills from `textContentType`, not `autoComplete`. Without it a field
+ * takes whatever the field before it took — a phone number into the email.
+ */
+const IOS_CONTENT_TYPE: Record<string, TextInputProps['textContentType']> = {
+  name: 'name',
+  email: 'emailAddress',
+  tel: 'telephoneNumber',
+  'one-time-code': 'oneTimeCode',
+  'postal-code': 'postalCode',
+  off: 'none',
+};
+const CAPITALISE: Record<string, TextInputProps['autoCapitalize']> = {
+  name: 'words',
+  email: 'none',
 };
 
 /**
@@ -83,6 +100,9 @@ export function TextField({
           keyboardType={keyboardType}
           secureTextEntry={secureTextEntry}
           autoComplete={autoComplete as never}
+          textContentType={autoComplete ? IOS_CONTENT_TYPE[autoComplete] : undefined}
+          autoCapitalize={autoComplete ? CAPITALISE[autoComplete] : undefined}
+          autoCorrect={autoComplete === 'email' ? false : undefined}
           maxLength={maxLength}
           editable={!disabled}
           maxFontSizeMultiplier={2}

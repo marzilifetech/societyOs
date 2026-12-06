@@ -108,6 +108,24 @@ describe('TextField', () => {
     render(<TextField label="Name" value="" onChangeText={jest.fn()} />);
     expect(screen.getByLabelText('Name').props.multiline).toBeFalsy();
   });
+
+  // iOS autofills from textContentType, not autoComplete: without it, a field
+  // takes whatever the one before it took — a phone number into the email.
+  it('names the field for iOS autofill from its autoComplete, and capitalises to suit', () => {
+    render(
+      <>
+        <TextField label="Name" value="" onChangeText={jest.fn()} autoComplete="name" />
+        <TextField label="Email" value="" onChangeText={jest.fn()} autoComplete="email" />
+        <TextField label="Mobile" value="" onChangeText={jest.fn()} autoComplete="tel" />
+      </>,
+    );
+    expect(screen.getByLabelText('Name').props.textContentType).toBe('name');
+    expect(screen.getByLabelText('Name').props.autoCapitalize).toBe('words');
+    expect(screen.getByLabelText('Email').props.textContentType).toBe('emailAddress');
+    expect(screen.getByLabelText('Email').props.autoCapitalize).toBe('none');
+    expect(screen.getByLabelText('Email').props.autoCorrect).toBe(false);
+    expect(screen.getByLabelText('Mobile').props.textContentType).toBe('telephoneNumber');
+  });
 });
 
 describe('SegmentedControl', () => {
