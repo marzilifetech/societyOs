@@ -1,33 +1,42 @@
 /**
- * Tests for apps/resident-app/src/components/ErrorBoundary.tsx
+ * apps/resident-app/src/components/ErrorBoundary.tsx — the resident app's
+ * crash screen: the shared ui-native ErrorBoundary, wired to Sentry and the
+ * native splash.
  *
- * ErrorBoundary is a class component tested by rendering a child that throws.
+ * What would make these fail: the crash not reaching Sentry (with its
+ * component stack), the native splash left covering the crash screen when the
+ * root layout dies before hiding it, a user report sent without its tag, or a
+ * Sentry outage turning the crash screen itself into a white screen.
  */
 
-import { render, fireEvent } from '@testing-library/react-native';
+jest.mock('expo-splash-screen', () => ({
+  hideAsync: jest.fn().mockResolvedValue(undefined),
+}));
+jest.mock('../src/lib/sentry', () => ({
+  Sentry: { captureException: jest.fn() },
+}));
+
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import * as SplashScreen from 'expo-splash-screen';
 import React from 'react';
 import { Text } from 'react-native';
 
 import { ErrorBoundary } from '../src/components/ErrorBoundary';
-
-jest.mock('../src/lib/sentry', () => ({
-  Sentry: { captureException: jest.fn() },
-}));
 import { Sentry } from '../src/lib/sentry';
 
-const mockCaptureException = Sentry.captureException as jest.Mock;
+const mockCapture = Sentry.captureException as jest.Mock;
 
-// Suppress React's error boundary console output in tests
-const originalConsoleError = console.error;
-beforeAll(() => {
-  console.error = (...args: any[]) => {
-    if (typeof args[0] === 'string' && args[0].includes('Error boundaries')) return;
-    if (typeof args[0] === 'string' && args[0].includes('The above error occurred')) return;
-    originalConsoleError(...args);
-  };
+// React logs every caught render error; these tests cause them on purpose.
+let consoleError: jest.SpyInstance;
+let consoleWarn: jest.SpyInstance;
+beforeEach(() => {
+  jest.clearAllMocks();
+  consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+  consoleWarn = jest.spyOn(console, 'warn').mockImplementation(() => {});
 });
-afterAll(() => {
-  console.error = originalConsoleError;
+afterEach(() => {
+  consoleError.mockRestore();
+  consoleWarn.mockRestore();
 });
 
 function Boom({ message = 'test error' }: { message?: string }): React.ReactElement {
@@ -39,113 +48,102 @@ function Fine() {
 }
 
 describe('ErrorBoundary', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-  });
-
-  it('renders children when no error', () => {
-    const { getByText } = render(
+  it('renders its children when nothing throws', () => {
+    render(
       <ErrorBoundary>
         <Fine />
       </ErrorBoundary>,
     );
-    expect(getByText('All good')).toBeTruthy();
+    expect(screen.getByText('All good')).toBeTruthy();
+    expect(mockCapture).not.toHaveBeenCalled();
   });
 
-  it('renders error UI when child throws', () => {
-    const { getByText } = render(
+  it('shows the crash screen, with the error only on request', () => {
+    render(
       <ErrorBoundary>
         <Boom />
       </ErrorBoundary>,
     );
-    expect(getByText('Something went wrong')).toBeTruthy();
-    expect(getByText('test error')).toBeTruthy();
+    expect(screen.getByText('Something went wrong')).toBeTruthy();
+    expect(screen.queryByText('test error')).toBeNull();
+    fireEvent.press(screen.getByText('Show details'));
+    expect(screen.getByText('test error')).toBeTruthy();
   });
 
-  it('calls Sentry.captureException in componentDidCatch', () => {
+  it('sends the crash to Sentry with its component stack', () => {
     render(
       <ErrorBoundary>
         <Boom message="crash!" />
       </ErrorBoundary>,
     );
-    expect(mockCaptureException).toHaveBeenCalledWith(
-      expect.objectContaining({ message: 'crash!' }),
-      expect.objectContaining({ extra: expect.any(Object) }),
-    );
+    expect(mockCapture).toHaveBeenCalledTimes(1);
+    expect(mockCapture).toHaveBeenCalledWith(expect.objectContaining({ message: 'crash!' }), {
+      extra: { componentStack: expect.any(String) },
+    });
   });
 
-  it('reset() clears the error and shows children again', () => {
-    const { getByText, rerender } = render(
+  it('hides the native splash, so a crash before launch finishes is still seen', () => {
+    render(
       <ErrorBoundary>
         <Boom />
       </ErrorBoundary>,
     );
-    // Swap to non-throwing children while error UI is still shown,
-    // so reset() won't trigger a re-throw cycle
+    expect(SplashScreen.hideAsync).toHaveBeenCalled();
+  });
+
+  it('"Try again" shows the screen again', () => {
+    const { rerender } = render(
+      <ErrorBoundary>
+        <Boom />
+      </ErrorBoundary>,
+    );
+    // Swap to children that no longer throw, so the retry does not crash again.
     rerender(
       <ErrorBoundary>
         <Fine />
       </ErrorBoundary>,
     );
-    fireEvent.press(getByText('Try again'));
-    expect(getByText('All good')).toBeTruthy();
+    fireEvent.press(screen.getByText('Try again'));
+    expect(screen.getByText('All good')).toBeTruthy();
   });
 
-  it('report() calls Sentry.captureException with user-report tag then resets', () => {
-    const { getByLabelText, rerender } = render(
+  it('"Report this problem" sends a tagged user report and says so', () => {
+    render(
       <ErrorBoundary>
         <Boom message="user-visible error" />
       </ErrorBoundary>,
     );
-    // Swap children before pressing report, so reset() won't trigger a re-throw
-    rerender(
-      <ErrorBoundary>
-        <Fine />
-      </ErrorBoundary>,
-    );
-    fireEvent.press(getByLabelText('Report issue'));
-    expect(mockCaptureException).toHaveBeenCalledWith(
+    fireEvent.press(screen.getByText('Report this problem'));
+    expect(mockCapture).toHaveBeenLastCalledWith(
       expect.objectContaining({ message: 'user-visible error' }),
-      expect.objectContaining({ tags: { source: 'user-report' } }),
+      { tags: { source: 'user-report' } },
     );
+    expect(screen.getByText(/The Marzi team has been told/)).toBeTruthy();
+    expect(screen.queryByText('Report this problem')).toBeNull();
   });
 
-  it('report() is a no-op when there is no error', () => {
-    const ref = React.createRef<ErrorBoundary>();
-    render(
-      <ErrorBoundary ref={ref}>
-        <Fine />
-      </ErrorBoundary>,
-    );
-    // Manually call report — should not throw
-    expect(() => ref.current?.report()).not.toThrow();
-    expect(mockCaptureException).not.toHaveBeenCalled();
-  });
-
-  it('swallows Sentry errors in componentDidCatch gracefully', () => {
-    mockCaptureException.mockImplementationOnce(() => {
+  it('still shows the crash screen when Sentry itself throws', () => {
+    mockCapture.mockImplementationOnce(() => {
       throw new Error('Sentry down');
     });
-    expect(() =>
-      render(
-        <ErrorBoundary>
-          <Boom />
-        </ErrorBoundary>,
-      ),
-    ).not.toThrow();
-  });
-
-  it('swallows Sentry errors in report() gracefully', () => {
-    mockCaptureException
-      .mockImplementationOnce(() => {}) // componentDidCatch call is ok
-      .mockImplementationOnce(() => {
-        throw new Error('Sentry down');
-      }); // report() throws
-    const { getByLabelText } = render(
+    render(
       <ErrorBoundary>
         <Boom />
       </ErrorBoundary>,
     );
-    expect(() => fireEvent.press(getByLabelText('Report issue'))).not.toThrow();
+    expect(screen.getByText('Something went wrong')).toBeTruthy();
+  });
+
+  it('says a report could not be sent when Sentry throws on it', () => {
+    render(
+      <ErrorBoundary>
+        <Boom />
+      </ErrorBoundary>,
+    );
+    mockCapture.mockImplementationOnce(() => {
+      throw new Error('Sentry down');
+    });
+    fireEvent.press(screen.getByText('Report this problem'));
+    expect(screen.getByText(/could not send the report/)).toBeTruthy();
   });
 });

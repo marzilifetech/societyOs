@@ -2,14 +2,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { Tabs, router } from 'expo-router';
 import { useEffect } from 'react';
-import { View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { palette } from '@marzi/tokens/native';
-import { Text } from '@marzi/ui-native';
+import { Text, useDesignSystem } from '@marzi/ui-native';
 
 import { PendingVisitorsPill } from '../../src/components/PendingVisitorsPill';
-import { useTheme } from '../../src/hooks/useTheme';
 import { api } from '../../src/lib/api';
 import { markAppShellReady } from '../../src/lib/deferred-navigation';
 import { isResidentProfileMissing } from '../../src/lib/profile-guard';
@@ -26,25 +24,26 @@ interface TabIconProps {
 /** Tabs in the bar. Each icon takes an equal share of the screen, at most 64dp. */
 const TAB_COUNT = 6;
 const TAB_MAX_WIDTH = 64;
+/** The smallest text the design system draws. A label may shrink to fit, never below it. */
+const MIN_LABEL_PX = 12;
 
 function TabIcon({ focused, name, label }: TabIconProps) {
-  const t = useTheme();
+  const ds = useDesignSystem();
   // Six tabs at a fixed 64dp need 384dp — wider than a 360dp phone.
   const { width } = useWindowDimensions();
   const itemWidth = Math.min(TAB_MAX_WIDTH, Math.floor(width / TAB_COUNT));
-  const color = focused ? t.accentPrimary : t.textMuted;
+  const color = focused ? ds.colors.primary : ds.colors['muted-foreground'];
   return (
-    <View
-      className="items-center pt-1"
-      style={{ width: itemWidth }}
-      testID={`tab-icon-${label.toLowerCase()}`}
-    >
-      <Ionicons name={name} size={22} color={color} />
+    <View style={[styles.item, { width: itemWidth }]} testID={`tab-icon-${label.toLowerCase()}`}>
+      <Ionicons name={name} size={ds.sizes.iconMd} color={color} />
+      {/* Caption role; shrinking to fit a narrow phone stops at the 12px floor. */}
       <Text
+        variant="caption"
+        weight={focused ? 700 : 500}
         numberOfLines={1}
         adjustsFontSizeToFit
-        minimumFontScale={0.8}
-        style={{ fontSize: 11, marginTop: 3, color, fontWeight: focused ? '700' : '500' }}
+        minimumFontScale={MIN_LABEL_PX / ds.sizes.fontSm}
+        style={[styles.label, { color }]}
       >
         {label}
       </Text>
@@ -81,9 +80,11 @@ function ResidentProfileGuard() {
 }
 
 export default function TabsLayout() {
-  const t = useTheme();
+  const ds = useDesignSystem();
   const insets = useSafeAreaInsets();
   const bottomPad = Math.max(insets.bottom, 10);
+  // Icon, label and breathing room: a list row's height, which grows in senior mode.
+  const barHeight = ds.sizes.listRowMinHeight + 10;
 
   // The signed-in app is on screen: run any navigation that was waiting for
   // it, such as the notification tap that launched the app.
@@ -98,9 +99,9 @@ export default function TabsLayout() {
           headerShown: false,
           tabBarShowLabel: false,
           tabBarStyle: {
-            backgroundColor: palette.card,
-            borderTopColor: t.borderSubtle,
-            height: 66 + bottomPad,
+            backgroundColor: ds.colors.card,
+            borderTopColor: ds.colors.border,
+            height: barHeight + bottomPad,
             paddingBottom: bottomPad,
             paddingTop: 6,
           },
@@ -196,3 +197,8 @@ export default function TabsLayout() {
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  item: { alignItems: 'center', paddingTop: 4 },
+  label: { marginTop: 3 },
+});

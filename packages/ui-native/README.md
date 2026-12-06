@@ -43,16 +43,17 @@ byte-identical has demonstrably changed nothing a user can see.
 
 ## Status
 
-| Component                        | State                    | Note                                                                                                                           |
-| -------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| `Tappable`                       | **adopted by both apps** | The two copies differed by 16 lines, all comment text. All 72 snapshots byte-identical after the swap.                         |
-| `AppUpdateBanner`                | **adopted by both apps** | 20 changed lines: 16 of comment and 4 colour values. Shared behind a `palette` prop so neither app's pixels moved — see below. |
-| `Skeleton`                       | written, **not adopted** | The merge changes pixels in both apps — see below.                                                                             |
-| `NetworkBanner`                  | **not extracted**        | A real behavioural divergence, not styling — see below.                                                                        |
-| `ErrorBoundary`, `AppUpdateGate` | pending                  | 86 and 47 changed lines; genuinely different, not drift.                                                                       |
-| `EmptyState`, `StatusChip`       | pending                  | The `status → tone` half already landed in `ui-core`.                                                                          |
-| `Button`, `Card`                 | pending                  | Triplicated; highest value, highest care.                                                                                      |
-| `DateField`                      | **adopted by both apps** | 106 changed lines. Fixes a latent Android bug in staff-app — see below.                                                        |
+| Component                     | State                    | Note                                                                                                                           |
+| ----------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| `Tappable`                    | **adopted by both apps** | The two copies differed by 16 lines, all comment text. All 72 snapshots byte-identical after the swap.                         |
+| `AppUpdateBanner`             | **adopted by both apps** | 20 changed lines: 16 of comment and 4 colour values. Shared behind a `palette` prop so neither app's pixels moved — see below. |
+| `Skeleton`                    | written, **not adopted** | The merge changes pixels in both apps — see below.                                                                             |
+| `NetworkBanner`               | **adopted by both apps** | As `OfflineBanner`. Unknown connectivity now counts as online in both — see below.                                             |
+| `ErrorBoundary`, `BootScreen` | **adopted by resident**  | Behind thin app wrappers that keep Sentry, the splash colour and the logo app-side. Staff next.                                |
+| `AppUpdateGate`               | pending                  | Adopting it recolours resident's update banner, which a test pins on purpose — awaiting approval.                              |
+| `EmptyState`, `StatusChip`    | pending                  | The `status → tone` half already landed in `ui-core`.                                                                          |
+| `Button`, `Card`              | pending                  | Triplicated; highest value, highest care.                                                                                      |
+| `DateField`                   | **adopted by both apps** | 106 changed lines. Fixes a latent Android bug in staff-app — see below.                                                        |
 
 ### Why `Skeleton` is written but not adopted
 
@@ -100,7 +101,7 @@ off the rendered tree, so the override cannot be dropped silently.
 Negative-tested: removing `palette={PALETTE}` from staff-app's shim fails two
 tests by name.
 
-### Why `NetworkBanner` is not extracted at all
+### `NetworkBanner`: why it was not extracted at first
 
 This one is not drift. The two copies disagree about something no reviewer would
 spot:
@@ -117,16 +118,18 @@ flashes "No internet connection" at a resident whose connection is fine.**
 
 staff-app's reading is the safer one: a spurious offline banner on every cold
 start trains people to ignore the banner, which costs you the one time it is
-true. But picking the semantics is a product decision, so neither app was
-changed. Instead the divergence is now **asserted in both directions** — a new
-`NetworkBanner.test.tsx` in staff-app (which had none at all) pins
-`null → quiet`, and resident-app's existing suite gained a characterisation test
-pinning `null → banner`, labelled as current behaviour rather than endorsed.
+true. Picking the semantics was a product decision, so at first neither app was
+changed and the divergence was asserted in both directions.
 
-The two also differ in copy ("No internet" vs "No internet connection") and
-invert their colour treatment entirely — staff uses a dark amber ground with
-light text, resident a light amber ground with dark text. That is three
-decisions, not one extraction.
+The Experience v2 plan then made the call (unknown counts as online), and the
+strip moved here as `OfflineBanner`, in the shared warning tone with an icon.
+Each app keeps its own NetInfo subscription in `NetworkBanner`, and both apps'
+suites now pin `null → quiet`.
+
+The two also differed in copy ("No internet" vs "No internet connection") and
+inverted their colour treatment — staff used a dark amber ground with light
+text, resident a light amber ground with dark text. The shared strip takes
+resident's copy and the design system's warning tone.
 
 ### Why `DateField` was worth the 106-line diff
 
