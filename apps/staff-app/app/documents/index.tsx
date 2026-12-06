@@ -2,24 +2,23 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { router, Stack } from 'expo-router';
 import { useState, type ComponentProps } from 'react';
-import {
-  View,
-  TouchableOpacity,
-  ScrollView,
-  ActivityIndicator,
-  Modal,
-  Image,
-  Dimensions,
-} from 'react-native';
+import { Image, Modal, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import WebView from 'react-native-webview';
 
-import { Text } from '@marzi/ui-native';
-
-import { colors } from '@societyos/theme';
+import { palettes, radiusRoles } from '@marzi/tokens/native';
+import {
+  Card,
+  EmptyState,
+  IconButton,
+  Skeleton,
+  StatusChip,
+  Text,
+  useDesignSystem,
+} from '@marzi/ui-native';
 
 import { ErrorCard } from '../../src/components/ErrorCard';
-import { AppHeader, Button, Card, EmptyState as EmptyStateBase } from '../../src/components/ui';
+import { AppHeader } from '../../src/components/ui/AppHeader';
 import { getUnwrappedArray } from '../../src/lib/unwrapped-get';
 
 interface StaffDocument {
@@ -43,142 +42,196 @@ const ICONS: Record<string, DocIcon> = {
   OTHER: 'attach-outline',
 };
 
+/** The viewer is dark whatever the theme: a document reads best on black. */
+const VIEWER = palettes.dark;
+
+const goUpload = () => router.push('/documents/upload');
+
 export default function DocumentsScreen() {
+  const ds = useDesignSystem();
   const [preview, setPreview] = useState<StaffDocument | null>(null);
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading, isError, error, refetch, isRefetching } = useQuery({
     queryKey: ['staff-documents'],
     queryFn: () => getUnwrappedArray<StaffDocument>('/staff/documents'),
   });
+  const docs = data ?? [];
+
+  let body;
+  if (isLoading) {
+    body = (
+      <View style={styles.gap}>
+        <Skeleton height={76} radius={radiusRoles.card} />
+        <Skeleton height={76} radius={radiusRoles.card} />
+      </View>
+    );
+  } else if (isError) {
+    body = (
+      <ErrorCard
+        message="Your documents couldn’t be loaded."
+        detail={error instanceof Error ? error.message : undefined}
+        onRetry={() => void refetch()}
+      />
+    );
+  } else if (docs.length === 0) {
+    body = (
+      <Card padding="none">
+        <EmptyState
+          icon="folder-open-outline"
+          title="No documents yet"
+          body="Upload your Aadhaar, PAN or contract to keep them handy."
+          action={{ label: 'Upload your first document', onPress: goUpload }}
+        />
+      </Card>
+    );
+  } else {
+    body = docs.map((doc) => (
+      <DocumentRow key={doc.id} doc={doc} onOpen={doc.fileUrl ? () => setPreview(doc) : null} />
+    ));
+  }
 
   return (
-    <SafeAreaView className="flex-1 bg-gray-50" edges={['top']}>
+    <SafeAreaView
+      testID="staff-documents"
+      edges={['top']}
+      style={[styles.fill, { backgroundColor: ds.colors.background }]}
+    >
       <Stack.Screen options={{ headerShown: false }} />
       <AppHeader
         title="Documents"
         right={
-          <TouchableOpacity
-            onPress={() => router.push('/documents/upload' as any)}
-            className="w-10 h-10 rounded-full bg-white/15 items-center justify-center"
-            accessibilityRole="button"
-            accessibilityLabel="Upload document"
-          >
-            <Ionicons name="add" size={22} color="#FFFFFF" />
-          </TouchableOpacity>
+          <IconButton
+            icon="add"
+            tone="inverse"
+            accessibilityLabel="Upload a document"
+            onPress={goUpload}
+          />
         }
       />
-
-      {isLoading ? (
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator />
-        </View>
-      ) : isError ? (
-        <ErrorCard
-          message="Your documents couldn't be loaded. Please try again."
-          onRetry={() => refetch()}
-        />
-      ) : (
-        <ScrollView
-          className="flex-1"
-          contentContainerClassName="p-5 gap-3"
-          showsVerticalScrollIndicator={false}
-        >
-          {(data ?? []).length === 0 ? (
-            <EmptyState onUpload={() => router.push('/documents/upload' as any)} />
-          ) : (
-            (data ?? []).map((doc) => (
-              <TouchableOpacity
-                key={doc.id}
-                onPress={() => (doc.fileUrl ? setPreview(doc) : undefined)}
-                disabled={!doc.fileUrl}
-                accessibilityHint={
-                  doc.fileUrl ? 'Opens a preview' : 'Stored securely; not viewable in the app'
-                }
-                className="bg-white rounded-2xl p-4 flex-row items-center gap-3 shadow-sm"
-              >
-                <View className="w-11 h-11 rounded-full bg-primary-50 items-center justify-center">
-                  <Ionicons
-                    name={ICONS[doc.type] ?? 'attach-outline'}
-                    size={20}
-                    color={colors.primary[500]}
-                  />
-                </View>
-                <View className="flex-1">
-                  <Text className="text-base font-semibold text-gray-900">
-                    {doc.name ?? doc.type}
-                  </Text>
-                  <Text className="text-xs text-gray-500 mt-0.5">
-                    {doc.uploadedAt ? new Date(doc.uploadedAt).toLocaleDateString('en-IN') : '—'}
-                    {doc.isPrivate ? ' · Stored securely' : ''}
-                  </Text>
-                </View>
-                <StatusPill status={doc.status} />
-              </TouchableOpacity>
-            ))
-          )}
-        </ScrollView>
-      )}
-
+      <ScrollView
+        contentContainerStyle={[styles.content, { padding: ds.sizes.screenPadding }]}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefetching}
+            onRefresh={() => void refetch()}
+            tintColor={ds.colors['primary-ink']}
+            colors={[ds.colors['primary-ink']]}
+          />
+        }
+      >
+        {body}
+      </ScrollView>
       <PreviewModal doc={preview} onClose={() => setPreview(null)} />
     </SafeAreaView>
   );
 }
 
-function StatusPill({ status }: { status?: string }) {
-  const verified = status === 'VERIFIED';
-  return (
-    <View className={`px-2.5 py-1 rounded-full ${verified ? 'bg-green-100' : 'bg-amber-100'}`}>
-      <Text className={`text-xs font-semibold ${verified ? 'text-green-700' : 'text-amber-700'}`}>
-        {verified ? 'Verified' : 'Pending'}
-      </Text>
+function DocumentRow({ doc, onOpen }: { doc: StaffDocument; onOpen: (() => void) | null }) {
+  const ds = useDesignSystem();
+  const name = doc.name ?? doc.type;
+  const verified = doc.status === 'VERIFIED';
+  const state = verified ? 'Verified' : 'Pending';
+  const date = doc.uploadedAt
+    ? new Date(doc.uploadedAt).toLocaleDateString('en-IN', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      })
+    : null;
+  const detail = [date, doc.isPrivate || !doc.fileUrl ? 'Stored securely' : null]
+    .filter(Boolean)
+    .join(' · ');
+  const row = (
+    <View style={styles.row}>
+      <View style={[styles.icon, { backgroundColor: ds.tones.info.surface }]}>
+        <Ionicons name={ICONS[doc.type] ?? 'attach-outline'} size={20} color={ds.tones.info.ink} />
+      </View>
+      <View style={styles.flex1}>
+        <Text variant="bodyStrong">{name}</Text>
+        {detail ? (
+          <Text variant="caption" tone="muted">
+            {detail}
+          </Text>
+        ) : null}
+      </View>
+      <StatusChip tone={verified ? 'success' : 'warning'}>{state}</StatusChip>
     </View>
   );
-}
-
-function EmptyState({ onUpload }: { onUpload: () => void }) {
-  return (
-    <Card padding="none" className="items-center mt-8 pb-8">
-      <EmptyStateBase
-        icon="folder-open-outline"
-        title="No documents yet"
-        body="Upload Aadhaar, PAN or contract to keep them handy."
-        className="pb-0"
-      />
-      <Button label="Upload Document" onPress={onUpload} className="mt-4" />
+  // A privately stored document cannot be opened in the app, so it is not
+  // offered as something to tap.
+  return onOpen ? (
+    <Card onPress={onOpen} accessibilityLabel={`${name}, ${state}. Opens a preview.`}>
+      {row}
     </Card>
+  ) : (
+    <Card>{row}</Card>
   );
 }
 
 function PreviewModal({ doc, onClose }: { doc: StaffDocument | null; onClose: () => void }) {
   const isPdf = doc?.fileUrl?.toLowerCase().endsWith('.pdf');
-  const { width, height } = Dimensions.get('window');
   return (
     <Modal visible={!!doc} animationType="slide" onRequestClose={onClose}>
-      <SafeAreaView className="flex-1 bg-black">
-        <View className="flex-row items-center justify-between px-4 py-3">
-          <TouchableOpacity onPress={onClose} className="px-2 py-1">
-            <Text className="text-white text-base">Close</Text>
-          </TouchableOpacity>
-          <Text className="text-white font-semibold">{doc?.name ?? doc?.type ?? 'Preview'}</Text>
-          <View className="w-12" />
+      <SafeAreaView
+        testID="document-preview"
+        style={[styles.fill, { backgroundColor: VIEWER.scrim }]}
+      >
+        <View style={styles.viewerBar}>
+          <Text
+            variant="headline"
+            numberOfLines={1}
+            style={[styles.flex1, { color: VIEWER.foreground }]}
+          >
+            {doc?.name ?? doc?.type ?? 'Preview'}
+          </Text>
+          <IconButton
+            icon="close"
+            tone="inverse"
+            accessibilityLabel="Close preview"
+            onPress={onClose}
+          />
         </View>
-        {doc?.fileUrl ? (
-          isPdf ? (
-            <WebView
+        {doc?.fileUrl && isPdf ? (
+          <WebView
+            source={{ uri: doc.fileUrl }}
+            style={styles.fill}
+            originWhitelist={['https://*']}
+          />
+        ) : null}
+        {doc?.fileUrl && !isPdf ? (
+          <View style={styles.imageWrap}>
+            <Image
               source={{ uri: doc.fileUrl }}
-              style={{ flex: 1 }}
-              originWhitelist={['https://*']}
+              style={styles.image}
+              resizeMode="contain"
+              accessibilityLabel={doc.name ?? doc.type}
             />
-          ) : (
-            <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-              <Image
-                source={{ uri: doc.fileUrl }}
-                style={{ width, height: height * 0.8 }}
-                resizeMode="contain"
-              />
-            </View>
-          )
+          </View>
         ) : null}
       </SafeAreaView>
     </Modal>
   );
 }
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  flex1: { flex: 1 },
+  gap: { gap: 12 },
+  content: { gap: 12, flexGrow: 1 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  icon: {
+    width: 44,
+    height: 44,
+    borderRadius: radiusRoles.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  viewerBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+  imageWrap: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  image: { width: '100%', height: '90%' },
+});
