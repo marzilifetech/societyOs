@@ -1,241 +1,300 @@
-import { Ionicons } from '@expo/vector-icons';
-import { useQuery, useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, View, TouchableOpacity, Alert } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, View } from 'react-native';
 
-import { palette } from '@marzi/tokens/native';
-import { Text } from '@marzi/ui-native';
+import { radiusRoles } from '@marzi/tokens/native';
+import {
+  Banner,
+  Button,
+  Card,
+  ChipGroup,
+  EmptyState,
+  ErrorState,
+  Screen,
+  ScreenHeader,
+  Skeleton,
+  Stack,
+  Tappable,
+  Text,
+  useDesignSystem,
+  useToast,
+} from '@marzi/ui-native';
 
+import {
+  MY_BOOKINGS_KEY,
+  amenitySummary,
+  buildSlots,
+  hasStarted,
+  overlapsBooking,
+  slotLabel,
+  timeLabel,
+  type Amenity,
+  type BookedSlot,
+} from '../../src/components/amenities/amenity';
 import { api } from '../../src/lib/api';
-import { localDateString } from '../../src/utils/date';
+import { dayKey, dayLabel } from '../../src/utils/day-label';
 
-type Amenity = {
-  id: string;
-  name: string;
-  description: string;
-  category: string;
-  availableFrom: string;
-  availableTo: string;
-  capacity: number;
-  pricePerHour: number;
-  status: string;
-};
+/** How far ahead a resident can book. */
+const DAYS_AHEAD = 7;
 
-function generateSlots(from: string, to: string): string[] {
-  const slots: string[] = [];
-  const [fh] = (from || '06:00').split(':').map(Number);
-  const [th] = (to || '22:00').split(':').map(Number);
-  for (let h = fh; h < th; h++) {
-    slots.push(`${String(h).padStart(2, '0')}:00`);
-  }
-  return slots;
-}
+type Slot = { start: string; end: string };
 
-function addHour(time: string): string {
-  const [h, m] = time.split(':').map(Number);
-  return `${String(h + 1).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-}
+const toList = () => router.replace('/amenities');
+const back = () => (router.canGoBack() ? router.back() : toList());
 
-export default function AmenityDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const [selectedDate, setSelectedDate] = useState<'today' | 'tomorrow'>('today');
-  const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
-
-  const {
-    data: amenity,
-    isLoading,
-    isError,
-    refetch,
-  } = useQuery<Amenity>({
-    queryKey: ['amenity', id],
-    queryFn: () => api.get<Amenity>(`/amenities/${id}`),
-  });
-
-  const bookMutation = useMutation({
-    mutationFn: (body: object) => api.post('/amenities/bookings', body),
-    onSuccess: () => {
-      Alert.alert('Booked!', 'Your amenity booking has been confirmed.', [
-        { text: 'OK', onPress: () => router.back() },
-      ]);
-    },
-    onError: (err: any) => {
-      Alert.alert('Error', err?.message ?? 'Could not complete the booking. Please try again.');
-    },
-  });
-
-  const getDate = (offset: number) => {
-    const d = new Date();
-    d.setDate(d.getDate() + offset);
-    return localDateString(d);
-  };
-
-  const dateStr = selectedDate === 'today' ? getDate(0) : getDate(1);
-  const slots = amenity ? generateSlots(amenity.availableFrom, amenity.availableTo) : [];
-
-  const handleBook = () => {
-    if (!selectedSlot) return;
-    // CreateAmenityBookingDto: { amenityId, date, startSlot, endSlot, guestCount? }.
-    // It has no notes field (unknown fields are rejected with a 400).
-    bookMutation.mutate({
-      amenityId: id,
-      date: dateStr,
-      startSlot: selectedSlot,
-      endSlot: addHour(selectedSlot),
-    });
-  };
-
+/** The day's times as a radio group; a taken one is shown, said, and not choosable. */
+function SlotPicker({
+  slots,
+  isTaken,
+  value,
+  onChange,
+}: {
+  slots: Slot[];
+  isTaken: (s: Slot) => boolean;
+  value: Slot | null;
+  onChange: (s: Slot) => void;
+}) {
+  const ds = useDesignSystem();
   return (
-    <SafeAreaView className="flex-1 bg-background">
-      <View className="px-6 pt-4 pb-2 flex-row items-center">
-        <TouchableOpacity onPress={() => router.back()} className="p-2 -ml-2 mr-2">
-          <Ionicons name="chevron-back" size={24} color={palette.foreground} />
-        </TouchableOpacity>
-        <Text className="flex-1 text-2xl font-bold text-foreground" numberOfLines={1}>
-          {amenity?.name ?? 'Amenity'}
-        </Text>
-      </View>
-
-      {isLoading && (
-        <View className="flex-1 items-center justify-center">
-          <Text className="text-muted-foreground text-base">Loading…</Text>
-        </View>
-      )}
-
-      {isError && (
-        <View className="flex-1 items-center justify-center px-6">
-          <Text className="text-muted-foreground text-base mb-4">Could not load amenity</Text>
-          <TouchableOpacity
-            onPress={() => refetch()}
-            className="bg-primary-500 rounded-xl px-6 py-3"
+    <View accessibilityRole="radiogroup" accessibilityLabel="Time" style={styles.slots}>
+      {slots.map((slot) => {
+        const taken = isTaken(slot);
+        const checked = value?.start === slot.start;
+        let fill: string = ds.colors.card;
+        let ink: string = ds.colors.foreground;
+        if (taken) {
+          fill = ds.colors.muted;
+          ink = ds.colors['muted-foreground'];
+        } else if (checked) {
+          fill = ds.colors.primary;
+          ink = ds.colors['primary-foreground'];
+        }
+        return (
+          <Tappable
+            key={slot.start}
+            accessibilityRole="radio"
+            accessibilityLabel={`${slotLabel(slot.start, slot.end)}${taken ? ', already booked' : ''}`}
+            accessibilityState={{ checked, disabled: taken }}
+            disabled={taken}
+            onPress={() => onChange(slot)}
+            style={[
+              styles.slot,
+              {
+                minHeight: ds.sizes.touchTarget,
+                backgroundColor: fill,
+                borderColor: checked ? ds.colors.primary : ds.colors['border-strong'],
+                borderRadius: radiusRoles.control,
+              },
+            ]}
           >
-            <Text className="text-white font-semibold">Retry</Text>
-          </TouchableOpacity>
-        </View>
-      )}
-
-      {amenity && (
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 48, paddingTop: 8 }}
-        >
-          {/* Info card */}
-          <View className="bg-background border border-border rounded-2xl p-4 mb-4">
-            {amenity.description ? (
-              <Text className="text-sm text-muted-foreground" style={{ lineHeight: 20 }}>
-                {amenity.description}
-              </Text>
-            ) : null}
-            <View className="flex-row flex-wrap gap-x-5 gap-y-3 mt-3">
-              <View>
-                <Text className="text-xs text-muted-foreground">Hours</Text>
-                <Text className="text-sm text-foreground font-semibold">
-                  {amenity.availableFrom} – {amenity.availableTo}
-                </Text>
-              </View>
-              <View>
-                <Text className="text-xs text-muted-foreground">Capacity</Text>
-                <Text className="text-sm text-foreground font-semibold">
-                  {amenity.capacity} people
-                </Text>
-              </View>
-              {amenity.pricePerHour > 0 && (
-                <View>
-                  <Text className="text-xs text-muted-foreground">Price</Text>
-                  <Text className="text-sm text-foreground font-semibold">
-                    ₹{amenity.pricePerHour}/hr
-                  </Text>
-                </View>
-              )}
-            </View>
-          </View>
-
-          {/* Date picker */}
-          <Text className="text-xs font-semibold text-muted-foreground mb-2.5">SELECT DATE</Text>
-          <View className="flex-row gap-2.5 mb-5">
-            {(['today', 'tomorrow'] as const).map((d) => {
-              const selected = selectedDate === d;
-              return (
-                <TouchableOpacity
-                  key={d}
-                  onPress={() => {
-                    setSelectedDate(d);
-                    setSelectedSlot(null);
-                  }}
-                  className={`flex-1 rounded-xl py-3 items-center border ${selected ? 'bg-primary-500 border-primary-500' : 'bg-background border-border'}`}
-                  style={{ minHeight: 52 }}
-                >
-                  <Text
-                    className={`font-semibold ${selected ? 'text-white' : 'text-foreground'}`}
-                    style={{ fontSize: 15 }}
-                  >
-                    {d.charAt(0).toUpperCase() + d.slice(1)}
-                  </Text>
-                  <Text
-                    className={`mt-0.5 ${selected ? 'text-white/80' : 'text-muted-foreground'}`}
-                    style={{ fontSize: 12 }}
-                  >
-                    {getDate(d === 'today' ? 0 : 1)}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-
-          {/* Time slots */}
-          <Text className="text-xs font-semibold text-muted-foreground mb-2.5">
-            SELECT TIME SLOT
-          </Text>
-          <View className="flex-row flex-wrap gap-2.5 mb-5">
-            {slots.map((slot) => {
-              const selected = selectedSlot === slot;
-              return (
-                <TouchableOpacity
-                  key={slot}
-                  onPress={() => setSelectedSlot(selected ? null : slot)}
-                  className={`rounded-xl px-3.5 py-2.5 items-center justify-center border ${selected ? 'bg-primary-500 border-primary-500' : 'bg-background border-border'}`}
-                  style={{ minHeight: 52 }}
-                >
-                  <Text
-                    className={`font-semibold ${selected ? 'text-white' : 'text-foreground'}`}
-                    style={{ fontSize: 13 }}
-                  >
-                    {slot}
-                  </Text>
-                  <Text
-                    className={`mt-0.5 ${selected ? 'text-white/80' : 'text-muted-foreground'}`}
-                    style={{ fontSize: 11 }}
-                  >
-                    – {addHour(slot)}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-
-          <View className="mb-6" />
-
-          <TouchableOpacity
-            onPress={handleBook}
-            disabled={!selectedSlot || bookMutation.isPending}
-            className={`rounded-2xl py-4 items-center flex-row justify-center gap-2 ${selectedSlot ? 'bg-primary-500' : 'bg-border'}`}
-            style={{ minHeight: 56 }}
-          >
-            {selectedSlot && <Ionicons name="checkmark-circle" size={20} color="#fff" />}
-            <Text
-              className={`font-bold ${selectedSlot ? 'text-white' : 'text-muted-foreground'}`}
-              style={{ fontSize: 17 }}
-            >
-              {bookMutation.isPending
-                ? 'Booking…'
-                : selectedSlot
-                  ? `Book ${selectedSlot} – ${addHour(selectedSlot)}`
-                  : 'Select a time slot'}
+            <Text variant="bodyStrong" style={{ color: ink }}>
+              {timeLabel(slot.start)}
             </Text>
-          </TouchableOpacity>
-        </ScrollView>
-      )}
-    </SafeAreaView>
+            <Text variant="caption" style={{ color: ink }}>
+              {taken ? 'Booked' : `to ${timeLabel(slot.end)}`}
+            </Text>
+          </Tappable>
+        );
+      })}
+    </View>
   );
 }
+
+/**
+ * Booking an amenity: a day in the coming week, a free time, then Book.
+ *
+ * It offered every hour of the day — this morning's in the afternoon, and
+ * ones already booked (it never asked the server which were free), so a
+ * resident learnt only from an error. It offered only today and tomorrow,
+ * held Book disabled without saying why, and answered with alerts.
+ */
+export default function AmenityScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [day, setDay] = useState(() => dayKey(0));
+  const [slot, setSlot] = useState<Slot | null>(null);
+  const [showErrors, setShowErrors] = useState(false);
+
+  const amenityQ = useQuery({
+    queryKey: ['amenity', id],
+    queryFn: () => api.get<Amenity>(`/amenities/${id}`),
+    enabled: !!id,
+  });
+  const amenity = amenityQ.data;
+  const availabilityKey = ['amenity-availability', id, day];
+  const availabilityQ = useQuery({
+    queryKey: availabilityKey,
+    queryFn: () =>
+      api.get<{ bookedSlots: BookedSlot[] }>(`/amenities/${id}/availability?date=${day}`),
+    enabled: !!amenity,
+  });
+
+  const book = useMutation<unknown, Error & { status?: number }, Slot>({
+    mutationFn: (s) =>
+      api.post('/amenities/bookings', {
+        amenityId: id,
+        date: day,
+        startSlot: s.start,
+        endSlot: s.end,
+      }),
+    onSuccess: (_res, s) => {
+      void qc.invalidateQueries({ queryKey: MY_BOOKINGS_KEY });
+      void qc.invalidateQueries({ queryKey: availabilityKey });
+      toast.show({
+        tone: 'success',
+        message: `Booked: ${amenity?.name}, ${dayLabel(day)}, ${slotLabel(s.start, s.end)}.`,
+      });
+      router.replace('/amenities/bookings');
+    },
+    onError: (err) => {
+      // Someone took it meanwhile: show the day as it is now.
+      if (err.status === 409) setSlot(null);
+      void qc.invalidateQueries({ queryKey: availabilityKey });
+    },
+  });
+
+  const now = new Date();
+  const isToday = day === dayKey(0, now);
+  const days = Array.from({ length: DAYS_AHEAD }, (_, i) => dayKey(i, now));
+  const slots = amenity
+    ? buildSlots(amenity).filter((s) => !isToday || !hasStarted(s.start, now))
+    : [];
+  const booked = availabilityQ.data?.bookedSlots ?? [];
+  // Up to its capacity an amenity is shared (a gym) and a booking does not
+  // fill the slot; with no capacity one booking has it (a party hall).
+  const isTaken = (s: Slot) => (amenity?.capacity ?? 0) <= 0 && overlapsBooking(s, booked);
+
+  const chooseDay = (next: string) => {
+    setDay(next);
+    setSlot(null);
+  };
+  const submit = () => {
+    setShowErrors(true);
+    if (!slot) return;
+    book.mutate(slot);
+  };
+
+  let times;
+  if (availabilityQ.isPending) {
+    times = <Skeleton height={120} radius={radiusRoles.card} />;
+  } else if (availabilityQ.isError) {
+    times = (
+      <ErrorState
+        body="The free times could not be loaded. Please try again."
+        onRetry={() => void availabilityQ.refetch()}
+      />
+    );
+  } else if (slots.length === 0) {
+    times = (
+      <Text variant="body" tone="muted">
+        No times left {isToday ? 'today' : 'on this day'}. Choose another day.
+      </Text>
+    );
+  } else {
+    times = <SlotPicker slots={slots} isTaken={isTaken} value={slot} onChange={setSlot} />;
+  }
+
+  let body;
+  if (amenityQ.isPending) {
+    body = [140, 200].map((h) => <Skeleton key={h} height={h} radius={radiusRoles.card} />);
+  } else if ((amenityQ.error as { status?: number } | null)?.status === 404) {
+    body = (
+      <EmptyState
+        icon="business-outline"
+        title="This amenity is no longer listed"
+        body="Your society may have removed it."
+        action={{ label: 'See all amenities', onPress: toList }}
+      />
+    );
+  } else if (!amenity) {
+    body = (
+      <ErrorState
+        body="This amenity could not be loaded. Please try again."
+        onRetry={() => void amenityQ.refetch()}
+      />
+    );
+  } else {
+    body = (
+      <>
+        <Card>
+          <Stack gap="sm">
+            {amenity.description ? <Text variant="body">{amenity.description}</Text> : null}
+            <Text variant="body" tone="muted">
+              {amenitySummary(amenity)}
+            </Text>
+            {amenity.pricePerHour > 0 ? (
+              <Text variant="caption" tone="muted">
+                The app takes no payment: pay any charge at the society office.
+              </Text>
+            ) : null}
+          </Stack>
+        </Card>
+
+        <Stack gap="sm">
+          <Text variant="headline">Day</Text>
+          <ChipGroup
+            accessibilityLabel="Day"
+            options={days.map((k) => ({ value: k, label: dayLabel(k, now) }))}
+            value={[day]}
+            onChange={(next) => next[0] && chooseDay(next[0])}
+          />
+        </Stack>
+
+        <Stack gap="sm">
+          <Text variant="headline">Time</Text>
+          {times}
+          {showErrors && !slot ? (
+            <Text variant="body" tone="destructive">
+              Choose a time.
+            </Text>
+          ) : null}
+        </Stack>
+
+        {book.isError ? (
+          <Banner
+            tone="danger"
+            title="Not booked"
+            body={book.error.message || 'Something went wrong. Please try again.'}
+          />
+        ) : null}
+      </>
+    );
+  }
+
+  return (
+    <Screen
+      header={<ScreenHeader variant="large" title={amenity?.name ?? 'Amenity'} onBack={back} />}
+      footer={
+        amenity ? (
+          <Button
+            icon="calendar-outline"
+            fullWidth
+            loading={book.isPending}
+            disabled={book.isPending}
+            onPress={submit}
+          >
+            Book
+          </Button>
+        ) : undefined
+      }
+      onRefresh={amenity ? () => void availabilityQ.refetch() : undefined}
+      refreshing={availabilityQ.isRefetching}
+    >
+      {body}
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  slots: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  slot: {
+    minWidth: 96,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});
