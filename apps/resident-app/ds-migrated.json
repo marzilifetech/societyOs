@@ -45,6 +45,7 @@
     "src/components/requests/**",
     "app/services/**",
     "app/(tabs)/services.tsx",
-    "src/components/services/**"
+    "src/components/services/**",
+    "app/settings/**"
   ]
 }
