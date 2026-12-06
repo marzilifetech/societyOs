@@ -3,24 +3,24 @@ import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import {
-  Alert,
-  FlatList,
-  Linking,
-  Pressable,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { FlatList, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { palette, ramps } from '@marzi/tokens/native';
+import {
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  Skeleton,
+  Tappable,
+  Text,
+  useDesignSystem,
+} from '@marzi/ui-native';
 
 import { AuthHero, HERO_OVERLAP_MULTIPLIER } from '@/components/auth/AuthHero';
-import { Skeleton, ThemedText } from '@/components/ui';
-import { useTheme } from '@/hooks/useTheme';
 import { api } from '@/lib/api';
 import { APP_VERSION_LABEL } from '@/lib/app-version';
+import { callNumber } from '@/lib/links';
 
 interface Society {
   id: string;
@@ -30,53 +30,139 @@ interface Society {
 
 const SUPPORT_PHONE = '+918047188888';
 
-// Soft brand tint for avatars, icon chips and the support button.
-const BRAND_SOFT = ramps.primary['50'];
-
-const cardShadow = {
-  shadowColor: palette.foreground,
-  shadowOffset: { width: 0, height: 2 },
-  shadowOpacity: 0.06,
-  shadowRadius: 10,
-  elevation: 2,
-} as const;
-
+/**
+ * The first screen a new resident sees: find the society, then the phone
+ * step. A list that failed to load says so and tries again — it used to read
+ * "No societies available yet", which on a first launch offline told a
+ * resident their society was not on Marzi.
+ */
 export default function SocietySelectScreen() {
-  const t = useTheme();
+  const ds = useDesignSystem();
+  const s = ds.sizes;
   const insets = useSafeAreaInsets();
   const [search, setSearch] = useState('');
 
-  const { data: societies, isLoading } = useQuery<Society[]>({
+  const query = useQuery<Society[]>({
     queryKey: ['societies'],
     queryFn: () => api.get<Society[]>('/societies'),
   });
 
-  const filtered = societies?.filter(
-    (s: Society) =>
-      s.name.toLowerCase().includes(search.toLowerCase()) ||
-      s.city.toLowerCase().includes(search.toLowerCase()),
+  const term = search.trim().toLowerCase();
+  const filtered = (query.data ?? []).filter(
+    (soc) => soc.name.toLowerCase().includes(term) || soc.city.toLowerCase().includes(term),
   );
-  const count = filtered?.length ?? 0;
 
-  const handleSelect = (society: Society) => {
+  const choose = (society: Society) => {
     router.push({
       pathname: '/(auth)/phone-entry',
       params: { societyId: society.id, societyName: society.name },
     });
   };
 
-  const handleSupport = () => {
-    Linking.openURL(`tel:${SUPPORT_PHONE}`).catch(() => {
-      Alert.alert('Support', `Please call ${SUPPORT_PHONE} to get your society added.`);
-    });
-  };
+  const pad = { paddingHorizontal: s.screenPadding };
+  const chip = { backgroundColor: ds.colors.band, borderRadius: s.radiusMd };
+
+  let content;
+  if (query.isPending) {
+    // Rows shaped like the society cards, so the list fills in place.
+    content = (
+      <View
+        accessible
+        accessibilityRole="progressbar"
+        accessibilityLabel="Loading societies"
+        testID="societies-loading"
+        style={[styles.rows, pad]}
+      >
+        {[0, 1, 2, 3].map((row) => (
+          <Card key={row}>
+            <View style={styles.row}>
+              <Skeleton testID="skeleton" width={48} height={48} radius={s.radiusMd} />
+              <View style={styles.rowText}>
+                <Skeleton testID="skeleton" width="70%" height={14} />
+                <Skeleton testID="skeleton" width="40%" height={11} />
+              </View>
+            </View>
+          </Card>
+        ))}
+      </View>
+    );
+  } else if (query.isError && !query.data) {
+    content = (
+      <View style={pad}>
+        <ErrorState
+          body="The society list could not be loaded. Please check your connection."
+          onRetry={() => void query.refetch()}
+        />
+      </View>
+    );
+  } else {
+    const searching = term.length > 0;
+    content = (
+      <>
+        {filtered.length > 0 ? (
+          <Text variant="label" tone="muted" style={[styles.count, pad]}>
+            {filtered.length === 1 ? '1 society' : `${filtered.length} societies`}
+          </Text>
+        ) : null}
+        <FlatList
+          data={filtered}
+          keyExtractor={(item) => item.id}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          // A society list can be long: keep only rows near the viewport.
+          removeClippedSubviews
+          initialNumToRender={10}
+          maxToRenderPerBatch={10}
+          windowSize={7}
+          contentContainerStyle={[pad, { paddingBottom: s.sectionGap }]}
+          ItemSeparatorComponent={Separator}
+          renderItem={({ item }) => (
+            <Card onPress={() => choose(item)} accessibilityLabel={`${item.name}, ${item.city}`}>
+              <View style={styles.row}>
+                <View style={[styles.avatar, chip]}>
+                  <Text variant="title3" tone="primary">
+                    {item.name.charAt(0).toUpperCase()}
+                  </Text>
+                </View>
+                <View style={styles.rowText}>
+                  <Text variant="bodyStrong">{item.name}</Text>
+                  <View style={styles.city}>
+                    <Ionicons
+                      name="location-outline"
+                      size={s.iconSm}
+                      color={ds.colors['muted-foreground']}
+                    />
+                    <Text variant="caption" tone="muted">
+                      {item.city}
+                    </Text>
+                  </View>
+                </View>
+                <Ionicons name="chevron-forward" size={s.iconMd} color={ds.colors['primary-ink']} />
+              </View>
+            </Card>
+          )}
+          ListEmptyComponent={
+            <EmptyState
+              icon={searching ? 'search' : 'business-outline'}
+              title={
+                searching ? `No societies match “${search.trim()}”` : 'No societies available yet'
+              }
+              body={
+                searching
+                  ? 'Try a different name or city.'
+                  : 'Your society will appear here once it is added. Call us below to get it listed.'
+              }
+            />
+          }
+        />
+      </>
+    );
+  }
 
   return (
-    <View style={{ flex: 1, backgroundColor: t.bgPrimary }}>
-      {/* Dark maroon header → light status-bar icons */}
+    <View style={[styles.flex, { backgroundColor: ds.colors.background }]}>
+      {/* Maroon hero behind the status bar → light status-bar icons. */}
       <StatusBar style="light" />
-
-      {/* The maroon top every sign-in step shares (AuthHero). */}
       <AuthHero
         icon="business"
         step={{ current: 1, total: 3 }}
@@ -84,288 +170,95 @@ export default function SocietySelectScreen() {
         subtitle="Search by name or city to get started."
       />
 
-      {/* Floating search pill — overlaps the gradient's rounded base. */}
+      {/* Search, overlapping the hero's rounded base. */}
       <View
-        style={{
-          paddingHorizontal: t.screenPadding,
-          marginTop: -t.sectionGap * HERO_OVERLAP_MULTIPLIER,
-          marginBottom: t.sectionGap,
-        }}
+        style={[
+          pad,
+          { marginTop: -s.sectionGap * HERO_OVERLAP_MULTIPLIER, marginBottom: s.sectionGap },
+        ]}
       >
         <View
           style={[
+            styles.search,
             {
-              flexDirection: 'row',
-              alignItems: 'center',
-              backgroundColor: t.bgPrimary,
-              borderRadius: t.radiusLg,
-              paddingHorizontal: 16,
-              minHeight: t.touchTargetLg,
+              backgroundColor: ds.colors.card,
+              borderColor: ds.colors['card-border'],
+              borderRadius: s.radiusLg,
+              minHeight: s.touchTargetLg,
+              shadowColor: ds.colors.foreground,
             },
-            cardShadow,
-            { shadowOpacity: 0.1, shadowRadius: 14, elevation: 5 },
           ]}
         >
-          <Ionicons name="search" size={20} color={t.accentPrimary} />
+          <Ionicons name="search" size={s.iconMd} color={ds.colors['primary-ink']} />
           <TextInput
             value={search}
             onChangeText={setSearch}
             placeholder="Search societies"
-            placeholderTextColor={t.textMuted}
+            placeholderTextColor={ds.colors['muted-foreground']}
             accessibilityLabel="Search societies"
             autoCorrect={false}
             autoCapitalize="none"
             returnKeyType="search"
-            style={{
-              flex: 1,
-              fontSize: t.fontBase,
-              color: t.textPrimary,
-              paddingVertical: 0,
-              marginLeft: 10,
-            }}
+            style={[styles.searchInput, { fontSize: s.fontBase, color: ds.colors.foreground }]}
           />
-          {search.length > 0 && (
-            <Pressable
+          {search.length > 0 ? (
+            <Tappable
               onPress={() => setSearch('')}
-              hitSlop={10}
               accessibilityRole="button"
               accessibilityLabel="Clear search"
+              style={styles.clear}
             >
-              <Ionicons name="close-circle" size={20} color={t.textMuted} />
-            </Pressable>
-          )}
+              <Ionicons name="close-circle" size={s.iconMd} color={ds.colors['muted-foreground']} />
+            </Tappable>
+          ) : null}
         </View>
       </View>
 
-      {/* Section label */}
-      {!isLoading && count > 0 ? (
-        <ThemedText
-          variant="label"
-          color={t.textMuted}
-          style={{ marginBottom: 10, paddingHorizontal: t.screenPadding }}
-        >
-          {count === 1 ? '1 society' : `${count} societies`}
-        </ThemedText>
-      ) : null}
+      <View style={styles.flex}>{content}</View>
 
-      {isLoading ? (
-        // Rows shaped like the society cards, so the list fills in place
-        // instead of a lone spinner giving way to a full list.
-        <View
-          accessible
-          accessibilityRole="progressbar"
-          accessibilityLabel="Loading societies"
-          testID="societies-loading"
-          style={{ paddingHorizontal: t.screenPadding, gap: 12 }}
-        >
-          {[0, 1, 2, 3].map((row) => (
-            <View
-              key={row}
-              style={[
-                {
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  backgroundColor: t.bgPrimary,
-                  borderRadius: t.radiusLg,
-                  paddingHorizontal: t.cardPadding,
-                  paddingVertical: 14,
-                  minHeight: t.touchTargetLg,
-                },
-                cardShadow,
-              ]}
-            >
-              <Skeleton width={48} height={48} radius={t.radiusMd} style={{ marginRight: 14 }} />
-              <View style={{ flex: 1, gap: 8 }}>
-                <Skeleton width="70%" height={14} />
-                <Skeleton width="40%" height={11} />
-              </View>
-            </View>
-          ))}
-        </View>
-      ) : (
-        <FlatList
-          data={filtered}
-          keyExtractor={(item) => item.id}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          // Memory/perf: keep only rows near the viewport mounted. A society
-          // list can be long; windowing avoids holding every row in memory.
-          removeClippedSubviews
-          initialNumToRender={10}
-          maxToRenderPerBatch={10}
-          windowSize={7}
-          contentContainerStyle={{
-            paddingHorizontal: t.screenPadding,
-            paddingBottom: t.sectionGap,
-          }}
-          ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
-          renderItem={({ item }) => (
-            <TouchableOpacity
-              onPress={() => handleSelect(item)}
-              activeOpacity={0.75}
-              accessibilityRole="button"
-              accessibilityLabel={`${item.name}, ${item.city}`}
-              accessibilityHint="Selects this society and continues to mobile number entry"
-              style={[
-                {
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  backgroundColor: t.bgPrimary,
-                  borderRadius: t.radiusLg,
-                  paddingHorizontal: t.cardPadding,
-                  paddingVertical: 14,
-                  minHeight: t.touchTargetLg,
-                },
-                cardShadow,
-              ]}
-            >
-              {/* Rounded-square avatar with soft brand tint + initial. */}
-              <View
-                style={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: t.radiusMd,
-                  backgroundColor: BRAND_SOFT,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  marginRight: 14,
-                }}
-              >
-                <ThemedText
-                  weight="bold"
-                  color={t.accentPrimary}
-                  style={{ fontSize: t.fontXl, lineHeight: t.fontXl + 2 }}
-                >
-                  {item.name.charAt(0).toUpperCase()}
-                </ThemedText>
-              </View>
-
-              {/* Name + city (city with a location pin) */}
-              <View style={{ flex: 1 }}>
-                <ThemedText weight="semibold" style={{ fontSize: t.fontLg, marginBottom: 3 }}>
-                  {item.name}
-                </ThemedText>
-                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                  <Ionicons
-                    name="location-outline"
-                    size={13}
-                    color={t.textMuted}
-                    style={{ marginRight: 3 }}
-                  />
-                  <ThemedText variant="caption" color={t.textSecondary}>
-                    {item.city}
-                  </ThemedText>
-                </View>
-              </View>
-
-              {/* Chevron in a soft circle — clear "tap to continue" affordance. */}
-              <View
-                style={{
-                  width: 30,
-                  height: 30,
-                  borderRadius: 15,
-                  backgroundColor: BRAND_SOFT,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  marginLeft: 8,
-                }}
-              >
-                <Ionicons name="chevron-forward" size={16} color={t.accentPrimary} />
-              </View>
-            </TouchableOpacity>
-          )}
-          ListEmptyComponent={
-            <View
-              style={[
-                {
-                  alignItems: 'center',
-                  paddingHorizontal: t.cardPadding,
-                  paddingVertical: t.sectionGap * 2,
-                  backgroundColor: t.bgPrimary,
-                  borderRadius: t.radiusLg,
-                },
-                cardShadow,
-              ]}
-            >
-              <View
-                style={{
-                  width: 56,
-                  height: 56,
-                  borderRadius: 28,
-                  backgroundColor: BRAND_SOFT,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  marginBottom: 14,
-                }}
-              >
-                <Ionicons
-                  name={search.trim().length > 0 ? 'search' : 'business-outline'}
-                  size={26}
-                  color={t.accentPrimary}
-                />
-              </View>
-              <ThemedText
-                variant="body"
-                weight="semibold"
-                style={{ textAlign: 'center', marginBottom: 4 }}
-              >
-                {search.trim().length > 0
-                  ? `No societies match “${search}”`
-                  : 'No societies available yet'}
-              </ThemedText>
-              <ThemedText variant="caption" color={t.textSecondary} style={{ textAlign: 'center' }}>
-                {search.trim().length > 0
-                  ? 'Try a different name or city'
-                  : 'Your society will appear here once it’s added. Tap “Call us” below to get it listed.'}
-              </ThemedText>
-            </View>
-          }
-        />
-      )}
-
-      {/* Bottom CTA: can't find your society */}
-      <View
-        style={{
-          paddingHorizontal: t.screenPadding,
-          paddingTop: 10,
-          paddingBottom: Math.max(insets.bottom, 12),
-        }}
-      >
-        <TouchableOpacity
-          onPress={handleSupport}
-          activeOpacity={0.75}
-          accessibilityRole="button"
+      <View style={[pad, styles.footer, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+        <Button
+          tone="secondary"
+          icon="call-outline"
+          fullWidth
           accessibilityLabel="Call support to add your society"
-          accessibilityHint="Opens your phone app to call Marzi support"
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'center',
-            paddingVertical: 15,
-            borderRadius: t.radiusLg,
-            backgroundColor: BRAND_SOFT,
-          }}
+          onPress={() => callNumber(SUPPORT_PHONE, 'Support')}
         >
-          <Ionicons
-            name="call-outline"
-            size={18}
-            color={t.accentPrimary}
-            style={{ marginRight: 8 }}
-          />
-          <ThemedText variant="body" weight="semibold" color={t.accentPrimary}>
-            Can&apos;t find your society? Call us
-          </ThemedText>
-        </TouchableOpacity>
-
-        {/* App version — subtle, centered. */}
-        <ThemedText
-          variant="caption"
-          color={t.textMuted}
-          style={{ textAlign: 'center', marginTop: 12 }}
-        >
+          Can’t find your society? Call us
+        </Button>
+        <Text variant="caption" tone="muted" style={styles.center}>
           {APP_VERSION_LABEL}
-        </ThemedText>
+        </Text>
       </View>
     </View>
   );
 }
+
+function Separator() {
+  return <View style={styles.separator} />;
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  rows: { gap: 12 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  rowText: { flex: 1, gap: 6 },
+  avatar: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  city: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  count: { marginBottom: 10 },
+  separator: { height: 12 },
+  search: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.1,
+    shadowRadius: 14,
+    elevation: 5,
+  },
+  searchInput: { flex: 1, paddingVertical: 0, marginLeft: 10 },
+  clear: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  footer: { paddingTop: 10, gap: 12 },
+  center: { textAlign: 'center' },
+});
