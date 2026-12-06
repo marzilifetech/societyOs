@@ -76,10 +76,17 @@ export class ComplaintService {
   async findByResident(userId: string) {
     const resident = await requireResidentByUserId(this.prisma, userId);
 
-    return this.prisma.complaint.findMany({
+    const rows = await this.prisma.complaint.findMany({
       where: { residentId: resident.id },
       orderBy: { createdAt: 'desc' },
+      include: { assignedTo: { select: { user: { select: { name: true } } } } },
     });
+    // As findOne does: `assignedStaff` is the name the History screen shows
+    // ("Assigned to …"); it never showed, because the list sent raw rows.
+    return rows.map(({ assignedTo, ...complaint }) => ({
+      ...complaint,
+      assignedStaff: assignedTo?.user?.name ?? null,
+    }));
   }
 
   async findOne(id: string, userId: string) {

@@ -46,6 +46,15 @@ export const DELIVERY_PARTNERS: readonly string[] = [
   'FedEx',
 ];
 
+/**
+ * The partner as a resident should read it. A free-text partner is stored as
+ * "Other: <text>" (validation and the staff app's phone lookup need that);
+ * the push title read "Other: Porter at the gate".
+ */
+function deliveryPartnerLabel(value: string | undefined | null): string | undefined {
+  return value?.replace(/^Other:\s*/i, '').trim() || undefined;
+}
+
 function isAllowedDeliveryPartner(value: string | undefined | null): boolean {
   if (!value) return false;
   const trimmed = value.trim();
@@ -172,7 +181,7 @@ export class VisitorService {
     if (userIds.length === 0) return;
 
     const isDelivery = visitor.type === VisitorType.DELIVERY;
-    const partner = visitor.deliveryPartner?.trim();
+    const partner = deliveryPartnerLabel(visitor.deliveryPartner);
     const purpose = visitor.purpose?.trim();
 
     const title = isDelivery ? `${partner ?? 'Delivery'} at the gate` : 'Visitor at the gate';

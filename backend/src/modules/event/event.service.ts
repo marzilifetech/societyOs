@@ -43,7 +43,8 @@ export class EventService {
     const events = await this.prisma.event.findMany({
       where: { societyId, status: 'PUBLISHED' },
       include: {
-        _count: { select: { registrations: true } },
+        // Confirmed seats only — the waitlist read as "12 / 10 registered".
+        _count: { select: { registrations: { where: { waitlisted: false } } } },
         registrations: resident
           ? {
               where: { residentId: resident.id },
@@ -68,7 +69,8 @@ export class EventService {
     const event = await this.prisma.event.findFirst({
       where: { id, societyId },
       include: {
-        _count: { select: { registrations: true } },
+        // Confirmed seats only — the waitlist read as "12 / 10 registered".
+        _count: { select: { registrations: { where: { waitlisted: false } } } },
         registrations: resident ? { where: { residentId: resident.id }, take: 1 } : false,
       },
     });

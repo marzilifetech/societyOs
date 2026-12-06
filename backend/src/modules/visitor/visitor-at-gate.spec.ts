@@ -142,6 +142,27 @@ describe('VisitorService.createAtGate — guest vs delivery', () => {
     expect(mockPrisma.visitor.create).toHaveBeenCalled();
   });
 
+  it('a free-text partner reaches the resident without the internal "Other: " prefix', async () => {
+    // The stored value keeps the prefix (validation and the staff lookup need
+    // it); only what the resident reads drops it.
+    await service.createAtGate('guard-1', 'soc1', {
+      residentId: 'r1',
+      name: 'Courier',
+      type: 'DELIVERY',
+      deliveryPartner: 'Other: Local Sweets Co',
+    });
+    expect(mockPrisma.visitor.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ deliveryPartner: 'Other: Local Sweets Co' }),
+      }),
+    );
+
+    await new Promise((r) => setImmediate(r));
+    const [, payload, data] = mockPush.send.mock.calls[0];
+    expect(payload.title).toBe('Local Sweets Co at the gate');
+    expect(data.deliveryPartner).toBe('Local Sweets Co');
+  });
+
   it('rejects DELIVERY with no partner — code DELIVERY_PARTNER_REQUIRED', async () => {
     await expect(
       service.createAtGate('guard-1', 'soc1', {
