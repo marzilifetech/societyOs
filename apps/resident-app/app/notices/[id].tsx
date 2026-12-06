@@ -316,7 +316,7 @@ export default function NoticeDetailScreen() {
                       justifyContent: 'space-between',
                       backgroundColor: highlighted ? palette.card : rd.inkSoft,
                       borderWidth: highlighted ? 1.5 : 0,
-                      borderColor: highlighted ? rd.ink : 'transparent',
+                      borderColor: rd.ink, // only drawn when highlighted (borderWidth 0 otherwise)
                     }}
                   >
                     <Text

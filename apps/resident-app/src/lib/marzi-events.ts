@@ -92,7 +92,8 @@ export function eventLongDate(startsAt: string | null): string | null {
   return p ? `${p.weekday}, ${p.day} ${p.month} ${p.year} · ${p.time}` : null;
 }
 
-function istDayNumber(date: Date): number {
+/** Days since the epoch, counted in India time: two instants on the same IST day share a number. */
+export function istDayNumber(date: Date): number {
   const key = new Intl.DateTimeFormat('en-CA', { timeZone: IST }).format(date); // YYYY-MM-DD
   return Math.round(Date.parse(`${key}T00:00:00Z`) / DAY_MS);
 }
