@@ -34,13 +34,13 @@ describe('CommunityService', () => {
 
   describe('deletePost', () => {
     it('lets an ADMIN remove a post WITHOUT requiring a resident record', async () => {
-      mockPrisma.communityPost.findUnique.mockResolvedValue({ id: 'p1', residentId: 'r-other' });
+      mockPrisma.communityPost.findFirst.mockResolvedValue({ id: 'p1', residentId: 'r-other' });
       mockPrisma.communityPost.update.mockResolvedValue({
         id: 'p1',
         status: CommunityPostStatus.REMOVED,
       });
 
-      await service.deletePost('p1', 'admin-user', UserRole.ADMIN);
+      await service.deletePost('p1', 'admin-user', UserRole.ADMIN, 'soc-1');
 
       // The bug this guards: admins have no resident row, so resident lookup
       // must never be reached on the admin path.
@@ -52,37 +52,37 @@ describe('CommunityService', () => {
     });
 
     it('lets a SUPER_ADMIN remove a post without a resident record', async () => {
-      mockPrisma.communityPost.findUnique.mockResolvedValue({ id: 'p1', residentId: 'r-other' });
+      mockPrisma.communityPost.findFirst.mockResolvedValue({ id: 'p1', residentId: 'r-other' });
       mockPrisma.communityPost.update.mockResolvedValue({ id: 'p1' });
 
-      await service.deletePost('p1', 'super-user', UserRole.SUPER_ADMIN);
+      await service.deletePost('p1', 'super-user', UserRole.SUPER_ADMIN, 'soc-1');
 
       expect(mockPrisma.resident.findUnique).not.toHaveBeenCalled();
     });
 
     it('lets the owning resident delete their own post', async () => {
-      mockPrisma.communityPost.findUnique.mockResolvedValue({ id: 'p1', residentId: 'r1' });
+      mockPrisma.communityPost.findFirst.mockResolvedValue({ id: 'p1', residentId: 'r1' });
       mockPrisma.resident.findUnique.mockResolvedValue({ id: 'r1' });
       mockPrisma.communityPost.update.mockResolvedValue({ id: 'p1' });
 
-      await service.deletePost('p1', 'res-user', UserRole.RESIDENT);
+      await service.deletePost('p1', 'res-user', UserRole.RESIDENT, 'soc-1');
 
       expect(mockPrisma.communityPost.update).toHaveBeenCalled();
     });
 
     it('forbids a non-owner resident from deleting', async () => {
-      mockPrisma.communityPost.findUnique.mockResolvedValue({ id: 'p1', residentId: 'r-other' });
+      mockPrisma.communityPost.findFirst.mockResolvedValue({ id: 'p1', residentId: 'r-other' });
       mockPrisma.resident.findUnique.mockResolvedValue({ id: 'r1' });
 
-      await expect(service.deletePost('p1', 'res-user', UserRole.RESIDENT)).rejects.toThrow(
-        ForbiddenException,
-      );
+      await expect(
+        service.deletePost('p1', 'res-user', UserRole.RESIDENT, 'soc-1'),
+      ).rejects.toThrow(ForbiddenException);
       expect(mockPrisma.communityPost.update).not.toHaveBeenCalled();
     });
 
     it('throws NotFoundException when the post does not exist', async () => {
-      mockPrisma.communityPost.findUnique.mockResolvedValue(null);
-      await expect(service.deletePost('missing', 'admin', UserRole.ADMIN)).rejects.toThrow(
+      mockPrisma.communityPost.findFirst.mockResolvedValue(null);
+      await expect(service.deletePost('missing', 'admin', UserRole.ADMIN, 'soc-1')).rejects.toThrow(
         NotFoundException,
       );
     });
@@ -92,7 +92,7 @@ describe('CommunityService', () => {
     it('notifies the post owner with a COMMUNITY_COMMENT push', async () => {
       // actor resident (resolved via requireResidentByUserId)
       mockPrisma.resident.findUnique.mockResolvedValue({ id: 'r-actor', user: { name: 'Bob' } });
-      mockPrisma.communityPost.findUnique.mockResolvedValue({
+      mockPrisma.communityPost.findFirst.mockResolvedValue({
         id: 'p1',
         resident: { id: 'r-owner', userId: 'owner-user' },
       });
@@ -101,7 +101,7 @@ describe('CommunityService', () => {
         resident: { user: { name: 'Bob' } },
       });
 
-      await service.addComment('p1', 'actor-user', { content: 'hi' } as any);
+      await service.addComment('p1', 'actor-user', { content: 'hi' } as any, 'soc-1');
       await new Promise((r) => setImmediate(r));
 
       expect(mockPush.send).toHaveBeenCalledWith(
@@ -113,7 +113,7 @@ describe('CommunityService', () => {
 
     it('does NOT notify when the commenter is the post owner', async () => {
       mockPrisma.resident.findUnique.mockResolvedValue({ id: 'r-owner', user: { name: 'Owner' } });
-      mockPrisma.communityPost.findUnique.mockResolvedValue({
+      mockPrisma.communityPost.findFirst.mockResolvedValue({
         id: 'p1',
         resident: { id: 'r-owner', userId: 'owner-user' },
       });
@@ -122,10 +122,77 @@ describe('CommunityService', () => {
         resident: { user: { name: 'Owner' } },
       });
 
-      await service.addComment('p1', 'owner-user', { content: 'hi' } as any);
+      await service.addComment('p1', 'owner-user', { content: 'hi' } as any, 'soc-1');
       await new Promise((r) => setImmediate(r));
 
       expect(mockPush.send).not.toHaveBeenCalled();
+    });
+  });
+
+  /**
+   * findUnique / update by id are not tenant-scoped by the Prisma extension,
+   * so a post id from another society used to work for all of these: a
+   * reaction, a push naming the actor to that society's author, a comment in
+   * their thread, and an admin removing their post.
+   */
+  describe('a post from another society', () => {
+    const OTHER = {
+      id: 'p9',
+      societyId: 'soc-2',
+      residentId: 'r-other',
+      reactions: 3,
+      resident: { id: 'r-other', userId: 'other-user', user: { name: 'Other' } },
+    };
+    beforeEach(() => {
+      // A database that behaves like the real one: findUnique finds the post
+      // by id alone; findFirst honours the society in its where clause.
+      mockPrisma.communityPost.findUnique.mockImplementation(({ where }: any) =>
+        Promise.resolve(where.id === OTHER.id ? OTHER : null),
+      );
+      mockPrisma.communityPost.findFirst.mockImplementation(({ where }: any) =>
+        Promise.resolve(
+          where.id === OTHER.id && (!where.societyId || where.societyId === OTHER.societyId)
+            ? OTHER
+            : null,
+        ),
+      );
+      mockPrisma.resident.findUnique.mockResolvedValue({ id: 'r1', user: { name: 'Bob' } });
+    });
+
+    it('cannot be reacted to', async () => {
+      await expect(service.reactToPost('p9', 'soc-1')).rejects.toBeInstanceOf(NotFoundException);
+      expect(mockPrisma.communityPost.update).not.toHaveBeenCalled();
+    });
+
+    it('cannot be liked, and its author is not pushed', async () => {
+      await expect(service.toggleLike('p9', 'u1', 'soc-1')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(mockPrisma.communityPost.update).not.toHaveBeenCalled();
+      expect(mockPush.send).not.toHaveBeenCalled();
+    });
+
+    it('cannot be commented on', async () => {
+      await expect(
+        service.addComment('p9', 'u1', { content: 'hi' } as any, 'soc-1'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(mockPrisma.postComment.create).not.toHaveBeenCalled();
+    });
+
+    it('cannot be removed by another society’s admin', async () => {
+      await expect(
+        service.deletePost('p9', 'admin-user', UserRole.ADMIN, 'soc-1'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(mockPrisma.communityPost.update).not.toHaveBeenCalled();
+    });
+
+    it('in its own society, is reacted to as before', async () => {
+      mockPrisma.communityPost.update.mockResolvedValue({ ...OTHER, reactions: 4 });
+      await service.reactToPost('p9', 'soc-2');
+      expect(mockPrisma.communityPost.update).toHaveBeenCalledWith({
+        where: { id: 'p9' },
+        data: { reactions: { increment: 1 } },
+      });
     });
   });
 

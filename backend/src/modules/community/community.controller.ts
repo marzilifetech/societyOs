@@ -44,13 +44,17 @@ export class CommunityController {
   }
 
   @Post('posts/:id/like')
-  likePost(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
-    return this.communityService.toggleLike(id, user.sub);
+  likePost(
+    @Param('id') id: string,
+    @SocietyId() societyId: string,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.communityService.toggleLike(id, user.sub, societyId);
   }
 
   @Post('posts/:id/react')
-  reactToPost(@Param('id') id: string) {
-    return this.communityService.reactToPost(id);
+  reactToPost(@Param('id') id: string, @SocietyId() societyId: string) {
+    return this.communityService.reactToPost(id, societyId);
   }
 
   @Get('posts/:id/comments')
@@ -66,10 +70,11 @@ export class CommunityController {
   @Post('posts/:id/comments')
   addComment(
     @Param('id') id: string,
+    @SocietyId() societyId: string,
     @CurrentUser() user: JwtPayload,
     @Body() dto: CreateCommentDto,
   ) {
-    return this.communityService.addComment(id, user.sub, dto);
+    return this.communityService.addComment(id, user.sub, dto, societyId);
   }
 
   @Patch('posts/:id/pin')
@@ -82,8 +87,12 @@ export class CommunityController {
   }
 
   @Delete('posts/:id')
-  deletePost(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
-    return this.communityService.deletePost(id, user.sub, user.role);
+  deletePost(
+    @Param('id') id: string,
+    @SocietyId() societyId: string,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.communityService.deletePost(id, user.sub, user.role, societyId);
   }
 
   @Get('posts/:id')
