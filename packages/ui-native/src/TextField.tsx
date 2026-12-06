@@ -41,6 +41,7 @@ export function TextField({
   label,
   value,
   onChangeText,
+  onFocus,
   onBlur,
   hint,
   error,
@@ -90,7 +91,10 @@ export function TextField({
           accessibilityHint={error ?? hint}
           value={value}
           onChangeText={onChangeText}
-          onFocus={() => setFocused(true)}
+          onFocus={() => {
+            setFocused(true);
+            onFocus?.();
+          }}
           onBlur={() => {
             setFocused(false);
             onBlur?.();
