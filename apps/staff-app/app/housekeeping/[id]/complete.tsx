@@ -1,25 +1,17 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  ScrollView,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, View } from 'react-native';
 
-import { Text } from '@marzi/ui-native';
+import { Card, Text, TextField, useToast } from '@marzi/ui-native';
 
 import { flatLabel } from '@societyos/api-client';
 import { swallow } from '@societyos/mobile-core';
 
 import { QueryScreen } from '../../../src/components/QueryScreen';
 import { PhotoPicker } from '../../../src/components/task/PhotoPicker';
-import { AppHeader, Card } from '../../../src/components/ui';
+import { StepHeading, TaskActionFrame } from '../../../src/components/task/TaskActionFrame';
 import { usePhotoAttachments } from '../../../src/hooks/usePhotoAttachments';
 import { api } from '../../../src/lib/api';
 import {
@@ -32,6 +24,7 @@ import {
 export default function HousekeepingCompleteScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const qc = useQueryClient();
+  const toast = useToast();
   const query = useQuery({
     queryKey: ['housekeeping', id],
     queryFn: () => fetchHousekeepingJob(id),
@@ -49,19 +42,28 @@ export default function HousekeepingCompleteScreen() {
   });
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   // `busy` disables the button only after a re-render; a fast double tap got
   // in before it and submitted twice.
   const submitting = useRef(false);
-  const ready = before.photos.length > 0 && after.photos.length > 0;
+  const release = () => {
+    submitting.current = false;
+    setBusy(false);
+  };
+  const hasBefore = before.photos.length > 0;
+  const hasAfter = after.photos.length > 0;
+  const ready = hasBefore && hasAfter;
+
+  let hint: string | null = null;
+  if (!hasBefore && !hasAfter) hint = 'Take a before and an after photo first.';
+  else if (!hasBefore) hint = 'Take the before photo first.';
+  else if (!hasAfter) hint = 'Take the after photo first.';
 
   const handleComplete = async () => {
-    if (submitting.current) return;
-    if (!ready) {
-      Alert.alert('Photos required', 'Take a before and an after photo.');
-      return;
-    }
+    if (submitting.current || !ready) return;
     submitting.current = true;
     setBusy(true);
+    setError(null);
     try {
       const [[beforePhotoUrl], [afterPhotoUrl]] = await Promise.all([
         before.uploadAll(),
@@ -76,42 +78,47 @@ export default function HousekeepingCompleteScreen() {
       await Promise.all([before.clearDraft(), after.clearDraft()]);
       void swallow(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
       void qc.invalidateQueries({ queryKey: HOUSEKEEPING_KEY });
-      Alert.alert('Done', 'Housekeeping job completed.', [
-        { text: 'OK', onPress: () => router.back() },
-      ]);
+      toast.show({ message: 'Housekeeping job completed', tone: 'success' });
+      router.back();
     } catch (e: unknown) {
-      Alert.alert("Couldn't complete", e instanceof Error ? e.message : 'Please try again.');
+      setError(e instanceof Error && e.message ? e.message : 'Please try again.');
     } finally {
-      submitting.current = false;
-      setBusy(false);
+      release();
     }
   };
 
   return (
     <QueryScreen query={query} title="Complete housekeeping">
-      {(job) => (
-        <SafeAreaView className="flex-1 bg-gray-50 dark:bg-gray-950" edges={['top']}>
-          <Stack.Screen options={{ headerShown: false }} />
-          <AppHeader title="Complete housekeeping" />
-          <ScrollView
-            className="flex-1"
-            contentContainerClassName="p-5 gap-4"
-            keyboardShouldPersistTaps="handled"
+      {(job) => {
+        const flat = flatLabel(job.resident?.flat);
+        return (
+          <TaskActionFrame
+            testID="staff-housekeeping-complete"
+            title="Complete housekeeping"
+            action={{
+              label: 'Mark complete',
+              icon: 'checkmark-done',
+              onPress: () => void handleComplete(),
+              disabled: busy || !ready,
+              loading: busy,
+            }}
+            error={error ? { title: 'Couldn’t complete', body: error } : null}
+            hint={hint}
           >
             <Card padding="lg">
-              <Text className="text-xs uppercase tracking-wider text-gray-400">
-                {housekeepingTypeLabel(job.type)}
-              </Text>
-              <Text className="mt-1 text-base font-semibold text-gray-900 dark:text-gray-100">
-                {job.resident?.user?.name ?? 'Resident'}
-                {flatLabel(job.resident?.flat) ? ` · Flat ${flatLabel(job.resident?.flat)}` : ''}
-              </Text>
-              {job.notes ? (
-                <Text className="mt-2 text-sm text-gray-600 dark:text-gray-300">{job.notes}</Text>
-              ) : null}
+              <View style={styles.gap}>
+                <Text variant="overline" tone="muted">
+                  {housekeepingTypeLabel(job.type)}
+                </Text>
+                <Text variant="bodyStrong">
+                  {job.resident?.user?.name ?? 'Resident'}
+                  {flat ? ` · Flat ${flat}` : ''}
+                </Text>
+                {job.notes ? <Text variant="body">{job.notes}</Text> : null}
+              </View>
             </Card>
             <Card padding="lg">
-              <Text className="mb-3 font-semibold text-gray-900 dark:text-gray-100">Before</Text>
+              <StepHeading title="Before" detail="Required" />
               <PhotoPicker
                 attachments={before}
                 label="Tap to take a before photo"
@@ -119,40 +126,27 @@ export default function HousekeepingCompleteScreen() {
               />
             </Card>
             <Card padding="lg">
-              <Text className="mb-3 font-semibold text-gray-900 dark:text-gray-100">After</Text>
+              <StepHeading title="After" detail="Required" />
               <PhotoPicker attachments={after} label="Tap to take an after photo" disabled={busy} />
             </Card>
             <Card padding="lg">
-              <Text className="mb-3 font-semibold text-gray-900 dark:text-gray-100">Notes</Text>
-              <TextInput
+              <TextField
+                label="Notes (optional)"
                 value={notes}
                 onChangeText={setNotes}
                 placeholder="Anything the resident should know…"
-                placeholderTextColor="#9CA3AF"
                 maxLength={1000}
-                className="rounded-xl bg-gray-100 p-4 text-sm text-gray-900 dark:bg-gray-800 dark:text-gray-100"
-                style={{ minHeight: 80, textAlignVertical: 'top' }}
                 multiline
+                lines={3}
               />
             </Card>
-          </ScrollView>
-          <View className="border-t border-gray-200 bg-white px-5 py-4 dark:border-gray-800 dark:bg-gray-900">
-            <TouchableOpacity
-              onPress={() => void handleComplete()}
-              disabled={busy || !ready}
-              accessibilityRole="button"
-              className={`items-center rounded-2xl py-4 ${ready ? 'bg-green-600' : 'bg-gray-300 dark:bg-gray-700'}`}
-              style={{ minHeight: 56 }}
-            >
-              {busy ? (
-                <ActivityIndicator color="#fff" />
-              ) : (
-                <Text className="text-base font-bold text-white">Mark complete</Text>
-              )}
-            </TouchableOpacity>
-          </View>
-        </SafeAreaView>
-      )}
+          </TaskActionFrame>
+        );
+      }}
     </QueryScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  gap: { gap: 6 },
+});
