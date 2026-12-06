@@ -37,6 +37,7 @@
     "src/store/**",
     "src/theme/**",
     "src/utils/**",
-    "src/components/PendingVisitorsPill.tsx"
+    "src/components/PendingVisitorsPill.tsx",
+    "src/components/DeliveryApprovalModal.tsx"
   ]
 }
