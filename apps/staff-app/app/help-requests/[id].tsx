@@ -1,17 +1,25 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { Alert, Linking, ScrollView, TouchableOpacity, View } from 'react-native';
+import { useState } from 'react';
+import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Text } from '@marzi/ui-native';
+import {
+  Banner,
+  Button,
+  Card,
+  ConfirmDialog,
+  Text,
+  useDesignSystem,
+  useToast,
+} from '@marzi/ui-native';
 
 import { flatLabel } from '@societyos/api-client';
 import { swallow } from '@societyos/mobile-core';
 
 import { QueryScreen } from '../../src/components/QueryScreen';
-import { AppHeader, Button, Card } from '../../src/components/ui';
+import { AppHeader } from '../../src/components/ui/AppHeader';
 import { api } from '../../src/lib/api';
 import {
   HELP_REQUESTS_KEY,
@@ -19,18 +27,31 @@ import {
   helpRequestKey,
   helpTypeLabel,
   isUnclaimed,
+  type HelpRequestRow,
 } from '../../src/lib/help-requests';
 
 type Action = 'accept' | 'decline' | 'start';
 
 export default function HelpRequestDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const qc = useQueryClient();
   const query = useQuery({
     queryKey: helpRequestKey(id),
     queryFn: () => fetchHelpRequest(id),
     enabled: !!id,
   });
+
+  return (
+    <QueryScreen query={query} title="Help request">
+      {(r) => <HelpRequestDetail id={id} request={r} />}
+    </QueryScreen>
+  );
+}
+
+function HelpRequestDetail({ id, request: r }: { id: string; request: HelpRequestRow }) {
+  const ds = useDesignSystem();
+  const toast = useToast();
+  const qc = useQueryClient();
+  const [confirmDecline, setConfirmDecline] = useState(false);
 
   const act = useMutation({
     mutationFn: (action: Action) => {
@@ -42,89 +63,142 @@ export default function HelpRequestDetailScreen() {
       void swallow(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
       void qc.invalidateQueries({ queryKey: HELP_REQUESTS_KEY });
       if (action === 'decline') {
+        toast.show({ message: 'Handed back to the team', tone: 'neutral' });
         router.back();
         return;
       }
       void qc.invalidateQueries({ queryKey: helpRequestKey(id) });
     },
     onError: (err: unknown) =>
-      Alert.alert('Not saved', err instanceof Error ? err.message : 'Please try again.'),
+      toast.show({
+        message: `Not saved. ${err instanceof Error && err.message ? err.message : 'Please try again.'}`,
+        tone: 'danger',
+      }),
   });
 
-  return (
-    <QueryScreen query={query} title="Help request">
-      {(r) => {
-        const name = r.resident?.user?.name ?? 'Resident';
-        const phone = r.resident?.user?.phone;
-        const flat = flatLabel(r.resident?.flat);
-        const open = isUnclaimed(r);
-        const mine = !!r.assignedStaffId;
-        const busy = act.isPending;
-        return (
-          <SafeAreaView className="flex-1 bg-gray-50 dark:bg-gray-950" edges={['top']}>
-            <Stack.Screen options={{ headerShown: false }} />
-            <AppHeader title="Help request" />
-            <ScrollView className="flex-1" contentContainerClassName="p-5 gap-4">
-              <Card padding="lg">
-                <Text className="text-xs uppercase tracking-wider text-gray-400">
-                  {helpTypeLabel(r.type)}
-                </Text>
-                <Text className="mt-1 text-lg font-semibold text-gray-900 dark:text-gray-100">
-                  {name}
-                  {flat ? ` · Flat ${flat}` : ''}
-                </Text>
-                <Text className="mt-3 text-sm leading-5 text-gray-600 dark:text-gray-300">
-                  {r.description}
-                </Text>
-                <Text className="mt-3 text-xs text-gray-400">
-                  Requested {new Date(r.createdAt).toLocaleString('en-IN')}
-                </Text>
-                {phone && mine ? (
-                  <TouchableOpacity
-                    onPress={() => void Linking.openURL(`tel:${phone}`)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Call ${name}`}
-                    className="mt-4 flex-row items-center justify-center rounded-full bg-green-600 py-3"
-                  >
-                    <Ionicons name="call" size={18} color="#fff" />
-                    <Text className="ml-2 font-semibold text-white">Call {name}</Text>
-                  </TouchableOpacity>
-                ) : null}
-              </Card>
+  const name = r.resident?.user?.name ?? 'Resident';
+  const phone = r.resident?.user?.phone;
+  const flat = flatLabel(r.resident?.flat);
+  const open = isUnclaimed(r);
+  const mine = !!r.assignedStaffId;
+  const busy = act.isPending;
+  const canStart = mine && (r.status === 'ASSIGNED' || r.status === 'ACCEPTED');
+  const inProgress = mine && r.status === 'IN_PROGRESS';
+  const done = r.status === 'COMPLETED';
 
-              <Card padding="lg" className="gap-3">
-                {open ? (
-                  <Button label="I'll do it" onPress={() => act.mutate('accept')} loading={busy} />
-                ) : null}
-                {mine && (r.status === 'ASSIGNED' || r.status === 'ACCEPTED') ? (
-                  <Button label="Start now" onPress={() => act.mutate('start')} loading={busy} />
-                ) : null}
-                {mine && r.status === 'IN_PROGRESS' ? (
-                  <Button
-                    label="Mark complete"
-                    onPress={() => router.push(`/help-requests/${r.id}/complete` as never)}
-                  />
-                ) : null}
-                {mine && r.status !== 'COMPLETED' ? (
-                  <Button
-                    label="I can't do this — give it back"
-                    variant="secondary"
-                    onPress={() => act.mutate('decline')}
-                    disabled={busy}
-                  />
-                ) : null}
-                {r.status === 'COMPLETED' ? (
-                  <View className="items-center rounded-xl bg-green-50 py-3 dark:bg-green-950/40">
-                    <Text className="font-semibold text-green-700 dark:text-green-300">
-                      Completed
-                    </Text>
-                  </View>
-                ) : null}
-              </Card>
-            </ScrollView>
-          </SafeAreaView>
-        );
-      }}
-    </QueryScreen>
+  return (
+    <SafeAreaView
+      testID="staff-help-request"
+      edges={['top']}
+      style={[styles.fill, { backgroundColor: ds.colors.background }]}
+    >
+      <Stack.Screen options={{ headerShown: false }} />
+      <AppHeader title="Help request" />
+      <ScrollView
+        style={styles.fill}
+        contentContainerStyle={{ padding: ds.sizes.screenPadding, gap: ds.sizes.sectionGap }}
+      >
+        <Card padding="lg">
+          <View style={styles.gap}>
+            <Text variant="overline" tone="muted">
+              {helpTypeLabel(r.type)}
+            </Text>
+            <Text variant="title3">
+              {name}
+              {flat ? ` · Flat ${flat}` : ''}
+            </Text>
+            <Text variant="body">{r.description}</Text>
+            <Text variant="caption" tone="muted">
+              Requested {new Date(r.createdAt).toLocaleString('en-IN')}
+            </Text>
+            {phone && mine ? (
+              <Button
+                tone="secondary"
+                fullWidth
+                icon="call"
+                onPress={() => void Linking.openURL(`tel:${phone}`)}
+                accessibilityLabel={`Call ${name}`}
+              >
+                Call {name}
+              </Button>
+            ) : null}
+          </View>
+        </Card>
+
+        {done ? <Banner tone="success" title="Completed" /> : null}
+
+        {!done ? (
+          <View style={styles.gap}>
+            {open ? (
+              <Button
+                size="lg"
+                fullWidth
+                icon="hand-left"
+                loading={busy}
+                onPress={() => act.mutate('accept')}
+              >
+                I’ll do it
+              </Button>
+            ) : null}
+            {canStart ? (
+              <Button
+                size="lg"
+                fullWidth
+                icon="play"
+                loading={busy}
+                onPress={() => act.mutate('start')}
+              >
+                Start now
+              </Button>
+            ) : null}
+            {inProgress ? (
+              <Button
+                size="lg"
+                fullWidth
+                icon="checkmark-done"
+                onPress={() => router.push(`/help-requests/${r.id}/complete` as never)}
+              >
+                Mark complete
+              </Button>
+            ) : null}
+            {mine ? (
+              <>
+                <Button
+                  tone="outline"
+                  fullWidth
+                  disabled={busy}
+                  onPress={() => setConfirmDecline(true)}
+                >
+                  Give it back
+                </Button>
+                <Text variant="caption" tone="muted" style={styles.centredText}>
+                  Can’t do this one? It goes back to the team for someone else.
+                </Text>
+              </>
+            ) : null}
+          </View>
+        ) : null}
+      </ScrollView>
+
+      <ConfirmDialog
+        visible={confirmDecline}
+        title="Give this request back?"
+        body="It goes back to the team, and someone else can take it."
+        confirmLabel="Give it back"
+        destructive
+        testID="decline-dialog"
+        onConfirm={() => {
+          setConfirmDecline(false);
+          act.mutate('decline');
+        }}
+        onCancel={() => setConfirmDecline(false)}
+      />
+    </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  gap: { gap: 12 },
+  centredText: { textAlign: 'center' },
+});

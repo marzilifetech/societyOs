@@ -1,29 +1,31 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, Stack } from 'expo-router';
-import {
-  ActivityIndicator,
-  RefreshControl,
-  ScrollView,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Text } from '@marzi/ui-native';
+import { radiusRoles } from '@marzi/tokens/native';
+import { Card, EmptyState, Skeleton, Text, useDesignSystem } from '@marzi/ui-native';
 
 import { flatLabel } from '@societyos/api-client';
-import { colors } from '@societyos/theme';
 
 import { ErrorCard } from '../../src/components/ErrorCard';
-import { AppHeader, Card, EmptyState } from '../../src/components/ui';
+import { AppHeader } from '../../src/components/ui/AppHeader';
 import {
   HOUSEKEEPING_KEY,
   fetchMyHousekeeping,
   housekeepingTypeLabel,
 } from '../../src/lib/housekeeping';
 
+const WHEN: Intl.DateTimeFormatOptions = {
+  day: 'numeric',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+};
+
 /** Housekeeping jobs an admin assigned to me. The completion screen had no way in. */
 export default function HousekeepingJobsScreen() {
+  const ds = useDesignSystem();
   const {
     data = [],
     isLoading,
@@ -37,64 +39,88 @@ export default function HousekeepingJobsScreen() {
   });
   const open = data.filter((j) => j.status !== 'COMPLETED' && j.status !== 'CANCELLED');
 
+  let body;
+  if (isLoading) {
+    body = (
+      <View style={[styles.gap, { padding: ds.sizes.screenPadding }]}>
+        <Skeleton height={88} radius={radiusRoles.card} />
+        <Skeleton height={88} radius={radiusRoles.card} />
+      </View>
+    );
+  } else if (isError) {
+    body = (
+      <ErrorCard
+        message="Jobs couldn’t be loaded."
+        detail={error instanceof Error ? error.message : undefined}
+        onRetry={() => void refetch()}
+      />
+    );
+  } else {
+    body = (
+      <ScrollView
+        style={styles.fill}
+        contentContainerStyle={[styles.gap, { padding: ds.sizes.screenPadding }]}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefetching}
+            onRefresh={() => void refetch()}
+            tintColor={ds.colors['primary-ink']}
+            colors={[ds.colors['primary-ink']]}
+          />
+        }
+      >
+        {open.length === 0 ? (
+          <Card padding="none">
+            <EmptyState
+              icon="sparkles-outline"
+              title="No housekeeping jobs assigned"
+              body="New jobs from the office will appear here."
+            />
+          </Card>
+        ) : (
+          open.map((job) => {
+            const flat = flatLabel(job.resident?.flat) ?? job.resident?.unit?.flatNumber;
+            const name = job.resident?.user?.name ?? job.resident?.name ?? 'Resident';
+            const type = housekeepingTypeLabel(job.type);
+            return (
+              <Card
+                key={job.id}
+                onPress={() => router.push(`/housekeeping/${job.id}/complete` as never)}
+                accessibilityLabel={`${type} for ${name}${flat ? `, flat ${flat}` : ''}. Open to complete.`}
+              >
+                <View style={styles.gapTight}>
+                  <Text variant="bodyStrong">{type}</Text>
+                  <Text variant="caption" tone="muted">
+                    {name}
+                    {flat ? ` · Flat ${flat}` : ''}
+                  </Text>
+                  <Text variant="caption" tone="muted">
+                    {new Date(job.scheduledAt).toLocaleString('en-IN', WHEN)}
+                  </Text>
+                </View>
+              </Card>
+            );
+          })
+        )}
+      </ScrollView>
+    );
+  }
+
   return (
-    <SafeAreaView className="flex-1 bg-gray-50 dark:bg-gray-950" edges={['top']}>
+    <SafeAreaView
+      testID="staff-housekeeping"
+      edges={['top']}
+      style={[styles.fill, { backgroundColor: ds.colors.background }]}
+    >
       <Stack.Screen options={{ headerShown: false }} />
       <AppHeader title="Housekeeping jobs" />
-      {isLoading ? (
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator color={colors.primary[500]} />
-        </View>
-      ) : isError ? (
-        <ErrorCard
-          message="Jobs couldn't be loaded."
-          detail={error instanceof Error ? error.message : undefined}
-          onRetry={() => void refetch()}
-        />
-      ) : (
-        <ScrollView
-          className="flex-1"
-          contentContainerClassName="p-5 gap-3"
-          refreshControl={
-            <RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} />
-          }
-        >
-          {open.length === 0 ? (
-            <Card padding="none">
-              <EmptyState icon="sparkles-outline" title="No housekeeping jobs assigned" />
-            </Card>
-          ) : (
-            open.map((job) => {
-              const flat = flatLabel(job.resident?.flat) ?? job.resident?.unit?.flatNumber;
-              return (
-                <TouchableOpacity
-                  key={job.id}
-                  onPress={() => router.push(`/housekeeping/${job.id}/complete` as never)}
-                  accessibilityRole="button"
-                >
-                  <Card>
-                    <Text className="text-base font-semibold text-gray-900 dark:text-gray-100">
-                      {housekeepingTypeLabel(job.type)}
-                    </Text>
-                    <Text className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-                      {job.resident?.user?.name ?? job.resident?.name ?? 'Resident'}
-                      {flat ? ` · Flat ${flat}` : ''}
-                    </Text>
-                    <Text className="mt-0.5 text-xs text-gray-400">
-                      {new Date(job.scheduledAt).toLocaleString('en-IN', {
-                        day: 'numeric',
-                        month: 'short',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                    </Text>
-                  </Card>
-                </TouchableOpacity>
-              );
-            })
-          )}
-        </ScrollView>
-      )}
+      {body}
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  gap: { gap: 12 },
+  gapTight: { gap: 2 },
+});

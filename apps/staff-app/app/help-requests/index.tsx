@@ -3,22 +3,17 @@ import { useQuery } from '@tanstack/react-query';
 import { router, Stack } from 'expo-router';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  ActivityIndicator,
-  RefreshControl,
-  ScrollView,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Text } from '@marzi/ui-native';
+import { radiusRoles } from '@marzi/tokens/native';
+import type { StatusTone } from '@marzi/ui-core';
+import { Card, EmptyState, Skeleton, StatusChip, Text, useDesignSystem } from '@marzi/ui-native';
 
 import { flatLabel } from '@societyos/api-client';
-import { colors } from '@societyos/theme';
 
 import { ErrorCard } from '../../src/components/ErrorCard';
-import { AppHeader, Card, EmptyState } from '../../src/components/ui';
+import { AppHeader } from '../../src/components/ui/AppHeader';
 import {
   HELP_REQUESTS_KEY,
   HELP_TYPE_ICONS,
@@ -32,6 +27,7 @@ import i18nInstance from '../../src/lib/i18n';
 
 export default function HelpRequestsScreen() {
   const { t } = useTranslation(undefined, { i18n: i18nInstance });
+  const ds = useDesignSystem();
   const { data, isLoading, isError, error, refetch, isRefetching } = useQuery({
     queryKey: HELP_REQUESTS_KEY,
     queryFn: fetchHelpRequests,
@@ -47,43 +43,61 @@ export default function HelpRequestsScreen() {
     };
   }, [data]);
 
+  let body;
+  if (isLoading) {
+    body = (
+      <View style={[styles.gap, { padding: ds.sizes.screenPadding }]}>
+        <Skeleton height={88} radius={radiusRoles.card} />
+        <Skeleton height={88} radius={radiusRoles.card} />
+      </View>
+    );
+  } else if (isError) {
+    body = (
+      <ErrorCard
+        message="Help requests couldn’t be loaded."
+        detail={error instanceof Error ? error.message : undefined}
+        onRetry={() => void refetch()}
+      />
+    );
+  } else {
+    body = (
+      <ScrollView
+        style={styles.fill}
+        contentContainerStyle={{ padding: ds.sizes.screenPadding, gap: ds.sizes.sectionGap }}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefetching}
+            onRefresh={() => void refetch()}
+            tintColor={ds.colors['primary-ink']}
+            colors={[ds.colors['primary-ink']]}
+          />
+        }
+      >
+        <Section title="Waiting for someone" items={groups.waiting} />
+        <Section title="Yours" items={groups.mine} />
+        <Section title="Done" items={groups.done} />
+        {(data ?? []).length === 0 ? (
+          <Card padding="none">
+            <EmptyState
+              icon="hand-left-outline"
+              title="No help requests right now"
+              body="You’ll get a notification when a resident needs a hand."
+            />
+          </Card>
+        ) : null}
+      </ScrollView>
+    );
+  }
+
   return (
-    <SafeAreaView className="flex-1 bg-gray-50 dark:bg-gray-950" edges={['top']}>
+    <SafeAreaView
+      testID="staff-help-requests"
+      edges={['top']}
+      style={[styles.fill, { backgroundColor: ds.colors.background }]}
+    >
       <Stack.Screen options={{ headerShown: false }} />
       <AppHeader title={t('helpRequests.title')} />
-
-      {isLoading ? (
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator color={colors.primary[500]} />
-        </View>
-      ) : isError ? (
-        <ErrorCard
-          message="Help requests couldn't be loaded."
-          detail={error instanceof Error ? error.message : undefined}
-          onRetry={() => void refetch()}
-        />
-      ) : (
-        <ScrollView
-          className="flex-1"
-          contentContainerClassName="p-5 gap-5"
-          refreshControl={
-            <RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} />
-          }
-        >
-          <Section title="Waiting for someone" items={groups.waiting} />
-          <Section title="Yours" items={groups.mine} />
-          <Section title="Done" items={groups.done} />
-          {(data ?? []).length === 0 ? (
-            <Card padding="none">
-              <EmptyState
-                icon="hand-left-outline"
-                title="No help requests right now"
-                body="You'll get a notification when a resident needs a hand."
-              />
-            </Card>
-          ) : null}
-        </ScrollView>
-      )}
+      {body}
     </SafeAreaView>
   );
 }
@@ -91,8 +105,8 @@ export default function HelpRequestsScreen() {
 function Section({ title, items }: { title: string; items: HelpRequestRow[] }) {
   if (items.length === 0) return null;
   return (
-    <View className="gap-2">
-      <Text className="px-1 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+    <View style={styles.gapTight}>
+      <Text variant="overline" tone="muted" accessibilityRole="header">
         {title} ({items.length})
       </Text>
       {items.map((r) => (
@@ -102,31 +116,38 @@ function Section({ title, items }: { title: string; items: HelpRequestRow[] }) {
   );
 }
 
+function stateOf(r: HelpRequestRow): { tone: StatusTone; label: string } {
+  if (isUnclaimed(r)) return { tone: 'warning', label: 'New' };
+  if (r.status === 'IN_PROGRESS') return { tone: 'progress', label: 'In progress' };
+  if (r.status === 'COMPLETED') return { tone: 'success', label: 'Done' };
+  return { tone: 'info', label: 'Yours' };
+}
+
 function HelpRequestCard({ request: r }: { request: HelpRequestRow }) {
+  const ds = useDesignSystem();
   const flat = flatLabel(r.resident?.flat);
+  const name = r.resident?.user?.name ?? 'Resident';
+  const state = stateOf(r);
   return (
-    <TouchableOpacity
+    <Card
       onPress={() => router.push(`/help-requests/${r.id}` as never)}
-      accessibilityRole="button"
-      accessibilityLabel={`${helpTypeLabel(r.type)} for ${r.resident?.user?.name ?? 'a resident'}`}
+      accessibilityLabel={`${helpTypeLabel(r.type)} for ${r.resident?.user?.name ?? 'a resident'}, ${state.label}`}
     >
-      <Card className="flex-row items-center gap-3">
-        <View className="h-11 w-11 items-center justify-center rounded-full bg-primary-50 dark:bg-primary-900/50">
+      <View style={styles.row}>
+        <View style={[styles.icon, { backgroundColor: ds.colors.muted }]}>
           <Ionicons
             name={HELP_TYPE_ICONS[r.type] ?? 'help-buoy-outline'}
             size={20}
-            color={colors.primary[500]}
+            color={ds.colors['primary-ink']}
           />
         </View>
-        <View className="flex-1">
-          <Text className="text-base font-semibold text-gray-900 dark:text-gray-100">
-            {helpTypeLabel(r.type)}
-          </Text>
-          <Text className="mt-0.5 text-xs text-gray-500 dark:text-gray-400" numberOfLines={1}>
-            {r.resident?.user?.name ?? 'Resident'}
+        <View style={styles.flex1}>
+          <Text variant="bodyStrong">{helpTypeLabel(r.type)}</Text>
+          <Text variant="caption" tone="muted" numberOfLines={1}>
+            {name}
             {flat ? ` · Flat ${flat}` : ''}
           </Text>
-          <Text className="mt-0.5 text-xs text-gray-400 dark:text-gray-500">
+          <Text variant="caption" tone="muted">
             {new Date(r.createdAt).toLocaleString('en-IN', {
               day: 'numeric',
               month: 'short',
@@ -135,23 +156,23 @@ function HelpRequestCard({ request: r }: { request: HelpRequestRow }) {
             })}
           </Text>
         </View>
-        <StatusBadge request={r} />
-      </Card>
-    </TouchableOpacity>
+        <StatusChip tone={state.tone}>{state.label}</StatusChip>
+      </View>
+    </Card>
   );
 }
 
-function StatusBadge({ request }: { request: HelpRequestRow }) {
-  const s = isUnclaimed(request)
-    ? { bg: 'bg-amber-100', text: 'text-amber-700', label: 'New' }
-    : request.status === 'IN_PROGRESS'
-      ? { bg: 'bg-indigo-100', text: 'text-indigo-700', label: 'In progress' }
-      : request.status === 'COMPLETED'
-        ? { bg: 'bg-green-100', text: 'text-green-700', label: 'Done' }
-        : { bg: 'bg-blue-100', text: 'text-blue-700', label: 'Yours' };
-  return (
-    <View className={`rounded-full px-2.5 py-1 ${s.bg}`}>
-      <Text className={`text-xs font-semibold ${s.text}`}>{s.label}</Text>
-    </View>
-  );
-}
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  flex1: { flex: 1 },
+  gap: { gap: 12 },
+  gapTight: { gap: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  icon: {
+    width: 44,
+    height: 44,
+    borderRadius: radiusRoles.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});
