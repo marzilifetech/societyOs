@@ -1,195 +1,184 @@
-import { Ionicons } from '@expo/vector-icons';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, View, TouchableOpacity, RefreshControl, Alert } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, View } from 'react-native';
 
-import { palette } from '@marzi/tokens/native';
-import { Text } from '@marzi/ui-native';
+import { radiusRoles } from '@marzi/tokens/native';
+import {
+  Button,
+  Card,
+  ConfirmDialog,
+  EmptyState,
+  ErrorState,
+  Screen,
+  ScreenHeader,
+  Skeleton,
+  Stack,
+  StatusChip,
+  Text,
+  useToast,
+} from '@marzi/ui-native';
 
-import { SkeletonPlaceholder } from '../../src/components/common/SkeletonPlaceholder';
-import { ErrorCard } from '../../src/components/ErrorCard';
+import {
+  MY_BOOKINGS_KEY,
+  hasStarted,
+  slotLabel,
+  type AmenityBooking,
+} from '../../src/components/amenities/amenity';
 import { api } from '../../src/lib/api';
-import { localDateString } from '../../src/utils/date';
+import { dayKey, dayLabel } from '../../src/utils/day-label';
 
-type AmenityBooking = {
-  id: string;
-  amenity: { name: string };
-  date: string;
-  startSlot: string;
-  endSlot: string;
-  status: string;
-  totalPrice: number;
-};
+const back = () => (router.canGoBack() ? router.back() : router.replace('/amenities'));
+const toAmenities = () => router.push('/amenities');
 
-const STATUS_META: Record<string, { bgClass: string; textClass: string; label: string }> = {
-  PENDING: { bgClass: 'bg-tone-progress', textClass: 'text-tone-progress-ink', label: 'Pending' },
-  CONFIRMED: { bgClass: 'bg-tone-success', textClass: 'text-tone-success-ink', label: 'Confirmed' },
-  CANCELLED: { bgClass: 'bg-tone-danger', textClass: 'text-tone-danger-ink', label: 'Cancelled' },
-  COMPLETED: { bgClass: 'bg-muted', textClass: 'text-foreground', label: 'Completed' },
-};
+const when = (b: AmenityBooking) => `${dayLabel(b.date)}, ${slotLabel(b.startSlot, b.endSlot)}`;
+const sortKey = (b: AmenityBooking) => `${b.date.slice(0, 10)} ${b.startSlot}`;
 
-export default function AmenityBookingsScreen() {
+/** Still to come: a later day, or later today. Cancelled and completed ones are past. */
+function isComing(b: AmenityBooking, now: Date): boolean {
+  if (b.status === 'CANCELLED' || b.status === 'COMPLETED') return false;
+  const day = b.date.slice(0, 10);
+  const today = dayKey(0, now);
+  return day > today || (day === today && !hasStarted(b.endSlot, now));
+}
+
+/**
+ * The resident's amenity bookings, coming up then past. A booking holds its
+ * slot from the moment it is made and nothing on the server ever confirms
+ * one, so "Pending" — which every booking showed, forever — is "Booked".
+ * Cancelling asks first, in the app rather than an alert.
+ */
+export default function BookingsScreen() {
   const qc = useQueryClient();
-  const [refreshing, setRefreshing] = useState(false);
+  const toast = useToast();
+  const [cancelling, setCancelling] = useState<AmenityBooking | null>(null);
 
-  const { data, isLoading, isError, refetch } = useQuery<AmenityBooking[]>({
-    queryKey: ['amenity-bookings-my'],
+  const query = useQuery({
+    queryKey: MY_BOOKINGS_KEY,
     queryFn: () => api.get<AmenityBooking[]>('/amenities/bookings/my'),
   });
 
-  const cancelMutation = useMutation({
-    mutationFn: (id: string) => api.delete(`/amenities/bookings/${id}`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['amenity-bookings-my'] }),
-    onError: (err: Error) => Alert.alert('Error', err.message ?? 'Could not cancel booking.'),
+  const cancel = useMutation<unknown, Error, string>({
+    mutationFn: (id) => api.delete(`/amenities/bookings/${id}`),
+    onSuccess: () => toast.show({ tone: 'success', message: 'Booking cancelled.' }),
+    onError: (err) =>
+      toast.show({
+        tone: 'danger',
+        message: `Not cancelled. ${err.message || 'Please try again.'}`,
+      }),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: MY_BOOKINGS_KEY });
+      void qc.invalidateQueries({ queryKey: ['amenity-availability'] });
+    },
   });
 
-  const handleRefresh = async () => {
-    setRefreshing(true);
-    await refetch();
-    setRefreshing(false);
-  };
-
-  const confirmCancel = (id: string) => {
-    if (cancelMutation.isPending) return;
-    Alert.alert('Cancel booking?', 'Are you sure you want to cancel this booking?', [
-      { text: 'No', style: 'cancel' },
-      { text: 'Yes, Cancel', style: 'destructive', onPress: () => cancelMutation.mutate(id) },
-    ]);
-  };
-
-  // `date` is a calendar date (YYYY-MM-DDT00:00Z); compare with today's local date.
-  const today = localDateString();
-  const upcoming = data?.filter((b: any) => b.date >= today && b.status !== 'CANCELLED') ?? [];
-  const past = data?.filter((b: any) => b.date < today || b.status === 'CANCELLED') ?? [];
-
-  return (
-    <SafeAreaView className="flex-1 bg-background">
-      <View className="px-6 pt-4 pb-2 flex-row items-center">
-        <TouchableOpacity onPress={() => router.back()} className="p-2 -ml-2 mr-2">
-          <Ionicons name="chevron-back" size={24} color={palette.foreground} />
-        </TouchableOpacity>
-        <Text className="flex-1 text-2xl font-bold text-foreground">My Bookings</Text>
-      </View>
-
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={handleRefresh}
-            tintColor={palette['primary-ink']}
-          />
-        }
-        contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 48, paddingTop: 8 }}
-      >
-        {isLoading && (
-          <SkeletonPlaceholder count={3} height={100} className="bg-muted" borderRadius={20} />
-        )}
-
-        {isError && (
-          <ErrorCard
-            message="Your bookings couldn't be loaded. Please try again — your reservations are safe."
-            onRetry={() => refetch()}
-          />
-        )}
-
-        {!isLoading && !isError && data?.length === 0 && (
-          <View className="bg-background border border-border rounded-2xl p-8 items-center mt-10">
-            <View className="w-16 h-16 rounded-full bg-primary-50 items-center justify-center mb-3">
-              <Ionicons name="calendar" size={32} color={palette['primary-ink']} />
-            </View>
-            <Text className="text-lg font-semibold text-foreground">No bookings yet</Text>
-            <Text className="text-sm text-muted-foreground text-center mt-1">
-              Book an amenity to see your reservations here
-            </Text>
-          </View>
-        )}
-
-        {upcoming.length > 0 && (
-          <>
-            <Text className="text-xs font-semibold text-muted-foreground mb-2.5 mt-2">
-              UPCOMING
-            </Text>
-            {upcoming.map((b: any) => (
-              <BookingCard
-                key={b.id}
-                booking={b}
-                onCancel={() => confirmCancel(b.id)}
-                cancelling={cancelMutation.isPending && cancelMutation.variables === b.id}
-                disabled={cancelMutation.isPending}
-              />
-            ))}
-          </>
-        )}
-
-        {past.length > 0 && (
-          <>
-            <Text className="text-xs font-semibold text-muted-foreground mb-2.5 mt-4">PAST</Text>
-            {past.map((b: any) => (
-              <BookingCard key={b.id} booking={b} />
-            ))}
-          </>
-        )}
-      </ScrollView>
-    </SafeAreaView>
-  );
-}
-
-function BookingCard({
-  booking,
-  onCancel,
-  cancelling,
-  disabled,
-}: {
-  booking: AmenityBooking;
-  onCancel?: () => void;
-  cancelling?: boolean;
-  disabled?: boolean;
-}) {
-  const meta = STATUS_META[booking.status] ?? STATUS_META.PENDING;
-  return (
-    <View className="bg-background border border-border rounded-2xl p-4 mb-2.5">
-      <View className="flex-row justify-between items-start">
-        <View className="flex-row items-start flex-1">
-          <View className="w-10 h-10 rounded-xl bg-primary-50 items-center justify-center mr-3">
-            <Ionicons name="calendar" size={20} color={palette['primary-ink']} />
-          </View>
-          <View className="flex-1">
-            <Text className="text-base font-bold text-foreground">{booking.amenity.name}</Text>
-            <Text className="text-sm text-muted-foreground mt-1">
-              {new Date(booking.date).toLocaleDateString('en-IN', {
-                weekday: 'short',
-                day: 'numeric',
-                month: 'short',
-              })}
-            </Text>
-            <Text className="text-sm text-muted-foreground mt-0.5">
-              {booking.startSlot} – {booking.endSlot}
-            </Text>
-            {booking.totalPrice > 0 && (
-              <Text className="text-sm text-primary-500 font-semibold mt-1">
-                ₹{booking.totalPrice}
-              </Text>
-            )}
-          </View>
-        </View>
-        <View className={`rounded-full px-2.5 py-1 ${meta.bgClass}`}>
-          <Text className={`text-xs font-bold ${meta.textClass}`}>{meta.label}</Text>
-        </View>
-      </View>
-      {onCancel && booking.status !== 'CANCELLED' && (
-        <TouchableOpacity
-          onPress={onCancel}
-          disabled={disabled}
-          className="mt-3 rounded-xl py-2.5 items-center border border-tone-danger-border bg-tone-danger"
-        >
-          <Text className="text-tone-danger-ink font-semibold text-sm">
-            {cancelling ? 'Cancelling…' : 'Cancel Booking'}
+  const card = (b: AmenityBooking, coming: boolean) => (
+    <Card key={b.id} testID={`booking-${b.id}`}>
+      <Stack gap="sm">
+        <View style={styles.head}>
+          <Text variant="bodyStrong" style={styles.flex1}>
+            {b.amenity.name}
           </Text>
-        </TouchableOpacity>
-      )}
-    </View>
+          {coming ? <StatusChip tone="success">Booked</StatusChip> : null}
+          {b.status === 'CANCELLED' ? <StatusChip tone="danger">Cancelled</StatusChip> : null}
+        </View>
+        <Text variant="body" tone="muted">
+          {when(b)}
+        </Text>
+        {coming ? (
+          <Button
+            tone="outline"
+            icon="close-circle-outline"
+            fullWidth
+            accessibilityLabel="Cancel this booking"
+            disabled={cancel.isPending && cancel.variables === b.id}
+            onPress={() => setCancelling(b)}
+          >
+            Cancel booking
+          </Button>
+        ) : null}
+      </Stack>
+    </Card>
+  );
+
+  let body;
+  if (query.isPending) {
+    body = [1, 2].map((i) => <Skeleton key={i} height={120} radius={radiusRoles.card} />);
+  } else if (query.isError && !query.data) {
+    body = (
+      <ErrorState
+        body="Your bookings could not be loaded. Please try again."
+        onRetry={() => void query.refetch()}
+      />
+    );
+  } else if (query.data.length === 0) {
+    body = (
+      <EmptyState
+        icon="calendar-outline"
+        title="No bookings yet"
+        body="Book the clubhouse, a court or anything else your society offers."
+        action={{ label: 'Book an amenity', onPress: toAmenities }}
+      />
+    );
+  } else {
+    const now = new Date();
+    const coming = query.data
+      .filter((b) => isComing(b, now))
+      .sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
+    const past = query.data
+      .filter((b) => !isComing(b, now))
+      .sort((a, b) => sortKey(b).localeCompare(sortKey(a)));
+    body = (
+      <>
+        {coming.length > 0 ? (
+          <Stack gap="sm">
+            <Text variant="headline">Coming up</Text>
+            {coming.map((b) => card(b, true))}
+          </Stack>
+        ) : null}
+        {past.length > 0 ? (
+          <Stack gap="sm">
+            <Text variant="headline">Past</Text>
+            {past.map((b) => card(b, false))}
+          </Stack>
+        ) : null}
+      </>
+    );
+  }
+
+  return (
+    <Screen
+      header={<ScreenHeader variant="large" title="Your bookings" onBack={back} />}
+      footer={
+        query.data && query.data.length > 0 ? (
+          <Button icon="add" fullWidth onPress={toAmenities}>
+            Book an amenity
+          </Button>
+        ) : undefined
+      }
+      onRefresh={() => void query.refetch()}
+      refreshing={query.isRefetching}
+    >
+      {body}
+      <ConfirmDialog
+        testID="cancel-booking-dialog"
+        visible={!!cancelling}
+        title="Cancel this booking?"
+        body={cancelling ? `${cancelling.amenity.name}, ${when(cancelling)}.` : ''}
+        confirmLabel="Cancel booking"
+        cancelLabel="Keep it"
+        destructive
+        onConfirm={() => {
+          if (cancelling) cancel.mutate(cancelling.id);
+          setCancelling(null);
+        }}
+        onCancel={() => setCancelling(null)}
+      />
+    </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  flex1: { flex: 1 },
+});
