@@ -7,25 +7,31 @@ import {
 } from '@tanstack/react-query';
 import * as Notifications from 'expo-notifications';
 import { Stack, router, useFocusEffect } from 'expo-router';
-import React, { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  ActivityIndicator,
-  Image,
-  RefreshControl,
-  SectionList,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { Image, RefreshControl, SectionList, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Text } from '@marzi/ui-native';
+import { radiusRoles } from '@marzi/tokens/native';
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  SegmentedControl,
+  Skeleton,
+  Text,
+  useDesignSystem,
+  useToast,
+} from '@marzi/ui-native';
 
-import { SkeletonCard } from '../../src/components/ui/Skeleton';
+import { swallow } from '@societyos/mobile-core';
+
+import { ErrorCard } from '../../src/components/ErrorCard';
+import { AppHeader } from '../../src/components/ui/AppHeader';
 import { api } from '../../src/lib/api';
-import { inboxHref } from '../../src/lib/notification-routes';
+import { inboxHref, visualForNotification } from '../../src/lib/notification-routes';
 
-const BRAND = '#821A52'; // berry primary-500 (was legacy navy)
 const INBOX_KEY = ['notifications', 'inbox'] as const;
 
 type InboxItem = {
@@ -44,6 +50,8 @@ type InboxPage = {
   nextCursor: string | null;
 };
 
+type Filter = 'all' | 'unread';
+
 const fetchPage = async ({ pageParam }: { pageParam?: string }): Promise<InboxPage> => {
   const qs = pageParam ? `?cursor=${encodeURIComponent(pageParam)}` : '';
   return api.get<InboxPage>(`/notifications${qs}`);
@@ -53,60 +61,15 @@ function timeAgo(iso: string): string {
   const ms = Date.now() - new Date(iso).getTime();
   if (ms < 60_000) return 'just now';
   const mins = Math.floor(ms / 60_000);
-  if (mins < 60) return `${mins} min`;
+  if (mins < 60) return `${mins} min ago`;
   const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours} hr`;
+  if (hours < 24) return `${hours} hr ago`;
   const days = Math.floor(hours / 24);
-  if (days < 7) return `${days} day${days === 1 ? '' : 's'}`;
-  return new Date(iso).toLocaleDateString();
+  if (days < 7) return `${days} day${days === 1 ? '' : 's'} ago`;
+  return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 }
 
-// ---------------------------------------------------------------------------
-// Category visuals — leading tinted icon circle keyed off the backend's
-// category registry (notification-categories.ts). Legacy event names from
-// older payloads normalise onto the same visuals.
-// ---------------------------------------------------------------------------
-
-type CategoryVisual = { icon: keyof typeof Ionicons.glyphMap; tint: string; bg: string };
-
-const DEFAULT_VISUAL: CategoryVisual = { icon: 'notifications', tint: BRAND, bg: '#EFF4FB' };
-
-const CATEGORY_VISUALS: Record<string, CategoryVisual> = {
-  visitor_approvals: { icon: 'person', tint: '#9A6B00', bg: '#FBF1D9' },
-  visitors_gate: { icon: 'person', tint: '#9A6B00', bg: '#FBF1D9' },
-  staff_tasks: { icon: 'checkbox', tint: '#2563EB', bg: '#DBEAFE' },
-  staff_help_requests: { icon: 'hand-left', tint: '#7C3AED', bg: '#EDE9FE' },
-  deliveries: { icon: 'cube', tint: '#0284C7', bg: '#E0F2FE' },
-  notices: { icon: 'megaphone', tint: '#9A6B00', bg: '#FBF1D9' },
-  notices_urgent: { icon: 'megaphone', tint: '#9A6B00', bg: '#FBF1D9' },
-  payments: { icon: 'card', tint: '#1F7A45', bg: '#E7F4EC' },
-  emergency_sos: { icon: 'alert', tint: '#C42847', bg: '#FCE9EE' },
-  complaints: { icon: 'chatbubble', tint: '#7C3AED', bg: '#EDE9FE' },
-  approval_results: { icon: 'checkmark-circle', tint: '#1F7A45', bg: '#E7F4EC' },
-  account_auth: { icon: 'shield-checkmark', tint: '#475569', bg: '#F1F5F9' },
-};
-
-const LEGACY_TO_CATEGORY: Record<string, string> = {
-  VISITOR_APPROVAL_REQUEST: 'visitor_approvals',
-  VISITOR_ARRIVAL: 'visitor_approvals',
-  TASK_ASSIGNED: 'staff_tasks',
-  task: 'staff_tasks',
-  HELP_REQUEST: 'staff_help_requests',
-  help: 'staff_help_requests',
-  NOTICE_PUBLISHED: 'notices',
-  notice: 'notices',
-  SOS_TRIGGERED: 'emergency_sos',
-  sos: 'emergency_sos',
-};
-
-function visualFor(item: InboxItem): CategoryVisual {
-  const key = item.type ?? '';
-  return CATEGORY_VISUALS[key] ?? CATEGORY_VISUALS[LEGACY_TO_CATEGORY[key] ?? ''] ?? DEFAULT_VISUAL;
-}
-
-// ---------------------------------------------------------------------------
-// Date sections — Today / Yesterday / This week / Earlier
-// ---------------------------------------------------------------------------
+// ── Date sections: Today / Yesterday / This week / Earlier ──────────────────
 
 const SECTION_ORDER = ['today', 'yesterday', 'thisWeek', 'earlier'] as const;
 type SectionKey = (typeof SECTION_ORDER)[number];
@@ -127,20 +90,20 @@ function buildSections(items: InboxItem[]): InboxSection[] {
   const buckets = new Map<SectionKey, InboxItem[]>();
   for (const item of items) {
     const key = sectionKeyFor(item.createdAt);
-    const list = buckets.get(key);
-    if (list) list.push(item);
-    else buckets.set(key, [item]);
+    buckets.set(key, [...(buckets.get(key) ?? []), item]);
   }
   return SECTION_ORDER.filter((k) => buckets.has(k)).map((k) => ({
     key: k,
-    data: buckets.get(k)!,
+    data: buckets.get(k) ?? [],
   }));
 }
 
 export default function StaffNotificationsInbox() {
   const { t } = useTranslation();
+  const ds = useDesignSystem();
   const qc = useQueryClient();
-  const [filter, setFilter] = useState<'all' | 'unread'>('all');
+  const toast = useToast();
+  const [filter, setFilter] = useState<Filter>('all');
 
   const sectionLabels: Record<SectionKey, string> = {
     today: t('notifications.inbox.today', 'Today'),
@@ -149,11 +112,12 @@ export default function StaffNotificationsInbox() {
     earlier: t('notifications.inbox.earlier', 'Earlier'),
   };
 
-  // Clear the OS app-icon badge when the inbox gains focus — the badge is the
-  // backend's unread NotificationLog count; opening the inbox acknowledges it.
+  // Clear the app-icon badge when the inbox gains focus: the badge is the
+  // backend's unread count, and opening the inbox acknowledges it. Best
+  // effort: a badge that stays is not worth interrupting anyone for.
   useFocusEffect(
     useCallback(() => {
-      Notifications.setBadgeCountAsync(0).catch(() => {});
+      void swallow(() => Notifications.setBadgeCountAsync(0));
     }, []),
   );
 
@@ -161,6 +125,7 @@ export default function StaffNotificationsInbox() {
     data,
     isLoading,
     isError,
+    error,
     refetch,
     isRefetching,
     fetchNextPage,
@@ -173,7 +138,7 @@ export default function StaffNotificationsInbox() {
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
 
-  // Optimistic per-item mark-read: write the cache immediately, roll back on
+  // Optimistic per-item mark-read: write the cache at once, roll back on
   // error, and reconcile the unread badge count afterwards.
   const markRead = useMutation({
     mutationFn: (id: string) => api.patch(`/notifications/${id}/read`, {}),
@@ -199,19 +164,26 @@ export default function StaffNotificationsInbox() {
       if (ctx?.previous) qc.setQueryData(INBOX_KEY, ctx.previous);
     },
     onSettled: () => {
-      qc.invalidateQueries({ queryKey: ['notifications', 'unread-count'] });
+      void qc.invalidateQueries({ queryKey: ['notifications', 'unread-count'] });
     },
   });
 
   const markAllRead = useMutation({
     mutationFn: () => api.patch('/notifications/read-all', {}),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: INBOX_KEY });
-      qc.invalidateQueries({ queryKey: ['notifications', 'unread-count'] });
+      void qc.invalidateQueries({ queryKey: INBOX_KEY });
+      void qc.invalidateQueries({ queryKey: ['notifications', 'unread-count'] });
     },
+    // This used to fail without a word, leaving every row unread.
+    onError: (err) =>
+      toast.show({
+        message: `Couldn’t mark them read. ${err instanceof Error ? err.message : ''}`.trim(),
+        tone: 'danger',
+      }),
   });
 
   const items = useMemo(() => data?.pages.flatMap((p) => p.items) ?? [], [data]);
+  const unreadCount = items.filter((it) => !it.readAt).length;
   const sections = useMemo(
     () => buildSections(filter === 'unread' ? items.filter((it) => !it.readAt) : items),
     [items, filter],
@@ -220,205 +192,173 @@ export default function StaffNotificationsInbox() {
   const handlePress = useCallback(
     (item: InboxItem) => {
       if (!item.readAt) markRead.mutate(item.id);
-      // The shared table — the same place a lockscreen tap goes.
+      // The shared table: the same place a lockscreen tap goes.
       router.push(inboxHref(item) as never);
     },
     [markRead],
   );
 
-  const filters: { key: 'all' | 'unread'; label: string }[] = [
-    { key: 'all', label: t('notifications.inbox.filterAll', 'All') },
-    { key: 'unread', label: t('notifications.inbox.filterUnread', 'Unread') },
-  ];
+  let body;
+  if (isLoading) {
+    body = (
+      <View style={[styles.gap, { padding: ds.sizes.screenPadding }]}>
+        <Skeleton height={80} radius={radiusRoles.card} />
+        <Skeleton height={80} radius={radiusRoles.card} />
+        <Skeleton height={80} radius={radiusRoles.card} />
+      </View>
+    );
+  } else if (isError) {
+    body = (
+      <ErrorCard
+        message={t('common.errorLoading', 'Your notifications couldn’t be loaded.')}
+        detail={error instanceof Error ? error.message : undefined}
+        onRetry={() => void refetch()}
+      />
+    );
+  } else {
+    body = (
+      <SectionList
+        sections={sections}
+        keyExtractor={(it) => it.id}
+        stickySectionHeadersEnabled={false}
+        contentContainerStyle={[styles.list, { padding: ds.sizes.screenPadding }]}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefetching && !isFetchingNextPage}
+            onRefresh={() => void refetch()}
+            tintColor={ds.colors['primary-ink']}
+            colors={[ds.colors['primary-ink']]}
+          />
+        }
+        ListEmptyComponent={
+          <Card padding="none">
+            <EmptyState
+              icon="checkmark-done"
+              title={t('notifications.inbox.emptyTitle', 'You’re all caught up')}
+              body={
+                filter === 'unread'
+                  ? t('notifications.inbox.emptyUnread', 'No unread notifications right now.')
+                  : t('notifications.inbox.emptyBody', 'New alerts will appear here.')
+              }
+            />
+          </Card>
+        }
+        onEndReached={() => {
+          if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
+        }}
+        onEndReachedThreshold={0.4}
+        ListFooterComponent={
+          isFetchingNextPage ? <Skeleton height={80} radius={radiusRoles.card} /> : null
+        }
+        renderSectionHeader={({ section }) => (
+          <Text variant="overline" tone="muted" accessibilityRole="header" style={styles.section}>
+            {sectionLabels[section.key]}
+          </Text>
+        )}
+        renderItem={({ item }) => <InboxRow item={item} onPress={() => handlePress(item)} />}
+      />
+    );
+  }
 
   return (
-    <SafeAreaView className="flex-1 bg-gray-50 dark:bg-gray-950" edges={['top']}>
+    <SafeAreaView
+      testID="staff-notifications"
+      edges={['top']}
+      style={[styles.fill, { backgroundColor: ds.colors.background }]}
+    >
       <Stack.Screen options={{ headerShown: false }} />
-
-      <View className="flex-row items-center justify-between px-4 py-3">
-        <TouchableOpacity
-          onPress={() => router.back()}
-          hitSlop={12}
-          accessibilityRole="button"
-          accessibilityLabel={t('common.back', 'Back')}
-          className="h-10 w-10 items-center justify-center rounded-full bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800"
-        >
-          <Ionicons name="chevron-back" size={20} color={BRAND} />
-        </TouchableOpacity>
-        <Text className="text-lg font-bold text-gray-900 dark:text-gray-50">
-          {t('notifications.inbox.title', 'Notifications')}
-        </Text>
-        <TouchableOpacity
-          onPress={() => markAllRead.mutate()}
-          hitSlop={12}
-          accessibilityRole="button"
-          accessibilityLabel={t('notifications.inbox.markAllRead', 'Mark all read')}
-        >
-          <Text className="text-sm font-semibold" style={{ color: BRAND }}>
-            {t('notifications.inbox.markAllRead', 'Mark all read')}
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      <View className="flex-row gap-2 px-4 pb-3">
-        {filters.map((f) => {
-          const active = f.key === filter;
-          return (
-            <TouchableOpacity
-              key={f.key}
-              onPress={() => setFilter(f.key)}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: active }}
-              className={
-                active
-                  ? 'rounded-full px-5 py-2'
-                  : 'rounded-full px-5 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800'
-              }
-              style={active ? { backgroundColor: BRAND } : undefined}
+      <AppHeader
+        title={t('notifications.inbox.title', 'Notifications')}
+        subtitle={unreadCount > 0 ? `${unreadCount} unread` : undefined}
+        right={
+          unreadCount > 0 ? (
+            <Button
+              tone="inverse"
+              size="sm"
+              icon="checkmark-done"
+              loading={markAllRead.isPending}
+              disabled={markAllRead.isPending}
+              accessibilityLabel={t('notifications.inbox.markAllRead', 'Mark all read')}
+              onPress={() => markAllRead.mutate()}
             >
-              <Text
-                className={
-                  active
-                    ? 'text-sm font-semibold text-white'
-                    : 'text-sm font-semibold text-gray-700 dark:text-gray-200'
-                }
-              >
-                {f.label}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
-
-      {isLoading ? (
-        <View className="gap-3 px-4 pt-1">
-          <SkeletonCard height={80} />
-          <SkeletonCard height={80} />
-          <SkeletonCard height={80} />
-        </View>
-      ) : isError ? (
-        <View className="flex-1 items-center justify-center px-6">
-          <Text className="mb-4 text-center text-base text-gray-700 dark:text-gray-200">
-            {t('common.errorLoading', 'Could not load.')}
-          </Text>
-          <TouchableOpacity
-            onPress={() => refetch()}
-            className="rounded-xl px-5 py-3"
-            style={{ backgroundColor: BRAND }}
-          >
-            <Text className="text-base font-semibold text-white">
-              {t('common.tryAgain', 'Try again')}
-            </Text>
-          </TouchableOpacity>
-        </View>
-      ) : (
-        <SectionList
-          sections={sections}
-          keyExtractor={(it) => it.id}
-          stickySectionHeadersEnabled={false}
-          contentContainerStyle={
-            sections.length === 0
-              ? { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 40 }
-              : { paddingBottom: 24 }
-          }
-          refreshControl={
-            <RefreshControl
-              refreshing={isRefetching}
-              onRefresh={() => refetch()}
-              tintColor={BRAND}
-            />
-          }
-          ListEmptyComponent={
-            <View className="items-center">
-              <View className="h-16 w-16 items-center justify-center rounded-full bg-success-soft">
-                <Ionicons name="checkmark-done" size={28} color="#1F7A45" />
-              </View>
-              <Text className="mt-3 text-lg font-bold text-gray-900 dark:text-gray-50">
-                {t('notifications.inbox.emptyTitle', "You're all caught up")}
-              </Text>
-              <Text className="mt-1 text-center text-sm text-gray-500 dark:text-gray-400">
-                {filter === 'unread'
-                  ? t('notifications.inbox.emptyUnread', 'No unread notifications right now.')
-                  : t('notifications.inbox.emptyBody', 'New alerts will appear here.')}
-              </Text>
-            </View>
-          }
-          onEndReached={() => hasNextPage && fetchNextPage()}
-          onEndReachedThreshold={0.4}
-          ListFooterComponent={
-            isFetchingNextPage ? (
-              <ActivityIndicator color={BRAND} style={{ paddingVertical: 14 }} />
-            ) : null
-          }
-          renderSectionHeader={({ section }) => (
-            <Text className="px-5 pb-2 pt-4 text-xs font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-              {sectionLabels[section.key]}
-            </Text>
-          )}
-          renderItem={({ item }) => {
-            const itemData = item.data ?? {};
-            const imageUrl = typeof itemData.imageUrl === 'string' ? itemData.imageUrl : null;
-            const visual = visualFor(item);
-            const unread = !item.readAt;
-            return (
-              <TouchableOpacity
-                onPress={() => handlePress(item)}
-                activeOpacity={0.85}
-                className="mx-4 mb-2.5 flex-row items-center gap-3 rounded-2xl border border-gray-200 bg-white p-3.5 dark:border-gray-800 dark:bg-gray-900"
-                style={
-                  unread
-                    ? { backgroundColor: '#EFF4FB', borderColor: 'rgba(30,58,95,0.18)' }
-                    : undefined
-                }
-                accessibilityRole="button"
-                accessibilityLabel={`${item.title}. ${item.body}. ${timeAgo(item.createdAt)}.`}
-              >
-                {imageUrl ? (
-                  <Image
-                    source={{ uri: imageUrl }}
-                    className="h-11 w-11 rounded-full bg-gray-200"
-                  />
-                ) : (
-                  <View
-                    className="h-11 w-11 items-center justify-center rounded-full"
-                    style={{ backgroundColor: visual.bg }}
-                  >
-                    <Ionicons name={visual.icon} size={20} color={visual.tint} />
-                  </View>
-                )}
-                <View className="flex-1">
-                  <View className="flex-row items-center gap-1.5">
-                    {unread ? (
-                      <View className="h-2 w-2 rounded-full" style={{ backgroundColor: BRAND }} />
-                    ) : null}
-                    <Text
-                      className={
-                        unread
-                          ? 'flex-1 text-[15px] font-bold text-gray-900'
-                          : 'flex-1 text-[15px] font-bold text-gray-900 dark:text-gray-50'
-                      }
-                      numberOfLines={1}
-                    >
-                      {item.title}
-                    </Text>
-                    <Text className="text-xs text-gray-400">{timeAgo(item.createdAt)}</Text>
-                  </View>
-                  <Text
-                    className={
-                      unread
-                        ? 'mt-0.5 text-sm leading-5 text-gray-600'
-                        : 'mt-0.5 text-sm leading-5 text-gray-600 dark:text-gray-300'
-                    }
-                    numberOfLines={2}
-                  >
-                    {item.body}
-                  </Text>
-                </View>
-              </TouchableOpacity>
-            );
-          }}
+              {t('notifications.inbox.markAllShort', 'All read')}
+            </Button>
+          ) : null
+        }
+      />
+      <View style={{ paddingHorizontal: ds.sizes.screenPadding, paddingTop: ds.sizes.sectionGap }}>
+        <SegmentedControl<Filter>
+          accessibilityLabel={t('notifications.inbox.show', 'Show')}
+          options={[
+            { value: 'all', label: t('notifications.inbox.filterAll', 'All') },
+            { value: 'unread', label: t('notifications.inbox.filterUnread', 'Unread') },
+          ]}
+          value={filter}
+          onChange={setFilter}
         />
-      )}
+      </View>
+      {body}
     </SafeAreaView>
   );
 }
+
+function InboxRow({ item, onPress }: { item: InboxItem; onPress: () => void }) {
+  const ds = useDesignSystem();
+  const imageUrl = typeof item.data?.imageUrl === 'string' ? item.data.imageUrl : null;
+  const visual = visualForNotification(item.type);
+  const tone = ds.tones[visual.tone];
+  const unread = !item.readAt;
+  const when = timeAgo(item.createdAt);
+  return (
+    <Card
+      onPress={onPress}
+      variant={unread ? 'elevated' : 'flat'}
+      accessibilityLabel={`${unread ? 'Unread. ' : ''}${item.title}. ${item.body}. ${when}.`}
+    >
+      <View style={styles.row}>
+        {imageUrl ? (
+          <Image
+            source={{ uri: imageUrl }}
+            style={[styles.avatar, { backgroundColor: ds.colors.muted }]}
+            accessibilityIgnoresInvertColors
+          />
+        ) : (
+          <View style={[styles.avatar, { backgroundColor: tone.surface }]}>
+            <Ionicons name={visual.icon} size={20} color={tone.ink} />
+          </View>
+        )}
+        <View style={styles.flex1}>
+          <View style={styles.titleRow}>
+            <Text variant="bodyStrong" numberOfLines={1} style={styles.flex1}>
+              {item.title}
+            </Text>
+            {unread ? <Badge tone="primary">New</Badge> : null}
+          </View>
+          <Text variant="body" tone="muted" numberOfLines={2}>
+            {item.body}
+          </Text>
+          <Text variant="caption" tone="muted">
+            {when}
+          </Text>
+        </View>
+      </View>
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  flex1: { flex: 1 },
+  gap: { gap: 12 },
+  list: { gap: 10, flexGrow: 1 },
+  section: { paddingTop: 8 },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  avatar: {
+    width: 44,
+    height: 44,
+    borderRadius: radiusRoles.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});
