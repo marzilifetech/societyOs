@@ -37,13 +37,14 @@ describe('notice detail', () => {
   it('says who posted it', () => {
     mockNotice = notice({ createdBy: { name: 'Ravi Kumar' } });
     render(<NoticeDetailScreen />);
-    expect(screen.getByText('Posted by Ravi Kumar')).toBeTruthy();
+    // One line with the time: "Posted by Ravi Kumar · Fri, 4 Dec, 2:30 pm".
+    expect(screen.getByText(/^Posted by Ravi Kumar( · |$)/)).toBeTruthy();
   });
 
   it('an older notice is from the society office, never a blank name', () => {
     mockNotice = notice();
     render(<NoticeDetailScreen />);
-    expect(screen.getByText('Posted by Society office')).toBeTruthy();
+    expect(screen.getByText(/^Posted by Society office( · |$)/)).toBeTruthy();
     expect(screen.queryByText(/undefined|null/)).toBeNull();
   });
 });
