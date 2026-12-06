@@ -31,7 +31,12 @@ import { MarziMediaSigner } from '../../common/storage/marzi-media-signer.servic
 import { runWithTenantContext, getTenantContext } from '../../common/tenancy/tenant.context';
 import { asyncPool } from '../../common/utils/async-pool';
 import { parseCsv, rowToRecord, toCsvRow } from '../../common/utils/csv.util';
-import { formatIst, formatIstDate } from '../../common/utils/ist-time.util';
+import {
+  formatBillingPeriod,
+  formatIst,
+  formatIstDate,
+  formatIstLongDate,
+} from '../../common/utils/ist-time.util';
 import { requireLeavePendingInSociety } from '../../common/utils/leave-admin.util';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ComplianceService } from '../compliance/compliance.service';
@@ -726,7 +731,7 @@ export class AdminService {
       uid,
       {
         title: 'Payment Reminder',
-        body: `Your maintenance bill of ₹${Number(bill.total)} for ${bill.period} is due on ${bill.dueDate.toDateString()}.`,
+        body: `Your maintenance bill of ₹${Number(bill.total)} for ${formatBillingPeriod(bill.period)} is due on ${formatIstLongDate(bill.dueDate)}.`,
         category: 'billing',
       },
       { billId: String(billId) },
@@ -1080,7 +1085,7 @@ export class AdminService {
             line.userId,
             {
               title: 'Maintenance bill ready',
-              body: `Your maintenance bill of \u20b9${line.total} for ${period} is ready.`,
+              body: `Your maintenance bill of \u20b9${line.total} for ${formatBillingPeriod(period)} is ready.`,
               category: 'payments_dues',
               collapseKey: `bill-period:${period}`,
             },

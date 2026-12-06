@@ -198,6 +198,9 @@ enum DocumentRequestStatus {
   PROCESSING
   READY
   DELIVERED
+  // The office turned the request down (adminNotes holds why). Added 2026-12-06:
+  // Reject wrote a value the enum lacked, so it always failed.
+  REJECTED
 }
 
 enum SubscriptionFrequency {

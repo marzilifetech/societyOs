@@ -32,9 +32,56 @@ export function documentTypeFor(input: string): {
   return { type: aliased ?? DocumentRequestType.OTHER, label: aliased ? null : input.trim() };
 }
 
-/** `requestedAt` and `url` are the names the resident app reads. */
-function withAppAliases<T extends { createdAt: Date; documentUrl: string | null }>(req: T) {
-  return { ...req, requestedAt: req.createdAt, url: req.documentUrl };
+/** What residents call each stored type. */
+const TYPE_LABELS: Partial<Record<DocumentRequestType, string>> = {
+  NOC: 'NOC',
+  OWNERSHIP_CERT: 'Ownership Certificate',
+  PAYMENT_CERT: 'Maintenance Receipt',
+};
+
+/** The app's OTHER chips, kept at the front of `purpose` by create(). */
+const OTHER_CHIPS = ['Possession Letter', 'Society Certificate'];
+
+/**
+ * The type in words and the resident's own note, read back from how create()
+ * stored them: `purpose` is "<chip> — <note>", the note alone, or — with no
+ * note — just the label the app sent. The screens printed the enum
+ * ("PAYMENT_CERT", "OTHER") and never the note.
+ */
+function displayTypeAndNotes(
+  type: DocumentRequestType,
+  purpose: string | null,
+): { type: string; notes: string | null } {
+  const p = (purpose ?? '').trim();
+  if (type !== DocumentRequestType.OTHER) {
+    const label = TYPE_LABELS[type] ?? type;
+    // With no note, purpose is only the label the app sent ("NOC").
+    return { type: label, notes: p && documentTypeFor(p).type !== type ? p : null };
+  }
+  for (const chip of OTHER_CHIPS) {
+    if (p === chip) return { type: chip, notes: null };
+    if (p.startsWith(`${chip} — `)) {
+      return { type: chip, notes: p.slice(chip.length + 3).trim() || null };
+    }
+  }
+  return { type: 'Other', notes: p && String(toEnumKey(p)) !== 'OTHER' ? p : null };
+}
+
+/** The names and words the resident app reads. */
+function withAppAliases<
+  T extends {
+    createdAt: Date;
+    documentUrl: string | null;
+    type: DocumentRequestType;
+    purpose: string | null;
+  },
+>(req: T) {
+  return {
+    ...req,
+    ...displayTypeAndNotes(req.type, req.purpose),
+    requestedAt: req.createdAt,
+    url: req.documentUrl,
+  };
 }
 
 @Injectable()
@@ -166,7 +213,7 @@ export class DocumentRequestService {
     if (!req) throw new NotFoundException('Document request not found');
     const updated = await this.prisma.documentRequest.update({
       where: { id },
-      data: { status: 'REJECTED' as any, adminNotes: reason },
+      data: { status: DocumentRequestStatus.REJECTED, adminNotes: reason },
     });
     this.notifyResident(req.residentId, 'REJECTED', id, reason);
     return updated;

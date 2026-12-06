@@ -18,9 +18,32 @@ export function feedbackCategoryFor(input?: string): {
   return { category: FeedbackCategory.OTHER, topic: input.trim() };
 }
 
-/** `subject` (the message's first line) and `submittedAt` are what the app reads. */
-function withAppAliases<T extends { message: string; createdAt: Date }>(fb: T) {
-  return { ...fb, subject: fb.message.split('\n')[0].slice(0, 150), submittedAt: fb.createdAt };
+/** The states as the resident app names them (it shows "Received", "Reviewed", "Actioned"). */
+const APP_STATUS: Record<string, string> = {
+  SUBMITTED: 'RECEIVED',
+  ACKNOWLEDGED: 'REVIEWED',
+  RESOLVED: 'ACTIONED',
+};
+
+/**
+ * What the resident app reads: `subject` (the first line), `submittedAt`, the
+ * status in its own names — every item read "Received" — and, for a topic
+ * stored as OTHER with "[Topic]" leading the message, that topic as the
+ * category instead of "OTHER", with the tag out of the subject. Resident
+ * routes only; the admin console reads the stored values.
+ */
+function withAppAliases<
+  T extends { message: string; createdAt: Date; status: string; category: string },
+>(fb: T) {
+  const firstLine = fb.message.split('\n')[0];
+  const tagged = fb.category === 'OTHER' ? /^\[([^\]\n]{1,40})\]\s*(.*)$/.exec(firstLine) : null;
+  return {
+    ...fb,
+    ...(tagged ? { category: tagged[1].trim() } : {}),
+    subject: (tagged ? tagged[2] : firstLine).slice(0, 150),
+    status: APP_STATUS[fb.status] ?? fb.status,
+    submittedAt: fb.createdAt,
+  };
 }
 
 @Injectable()

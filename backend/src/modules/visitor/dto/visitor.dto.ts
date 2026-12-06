@@ -1,9 +1,22 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsString, IsOptional, IsDateString, IsBoolean, IsArray, IsIn } from 'class-validator';
+import { Transform } from 'class-transformer';
+import {
+  IsString,
+  IsNotEmpty,
+  IsOptional,
+  IsDateString,
+  IsBoolean,
+  IsArray,
+  IsIn,
+} from 'class-validator';
 
 export class CreateVisitorDto {
+  // Trimmed first, so a name of only spaces is refused too: a blank name made
+  // a nameless gate pass.
   @ApiProperty()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()
+  @IsNotEmpty()
   name: string;
 
   @ApiPropertyOptional()

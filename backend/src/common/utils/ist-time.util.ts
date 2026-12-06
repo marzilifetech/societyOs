@@ -56,3 +56,30 @@ export function formatIstFriendly(value: Date | string | null | undefined): stri
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
   return `${get('weekday')}, ${get('day')} ${get('month')}, ${get('hour')}:${get('minute')} ${get('dayPeriod').toLowerCase()}`;
 }
+
+/**
+ * A billing period as people say it: "2026-12" → "December 2026". A value it
+ * cannot read is returned as it is, never "Invalid Date".
+ */
+export function formatBillingPeriod(period: string): string {
+  const m = /^(\d{4})-(\d{2})$/.exec(period.trim());
+  if (!m) return period;
+  const month = Number(m[2]);
+  if (month < 1 || month > 12) return period;
+  // Mid-month, so no time zone can move it into a neighbouring month.
+  return new Date(Date.UTC(Number(m[1]), month - 1, 15)).toLocaleDateString('en-IN', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: SOCIETY_TIME_ZONE,
+  });
+}
+
+/** A date in full, in India time: "28 December 2026" (no clock time). */
+export function formatIstLongDate(value: Date | string): string {
+  return new Date(value).toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: SOCIETY_TIME_ZONE,
+  });
+}

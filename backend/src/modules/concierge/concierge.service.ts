@@ -11,6 +11,41 @@ import { PushService, type PushNotification } from '../../common/notification/pu
 import { requireOwnedById } from '../../common/tenancy/require-owned.util';
 import { PrismaService } from '../../prisma/prisma.service';
 
+/**
+ * createRequest appends " — Category: <label>" and " — Preferred: <time>" to
+ * the description. Read them back off the end, last first: the resident sees
+ * the category ("Heavy Lifting", not "Other Help"), their preferred time, and
+ * only their own words as the description.
+ */
+function readNotes(stored: string | null): {
+  category: string | null;
+  description: string | null;
+  preferredTime: string | null;
+} {
+  let rest = (stored ?? '').trim();
+  const preferred = /(?:^| \u2014 )Preferred: ([^\n]*)$/.exec(rest);
+  if (preferred) rest = rest.slice(0, preferred.index).trim();
+  const category = /(?:^| \u2014 )Category: ([^\u2014\n]*)$/.exec(rest);
+  if (category) rest = rest.slice(0, category.index).trim();
+  const label = category ? categoryLabel(category[1]) : null;
+  return {
+    category: label,
+    // With no note typed, the app sends the label itself as the description.
+    description: rest && rest !== label ? rest : null,
+    preferredTime: preferred?.[1]?.trim() || null,
+  };
+}
+
+/** "HEAVY_LIFTING" or "Heavy Lifting" → "Heavy Lifting". */
+function categoryLabel(raw: string): string | null {
+  const words = raw
+    .trim()
+    .replace(/[\s_-]+/g, ' ')
+    .toLowerCase();
+  if (!words) return null;
+  return words.replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 @Injectable()
 export class ConciergeService {
   private readonly logger = new Logger(ConciergeService.name);
@@ -141,8 +176,7 @@ export class ConciergeService {
     return rows.map((r) => ({
       ...r,
       staffName: r.assignedStaffId ? (nameById.get(r.assignedStaffId) ?? null) : null,
-      preferredTime:
-        /(?:^|\n|\s)Preferred: ([^\n]+)/.exec(r.description ?? '')?.[1]?.trim() ?? null,
+      ...readNotes(r.description),
     }));
   }
 
