@@ -1,118 +1,128 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, View, TouchableOpacity, TextInput, Alert } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { palette } from '@marzi/tokens/native';
-import { Text } from '@marzi/ui-native';
+import { formatWhen } from '@marzi/ui-core';
+import {
+  Banner,
+  Button,
+  ChipGroup,
+  Screen,
+  ScreenHeader,
+  Stack,
+  Text,
+  TextField,
+  useToast,
+} from '@marzi/ui-native';
 
 import { DateField } from '../../src/components/common/DateField';
+import {
+  CLEANINGS,
+  cleaningLabel,
+  HOUSEKEEPING_KEY,
+} from '../../src/components/housekeeping/housekeeping';
 import { api } from '../../src/lib/api';
 
-const TYPES = ['Deep Clean', 'Regular', 'Bathroom', 'Kitchen', 'Windows'];
+const toList = () => router.replace('/housekeeping');
+const back = () => (router.canGoBack() ? router.back() : toList());
 
+type Body = { type: string; scheduledAt: string; notes?: string };
+
+/** Booking a cleaning: what, when, and anything housekeeping should know. */
 export default function NewHousekeepingScreen() {
   const qc = useQueryClient();
+  const toast = useToast();
   const [type, setType] = useState('');
-  const [scheduledAt, setScheduledAt] = useState('');
+  const [when, setWhen] = useState('');
   const [notes, setNotes] = useState('');
+  const [showErrors, setShowErrors] = useState(false);
 
-  const mutation = useMutation({
-    mutationFn: (body: object) => api.post('/housekeeping', body),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['housekeeping'] });
-      router.back();
-    },
-    onError: (err: Error) => {
-      Alert.alert('Error', err.message ?? 'Could not submit request. Please try again.');
+  const save = useMutation<unknown, Error, Body>({
+    mutationFn: (body) => api.post('/housekeeping', body),
+    onSuccess: (_res, body) => {
+      void qc.invalidateQueries({ queryKey: HOUSEKEEPING_KEY });
+      toast.show({
+        tone: 'success',
+        message: `Cleaning booked: ${cleaningLabel(body.type)}, ${formatWhen(new Date(body.scheduledAt))}.`,
+      });
+      toList();
     },
   });
 
-  const handleSubmit = () => {
-    if (!type) {
-      Alert.alert('Required', 'Please select a cleaning type.');
-      return;
-    }
-    if (!scheduledAt.trim()) {
-      Alert.alert('Required', 'Please enter a date and time.');
-      return;
-    }
-    mutation.mutate({
-      type,
-      scheduledAt: scheduledAt.trim(),
-      notes: notes.trim() || undefined,
-    });
+  const typeError = type ? undefined : 'Choose what to clean.';
+  let whenError: string | undefined;
+  if (!when) whenError = 'Choose when.';
+  else if (new Date(when).getTime() <= Date.now()) whenError = 'Choose a time from now on.';
+
+  const submit = () => {
+    setShowErrors(true);
+    if (typeError || whenError) return;
+    const words = notes.trim();
+    save.mutate({ type, scheduledAt: when, ...(words ? { notes: words } : {}) });
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
-      <View className="px-6 pt-4 pb-2 flex-row items-center">
-        <TouchableOpacity
-          onPress={() => router.back()}
-          className="mr-3 min-h-[48px] justify-center"
+    <Screen
+      header={<ScreenHeader variant="large" title="Book a cleaning" onBack={back} />}
+      footer={
+        <Button
+          icon="calendar"
+          fullWidth
+          loading={save.isPending}
+          disabled={save.isPending}
+          onPress={submit}
         >
-          <Ionicons name="chevron-back" size={24} color={palette.foreground} />
-        </TouchableOpacity>
-        <Text className="text-2xl font-bold text-foreground flex-1">Book Housekeeping</Text>
-      </View>
-
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 80 }}
-      >
-        <Text className="text-muted-foreground text-xs font-semibold mb-2.5 mt-2">
-          CLEANING TYPE *
+          Book cleaning
+        </Button>
+      }
+    >
+      <Stack gap="sm">
+        <Text variant="headline" accessibilityRole="header">
+          What needs cleaning
         </Text>
-        <View className="flex-row flex-wrap gap-2.5 mb-6">
-          {TYPES.map((tp) => (
-            <TouchableOpacity
-              key={tp}
-              onPress={() => setType(tp)}
-              className={`rounded-xl px-3.5 py-2.5 min-h-[48px] justify-center border ${type === tp ? 'bg-primary-500 border-primary-500' : 'bg-muted border-border'}`}
-            >
-              <Text
-                className={`font-semibold text-sm ${type === tp ? 'text-white' : 'text-foreground'}`}
-              >
-                {tp}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        <View className="mb-6">
-          <DateField
-            label="Date & Time *"
-            value={scheduledAt}
-            onChange={setScheduledAt}
-            mode="datetime"
-            minimumDate={new Date()}
-          />
-        </View>
-
-        <Text className="text-muted-foreground text-xs font-semibold mb-2">NOTES (OPTIONAL)</Text>
-        <TextInput
-          value={notes}
-          onChangeText={setNotes}
-          placeholder="Any special instructions…"
-          placeholderTextColor={palette['muted-foreground']}
-          multiline
-          numberOfLines={4}
-          className="bg-muted rounded-2xl border border-border text-foreground text-base p-4 min-h-[120px] mb-8"
-          style={{ textAlignVertical: 'top' }}
+        <ChipGroup
+          accessibilityLabel="What needs cleaning"
+          options={CLEANINGS}
+          value={type ? [type] : []}
+          onChange={(next) => next[0] && setType(next[0])}
         />
-
-        <TouchableOpacity
-          onPress={handleSubmit}
-          disabled={mutation.isPending}
-          className="bg-primary-500 rounded-2xl py-4 items-center min-h-[56px] justify-center"
-        >
-          <Text className="text-white text-base font-bold">
-            {mutation.isPending ? 'Booking…' : 'Book Now'}
+        {showErrors && typeError ? (
+          <Text variant="caption" tone="destructive">
+            {typeError}
           </Text>
-        </TouchableOpacity>
-      </ScrollView>
-    </SafeAreaView>
+        ) : null}
+      </Stack>
+      <Stack gap="xs">
+        <DateField
+          appearance="system"
+          label="When"
+          value={when}
+          onChange={setWhen}
+          mode="datetime"
+          minimumDate={new Date()}
+        />
+        {showErrors && whenError ? (
+          <Text variant="caption" tone="destructive">
+            {whenError}
+          </Text>
+        ) : null}
+      </Stack>
+      <TextField
+        label="Anything they should know? (optional)"
+        value={notes}
+        onChangeText={setNotes}
+        placeholder="The balcony too, please"
+        multiline
+        lines={3}
+        maxLength={500}
+      />
+      {save.isError ? (
+        <Banner
+          tone="danger"
+          title="Not booked"
+          body={`${save.error.message || 'Something went wrong.'} Please try again.`}
+        />
+      ) : null}
+    </Screen>
   );
 }
