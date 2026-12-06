@@ -2,21 +2,25 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Image,
-  Linking,
-  ScrollView,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Image, Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Text } from '@marzi/ui-native';
+import { radiusRoles } from '@marzi/tokens/native';
+import {
+  Badge,
+  Banner,
+  Button,
+  Card,
+  IconButton,
+  Skeleton,
+  Text,
+  useDesignSystem,
+} from '@marzi/ui-native';
 
 import { flatLabel, unwrapApiEnvelope, type ResidentBrief } from '@societyos/api-client';
-import { colors } from '@societyos/theme';
 
+import { ErrorCard } from '../../../src/components/ErrorCard';
+import { AppHeader } from '../../../src/components/ui/AppHeader';
 import { api } from '../../../src/lib/api';
 
 type VisitorStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'LEFT_AT_SECURITY';
@@ -37,7 +41,9 @@ const SLOW_POLL_MS = 5000;
 const SLOW_AFTER_MS = 2 * 60_000;
 const STOP_AFTER_MS = 15 * 60_000;
 
-const PRIMARY = colors.primary[500];
+const PHOTO_HEIGHT = 280;
+
+const goHome = () => router.replace('/(tabs)' as never);
 
 /**
  * After staff submits an Add Entry, we land here and POLL until the resident
@@ -49,6 +55,7 @@ const PRIMARY = colors.primary[500];
  */
 export default function AwaitingDecisionScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const ds = useDesignSystem();
 
   const startedAt = useRef(Date.now());
   const [waitedLong, setWaitedLong] = useState(false);
@@ -89,175 +96,178 @@ export default function AwaitingDecisionScreen() {
   useEffect(() => {
     if (!visitor) return;
     if (visitor.approvalStatus === 'PENDING') return;
-    const t = setTimeout(() => {
-      router.replace('/(tabs)' as any);
-    }, 6000);
+    const t = setTimeout(goHome, 6000);
     return () => clearTimeout(t);
   }, [visitor]);
 
-  return (
-    <SafeAreaView className="flex-1 bg-gray-50 dark:bg-gray-950">
-      <View className="flex-row items-center px-4 py-3 border-b border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900">
-        <TouchableOpacity onPress={() => router.replace('/(tabs)' as any)} hitSlop={12}>
-          <Ionicons name="close" size={24} color={PRIMARY} />
-        </TouchableOpacity>
-        <Text className="ml-2 text-lg font-bold text-gray-900 dark:text-gray-100 flex-1">
-          Awaiting resident
-        </Text>
+  let body;
+  if (!visitor && isError && !isLoading) {
+    body = (
+      <ErrorCard
+        message="Couldn’t check the resident’s answer."
+        detail="Check your connection. The answer will still reach you."
+        onRetry={() => void refetch()}
+      />
+    );
+  } else if (!visitor) {
+    body = (
+      <View style={[styles.gap, { padding: ds.sizes.screenPadding }]}>
+        <Skeleton height={PHOTO_HEIGHT} radius={radiusRoles.card} />
+        <Skeleton height={28} width="60%" />
+        <Skeleton height={140} radius={radiusRoles.card} />
       </View>
+    );
+  } else {
+    const phone = visitor.resident?.user?.phone;
+    const residentName = visitor.resident?.user?.name ?? 'resident';
+    const flat = flatLabel(visitor.resident?.flat);
+    const callLabel = `Call ${residentName}${flat ? ` (${flat})` : ''}`;
+    const decided = visitor.approvalStatus !== 'PENDING';
 
-      <ScrollView contentContainerStyle={{ padding: 24 }}>
-        {!visitor && isError && !isLoading ? (
-          <View className="items-center justify-center py-24">
-            <Text className="text-center text-gray-600 dark:text-gray-300 mb-4">
-              Couldn't check the resident's answer. Check your connection.
-            </Text>
-            <TouchableOpacity
-              onPress={() => void refetch()}
-              className="rounded-full bg-primary-500 px-6 py-3"
-            >
-              <Text className="font-semibold text-white">Try again</Text>
-            </TouchableOpacity>
-          </View>
-        ) : !visitor ? (
-          <View className="items-center justify-center py-24">
-            <ActivityIndicator size="large" color={PRIMARY} />
-          </View>
+    body = (
+      <ScrollView
+        contentContainerStyle={[
+          styles.gap,
+          { padding: ds.sizes.screenPadding, gap: ds.sizes.sectionGap },
+        ]}
+      >
+        {visitor.photoUrl ? (
+          <Image
+            source={{ uri: visitor.photoUrl }}
+            style={styles.photo}
+            resizeMode="cover"
+            accessibilityLabel={`Photo of ${visitor.name}`}
+          />
         ) : (
-          <>
-            {visitor.photoUrl ? (
-              <Image
-                source={{ uri: visitor.photoUrl }}
-                style={{ width: '100%', height: 280, borderRadius: 16 }}
-                resizeMode="cover"
-              />
-            ) : (
-              <View
-                style={{
-                  width: '100%',
-                  height: 280,
-                  borderRadius: 16,
-                  backgroundColor: '#E5E7EB',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Ionicons name="person" size={72} color="#9CA3AF" />
-              </View>
-            )}
-
-            <View className="mt-4">
-              <Text className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-                {visitor.name}
-              </Text>
-              {visitor.type === 'DELIVERY' && visitor.deliveryPartner ? (
-                <View className="self-start mt-2 px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-900/40">
-                  <Text className="text-xs font-bold text-amber-800 dark:text-amber-300 uppercase">
-                    {visitor.deliveryPartner}
-                  </Text>
-                </View>
-              ) : null}
-            </View>
-
-            <View className="mt-8">
-              <Outcome status={visitor.approvalStatus} />
-            </View>
-
-            {visitor.approvalStatus === 'PENDING' && waitedLong && visitor.resident?.user?.phone ? (
-              <View className="mt-4 rounded-2xl bg-amber-50 p-4 dark:bg-amber-950/40">
-                <Text className="text-sm text-amber-900 dark:text-amber-100">
-                  No answer yet. Their phone may be off or out of signal — call them instead.
-                </Text>
-                <TouchableOpacity
-                  onPress={() => void Linking.openURL(`tel:${visitor.resident!.user!.phone}`)}
-                  accessibilityRole="button"
-                  className="mt-3 flex-row items-center justify-center rounded-full bg-green-600 py-3"
-                >
-                  <Ionicons name="call" size={18} color="#fff" />
-                  <Text className="ml-2 font-semibold text-white">
-                    Call {visitor.resident.user.name ?? 'resident'}
-                    {flatLabel(visitor.resident.flat)
-                      ? ` (${flatLabel(visitor.resident.flat)})`
-                      : ''}
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            ) : null}
-
-            {visitor.approvalStatus !== 'PENDING' && (
-              <View className="mt-8 gap-3">
-                <TouchableOpacity
-                  onPress={() => router.replace('/entry/new' as any)}
-                  className="rounded-xl items-center py-4"
-                  style={{ backgroundColor: PRIMARY }}
-                >
-                  <Text className="text-white font-bold text-base">Add another entry</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  onPress={() => router.replace('/(tabs)' as any)}
-                  className="rounded-xl items-center py-3 border border-gray-200 dark:border-gray-700"
-                >
-                  <Text className="text-gray-700 dark:text-gray-200 font-semibold">
-                    Back to home
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            )}
-          </>
+          <View style={[styles.photo, styles.centred, { backgroundColor: ds.colors.muted }]}>
+            <Ionicons name="person" size={72} color={ds.colors['muted-foreground']} />
+          </View>
         )}
+
+        <View style={styles.gapTight}>
+          <Text variant="title1">{visitor.name}</Text>
+          {visitor.type === 'DELIVERY' && visitor.deliveryPartner ? (
+            <Badge tone="warning">{visitor.deliveryPartner}</Badge>
+          ) : null}
+        </View>
+
+        <Outcome status={visitor.approvalStatus} />
+
+        {!decided && waitedLong && phone ? (
+          <View style={styles.gap}>
+            <Banner
+              tone="warning"
+              title="No answer yet"
+              body="Their phone may be off or out of signal. Call them instead."
+            />
+            <Button
+              tone="secondary"
+              size="lg"
+              fullWidth
+              icon="call"
+              onPress={() => void Linking.openURL(`tel:${phone}`)}
+            >
+              {callLabel}
+            </Button>
+          </View>
+        ) : null}
+
+        {decided ? (
+          <View style={styles.gap}>
+            <Button size="lg" fullWidth onPress={() => router.replace('/entry/new' as never)}>
+              Add another entry
+            </Button>
+            <Button tone="outline" fullWidth onPress={goHome}>
+              Back to home
+            </Button>
+          </View>
+        ) : null}
       </ScrollView>
+    );
+  }
+
+  return (
+    <SafeAreaView
+      testID="staff-entry-awaiting"
+      edges={['top']}
+      style={[styles.fill, { backgroundColor: ds.colors.background }]}
+    >
+      <AppHeader
+        title="Awaiting resident"
+        showBack={false}
+        right={
+          <IconButton tone="inverse" icon="close" accessibilityLabel="Close" onPress={goHome} />
+        }
+      />
+      {body}
     </SafeAreaView>
   );
 }
 
+const OUTCOMES = {
+  APPROVED: {
+    icon: 'checkmark-circle',
+    tone: 'success',
+    title: 'Approved',
+    sub: 'Let them in.',
+  },
+  LEFT_AT_SECURITY: {
+    icon: 'arrow-down-circle',
+    tone: 'warning',
+    title: 'Leave at security',
+    sub: 'Keep the package at the desk for collection.',
+  },
+  REJECTED: {
+    icon: 'close-circle',
+    tone: 'danger',
+    title: 'Rejected',
+    sub: 'Resident asked to turn them away.',
+  },
+} as const;
+
 function Outcome({ status }: { status: VisitorStatus }) {
+  const ds = useDesignSystem();
+
   if (status === 'PENDING') {
     return (
-      <View className="bg-white dark:bg-gray-900 rounded-2xl p-5 border border-gray-100 dark:border-gray-800 items-center">
-        <ActivityIndicator color={PRIMARY} size="large" />
-        <Text className="mt-3 text-base font-bold text-gray-900 dark:text-gray-100">
-          Waiting for resident…
-        </Text>
-        <Text className="mt-1 text-sm text-gray-500 dark:text-gray-400 text-center">
-          The resident has been alerted. The result will appear here automatically.
-        </Text>
-      </View>
+      <Card>
+        <View style={[styles.centred, styles.gapTight]} accessibilityLiveRegion="polite" accessible>
+          <ActivityIndicator color={ds.colors['primary-ink']} size="large" />
+          <Text variant="headline">Waiting for resident…</Text>
+          <Text variant="body" tone="muted" style={styles.centredText}>
+            The resident has been alerted. The answer will appear here by itself.
+          </Text>
+        </View>
+      </Card>
     );
   }
 
-  const config = {
-    APPROVED: {
-      icon: 'checkmark-circle' as const,
-      color: '#16A34A',
-      title: 'Approved',
-      sub: 'Let them in.',
-      bg: 'bg-green-50 dark:bg-green-950/40',
-    },
-    LEFT_AT_SECURITY: {
-      icon: 'arrow-down-circle' as const,
-      color: '#D97706',
-      title: 'Leave at security',
-      sub: 'Keep the package at the desk for collection.',
-      bg: 'bg-amber-50 dark:bg-amber-950/40',
-    },
-    REJECTED: {
-      icon: 'close-circle' as const,
-      color: '#DC2626',
-      title: 'Rejected',
-      sub: 'Resident asked to turn them away.',
-      bg: 'bg-red-50 dark:bg-red-950/40',
-    },
-  }[status];
-
+  const o = OUTCOMES[status];
+  const tone = ds.tones[o.tone];
   return (
-    <View className={`rounded-2xl p-5 items-center ${config.bg}`}>
-      <Ionicons name={config.icon} size={56} color={config.color} />
-      <Text className="mt-3 text-xl font-bold text-gray-900 dark:text-gray-100">
-        {config.title}
-      </Text>
-      <Text className="mt-1 text-sm text-gray-700 dark:text-gray-300 text-center">
-        {config.sub}
+    <View
+      accessibilityLiveRegion="polite"
+      style={[
+        styles.outcome,
+        styles.centred,
+        { backgroundColor: tone.surface, borderColor: tone.border },
+      ]}
+    >
+      <Ionicons name={o.icon} size={56} color={tone.ink} />
+      <Text variant="title2">{o.title}</Text>
+      <Text variant="body" style={styles.centredText}>
+        {o.sub}
       </Text>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  gap: { gap: 12 },
+  gapTight: { gap: 6 },
+  centred: { alignItems: 'center', justifyContent: 'center' },
+  centredText: { textAlign: 'center' },
+  photo: { width: '100%', height: PHOTO_HEIGHT, borderRadius: radiusRoles.card },
+  outcome: { gap: 6, padding: 20, borderWidth: 1, borderRadius: radiusRoles.card },
+});
