@@ -19,7 +19,7 @@ jest.mock('../src/hooks/useAppUpdate', () => ({ useAppUpdate: jest.fn() }));
 
 import { fireEvent, render } from '@testing-library/react-native';
 import React from 'react';
-import { Linking } from 'react-native';
+import { Linking, Text as RNText } from 'react-native';
 
 import { tones } from '@marzi/tokens/native';
 
@@ -106,5 +106,37 @@ describe('AppUpdateBanner', () => {
         <AppUpdateBanner url="https://example.test/app" message="Update available" />,
       ).toJSON(),
     ).toMatchSnapshot();
+  });
+});
+
+describe('the update gate', () => {
+  const gate = () =>
+    render(
+      <AppUpdateGate>
+        <RNText>The app</RNText>
+      </AppUpdateGate>,
+    );
+
+  it('shows the app alone while the policy is unknown — a failed fetch never blocks', () => {
+    mockPolicy.mockReturnValue(null);
+    expect(gate().getByText('The app')).toBeTruthy();
+  });
+
+  it('asks for the staff policy', () => {
+    mockPolicy.mockReturnValue(null);
+    gate();
+    expect(mockPolicy).toHaveBeenCalledWith('staff');
+  });
+
+  it('replaces the app with the shared update screen when an update is required', () => {
+    mockPolicy.mockReturnValue({
+      level: 'immediate',
+      updateUrl: 'https://example.test/app',
+      updateMessage: null,
+    });
+    const { getByText, queryByText, getByRole } = gate();
+    expect(queryByText('The app')).toBeNull();
+    expect(getByText('Please update the app')).toBeTruthy();
+    expect(getByRole('button', { name: /^Update .+ now$/ })).toBeTruthy();
   });
 });
