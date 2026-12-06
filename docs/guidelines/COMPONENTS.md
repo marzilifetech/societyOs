@@ -367,7 +367,9 @@ text.
 
 The console's frame: "Skip to content" first, the content as `main`, the
 `sidebar` inline on a wide screen and one Menu button away (a drawer) on a
-phone.
+phone. Choosing a link in the drawer closes it. `contentPadding="none"` leaves
+spacing to pages that already pad themselves (admin-web's, until each page
+moves to `PageHeader` + the shell's padding), so the two do not add up.
 
 ### SidebarNav — web
 

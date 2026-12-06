@@ -15,6 +15,11 @@ export type AppShellProps = {
   children: ReactNode;
   menuLabel?: string;
   skipLabel?: string;
+  /**
+   * `none` leaves the content's spacing to the page — for a console whose
+   * pages already pad themselves, so the two do not add up.
+   */
+  contentPadding?: 'default' | 'none';
   testID?: string;
 };
 
@@ -30,6 +35,7 @@ export function AppShell({
   children,
   menuLabel = 'Menu',
   skipLabel = 'Skip to content',
+  contentPadding = 'default',
   testID,
 }: AppShellProps) {
   const mainId = useId();
@@ -76,7 +82,15 @@ export function AppShell({
                       onPress={() => setNavOpen(false)}
                     />
                   </div>
-                  <div className="min-h-0 flex-1">{sidebar}</div>
+                  {/* Choosing a link navigates; the drawer must not stay over the page it opened. */}
+                  <div
+                    className="min-h-0 flex-1 [&>*]:w-full"
+                    onClickCapture={(e) => {
+                      if ((e.target as HTMLElement).closest('a[href]')) setNavOpen(false);
+                    }}
+                  >
+                    {sidebar}
+                  </div>
                 </RadixDialog.Content>
               </RadixDialog.Overlay>
             </RadixDialog.Portal>
@@ -87,7 +101,10 @@ export function AppShell({
         <main
           id={mainId}
           tabIndex={-1}
-          className="flex-1 px-4 py-6 focus:outline-none sm:px-8 sm:py-8"
+          className={cn(
+            'min-w-0 flex-1 focus:outline-none',
+            contentPadding === 'default' && 'px-4 py-6 sm:px-8 sm:py-8',
+          )}
         >
           {children}
         </main>

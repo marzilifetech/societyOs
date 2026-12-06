@@ -1,3 +1,5 @@
+import { AppShell } from '@marzi/ui-web';
+
 import { AuthGuard } from '@/components/auth/AuthGuard';
 import { CrossTabSocietySync } from '@/components/layout/CrossTabSocietySync';
 import { Sidebar } from '@/components/layout/Sidebar';
@@ -24,21 +26,20 @@ export default function AuthedLayout({ children }: { children: React.ReactNode }
           mounting it above the guard fires a 401 on every unauthenticated
           paint. */}
       <AccessProvider>
-        <div className="flex min-h-screen bg-gray-50">
-          {/* OfflineBanner renders nothing when online; absolutely-positioned at
+        {/* OfflineBanner renders nothing when online; absolutely-positioned at
             top when offline so users get honest network feedback instead of
             opaque "Something went wrong" errors. */}
-          <OfflineBanner />
-          {/* Reload this tab when another tab switches the active society —
+        <OfflineBanner />
+        {/* Reload this tab when another tab switches the active society —
             prevents stale React Query cache from leaking the previous tenant's
             data into the current tab. */}
-          <CrossTabSocietySync />
-          <Sidebar />
-          <main className="min-w-0 flex-1 overflow-x-hidden">
-            <TopBar />
-            {children}
-          </main>
-        </div>
+        <CrossTabSocietySync />
+        {/* ui-web's frame: skip link, the sidebar inline on a wide screen and
+            in a drawer on a narrow one, the top bar, and the page as <main>.
+            Pages pad themselves, so the shell does not. */}
+        <AppShell sidebar={<Sidebar />} topBar={<TopBar />} contentPadding="none">
+          <div className="overflow-x-hidden">{children}</div>
+        </AppShell>
       </AccessProvider>
     </AuthGuard>
   );
