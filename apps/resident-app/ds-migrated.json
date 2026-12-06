@@ -71,6 +71,7 @@
     "app/documents/**",
     "src/components/documents/**",
     "app/feedback/**",
-    "src/components/feedback/**"
+    "src/components/feedback/**",
+    "src/components/housekeeping/**"
   ]
 }
