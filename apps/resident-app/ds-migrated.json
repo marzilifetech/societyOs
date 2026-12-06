@@ -58,6 +58,9 @@
     "app/amenities/**",
     "src/components/amenities/**",
     "app/vehicles/**",
-    "src/components/vehicles/**"
+    "src/components/vehicles/**",
+    "app/family/**",
+    "src/components/family/**",
+    "src/components/emergency/**"
   ]
 }
