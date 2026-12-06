@@ -3,8 +3,12 @@
   "colourLiterals": [
     "app/(auth)/**",
     "app/(tabs)/**",
+    "app/entry/**",
     "app/rounds/**",
     "app/salary/**",
+    "app/scan/**",
+    "app/sos/**",
+    "app/visitors/**",
     "app/welfare/**",
     "src/components/AppLock.tsx",
     "src/components/AppUpdateGate.tsx",
