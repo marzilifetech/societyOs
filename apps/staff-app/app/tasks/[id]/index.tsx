@@ -1,207 +1,310 @@
+import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams, Stack } from 'expo-router';
 import { useState } from 'react';
-import { View, ScrollView, TouchableOpacity, Image, FlatList } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { FlatList, Image, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Text } from '@marzi/ui-native';
+import { radiusRoles } from '@marzi/tokens/native';
+import {
+  Badge,
+  Banner,
+  Button,
+  Card,
+  StatusChip,
+  Tappable,
+  Text,
+  useDesignSystem,
+} from '@marzi/ui-native';
+
+import type { ServiceRequest } from '@societyos/api-client';
 
 import { QueryScreen } from '../../../src/components/QueryScreen';
+import { PhotoViewer } from '../../../src/components/task/PhotoViewer';
 import { TaskSummaryCard } from '../../../src/components/task/TaskSummaryCard';
-import { AppHeader, Card, StatusChip } from '../../../src/components/ui';
+import { AppHeader } from '../../../src/components/ui/AppHeader';
 import { useTask } from '../../../src/hooks/useTask';
-import { taskTone } from '../../../src/lib/task-status';
+import { taskStatusTone, taskTone } from '../../../src/lib/task-status';
 
-const TIMELINE = ['PENDING', 'ASSIGNED', 'IN_PROGRESS', 'COMPLETED'];
+const TIMELINE = [
+  { status: 'PENDING', label: 'Pending' },
+  { status: 'ASSIGNED', label: 'Assigned' },
+  { status: 'IN_PROGRESS', label: 'In progress' },
+  { status: 'COMPLETED', label: 'Completed' },
+] as const;
+
+const PHASE_LABEL = { BEFORE: 'before', DURING: 'during', AFTER: 'after' } as const;
+
+const DATE_TIME: Intl.DateTimeFormatOptions = {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+};
 
 export default function TaskDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const [viewerUri, setViewerUri] = useState<string | null>(null);
   const query = useTask(id);
 
   return (
     <QueryScreen query={query} title="Task">
-      {(task) => {
-        const tone = taskTone(task.status);
-        const photos = task.photos ?? [];
-        const isPending = task.status === 'PENDING' || task.status === 'ASSIGNED';
-        const isInProgress = task.status === 'IN_PROGRESS';
-        // A job the office closed has reached the end of the timeline too.
-        const timelineStep = TIMELINE.indexOf(task.status === 'CLOSED' ? 'COMPLETED' : task.status);
-
-        return (
-          <SafeAreaView edges={['top']} className="flex-1 bg-gray-50 dark:bg-gray-950">
-            <Stack.Screen options={{ headerShown: false }} />
-            <AppHeader title={task.category} right={<StatusChip tone={tone} />} />
-
-            <ScrollView className="flex-1" contentContainerClassName="p-5 gap-4 pb-32">
-              <TaskSummaryCard task={task} />
-
-              {/* Scheduled arrival */}
-              {task.scheduledTime && (
-                <View className="rounded-2xl border border-primary-100 bg-primary-50 p-5 dark:border-primary-800 dark:bg-primary-900/40">
-                  <Text className="mb-1 text-xs uppercase tracking-wider text-primary-600 dark:text-primary-200">
-                    Scheduled Arrival
-                  </Text>
-                  <Text className="font-heading text-lg text-gray-900 dark:text-gray-100">
-                    {new Date(task.scheduledTime).toLocaleString('en-IN', {
-                      weekday: 'short',
-                      day: 'numeric',
-                      month: 'short',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
-                  </Text>
-                </View>
-              )}
-
-              {/* Dispute alert */}
-              {task.disputeReason && (
-                <View className="rounded-2xl border border-red-200 bg-red-50 p-5 dark:border-red-900 dark:bg-red-950/40">
-                  <Text className="mb-1 text-xs uppercase tracking-wider text-red-600 dark:text-red-400">
-                    Resident Dispute
-                  </Text>
-                  <Text className="text-sm text-red-700 dark:text-red-200">
-                    {task.disputeReason}
-                  </Text>
-                </View>
-              )}
-
-              {/* Timeline */}
-              <Card padding="lg">
-                <Text className="mb-4 text-xs uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                  Timeline
-                </Text>
-                <View className="flex-row items-center justify-between">
-                  {TIMELINE.map((step, idx) => (
-                    <View key={step} className="flex-1 items-center">
-                      <View
-                        className={`h-8 w-8 items-center justify-center rounded-full ${
-                          idx <= timelineStep ? 'bg-green-600' : 'bg-gray-200 dark:bg-gray-800'
-                        }`}
-                      >
-                        <Text
-                          className={`font-bold text-xs ${
-                            idx <= timelineStep ? 'text-white' : 'text-gray-500 dark:text-gray-400'
-                          }`}
-                        >
-                          {idx + 1}
-                        </Text>
-                      </View>
-                      <Text className="mt-1 text-center text-[9px] text-gray-500 dark:text-gray-400">
-                        {step.replace('_', ' ')}
-                      </Text>
-                      {idx < TIMELINE.length - 1 && (
-                        <View
-                          className={`absolute left-1/2 top-4 h-0.5 w-full ${
-                            idx < timelineStep ? 'bg-green-600' : 'bg-gray-200 dark:bg-gray-700'
-                          }`}
-                          style={{ zIndex: -1 }}
-                        />
-                      )}
-                    </View>
-                  ))}
-                </View>
-              </Card>
-
-              {/* Photos */}
-              {photos.length > 0 && (
-                <Card padding="lg">
-                  <Text className="mb-3 text-xs uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                    Photos
-                  </Text>
-                  <FlatList
-                    data={photos}
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    keyExtractor={(p) => p.id}
-                    renderItem={({ item }) => (
-                      <TouchableOpacity onPress={() => setViewerUri(item.url)} className="mr-2">
-                        <Image
-                          source={{ uri: item.url }}
-                          style={{ width: 140, aspectRatio: 16 / 9, borderRadius: 8 }}
-                          resizeMode="cover"
-                        />
-                        {item.phase && (
-                          <View className="absolute left-1 top-1 rounded-full bg-black/70 px-2 py-0.5">
-                            <Text className="font-semibold text-[10px] text-white">
-                              {item.phase}
-                            </Text>
-                          </View>
-                        )}
-                      </TouchableOpacity>
-                    )}
-                  />
-                </Card>
-              )}
-
-              {/* Notes history */}
-              {task.notes?.length ? (
-                <Card padding="lg">
-                  <Text className="mb-3 text-xs uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                    Notes
-                  </Text>
-                  <View className="gap-3">
-                    {task.notes.map((n) => (
-                      <View key={n.id} className="rounded-xl bg-gray-50 p-3 dark:bg-gray-800">
-                        <Text className="text-sm text-gray-800 dark:text-gray-100">{n.body}</Text>
-                        <Text className="mt-1 text-[10px] text-gray-400 dark:text-gray-500">
-                          {new Date(n.createdAt).toLocaleString('en-IN')}
-                        </Text>
-                      </View>
-                    ))}
-                  </View>
-                </Card>
-              ) : null}
-            </ScrollView>
-
-            {/* Action bar */}
-            <View className="absolute bottom-0 left-0 right-0 gap-3 border-t border-gray-200 bg-white px-5 py-4 dark:border-gray-800 dark:bg-gray-900">
-              {isPending && (
-                <TouchableOpacity
-                  onPress={() => router.push(`/tasks/${id}/start` as any)}
-                  className="items-center rounded-full bg-amber-500 py-4"
-                  style={{ minHeight: 56 }}
-                >
-                  <Text className="font-bold text-base text-white">Accept & Start</Text>
-                </TouchableOpacity>
-              )}
-              {isInProgress && !task.disputeReason && (
-                <TouchableOpacity
-                  onPress={() => router.push(`/tasks/${id}/complete` as any)}
-                  className="items-center rounded-full bg-green-600 py-4"
-                  style={{ minHeight: 56 }}
-                >
-                  <Text className="font-bold text-base text-white">Complete Work</Text>
-                </TouchableOpacity>
-              )}
-              {task.disputeReason ? (
-                <TouchableOpacity
-                  onPress={() => router.push(`/tasks/${id}/dispute` as any)}
-                  className="items-center rounded-full bg-red-600 py-4"
-                  style={{ minHeight: 56 }}
-                >
-                  <Text className="font-bold text-base text-white">Respond to Dispute</Text>
-                </TouchableOpacity>
-              ) : null}
-            </View>
-
-            {/* Full-screen photo viewer */}
-            {viewerUri && (
-              <TouchableOpacity
-                onPress={() => setViewerUri(null)}
-                className="absolute inset-0 items-center justify-center bg-black/90"
-              >
-                <Image
-                  source={{ uri: viewerUri }}
-                  style={{ width: '100%', height: '70%' }}
-                  resizeMode="contain"
-                />
-                <Text className="mt-4 text-xs text-gray-400">Tap to close</Text>
-              </TouchableOpacity>
-            )}
-          </SafeAreaView>
-        );
-      }}
+      {(task) => <TaskDetail id={id} task={task} />}
     </QueryScreen>
   );
 }
+
+function TaskDetail({ id, task }: { id: string; task: ServiceRequest }) {
+  const ds = useDesignSystem();
+  const insets = useSafeAreaInsets();
+  const [viewerUri, setViewerUri] = useState<string | null>(null);
+
+  const photos = task.photos ?? [];
+  const isPending = task.status === 'PENDING' || task.status === 'ASSIGNED';
+  const isInProgress = task.status === 'IN_PROGRESS';
+  // A job the office closed has reached the end of the timeline too.
+  const timelineStep = TIMELINE.findIndex(
+    (s) => s.status === (task.status === 'CLOSED' ? 'COMPLETED' : task.status),
+  );
+  const statusLabel = taskTone(task.status).label ?? 'Pending';
+
+  let action = null;
+  if (task.disputeReason) {
+    action = (
+      <Button
+        tone="destructive"
+        size="lg"
+        fullWidth
+        icon="chatbubble-ellipses"
+        onPress={() => router.push(`/tasks/${id}/dispute` as never)}
+      >
+        Respond to dispute
+      </Button>
+    );
+  } else if (isInProgress) {
+    action = (
+      <Button
+        size="lg"
+        fullWidth
+        icon="checkmark-done"
+        onPress={() => router.push(`/tasks/${id}/complete` as never)}
+      >
+        Complete work
+      </Button>
+    );
+  } else if (isPending) {
+    action = (
+      <Button
+        size="lg"
+        fullWidth
+        icon="play"
+        onPress={() => router.push(`/tasks/${id}/start` as never)}
+        accessibilityLabel="Accept and start"
+      >
+        Accept & start
+      </Button>
+    );
+  }
+
+  return (
+    <SafeAreaView
+      testID="staff-task-detail"
+      edges={['top']}
+      style={[styles.fill, { backgroundColor: ds.colors.background }]}
+    >
+      <Stack.Screen options={{ headerShown: false }} />
+      <AppHeader
+        title={task.category}
+        right={<StatusChip tone={taskStatusTone(task.status)}>{statusLabel}</StatusChip>}
+      />
+
+      <ScrollView
+        style={styles.fill}
+        contentContainerStyle={{ padding: ds.sizes.screenPadding, gap: ds.sizes.sectionGap }}
+      >
+        {/* A resident's dispute comes first: it is what needs answering. */}
+        {task.disputeReason ? (
+          <Banner tone="danger" title="Resident dispute" body={task.disputeReason} />
+        ) : null}
+
+        <TaskSummaryCard task={task} />
+
+        {task.scheduledTime ? (
+          <Card variant="tinted" tint="info">
+            <View style={styles.gapTight}>
+              <Text variant="overline" tone="muted">
+                Scheduled arrival
+              </Text>
+              <Text variant="title3">
+                {new Date(task.scheduledTime).toLocaleString('en-IN', DATE_TIME)}
+              </Text>
+            </View>
+          </Card>
+        ) : null}
+
+        <Card padding="lg">
+          <Text variant="overline" tone="muted" style={styles.cardTitle}>
+            Progress
+          </Text>
+          <View style={styles.timeline}>
+            {TIMELINE.map((step, idx) => {
+              const done = idx < timelineStep;
+              const now = idx === timelineStep;
+              const reached = done || now;
+              let state = 'to do';
+              if (done) state = 'done';
+              else if (now) state = 'now';
+              return (
+                <View
+                  key={step.status}
+                  style={styles.step}
+                  accessible
+                  accessibilityLabel={`${step.label}: ${state}`}
+                >
+                  {idx < TIMELINE.length - 1 ? (
+                    <View
+                      style={[
+                        styles.rail,
+                        { backgroundColor: done ? ds.colors.success : ds.colors.border },
+                      ]}
+                    />
+                  ) : null}
+                  <View
+                    style={[
+                      styles.dot,
+                      styles.centred,
+                      reached ? null : styles.dotTodo,
+                      reached
+                        ? { backgroundColor: ds.colors.success }
+                        : { backgroundColor: ds.colors.muted, borderColor: ds.colors.border },
+                    ]}
+                  >
+                    {done ? (
+                      <Ionicons
+                        name="checkmark"
+                        size={16}
+                        color={ds.colors['success-foreground']}
+                      />
+                    ) : (
+                      <Text
+                        variant="label"
+                        style={{
+                          color: reached
+                            ? ds.colors['success-foreground']
+                            : ds.colors['muted-foreground'],
+                        }}
+                      >
+                        {idx + 1}
+                      </Text>
+                    )}
+                  </View>
+                  <Text
+                    variant="caption"
+                    tone={reached ? 'default' : 'muted'}
+                    weight={now ? 700 : undefined}
+                    style={styles.centredText}
+                  >
+                    {step.label}
+                  </Text>
+                </View>
+              );
+            })}
+          </View>
+        </Card>
+
+        {photos.length > 0 ? (
+          <Card padding="lg">
+            <Text variant="overline" tone="muted" style={styles.cardTitle}>
+              Photos
+            </Text>
+            <FlatList
+              data={photos}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              keyExtractor={(p) => p.id}
+              contentContainerStyle={styles.photoRow}
+              renderItem={({ item, index }) => {
+                const phase = item.phase ? PHASE_LABEL[item.phase] : null;
+                return (
+                  <Tappable
+                    onPress={() => setViewerUri(item.url)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Open photo ${index + 1}${phase ? `, ${phase}` : ''}`}
+                  >
+                    <Image source={{ uri: item.url }} style={styles.thumb} resizeMode="cover" />
+                    {phase ? (
+                      <View style={styles.phase}>
+                        <Badge onMedia>{phase}</Badge>
+                      </View>
+                    ) : null}
+                  </Tappable>
+                );
+              }}
+            />
+          </Card>
+        ) : null}
+
+        {task.notes?.length ? (
+          <Card padding="lg">
+            <Text variant="overline" tone="muted" style={styles.cardTitle}>
+              Notes
+            </Text>
+            <View style={styles.gap}>
+              {task.notes.map((n) => (
+                <View
+                  key={n.id}
+                  style={[styles.note, { backgroundColor: ds.colors['band-subtle'] }]}
+                >
+                  <Text variant="body">{n.body}</Text>
+                  <Text variant="caption" tone="muted">
+                    {new Date(n.createdAt).toLocaleString('en-IN')}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          </Card>
+        ) : null}
+      </ScrollView>
+
+      {action ? (
+        <View
+          style={[
+            styles.footer,
+            {
+              backgroundColor: ds.colors.card,
+              borderTopColor: ds.colors.border,
+              paddingHorizontal: ds.sizes.screenPadding,
+              paddingBottom: insets.bottom + 12,
+            },
+          ]}
+        >
+          {action}
+        </View>
+      ) : null}
+
+      {viewerUri ? (
+        <PhotoViewer visible uri={viewerUri} onClose={() => setViewerUri(null)} />
+      ) : null}
+    </SafeAreaView>
+  );
+}
+
+const DOT = 32;
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  gap: { gap: 12 },
+  gapTight: { gap: 4 },
+  centred: { alignItems: 'center', justifyContent: 'center' },
+  centredText: { textAlign: 'center' },
+  cardTitle: { marginBottom: 12 },
+  timeline: { flexDirection: 'row', justifyContent: 'space-between' },
+  step: { flex: 1, alignItems: 'center', gap: 6 },
+  rail: { position: 'absolute', top: DOT / 2 - 1, left: '50%', width: '100%', height: 2 },
+  dot: { width: DOT, height: DOT, borderRadius: radiusRoles.pill },
+  dotTodo: { borderWidth: 1 },
+  photoRow: { gap: 8 },
+  thumb: { width: 140, aspectRatio: 16 / 9, borderRadius: radiusRoles.control },
+  phase: { position: 'absolute', left: 6, top: 6 },
+  note: { borderRadius: radiusRoles.control, padding: 12, gap: 4 },
+  footer: { borderTopWidth: 1, paddingTop: 12 },
+});
