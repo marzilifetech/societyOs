@@ -1,48 +1,69 @@
-import { View, TouchableOpacity } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { Text } from '@marzi/ui-native';
+import { Button, Card, Text } from '@marzi/ui-native';
 
 import { StarStrip } from './StarStrip';
 
-type Props = {
-  review: {
-    id: string;
-    stars?: number;
-    rating?: number;
-    comment?: string;
-    createdAt?: string;
-    reviewer?: { name?: string; flat?: string | null };
-    anonymous?: boolean;
-  };
-  onLongPress?: () => void;
+export type Review = {
+  id: string;
+  stars?: number;
+  rating?: number;
+  comment?: string | null;
+  createdAt?: string;
+  reviewer?: { name?: string; flat?: string | null };
+  anonymous?: boolean;
 };
 
-export function ReviewCard({ review, onLongPress }: Props) {
-  const stars = review.stars ?? review.rating ?? 0;
-  const date = review.createdAt ? new Date(review.createdAt) : null;
-  const reviewerLabel = review.anonymous
-    ? 'Anonymous'
-    : review.reviewer?.name
-      ? `${review.reviewer.name}${review.reviewer.flat ? ` · ${review.reviewer.flat}` : ''}`
-      : 'Resident';
+export const reviewerName = (r: Review) =>
+  r.anonymous ? 'Anonymous' : (r.reviewer?.name ?? 'A resident');
 
+/**
+ * One review. Reporting it was a long press, which a screen reader cannot
+ * discover and most people never try; it is a visible button now.
+ */
+export function ReviewCard({ review, onReport }: { review: Review; onReport: () => void }) {
+  const stars = review.stars ?? review.rating ?? 0;
+  const date = review.createdAt
+    ? new Date(review.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
+    : null;
+  const name = reviewerName(review);
+  const who =
+    !review.anonymous && review.reviewer?.flat ? `${name} · Flat ${review.reviewer.flat}` : name;
   return (
-    <TouchableOpacity
-      activeOpacity={0.85}
-      onLongPress={onLongPress}
-      delayLongPress={400}
-      className="bg-white rounded-2xl p-4 shadow-sm"
-    >
-      <View className="flex-row items-center justify-between mb-2">
+    <Card testID={`review-${review.id}`}>
+      <View style={styles.row}>
         <StarStrip value={stars} />
-        <Text className="text-xs text-gray-400">
-          {date ? date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '—'}
-        </Text>
+        {date ? (
+          <Text variant="caption" tone="muted">
+            {date}
+          </Text>
+        ) : null}
       </View>
-      {review.comment && (
-        <Text className="text-sm text-gray-700 leading-5 mb-2">{review.comment}</Text>
-      )}
-      <Text className="text-xs text-gray-400">— {reviewerLabel}</Text>
-    </TouchableOpacity>
+      {review.comment ? (
+        <Text variant="body" style={styles.comment}>
+          {review.comment}
+        </Text>
+      ) : null}
+      <View style={styles.row}>
+        <Text variant="caption" tone="muted" style={styles.flex1}>
+          {who}
+        </Text>
+        <Button
+          tone="ghost"
+          size="sm"
+          icon="flag-outline"
+          accessibilityLabel={`Report the review from ${name}`}
+          onPress={onReport}
+        >
+          Report
+        </Button>
+      </View>
+    </Card>
   );
 }
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  flex1: { flex: 1 },
+  comment: { marginVertical: 8 },
+});

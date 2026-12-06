@@ -3,9 +3,12 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { useCallback, useRef, useState } from 'react';
 import { Platform, Text, TouchableOpacity, View } from 'react-native';
 
+import { radiusRoles } from '@marzi/tokens/native';
 import { localDateString, localTimeString, parseLocalDate } from '@marzi/ui-core';
 
-import { useTokens } from './useTokens';
+import { Button } from './Button';
+import { Text as DsText } from './Text';
+import { useDesignSystem, useTokens } from './useTokens';
 
 export type DateFieldMode = 'date' | 'time' | 'datetime';
 
@@ -37,6 +40,17 @@ export type DateFieldProps = {
   surfaceClassName?: string;
   /** Transitional, same reason: the leading glyph's colour. */
   iconColor?: string;
+  /**
+   * `legacy` (default) keeps each app's shipped shade, pixel for pixel.
+   * `system` draws from the design system — the same label, edge, surface and
+   * error treatment as `TextField`, in light and dark — and is what a screen
+   * migrated to the design system passes. The surface props are ignored.
+   */
+  appearance?: 'legacy' | 'system';
+  /** System appearance only: what is wrong, in words. Turns the edge destructive. */
+  error?: string | null;
+  /** System appearance only: a line of help under the field. */
+  hint?: string | null;
 };
 
 /** resident-app's shade. staff-app's shim passes its own. */
@@ -117,8 +131,12 @@ export function DateField({
   timeAsHHMM,
   surfaceClassName = DEFAULT_SURFACE_CLASSNAME,
   iconColor,
+  appearance = 'legacy',
+  error,
+  hint,
 }: DateFieldProps) {
   const t = useTokens();
+  const ds = useDesignSystem();
   const [show, setShow] = useState(false);
   const [androidStage, setAndroidStage] = useState<'date' | 'time'>('date');
   const androidDatePart = useRef<Date | null>(null);
@@ -187,6 +205,89 @@ export function DateField({
   const iconName = mode === 'time' ? 'time-outline' : 'calendar-outline';
   const onTimeLeg = androidDatetime && androidStage === 'time';
 
+  const picker = show ? (
+    <DateTimePicker
+      testID="date-field-picker"
+      value={onTimeLeg ? (androidDatePart.current ?? initial) : initial}
+      mode={pickerMode}
+      display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+      onChange={handleChange}
+      // The bounds applied to the DATE leg must not also clamp the TIME
+      // leg, or a minimumDate of "today" makes every hour before now
+      // unpickable on the day the user chose.
+      minimumDate={onTimeLeg ? undefined : minimumDate}
+      maximumDate={onTimeLeg ? undefined : maximumDate}
+    />
+  ) : null;
+  const shown = display || placeholder || (mode === 'time' ? 'Pick time' : 'Pick date');
+  const a11yLabel = label ? `Pick ${label}` : 'Pick date';
+
+  if (appearance === 'system') {
+    let edge: string = ds.colors['border-strong'];
+    if (show) edge = ds.colors.ring;
+    if (error) edge = ds.tones.danger.ink;
+    const edgeWidth = error || show ? 2 : 1;
+    return (
+      <View style={{ gap: 6 }}>
+        {label ? <DsText variant="label">{label}</DsText> : null}
+        <TouchableOpacity
+          onPress={openPicker}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 8,
+            minHeight: ds.sizes.controlHeight,
+            borderRadius: radiusRoles.control,
+            borderWidth: edgeWidth,
+            borderColor: edge,
+            backgroundColor: ds.colors.card,
+            paddingHorizontal: ds.sizes.cardPadding - (edgeWidth - 1),
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={a11yLabel}
+          accessibilityValue={display ? { text: display } : undefined}
+          accessibilityHint={error ?? hint ?? undefined}
+          testID="date-field"
+        >
+          <Ionicons
+            name={iconName}
+            size={ds.sizes.iconSm}
+            color={ds.colors['muted-foreground']}
+            accessibilityElementsHidden
+          />
+          <DsText variant="body" tone={display ? 'default' : 'muted'} style={{ flex: 1 }}>
+            {shown}
+          </DsText>
+        </TouchableOpacity>
+        {error ? (
+          <View accessibilityLiveRegion="polite">
+            <DsText variant="caption" tone="destructive">
+              {error}
+            </DsText>
+          </View>
+        ) : null}
+        {!error && hint ? (
+          <DsText variant="caption" tone="muted">
+            {hint}
+          </DsText>
+        ) : null}
+        {picker}
+        {show && Platform.OS === 'ios' ? (
+          <View style={{ alignSelf: 'flex-end' }}>
+            <Button
+              size="sm"
+              onPress={closePicker}
+              accessibilityLabel="Done picking date"
+              testID="date-field-done"
+            >
+              Done
+            </Button>
+          </View>
+        ) : null}
+      </View>
+    );
+  }
+
   return (
     <View>
       {label ? (
@@ -210,7 +311,7 @@ export function DateField({
           paddingHorizontal: t.cardPadding,
         }}
         accessibilityRole="button"
-        accessibilityLabel={label ? `Pick ${label}` : 'Pick date'}
+        accessibilityLabel={a11yLabel}
         testID="date-field"
       >
         <Ionicons name={iconName} size={t.iconSm} color={iconColor ?? DEFAULT_ICON_COLOR} />
@@ -218,24 +319,11 @@ export function DateField({
           className={`flex-1 ${display ? 'text-gray-900' : 'text-gray-400'}`}
           style={{ marginLeft: t.sectionGap / 2, fontSize: t.fontBase }}
         >
-          {display || placeholder || (mode === 'time' ? 'Pick time' : 'Pick date')}
+          {shown}
         </Text>
       </TouchableOpacity>
 
-      {show ? (
-        <DateTimePicker
-          testID="date-field-picker"
-          value={onTimeLeg ? (androidDatePart.current ?? initial) : initial}
-          mode={pickerMode}
-          display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-          onChange={handleChange}
-          // The bounds applied to the DATE leg must not also clamp the TIME
-          // leg, or a minimumDate of "today" makes every hour before now
-          // unpickable on the day the user chose.
-          minimumDate={onTimeLeg ? undefined : minimumDate}
-          maximumDate={onTimeLeg ? undefined : maximumDate}
-        />
-      ) : null}
+      {picker}
 
       {/* The iOS spinner stays on screen, so it needs an explicit dismiss. */}
       {show && Platform.OS === 'ios' ? (

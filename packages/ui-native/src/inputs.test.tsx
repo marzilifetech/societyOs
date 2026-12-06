@@ -19,6 +19,7 @@ import type {
 } from '@marzi/ui-core';
 
 import { ConfirmDialog } from './ConfirmDialog';
+import { DateField } from './DateField';
 import { MediaCard } from './MediaCard';
 import { SegmentedControl } from './SegmentedControl';
 import { TextField } from './TextField';
@@ -200,5 +201,43 @@ describe('ConfirmDialog', () => {
       />,
     );
     expect(screen.queryByText('x')).toBeNull();
+  });
+});
+
+describe('DateField, system appearance', () => {
+  it('matches a text field: visible label, 3:1 edge, the value read out', () => {
+    render(
+      <DateField appearance="system" label="First day" value="2026-12-09" onChange={jest.fn()} />,
+    );
+    expect(screen.getByText('First day')).toBeTruthy();
+    const trigger = screen.getByRole('button', { name: 'Pick First day' });
+    expect(flat(trigger).borderColor).toBe(palettes.light['border-strong']);
+    expect(trigger.props.accessibilityValue).toEqual({ text: '9 Dec 2026' });
+  });
+
+  it('says what is wrong in words, with a destructive edge', () => {
+    render(
+      <DateField
+        appearance="system"
+        label="Last day"
+        value="2026-12-01"
+        onChange={jest.fn()}
+        error="The last day can’t be before the first."
+      />,
+    );
+    expect(screen.getByText('The last day can’t be before the first.')).toBeTruthy();
+    expect(flat(screen.getByRole('button', { name: 'Pick Last day' })).borderColor).toBe(
+      tones.danger.ink,
+    );
+  });
+
+  it('draws from the dark palette at night', () => {
+    render(
+      <TokensProvider scheme="dark">
+        <DateField appearance="system" label="First day" value={null} onChange={jest.fn()} />
+      </TokensProvider>,
+    );
+    const trigger = screen.getByRole('button', { name: 'Pick First day' });
+    expect(flat(trigger).backgroundColor).toBe(palettes.dark.card);
   });
 });

@@ -1,261 +1,261 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useState, useEffect, useRef } from 'react';
-import {
-  View,
-  FlatList,
-  TouchableOpacity,
-  ActivityIndicator,
-  RefreshControl,
-  Modal,
-  TextInput,
-  Alert,
-} from 'react-native';
+import { useState } from 'react';
+import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Text } from '@marzi/ui-native';
-
-import { colors } from '@societyos/theme';
+import { radiusRoles } from '@marzi/tokens/native';
+import {
+  Banner,
+  BottomSheet,
+  Button,
+  Card,
+  ChipGroup,
+  EmptyState,
+  Skeleton,
+  Text,
+  TextField,
+  useDesignSystem,
+  useToast,
+} from '@marzi/ui-native';
 
 import { ErrorCard } from '../../src/components/ErrorCard';
-import { ReviewCard } from '../../src/components/review/ReviewCard';
+import { type Review, ReviewCard, reviewerName } from '../../src/components/review/ReviewCard';
 import { StarStrip } from '../../src/components/review/StarStrip';
-import { AppHeader, EmptyState, FilterChips } from '../../src/components/ui';
+import { AppHeader } from '../../src/components/ui/AppHeader';
 import { api } from '../../src/lib/api';
 import { getUnwrapped } from '../../src/lib/unwrapped-get';
 
-const FILTERS = ['All', '5★', '4★', '3★', 'Negative'] as const;
-type Filter = (typeof FILTERS)[number];
+type Filter = 'ALL' | '5' | '4' | '3' | 'LOW';
 
-type ReviewRow = {
-  id: string;
-  rating: number;
-  comment?: string;
-  stars?: number;
-  reviewer?: { name: string; flat: string | null };
-  createdAt?: string;
-};
+const FILTERS: { value: Filter; label: string }[] = [
+  { value: 'ALL', label: 'All' },
+  { value: '5', label: '5 stars' },
+  { value: '4', label: '4 stars' },
+  { value: '3', label: '3 stars' },
+  { value: 'LOW', label: '1–2 stars' },
+];
 
-/** Matches GET /staff/reviews (paginated) inner payload after envelope unwrap. */
+const MIN_REASON = 5;
+
+/** GET /staff/reviews, after the envelope is unwrapped. */
 type ReviewsPage = {
-  items: ReviewRow[];
+  items: Review[];
   total: number;
   page: number;
   pageSize: number;
   avgRating: number;
 };
 
-export default function ReviewsScreen() {
-  const qc = useQueryClient();
-  const [filter, setFilter] = useState<Filter>('All');
-  const [flagFor, setFlagFor] = useState<string | null>(null);
-  const [flagReason, setFlagReason] = useState('');
-  const [newCount, setNewCount] = useState(0);
-  const lastTotalRef = useRef<number | null>(null);
+const starsOf = (r: Review) => r.stars ?? r.rating ?? 0;
 
-  const {
-    data,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-    isLoading,
-    isError,
-    refetch,
-    isRefetching,
-  } = useInfiniteQuery({
+function matches(r: Review, filter: Filter) {
+  if (filter === 'ALL') return true;
+  if (filter === 'LOW') return starsOf(r) <= 2;
+  return starsOf(r) === Number(filter);
+}
+
+export default function ReviewsScreen() {
+  const ds = useDesignSystem();
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [filter, setFilter] = useState<Filter>('ALL');
+  const [reportFor, setReportFor] = useState<Review | null>(null);
+  const [reason, setReason] = useState('');
+
+  const reviews = useInfiniteQuery({
     queryKey: ['my-reviews'],
     initialPageParam: 1,
-    queryFn: async ({ pageParam }) => {
-      const page = typeof pageParam === 'number' && pageParam >= 1 ? pageParam : 1;
-      return getUnwrapped<ReviewsPage>(`/staff/reviews?page=${page}`);
-    },
-    getNextPageParam: (last) => {
-      const next = last.page + 1;
-      return last.page * last.pageSize < last.total ? next : undefined;
-    },
+    queryFn: ({ pageParam }) => getUnwrapped<ReviewsPage>(`/staff/reviews?page=${pageParam}`),
+    getNextPageParam: (last) =>
+      last.page * last.pageSize < last.total ? last.page + 1 : undefined,
+    // New reviews arrive while the screen is open. This replaced a hand-rolled
+    // 30-second poll whose failures went into an empty catch.
+    refetchInterval: 60_000,
   });
 
-  const flatten =
-    data?.pages.flatMap((p) => (Array.isArray(p.items) ? p.items : [])).filter(Boolean) ?? [];
-  const first = data?.pages[0];
-  const avg = first?.avgRating ?? 0;
-  const total = first?.total ?? 0;
+  const closeReport = () => {
+    setReportFor(null);
+    setReason('');
+    report.reset();
+  };
 
-  // Poll for new reviews every 30s
-  useEffect(() => {
-    const id = setInterval(() => {
-      getUnwrapped<ReviewsPage>('/staff/reviews?page=1')
-        .then((p) => {
-          if (lastTotalRef.current != null && p.total > lastTotalRef.current) {
-            setNewCount(p.total - lastTotalRef.current);
-          }
-          lastTotalRef.current = p.total;
-        })
-        .catch(() => {});
-    }, 30_000);
-    return () => clearInterval(id);
-  }, []);
-
-  useEffect(() => {
-    if (first?.total != null) lastTotalRef.current = first.total;
-  }, [first?.total]);
-
-  const filtered = flatten.filter((r) => {
-    if (!r) return false;
-    const stars = r.stars ?? r.rating ?? 0;
-    if (filter === 'All') return true;
-    if (filter === 'Negative') return stars <= 2;
-    return stars === Number(filter[0]);
-  });
-
-  const flagMutation = useMutation({
-    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
-      api.post(`/staff/reviews/${id}/flag`, { reason }),
+  const report = useMutation({
+    mutationFn: ({ id, why }: { id: string; why: string }) =>
+      api.post(`/staff/reviews/${id}/flag`, { reason: why }),
     onSuccess: () => {
-      Alert.alert('Flagged', 'Review reported to admin.');
-      setFlagFor(null);
-      setFlagReason('');
-      qc.invalidateQueries({ queryKey: ['my-reviews'] });
+      closeReport();
+      toast.show({ message: 'Reported. The admin will look at it.', tone: 'success' });
+      void qc.invalidateQueries({ queryKey: ['my-reviews'] });
     },
-    onError: (err: any) => Alert.alert('Error', err.message),
   });
+
+  const all = reviews.data?.pages.flatMap((p) => (Array.isArray(p.items) ? p.items : [])) ?? [];
+  const first = reviews.data?.pages[0];
+  const total = first?.total ?? 0;
+  const avg = first?.avgRating ?? 0;
+  const shown = all.filter((r) => matches(r, filter));
+
+  let body;
+  if (reviews.isLoading) {
+    body = (
+      <View style={[styles.gap, { padding: ds.sizes.screenPadding }]}>
+        <Skeleton height={96} radius={radiusRoles.card} />
+        <Skeleton height={120} radius={radiusRoles.card} />
+        <Skeleton height={120} radius={radiusRoles.card} />
+      </View>
+    );
+  } else if (reviews.isError) {
+    body = (
+      <ErrorCard
+        message="Your reviews couldn’t be loaded."
+        detail={reviews.error instanceof Error ? reviews.error.message : undefined}
+        onRetry={() => void reviews.refetch()}
+      />
+    );
+  } else {
+    body = (
+      <FlatList
+        data={shown}
+        keyExtractor={(r) => r.id}
+        initialNumToRender={10}
+        maxToRenderPerBatch={10}
+        windowSize={7}
+        contentContainerStyle={[styles.list, { padding: ds.sizes.screenPadding }]}
+        refreshControl={
+          <RefreshControl
+            refreshing={reviews.isRefetching && !reviews.isFetchingNextPage}
+            onRefresh={() => void reviews.refetch()}
+            tintColor={ds.colors['primary-ink']}
+            colors={[ds.colors['primary-ink']]}
+          />
+        }
+        onEndReached={() => {
+          if (reviews.hasNextPage && !reviews.isFetchingNextPage) void reviews.fetchNextPage();
+        }}
+        onEndReachedThreshold={0.5}
+        ListHeaderComponent={
+          total > 0 ? (
+            <View style={styles.gap}>
+              <Card>
+                <View
+                  style={styles.summary}
+                  accessible
+                  accessibilityLabel={`Average ${avg.toFixed(1)} out of 5, from ${total} review${total === 1 ? '' : 's'}`}
+                >
+                  <Text variant="display">{avg.toFixed(1)}</Text>
+                  <View style={styles.summaryText}>
+                    <StarStrip value={avg} size={20} />
+                    <Text variant="caption" tone="muted">
+                      {total} review{total === 1 ? '' : 's'}
+                    </Text>
+                  </View>
+                </View>
+              </Card>
+              <ChipGroup<Filter>
+                accessibilityLabel="Show reviews with"
+                options={FILTERS}
+                value={[filter]}
+                onChange={(next) => setFilter(next[0] ?? 'ALL')}
+              />
+            </View>
+          ) : null
+        }
+        ListEmptyComponent={
+          <Card padding="none">
+            {total === 0 ? (
+              <EmptyState
+                icon="star-outline"
+                title="No reviews yet"
+                body="Residents can rate your work once a task is done."
+              />
+            ) : (
+              <EmptyState icon="filter-outline" title="No reviews with this rating" />
+            )}
+          </Card>
+        }
+        ListFooterComponent={
+          reviews.isFetchingNextPage ? <Skeleton height={120} radius={radiusRoles.card} /> : null
+        }
+        renderItem={({ item }) => <ReviewCard review={item} onReport={() => setReportFor(item)} />}
+      />
+    );
+  }
+
+  const ready = reason.trim().length >= MIN_REASON;
+  const failure = report.error;
 
   return (
-    <SafeAreaView className="flex-1 bg-gray-50 dark:bg-gray-950" edges={['top']}>
+    <SafeAreaView
+      testID="staff-reviews"
+      edges={['top']}
+      style={[styles.fill, { backgroundColor: ds.colors.background }]}
+    >
       <AppHeader
-        title="My Reviews"
+        title="My reviews"
         right={
-          <TouchableOpacity
-            className="bg-white/20 rounded-full px-3 py-2"
-            onPress={() => router.push('/reviews/performance' as any)}
+          <Button
+            tone="inverse"
+            size="sm"
+            icon="trending-up"
+            accessibilityLabel="See your performance"
+            onPress={() => router.push('/reviews/performance')}
           >
-            <Text className="text-white text-xs font-semibold">Performance →</Text>
-          </TouchableOpacity>
+            Performance
+          </Button>
         }
       />
-      <View className="px-6 pt-4 pb-3 bg-white">
-        {/* Header */}
-        <View className="flex-row items-center mb-3">
-          <Text className="text-5xl font-bold text-gray-900 mr-3">{avg.toFixed(1)}</Text>
-          <View>
-            <StarStrip value={avg} size={20} />
-            <Text className="text-xs text-gray-500 mt-1">
-              {total} review{total !== 1 ? 's' : ''}
-            </Text>
-          </View>
-          {newCount > 0 && (
-            <View className="ml-auto bg-red-500 rounded-full px-2 py-1">
-              <Text className="text-white text-xs font-semibold">{newCount} new</Text>
-            </View>
-          )}
-        </View>
-
-        {/* Filter chips */}
-        <FilterChips
-          options={FILTERS.map((f) => ({ id: f, label: f }))}
-          selected={filter}
-          onSelect={setFilter}
-          className="pb-2"
-        />
-      </View>
-
-      {isLoading ? (
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator color={colors.primary[500]} />
-        </View>
-      ) : isError ? (
-        <ErrorCard
-          message="Your reviews couldn't be loaded. Please try again."
-          onRetry={() => refetch()}
-        />
-      ) : filtered.length === 0 ? (
-        <View className="flex-1 items-center justify-center">
-          <EmptyState
-            icon="star-outline"
-            title="No reviews yet"
-            body="Complete tasks to receive feedback"
-          />
-        </View>
-      ) : (
-        <FlatList
-          data={filtered}
-          keyExtractor={(r) => r.id}
-          initialNumToRender={10}
-          maxToRenderPerBatch={10}
-          windowSize={7}
-          contentContainerStyle={{ paddingHorizontal: 24, paddingVertical: 16 }}
-          ItemSeparatorComponent={() => <View className="h-3" />}
-          refreshControl={
-            <RefreshControl
-              refreshing={isRefetching}
-              onRefresh={() => {
-                setNewCount(0);
-                refetch();
-              }}
-            />
-          }
-          onEndReached={() => hasNextPage && fetchNextPage()}
-          onEndReachedThreshold={0.5}
-          ListFooterComponent={
-            isFetchingNextPage ? (
-              <ActivityIndicator className="my-4" color={colors.primary[500]} />
-            ) : null
-          }
-          renderItem={({ item }) => (
-            <ReviewCard review={item} onLongPress={() => setFlagFor(item.id)} />
-          )}
-        />
-      )}
-
-      {/* Flag modal */}
-      <Modal
-        visible={!!flagFor}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setFlagFor(null)}
+      {body}
+      <BottomSheet
+        testID="report-sheet"
+        visible={reportFor !== null}
+        title="Report this review"
+        onClose={closeReport}
       >
-        <View className="flex-1 items-center justify-center bg-black/40 px-6">
-          <View className="bg-white rounded-2xl p-5 w-full">
-            <Text className="text-base font-semibold text-gray-900 mb-1">Flag Review</Text>
-            <Text className="text-xs text-gray-500 mb-3">Admin will review this report</Text>
-            <TextInput
-              className="bg-gray-50 border border-gray-100 rounded-xl px-4 py-3 text-sm text-gray-900 min-h-[80px]"
-              placeholder="Why is this review inappropriate?"
-              placeholderTextColor="#9CA3AF"
-              value={flagReason}
-              onChangeText={setFlagReason}
-              multiline
-              textAlignVertical="top"
+        <View style={styles.gap}>
+          <Text variant="body" tone="muted">
+            {reportFor
+              ? `The admin reads every report and can remove a review from ${reviewerName(reportFor)} that is unfair or not about your work.`
+              : ''}
+          </Text>
+          <TextField
+            label="What is wrong with it?"
+            value={reason}
+            onChangeText={setReason}
+            hint="At least 5 letters."
+            maxLength={300}
+            multiline
+            lines={3}
+          />
+          {failure ? (
+            <Banner
+              tone="danger"
+              title="Report not sent"
+              body={
+                failure instanceof Error && failure.message ? failure.message : 'Please try again.'
+              }
             />
-            <View className="flex-row gap-2 mt-4">
-              <TouchableOpacity
-                className="flex-1 bg-gray-100 rounded-xl py-3 items-center"
-                onPress={() => {
-                  setFlagFor(null);
-                  setFlagReason('');
-                }}
-              >
-                <Text className="text-sm font-semibold text-gray-700">Cancel</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                className={`flex-1 rounded-xl py-3 items-center ${flagReason.trim().length >= 5 ? 'bg-red-500' : 'bg-gray-200'}`}
-                disabled={flagReason.trim().length < 5 || flagMutation.isPending}
-                onPress={() => flagFor && flagMutation.mutate({ id: flagFor, reason: flagReason })}
-              >
-                {flagMutation.isPending ? (
-                  <ActivityIndicator color="#fff" />
-                ) : (
-                  <Text
-                    className={`text-sm font-semibold ${flagReason.trim().length >= 5 ? 'text-white' : 'text-gray-400'}`}
-                  >
-                    Submit
-                  </Text>
-                )}
-              </TouchableOpacity>
-            </View>
-          </View>
+          ) : null}
+          <Button
+            fullWidth
+            size="lg"
+            icon="flag"
+            disabled={!ready || report.isPending}
+            loading={report.isPending}
+            onPress={() => reportFor && report.mutate({ id: reportFor.id, why: reason.trim() })}
+          >
+            Send report
+          </Button>
         </View>
-      </Modal>
+      </BottomSheet>
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  gap: { gap: 12 },
+  list: { gap: 12, flexGrow: 1 },
+  summary: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  summaryText: { gap: 4 },
+});
