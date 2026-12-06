@@ -50,7 +50,7 @@ byte-identical has demonstrably changed nothing a user can see.
 | `Skeleton`                    | written, **not adopted** | The merge changes pixels in both apps — see below.                                                                             |
 | `NetworkBanner`               | **adopted by both apps** | As `OfflineBanner`. Unknown connectivity now counts as online in both — see below.                                             |
 | `ErrorBoundary`, `BootScreen` | **adopted by resident**  | Behind thin app wrappers that keep Sentry, the splash colour and the logo app-side. Staff next.                                |
-| `AppUpdateGate`               | pending                  | Adopting it recolours resident's update banner, which a test pins on purpose — awaiting approval.                              |
+| `AppUpdateGate`               | **adopted by resident**  | Resident's update banner now takes the info tone (approved visual change). Staff keeps its shim for now.                       |
 | `EmptyState`, `StatusChip`    | pending                  | The `status → tone` half already landed in `ui-core`.                                                                          |
 | `Button`, `Card`              | pending                  | Triplicated; highest value, highest care.                                                                                      |
 | `DateField`                   | **adopted by both apps** | 106 changed lines. Fixes a latent Android bug in staff-app — see below.                                                        |
