@@ -12,7 +12,11 @@ export type ScreenProps = {
   header?: ReactNode;
   /** Sticky actions above the home indicator (e.g. the primary button). */
   footer?: ReactNode;
-  /** Scrolls by default; set false for screens that manage their own list. */
+  /**
+   * Scrolls by default; set false for a screen that brings its own list. That
+   * list owns its end room (contentContainerStyle): the frame leaves the
+   * bottom alone, apart from the keyboard, so it never clips the list.
+   */
   scroll?: boolean;
   onRefresh?: () => void;
   refreshing?: boolean;
@@ -61,7 +65,7 @@ export function Screen({
     flexGrow: 1,
     paddingHorizontal: padded ? ds.sizes.screenPadding : 0,
     paddingTop: padded ? ds.sizes.sectionGap : 0,
-    paddingBottom: ds.sizes.sectionGap + bottomInset + androidKeyboard,
+    paddingBottom: scroll ? ds.sizes.sectionGap + bottomInset + androidKeyboard : androidKeyboard,
     gap: ds.sizes.sectionGap,
   };
 

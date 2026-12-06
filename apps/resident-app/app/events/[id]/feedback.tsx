@@ -31,7 +31,7 @@ function StarRating({ value, onChange }: { value: number; onChange: (v: number) 
           <Ionicons
             name={star <= value ? 'star' : 'star-outline'}
             size={32}
-            color={star <= value ? '#F59E0B' : '#D1D5DB'}
+            color={star <= value ? palette.warning : palette['border-strong']}
           />
         </TouchableOpacity>
       ))}

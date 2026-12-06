@@ -52,6 +52,15 @@ describe('eventCategoryMeta', () => {
     });
   });
 
+  // The icon's colour comes from a design-system tone, so it follows dark
+  // mode and senior contrast; a fixed light-mode surface did neither.
+  it('every category names a design-system tone for its icon', () => {
+    const tones = ['info', 'progress', 'success', 'warning', 'danger', 'neutral'];
+    for (const c of EVENT_CATEGORIES) expect(tones).toContain(eventCategoryMeta(c).tint);
+    expect(eventCategoryMeta('SPORTS').tint).toBe('success');
+    expect(eventCategoryMeta('YOGA_CAMP').tint).toBe('neutral');
+  });
+
   it('an unknown category looks like OTHER, with its code in words', () => {
     expect(eventCategoryMeta('YOGA_CAMP')).toMatchObject({
       label: 'Yoga camp',

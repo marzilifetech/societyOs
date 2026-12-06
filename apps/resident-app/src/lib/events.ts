@@ -1,4 +1,21 @@
 import { palette, tones } from '@marzi/tokens/native';
+import type { StatusTone } from '@marzi/ui-core';
+
+/** A society event as GET /events returns it (backend event.service.ts presentEvent). */
+export type SocietyEvent = {
+  id: string;
+  title: string;
+  description?: string | null;
+  category: string;
+  /** The real instant it starts; format it in India time (eventWhen). */
+  eventDate: string;
+  eventTime?: string | null;
+  venue?: string | null;
+  capacity?: number | null;
+  /** Confirmed places only; the waitlist is not counted. */
+  registrationCount?: number;
+  myRegistration?: { status: 'REGISTERED' | 'WAITLISTED' } | null;
+};
 
 /**
  * Society events, split for the Events tab. GET /events returns every
@@ -35,7 +52,12 @@ export const EVENT_CATEGORIES = [
 
 export type EventTone = 'active' | 'resolved' | 'cancelled' | 'pending' | 'neutral';
 
-type CategoryLook = { tone: EventTone; icon: string; iconBg: string };
+/**
+ * `tint` is the design-system tone behind the category icon: read it through
+ * `useDesignSystem().tones[tint]` so it follows dark mode and senior contrast.
+ * `iconBg` is the same colour fixed to the light palette, for unmigrated screens.
+ */
+type CategoryLook = { tone: EventTone; icon: string; iconBg: string; tint: StatusTone };
 
 // Soft surfaces behind the category icon, from the design system's tones.
 const CRIMSON = tones.danger.surface;
@@ -45,15 +67,15 @@ const INFO = tones.info.surface;
 const INK = palette.muted;
 
 const LOOKS: Record<(typeof EVENT_CATEGORIES)[number], CategoryLook> = {
-  SPORTS: { tone: 'resolved', icon: 'football-outline', iconBg: GREEN },
-  CULTURAL: { tone: 'cancelled', icon: 'color-palette-outline', iconBg: CRIMSON },
-  EDUCATIONAL: { tone: 'neutral', icon: 'school-outline', iconBg: INFO },
-  SOCIAL: { tone: 'pending', icon: 'people-circle-outline', iconBg: AMBER },
-  RELIGIOUS: { tone: 'neutral', icon: 'flower-outline', iconBg: AMBER },
-  MEETING: { tone: 'neutral', icon: 'people-outline', iconBg: INFO },
-  WORKSHOP: { tone: 'active', icon: 'construct-outline', iconBg: AMBER },
-  FESTIVAL: { tone: 'pending', icon: 'sparkles-outline', iconBg: CRIMSON },
-  OTHER: { tone: 'neutral', icon: 'calendar-outline', iconBg: INK },
+  SPORTS: { tone: 'resolved', icon: 'football-outline', iconBg: GREEN, tint: 'success' },
+  CULTURAL: { tone: 'cancelled', icon: 'color-palette-outline', iconBg: CRIMSON, tint: 'danger' },
+  EDUCATIONAL: { tone: 'neutral', icon: 'school-outline', iconBg: INFO, tint: 'info' },
+  SOCIAL: { tone: 'pending', icon: 'people-circle-outline', iconBg: AMBER, tint: 'progress' },
+  RELIGIOUS: { tone: 'neutral', icon: 'flower-outline', iconBg: AMBER, tint: 'progress' },
+  MEETING: { tone: 'neutral', icon: 'people-outline', iconBg: INFO, tint: 'info' },
+  WORKSHOP: { tone: 'active', icon: 'construct-outline', iconBg: AMBER, tint: 'progress' },
+  FESTIVAL: { tone: 'pending', icon: 'sparkles-outline', iconBg: CRIMSON, tint: 'danger' },
+  OTHER: { tone: 'neutral', icon: 'calendar-outline', iconBg: INK, tint: 'neutral' },
 };
 
 /**
