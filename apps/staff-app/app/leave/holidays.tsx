@@ -1,11 +1,22 @@
 import { useQuery } from '@tanstack/react-query';
-import { router } from 'expo-router';
-import { useState, useMemo } from 'react';
-import { View, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { useMemo, useState } from 'react';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Text } from '@marzi/ui-native';
+import { radiusRoles } from '@marzi/tokens/native';
+import {
+  Badge,
+  Card,
+  EmptyState,
+  SegmentedControl,
+  Skeleton,
+  SwitchRow,
+  Text,
+  useDesignSystem,
+} from '@marzi/ui-native';
 
+import { ErrorCard } from '../../src/components/ErrorCard';
+import { AppHeader } from '../../src/components/ui/AppHeader';
 import { api } from '../../src/lib/api';
 
 type Holiday = {
@@ -15,10 +26,11 @@ type Holiday = {
   isOptional?: boolean;
 };
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
 const CURRENT_YEAR = new Date().getFullYear();
-const YEARS = [CURRENT_YEAR - 1, CURRENT_YEAR, CURRENT_YEAR + 1];
+const YEARS = [CURRENT_YEAR - 1, CURRENT_YEAR, CURRENT_YEAR + 1].map((y) => ({
+  value: String(y),
+  label: String(y),
+}));
 
 function isSameDay(a: Date, b: Date) {
   return (
@@ -28,146 +40,143 @@ function isSameDay(a: Date, b: Date) {
   );
 }
 
+/**
+ * The society's holiday calendar. A failed load used to be caught and turned
+ * into an empty list, so a network error read as "no holidays this year".
+ */
 export default function HolidaysScreen() {
-  const [year, setYear] = useState(CURRENT_YEAR);
+  const ds = useDesignSystem();
+  const [year, setYear] = useState(String(CURRENT_YEAR));
   const [showOptional, setShowOptional] = useState(true);
-  const today = new Date();
 
-  const { data: holidays, isLoading } = useQuery({
+  const { data, isLoading, isError, error, refetch, isRefetching } = useQuery({
     queryKey: ['holidays', year],
-    queryFn: () =>
-      api.get<Holiday[]>(`/staff/holidays?year=${year}`).catch((e) => {
-        console.warn('[holidays] fetch failed', e?.message);
-        return [] as Holiday[];
-      }),
+    queryFn: () => api.get<Holiday[]>(`/staff/holidays?year=${year}`),
   });
 
-  const filtered = (holidays ?? []).filter((h) => showOptional || !h.isOptional);
-
-  const upcomingCount = useMemo(
-    () => filtered.filter((h) => new Date(h.date).getTime() >= today.getTime()).length,
-    [filtered, today],
-  );
-
-  // Group by month
-  const byMonth = useMemo(() => {
-    const grouped: Record<number, Holiday[]> = {};
-    for (const h of filtered) {
-      const m = new Date(h.date).getMonth();
-      if (!grouped[m]) grouped[m] = [];
-      grouped[m].push(h);
+  const months = useMemo(() => {
+    const list = (Array.isArray(data) ? data : [])
+      .filter((h) => showOptional || !h.isOptional)
+      .sort((a, b) => a.date.localeCompare(b.date));
+    const grouped = new Map<string, Holiday[]>();
+    for (const h of list) {
+      const key = new Date(h.date).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+      grouped.set(key, [...(grouped.get(key) ?? []), h]);
     }
-    return grouped;
-  }, [filtered]);
+    return [...grouped.entries()];
+  }, [data, showOptional]);
+
+  let body;
+  if (isLoading) {
+    body = (
+      <View style={styles.gap}>
+        <Skeleton height={72} radius={radiusRoles.card} />
+        <Skeleton height={72} radius={radiusRoles.card} />
+      </View>
+    );
+  } else if (isError) {
+    body = (
+      <ErrorCard
+        message="The holiday calendar couldn’t be loaded."
+        detail={error instanceof Error ? error.message : undefined}
+        onRetry={() => void refetch()}
+      />
+    );
+  } else if (months.length === 0) {
+    body = (
+      <Card padding="none">
+        <EmptyState icon="calendar-outline" title={`No holidays listed for ${year}`} />
+      </Card>
+    );
+  } else {
+    body = months.map(([month, items]) => (
+      <View key={month} style={styles.gap}>
+        <Text variant="overline" tone="muted" accessibilityRole="header">
+          {month}
+        </Text>
+        {items.map((h) => (
+          <HolidayRow key={h.id} holiday={h} />
+        ))}
+      </View>
+    ));
+  }
 
   return (
-    <SafeAreaView className="flex-1 bg-gray-50">
-      <ScrollView showsVerticalScrollIndicator={false}>
-        <View className="px-6 pt-4 pb-8">
-          <TouchableOpacity onPress={() => router.back()}>
-            <Text className="text-primary-500 text-base mb-4">← Back</Text>
-          </TouchableOpacity>
-          <View className="flex-row items-center justify-between mb-1">
-            <Text className="text-2xl font-bold text-gray-900">Holidays</Text>
-            {upcomingCount > 0 && (
-              <View className="bg-primary-500 rounded-full px-2.5 py-1">
-                <Text className="text-white text-xs font-semibold">{upcomingCount} upcoming</Text>
-              </View>
-            )}
-          </View>
-          <Text className="text-gray-500 mb-4">Society holiday calendar</Text>
-
-          {/* Year selector */}
-          <View className="flex-row gap-2 mb-3">
-            {YEARS.map((y) => (
-              <TouchableOpacity
-                key={y}
-                className={`px-3 py-1.5 rounded-full border ${
-                  year === y ? 'bg-primary-500 border-primary-500' : 'bg-white border-gray-200'
-                }`}
-                onPress={() => setYear(y)}
-              >
-                <Text
-                  className={`text-xs font-medium ${year === y ? 'text-white' : 'text-gray-600'}`}
-                >
-                  {y}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-
-          {/* Optional toggle */}
-          <TouchableOpacity
-            className="flex-row items-center mb-5"
-            onPress={() => setShowOptional((v: boolean) => !v)}
-          >
-            <View
-              className={`w-5 h-5 rounded border mr-2 items-center justify-center ${
-                showOptional ? 'bg-primary-500 border-primary-500' : 'bg-white border-gray-300'
-              }`}
-            >
-              {showOptional && <Text className="text-white text-xs">✓</Text>}
-            </View>
-            <Text className="text-sm text-gray-700">Show optional holidays</Text>
-          </TouchableOpacity>
-
-          {isLoading ? (
-            <ActivityIndicator color="#821A52" />
-          ) : filtered.length === 0 ? (
-            <View className="bg-white rounded-2xl p-6 items-center">
-              <Text className="text-4xl mb-2">🎉</Text>
-              <Text className="text-gray-400 text-sm">No holidays found</Text>
-            </View>
-          ) : (
-            MONTHS.map((m, idx) => {
-              const items = byMonth[idx];
-              if (!items?.length) return null;
-              return (
-                <View key={m} className="mb-4">
-                  <Text className="text-xs font-semibold text-gray-500 uppercase mb-2">
-                    {m} {year}
-                  </Text>
-                  {items.map((h: Holiday) => {
-                    const d = new Date(h.date);
-                    const isToday = isSameDay(d, today);
-                    return (
-                      <View
-                        key={h.id}
-                        className={`bg-white rounded-2xl p-4 mb-2 flex-row items-center ${
-                          isToday ? 'border-2 border-primary-500' : ''
-                        }`}
-                      >
-                        <View className="bg-primary-50 rounded-xl w-12 h-12 items-center justify-center mr-3">
-                          <Text className="text-primary-600 font-bold text-base">
-                            {d.getDate()}
-                          </Text>
-                          <Text className="text-primary-500 text-[10px]">
-                            {MONTHS[d.getMonth()]}
-                          </Text>
-                        </View>
-                        <View className="flex-1">
-                          <Text className="text-sm font-semibold text-gray-900">{h.name}</Text>
-                          <Text className="text-xs text-gray-400 mt-0.5">
-                            {d.toLocaleDateString('en-IN', { weekday: 'long' })}
-                            {isToday ? ' · Today' : ''}
-                          </Text>
-                        </View>
-                        {h.isOptional && (
-                          <View className="bg-amber-100 rounded-full px-2 py-0.5">
-                            <Text className="text-[10px] text-amber-700 font-semibold">
-                              Optional
-                            </Text>
-                          </View>
-                        )}
-                      </View>
-                    );
-                  })}
-                </View>
-              );
-            })
-          )}
-        </View>
+    <SafeAreaView
+      testID="staff-holidays"
+      edges={['top']}
+      style={[styles.fill, { backgroundColor: ds.colors.background }]}
+    >
+      <AppHeader title="Holidays" subtitle="Society holiday calendar" />
+      <ScrollView
+        contentContainerStyle={[styles.content, { padding: ds.sizes.screenPadding }]}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefetching}
+            onRefresh={() => void refetch()}
+            tintColor={ds.colors['primary-ink']}
+            colors={[ds.colors['primary-ink']]}
+          />
+        }
+      >
+        <SegmentedControl<string>
+          accessibilityLabel="Year"
+          options={YEARS}
+          value={year}
+          onChange={setYear}
+        />
+        <Card padding="none">
+          <SwitchRow
+            label="Show optional holidays"
+            description="Days you may choose to take off"
+            value={showOptional}
+            onValueChange={setShowOptional}
+          />
+        </Card>
+        {body}
       </ScrollView>
     </SafeAreaView>
   );
 }
+
+function HolidayRow({ holiday }: { holiday: Holiday }) {
+  const ds = useDesignSystem();
+  const d = new Date(holiday.date);
+  const today = isSameDay(d, new Date());
+  const weekday = d.toLocaleDateString('en-IN', { weekday: 'long' });
+  return (
+    <Card variant={today ? 'tinted' : 'elevated'} tint="info">
+      <View style={styles.row}>
+        <View style={[styles.date, { backgroundColor: ds.tones.info.surface }]}>
+          <Text variant="title3" style={{ color: ds.tones.info.ink }}>
+            {d.getDate()}
+          </Text>
+          <Text variant="caption" weight={700} style={{ color: ds.tones.info.ink }}>
+            {d.toLocaleDateString('en-IN', { month: 'short' })}
+          </Text>
+        </View>
+        <View style={styles.flex1}>
+          <Text variant="bodyStrong">{holiday.name}</Text>
+          <Text variant="caption" tone="muted">
+            {today ? `${weekday} · Today` : weekday}
+          </Text>
+        </View>
+        {holiday.isOptional ? <Badge tone="warning">Optional</Badge> : null}
+      </View>
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  flex1: { flex: 1 },
+  gap: { gap: 12 },
+  content: { gap: 16 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  date: {
+    width: 56,
+    alignItems: 'center',
+    paddingVertical: 8,
+    borderRadius: radiusRoles.control,
+  },
+});

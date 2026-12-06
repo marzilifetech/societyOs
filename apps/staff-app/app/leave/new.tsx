@@ -1,243 +1,173 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  View,
-  TextInput,
-  TouchableOpacity,
-  ScrollView,
-  Alert,
-  ActivityIndicator,
-  Modal,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, View } from 'react-native';
 
-import { Text } from '@marzi/ui-native';
+import { Card, ChipGroup, DateField, Text, TextField, useToast } from '@marzi/ui-native';
 
-import { DateField } from '../../src/components/common/DateField';
-import { AppHeader } from '../../src/components/ui';
+import { StepHeading, TaskActionFrame } from '../../src/components/task/TaskActionFrame';
 import { api } from '../../src/lib/api';
 import i18nInstance from '../../src/lib/i18n';
-import { LEAVE_TYPES, fetchLeaveBalance, leaveDays, todayIst } from '../../src/lib/leave';
+import {
+  LEAVE_TYPES,
+  type LeaveType,
+  fetchLeaveBalance,
+  leaveDays,
+  remainingOf,
+  todayIst,
+} from '../../src/lib/leave';
+
+const MIN_REASON = 10;
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+function initialType(param: string | undefined): LeaveType | null {
+  return LEAVE_TYPES.find((t) => t.value === param)?.value ?? null;
+}
 
 export default function LeaveRequestScreen() {
   const { t } = useTranslation(undefined, { i18n: i18nInstance });
   const qc = useQueryClient();
+  const toast = useToast();
   const params = useLocalSearchParams<{ type?: string }>();
   const today = todayIst();
 
-  const [leaveType, setLeaveType] = useState<string>('');
+  const [leaveType, setLeaveType] = useState<LeaveType | null>(() => initialType(params.type));
   const [fromDate, setFromDate] = useState(today);
   const [toDate, setToDate] = useState(today);
   const [reason, setReason] = useState('');
-  const [showSuccess, setShowSuccess] = useState(false);
-  const [fromDateError, setFromDateError] = useState('');
-  const [toDateError, setToDateError] = useState('');
 
-  // Prefill from query
-  useEffect(() => {
-    if (params.type && typeof params.type === 'string') {
-      const match = LEAVE_TYPES.find((t) => t.value === params.type);
-      if (match) setLeaveType(match.value);
-    }
-  }, [params.type]);
-
-  const { data: balance } = useQuery({
-    queryKey: ['leave-balance'],
-    queryFn: fetchLeaveBalance,
-  });
+  const { data: balance } = useQuery({ queryKey: ['leave-balance'], queryFn: fetchLeaveBalance });
 
   const mutation = useMutation({
     /**
-     * Canonical field names.
-     *
-     * This posted `{ leaveType, fromDate, toDate, reason }` — it had copied the
-     * shape of the ADMIN leave-list RESPONSE, which renames these fields. The
-     * API declares `{ type, startDate, endDate, reason }` and the global
-     * ValidationPipe runs with `forbidNonWhitelisted`, so every submission came
-     * back 400 and the button appeared to do nothing. The API now accepts both
-     * spellings (so builds already in the field work), and this sends the
-     * canonical one.
+     * Canonical field names. This once posted `{ leaveType, fromDate, toDate }`
+     * — the shape of the ADMIN list response — and the API, which validates
+     * with `forbidNonWhitelisted`, refused every request. It accepts both now,
+     * for builds already in the field; this sends the canonical one.
      */
     mutationFn: () =>
       api.post('/staff/leave', {
         type: leaveType,
         startDate: fromDate,
         endDate: toDate,
-        reason,
+        reason: reason.trim(),
       }),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['leave-history'] });
-      qc.invalidateQueries({ queryKey: ['leave-balance'] });
-      setShowSuccess(true);
-      setTimeout(() => {
-        setShowSuccess(false);
-        router.replace('/leave/history' as any);
-      }, 1200);
+      void qc.invalidateQueries({ queryKey: ['leave-history'] });
+      void qc.invalidateQueries({ queryKey: ['leave-balance'] });
+      toast.show({ message: 'Leave request sent to your supervisor.', tone: 'success' });
+      router.replace('/leave/history');
     },
-    onError: (err: any) => Alert.alert('Error', err.message),
   });
 
   const days = leaveDays(fromDate, toDate);
+  const label = LEAVE_TYPES.find((lt) => lt.value === leaveType)?.label ?? '';
+  const left = leaveType ? remainingOf(balance, leaveType) : null;
+  const balanceOk = left === null || left >= days;
 
-  const selectedMeta = LEAVE_TYPES.find((t) => t.value === leaveType);
-  const selectedBal = selectedMeta && balance ? (balance[selectedMeta.value] ?? null) : null;
-  const remainingAfter = selectedBal
-    ? Math.max(0, (selectedBal.total ?? 0) - (selectedBal.used ?? 0) - days)
-    : null;
+  const fromError = fromDate < today ? 'Pick a day that hasn’t passed yet.' : null;
+  const toError = toDate < fromDate ? 'The last day can’t be before the first.' : null;
+  const reasonOk = reason.trim().length >= MIN_REASON;
 
-  const reasonValid = reason.trim().length >= 10;
-  const dateValid = toDate >= fromDate;
-  const balanceOk = !selectedBal || selectedBal.total - selectedBal.used >= days;
-  const isValid =
-    leaveType.length > 0 && reasonValid && dateValid && balanceOk && !fromDateError && !toDateError;
+  let hint: string | null = null;
+  if (!leaveType) hint = 'Choose the type of leave.';
+  else if (fromError || toError) hint = 'Check the dates.';
+  else if (!balanceOk) hint = 'Not enough leave left for these dates.';
+  else if (!reasonOk) hint = 'Write a reason: at least 10 letters.';
 
-  function validateDates(from: string, to: string) {
-    let fromErr = '';
-    let toErr = '';
-    if (from < today) {
-      fromErr = "Please pick a date that hasn't passed yet.";
-    }
-    if (to < from) {
-      toErr = 'Return date must be on or after the start date.';
-    }
-    setFromDateError(fromErr);
-    setToDateError(toErr);
-    return !fromErr && !toErr;
+  let summary: string | null = null;
+  if (leaveType && !toError) {
+    if (left === null) summary = `${plural(days, 'day')} of leave.`;
+    else if (left === 0) summary = `No ${label} days left this year.`;
+    else if (!balanceOk) summary = `Only ${plural(left, `${label} day`)} left this year.`;
+    else
+      summary = `${plural(days, 'day')} of leave. ${plural(left - days, `${label} day`)} left after this.`;
   }
 
+  const failure = mutation.error;
+
   return (
-    <SafeAreaView className="flex-1 bg-white" edges={['top']}>
-      <AppHeader title={t('leave.requestTitle')} subtitle={t('leave.requestSubtitle')} />
-      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-        <View className="px-6 pt-6 pb-8">
-          {/* Leave type chips */}
-          <Text className="text-sm font-medium text-gray-700 mb-3">Leave Type *</Text>
-          <View className="flex-row flex-wrap gap-2 mb-6">
-            {LEAVE_TYPES.map((lt) => (
-              <TouchableOpacity
-                key={lt.value}
-                className={`px-4 py-2.5 rounded-xl border ${
-                  leaveType === lt.value
-                    ? 'bg-primary-50 border-primary-500'
-                    : 'bg-white border-gray-200'
-                }`}
-                onPress={() => setLeaveType(lt.value)}
-              >
-                <Text
-                  className={`text-sm font-medium ${
-                    leaveType === lt.value ? 'text-primary-600' : 'text-gray-700'
-                  }`}
-                >
-                  {lt.label}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+    <TaskActionFrame
+      testID="staff-leave-new"
+      title={t('leave.requestTitle')}
+      action={{
+        label: 'Send request',
+        icon: 'send',
+        onPress: () => mutation.mutate(),
+        disabled: hint !== null || mutation.isPending,
+        loading: mutation.isPending,
+      }}
+      error={
+        failure
+          ? {
+              title: 'Request not sent',
+              body:
+                failure instanceof Error && failure.message ? failure.message : 'Please try again.',
+            }
+          : null
+      }
+      hint={hint}
+    >
+      <StepHeading title="Type of leave" />
+      <ChipGroup<LeaveType>
+        accessibilityLabel="Type of leave"
+        options={LEAVE_TYPES}
+        value={leaveType ? [leaveType] : []}
+        onChange={(next) => setLeaveType(next[0] ?? null)}
+      />
 
-          {/* Date range */}
-          <View className="flex-row gap-3 mb-3">
-            <View className="flex-1">
-              <Text className="text-sm font-medium text-gray-700 mb-1.5">From *</Text>
-              <DateField
-                value={fromDate}
-                onChange={(v) => {
-                  setFromDate(v);
-                  const newTo = v > toDate ? v : toDate;
-                  if (v > toDate) setToDate(newTo);
-                  validateDates(v, newTo);
-                }}
-                minimumDate={new Date()}
-              />
-              {!!fromDateError && (
-                <Text className="text-xs text-amber-600 mt-1">{fromDateError}</Text>
-              )}
-            </View>
-            <View className="flex-1">
-              <Text className="text-sm font-medium text-gray-700 mb-1.5">To *</Text>
-              <DateField
-                value={toDate}
-                onChange={(v) => {
-                  setToDate(v);
-                  validateDates(fromDate, v);
-                }}
-                minimumDate={new Date(fromDate)}
-              />
-              {!!toDateError && <Text className="text-xs text-amber-600 mt-1">{toDateError}</Text>}
-            </View>
-          </View>
-
-          {/* Days + balance hint */}
-          {leaveType && dateValid && (
-            <View
-              className={`rounded-xl px-4 py-3 mb-6 ${balanceOk ? 'bg-primary-50' : 'bg-amber-50'}`}
-            >
-              <Text className={`text-sm ${balanceOk ? 'text-primary-600' : 'text-amber-700'}`}>
-                <Text className="font-bold">{days}</Text> day{days !== 1 ? 's' : ''} of leave
-                {selectedBal != null && (
-                  <>
-                    {' · '}
-                    {balanceOk
-                      ? `You will have ${remainingAfter} left`
-                      : `Only ${selectedBal.total - selectedBal.used} available`}
-                  </>
-                )}
-              </Text>
-            </View>
-          )}
-
-          {/* Reason */}
-          <Text className="text-sm font-medium text-gray-700 mb-1.5">Reason * (min 10 chars)</Text>
-          <TextInput
-            className="bg-gray-50 border border-gray-100 rounded-xl px-4 py-3.5 text-base text-gray-900 min-h-[100px]"
-            value={reason}
-            onChangeText={setReason}
-            placeholder="Briefly describe the reason for your leave..."
-            placeholderTextColor="#9CA3AF"
-            multiline
-            textAlignVertical="top"
-          />
-          {reason.length > 0 && !reasonValid && (
-            <Text className="text-xs text-amber-600 mt-1">
-              Please add a little more detail (at least 10 characters).
-            </Text>
-          )}
-
-          <TouchableOpacity
-            className={`rounded-2xl py-4 items-center mt-6 ${isValid ? 'bg-primary-500' : 'bg-gray-200'}`}
-            onPress={() => {
-              if (!validateDates(fromDate, toDate)) return;
-              mutation.mutate();
+      <StepHeading title="Dates" />
+      <View style={styles.dates}>
+        <View style={styles.flex1}>
+          <DateField
+            appearance="system"
+            label="First day"
+            value={fromDate}
+            onChange={(v) => {
+              setFromDate(v);
+              if (v > toDate) setToDate(v);
             }}
-            disabled={!isValid || mutation.isPending}
-          >
-            {mutation.isPending ? (
-              <ActivityIndicator color="#fff" />
-            ) : (
-              <Text
-                className={`font-semibold text-base ${isValid ? 'text-white' : 'text-gray-400'}`}
-              >
-                Submit Request
-              </Text>
-            )}
-          </TouchableOpacity>
+            minimumDate={new Date()}
+            error={fromError}
+          />
         </View>
-      </ScrollView>
+        <View style={styles.flex1}>
+          <DateField
+            appearance="system"
+            label="Last day"
+            value={toDate}
+            onChange={setToDate}
+            minimumDate={new Date(fromDate)}
+            error={toError}
+          />
+        </View>
+      </View>
 
-      {/* Success modal/toast */}
-      <Modal visible={showSuccess} transparent animationType="fade">
-        <View className="flex-1 items-center justify-center bg-black/30">
-          <View className="bg-white rounded-2xl px-6 py-5 items-center shadow-lg">
-            <View className="w-12 h-12 rounded-full bg-green-100 items-center justify-center mb-2">
-              <Ionicons name="checkmark" size={26} color="#16A34A" />
-            </View>
-            <Text className="text-base font-semibold text-gray-900">Submitted</Text>
-            <Text className="text-xs text-gray-500 mt-1">Your leave request was sent</Text>
-          </View>
-        </View>
-      </Modal>
-    </SafeAreaView>
+      {summary ? (
+        <Card variant="tinted" tint={balanceOk ? 'info' : 'warning'} padding="md">
+          <Text variant="bodyStrong" accessibilityLiveRegion="polite">
+            {summary}
+          </Text>
+        </Card>
+      ) : null}
+
+      <TextField
+        label="Reason"
+        value={reason}
+        onChangeText={setReason}
+        placeholder="e.g. Family wedding in the village"
+        hint="Your supervisor reads this before approving."
+        maxLength={500}
+        multiline
+        lines={4}
+      />
+    </TaskActionFrame>
   );
 }
+
+const styles = StyleSheet.create({
+  dates: { flexDirection: 'row', gap: 12 },
+  flex1: { flex: 1 },
+});
