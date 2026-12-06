@@ -1,27 +1,38 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
 import { router } from 'expo-router';
-import { useEffect, useState, type ComponentProps } from 'react';
+import { Fragment, useEffect, useState, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  View,
-  TouchableOpacity,
-  ScrollView,
-  Alert,
-  Image,
-  Modal,
-  TextInput,
-  KeyboardAvoidingView,
-  Platform,
   ActivityIndicator,
+  Image,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Text } from '@marzi/ui-native';
-
-import { colors } from '@societyos/theme';
+import { radiusRoles, shadows } from '@marzi/tokens/native';
+import {
+  Banner,
+  Button,
+  Card,
+  ConfirmDialog,
+  Divider,
+  ListRow,
+  Tappable,
+  Text,
+  TextField,
+  TextLink,
+  useDesignSystem,
+  useToast,
+} from '@marzi/ui-native';
 
 import { api } from '../../src/lib/api';
 import { APP_VERSION_LABEL } from '../../src/lib/app-version';
@@ -31,7 +42,7 @@ import { uploadViaMedia } from '../../src/lib/photo-upload';
 import { codeInWords, designationLabel } from '../../src/lib/staff-labels';
 import { useAuthStore } from '../../src/store/auth.store';
 
-type QuickLinkIcon = ComponentProps<typeof Ionicons>['name'];
+type IconName = ComponentProps<typeof Ionicons>['name'];
 
 interface StaffProfile {
   employeeId?: string;
@@ -56,11 +67,20 @@ interface SalarySnapshot {
   period?: string;
 }
 
+const AVATAR = 64;
+const messageOf = (err: unknown, fallback: string) =>
+  err instanceof Error && err.message ? err.message : fallback;
+
 export default function StaffProfileScreen() {
   const { t } = useTranslation(undefined, { i18n: i18nInstance });
+  const ds = useDesignSystem();
+  const toast = useToast();
   const { user, clearAuth } = useAuthStore();
   const qc = useQueryClient();
   const [emergencyOpen, setEmergencyOpen] = useState(false);
+  const [confirmLogout, setConfirmLogout] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const { data: profile } = useQuery<StaffProfile>({
     queryKey: ['staff-profile'],
@@ -72,7 +92,9 @@ export default function StaffProfileScreen() {
     queryFn: async () => {
       try {
         return await api.get<EmergencyContact>('/staff/emergency-contact');
-      } catch {
+      } catch (err) {
+        // No contact saved yet answers 404; the card then offers "Add".
+        console.warn('[profile] emergency contact not loaded', err);
         return {};
       }
     },
@@ -84,17 +106,16 @@ export default function StaffProfileScreen() {
       try {
         const res = await api.get<SalarySnapshot[]>('/staff/salary');
         return res ?? [];
-      } catch {
+      } catch (err) {
+        console.warn('[profile] salary snapshot not loaded', err);
         return [];
       }
     },
   });
 
-  // Profile photo upload — goes through the Marzi /media proxy (same as
-  // resident-app document uploads). The previous self-signed S3 PUT was
-  // failing with 403 because the backend's IAM principal had no PutObject
-  // permission. The /media flow uses Marzi's S3 + presigned POST, which we
-  // know works.
+  // Profile photo upload, through the Marzi /media proxy (as resident
+  // document uploads). The self-signed S3 PUT failed with 403: the backend's
+  // IAM principal had no PutObject permission.
   const photoMutation = useMutation({
     mutationFn: async (uri: string) => {
       const compressed = await ImageManipulator.manipulateAsync(uri, [{ resize: { width: 600 } }], {
@@ -107,15 +128,22 @@ export default function StaffProfileScreen() {
         filename: 'profile.jpg',
       });
       if (!result.publicUrl) {
-        // Public uploads must come back with a CDN URL — if not, persisting
-        // an empty string would clear the photo.
+        // A public upload must come back with a CDN URL: saving an empty
+        // string would clear the photo.
         throw new Error('Upload did not return a public URL');
       }
       await api.post('/staff/profile/photo', { photoUrl: result.publicUrl });
       return result.publicUrl;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['staff-profile'] }),
-    onError: (err: any) => Alert.alert('Photo upload failed', err?.message ?? 'Try again'),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['staff-profile'] });
+      toast.show({ message: 'Photo updated', tone: 'success' });
+    },
+    onError: (err: unknown) =>
+      toast.show({
+        message: `Photo not updated. ${messageOf(err, 'Please try again.')}`,
+        tone: 'danger',
+      }),
   });
 
   const handlePhotoEdit = async () => {
@@ -126,51 +154,31 @@ export default function StaffProfileScreen() {
     if (!res.canceled && res.assets?.[0]) photoMutation.mutate(res.assets[0].uri);
   };
 
-  const handleLogout = () => {
-    Alert.alert('Logout', 'Are you sure you want to logout?', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Logout',
-        style: 'destructive',
-        onPress: async () => {
-          await clearAuth();
-          router.replace('/(auth)/society-select' as any);
-        },
-      },
-    ]);
+  const signOut = async () => {
+    setConfirmLogout(false);
+    await clearAuth();
+    router.replace('/(auth)/society-select' as never);
   };
 
-  const handleDeleteAccount = () => {
-    Alert.alert(
-      'Delete Account',
-      'This permanently deletes your account and personal data per DPDP Act. This cannot be undone.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
-            // Forget this phone's push token while the session still works.
-            await unregisterDeviceToken();
-            try {
-              await api.post('/auth/delete', {});
-            } catch (err: unknown) {
-              // This used to be swallowed: the user was signed out and told
-              // their account was deleted while it still existed (a DPDP and
-              // Play policy problem). Say so and keep them signed in.
-              Alert.alert(
-                'Account not deleted',
-                `${err instanceof Error ? err.message : 'Something went wrong.'} Your account still exists. Please try again, or ask your society office.`,
-              );
-              return;
-            }
-            // The server has ended the session along with the account.
-            await clearAuth({ revokeOnServer: false });
-            router.replace('/(auth)/society-select' as never);
-          },
-        },
-      ],
-    );
+  const deleteAccount = async () => {
+    setConfirmDelete(false);
+    setDeleteError(null);
+    // Forget this phone's push token while the session still works.
+    await unregisterDeviceToken();
+    try {
+      await api.post('/auth/delete', {});
+    } catch (err: unknown) {
+      // This used to be swallowed: the person was signed out and told the
+      // account was gone while it still existed (a DPDP and Play policy
+      // problem). Say so, next to the button, and keep them signed in.
+      setDeleteError(
+        `${messageOf(err, 'Something went wrong.')} Your account still exists. Please try again, or ask your society office.`,
+      );
+      return;
+    }
+    // The server has ended the session along with the account.
+    await clearAuth({ revokeOnServer: false });
+    router.replace('/(auth)/society-select' as never);
   };
 
   const initials = user?.name
@@ -184,207 +192,244 @@ export default function StaffProfileScreen() {
 
   const slip = latestSlip?.[0];
   const projected = slip?.netPay ?? 0;
-  const version = APP_VERSION_LABEL;
+  const designation = designationLabel(profile?.designation);
+  const onBand = ds.colors['primary-foreground'];
+  const onBandSoft = ds.colors['primary-band-foreground'];
+
+  const details: { label: string; value: string }[] = [
+    { label: t('profile.designation'), value: designation ?? '—' },
+    {
+      label: t('profile.team'),
+      value: profile?.team
+        ? t(`profile.departments.${profile.team}`, { defaultValue: codeInWords(profile.team) })
+        : '—',
+    },
+    { label: t('profile.phone'), value: user?.phone ?? '—' },
+    { label: t('profile.employeeId'), value: profile?.employeeId ?? '—' },
+    {
+      label: t('profile.joinedAt'),
+      value: profile?.joinedAt
+        ? new Date(profile.joinedAt).toLocaleDateString('en-IN', {
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric',
+          })
+        : '—',
+    },
+    { label: t('profile.society'), value: profile?.society?.name ?? '—' },
+  ];
+
+  const links: { icon: IconName; label: string; href: string }[] = [
+    { icon: 'folder-open-outline', label: t('profile.documents'), href: '/documents' },
+    { icon: 'cash-outline', label: t('profile.salarySlips'), href: '/salary' },
+    { icon: 'hand-left-outline', label: t('helpRequests.title'), href: '/help-requests' },
+    { icon: 'calendar-outline', label: t('leave.requestTitle'), href: '/leave/new' },
+    { icon: 'time-outline', label: t('leave.historyTitle'), href: '/leave/history' },
+    { icon: 'settings-outline', label: t('profile.settings'), href: '/settings' },
+    // SOS, moved here from the Home FAB: still one tap from a tab.
+    { icon: 'warning-outline', label: 'Emergency / SOS', href: '/sos' },
+    { icon: 'help-circle-outline', label: t('profile.help'), href: '/settings/help' },
+  ];
 
   return (
-    <SafeAreaView className="flex-1 bg-gray-50 dark:bg-gray-950">
+    <SafeAreaView
+      testID="staff-profile"
+      edges={['top']}
+      style={[styles.fill, { backgroundColor: ds.colors.background }]}
+    >
       <ScrollView showsVerticalScrollIndicator={false}>
-        {/* Header */}
-        <View className="bg-primary-500 dark:bg-primary-900 px-6 pt-6 pb-10">
-          <Text className="text-2xl font-heading text-white mb-6">{t('profile.title')}</Text>
-          <View className="flex-row items-center gap-4">
-            <TouchableOpacity onPress={handlePhotoEdit} className="relative">
-              <View className="w-16 h-16 rounded-full bg-white/20 items-center justify-center overflow-hidden">
+        {/* Who they are, on the maroon band. */}
+        <View
+          style={[
+            styles.band,
+            {
+              backgroundColor: ds.colors.primary,
+              paddingHorizontal: ds.sizes.screenPadding,
+              paddingTop: ds.sizes.sectionGap,
+              paddingBottom: ds.sizes.sectionGap * 2.5,
+              gap: ds.sizes.sectionGap,
+            },
+          ]}
+        >
+          <Text variant="title1" accessibilityRole="header" style={{ color: onBand }}>
+            {t('profile.title')}
+          </Text>
+          <View style={styles.row}>
+            <Tappable
+              onPress={() => void handlePhotoEdit()}
+              accessibilityRole="button"
+              accessibilityLabel="Change profile photo"
+              accessibilityState={{ busy: photoMutation.isPending }}
+              disabled={photoMutation.isPending}
+            >
+              <View style={[styles.avatar, { backgroundColor: onBandSoft }]}>
                 {profile?.photoUrl ? (
-                  <Image source={{ uri: profile.photoUrl }} style={{ width: 64, height: 64 }} />
+                  <Image
+                    source={{ uri: profile.photoUrl }}
+                    style={styles.avatarImage}
+                    accessibilityIgnoresInvertColors
+                  />
                 ) : (
-                  <Text className="text-white text-xl font-bold">{initials}</Text>
+                  <Text variant="title2" tone="primary">
+                    {initials}
+                  </Text>
                 )}
               </View>
-              <View className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-white items-center justify-center">
+              <View style={[styles.avatarBadge, shadows.card, { backgroundColor: onBand }]}>
                 {photoMutation.isPending ? (
-                  <ActivityIndicator size="small" color={colors.primary[500]} />
+                  <ActivityIndicator size="small" color={ds.colors['primary-ink']} />
                 ) : (
-                  <Ionicons name="pencil" size={12} color={colors.primary[500]} />
+                  <Ionicons name="camera" size={14} color={ds.colors['primary-ink']} />
                 )}
               </View>
-            </TouchableOpacity>
-            <View>
-              <Text className="text-white text-lg font-semibold">{user?.name ?? '—'}</Text>
-              {/* What they do — not the sign-in role ("STAFF" for everyone). */}
-              {designationLabel(profile?.designation) ? (
-                <Text className="text-primary-100 text-sm">
-                  {designationLabel(profile?.designation)}
+            </Tappable>
+            <View style={styles.flex1}>
+              <Text variant="title3" style={{ color: onBand }}>
+                {user?.name ?? '—'}
+              </Text>
+              {/* What they do, not the sign-in role ("STAFF" for everyone). */}
+              {designation ? (
+                <Text variant="body" style={{ color: onBandSoft }}>
+                  {designation}
                 </Text>
               ) : null}
             </View>
           </View>
         </View>
 
-        {/* Stats */}
-        <View className="px-6 -mt-4 mb-4">
-          <View className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm flex-row divide-x divide-gray-100 dark:divide-gray-800 border border-transparent dark:border-gray-800">
-            <StatCell label={t('profile.statPresentDays')} value={profile?.presentDays ?? '—'} />
-            <StatCell
-              label={t('profile.statLeaveBalance')}
-              value={`${profile?.leaveBalance ?? 0}d`}
-            />
-            <StatCell label={t('profile.statTasksDone')} value={profile?.tasksDone ?? '—'} />
-          </View>
-        </View>
-
-        {/* Earnings */}
-        <View className="mx-6 mb-4 rounded-2xl bg-primary-500 dark:bg-primary-600 p-5">
-          <Text className="text-primary-100 text-xs uppercase tracking-wider">
-            {t('profile.earnings')}
-          </Text>
-          <View className="flex-row justify-between items-end mt-2">
-            <View>
-              <Text className="text-white text-2xl font-heading">
-                ₹{(slip?.netPay ?? 0).toLocaleString('en-IN')}
-              </Text>
-              <Text className="text-primary-100 text-xs mt-1">
-                {slip?.period
-                  ? t('profile.latestPeriod', { period: slip.period })
-                  : t('profile.thisMonth')}
-              </Text>
-            </View>
-            <View>
-              <Text className="text-primary-100 text-xs">{t('profile.projectedPayout')}</Text>
-              <Text className="text-white text-base font-semibold mt-1">
-                ₹{projected.toLocaleString('en-IN')}
-              </Text>
-            </View>
-          </View>
-        </View>
-
-        {/* Details */}
-        <View className="mx-6 bg-white dark:bg-gray-900 rounded-2xl overflow-hidden mb-4 border border-transparent dark:border-gray-800">
-          <InfoRow
-            label={t('profile.designation')}
-            value={designationLabel(profile?.designation) ?? '—'}
-          />
-          <InfoRow
-            label={t('profile.team')}
-            value={
-              profile?.team
-                ? t(`profile.departments.${profile.team}`, {
-                    defaultValue: codeInWords(profile.team),
-                  })
-                : '—'
-            }
-          />
-          <InfoRow label={t('profile.phone')} value={user?.phone ?? '—'} />
-          <InfoRow label={t('profile.employeeId')} value={profile?.employeeId ?? '—'} />
-          <InfoRow
-            label={t('profile.joinedAt')}
-            value={
-              profile?.joinedAt
-                ? new Date(profile.joinedAt).toLocaleDateString('en-IN', {
-                    day: 'numeric',
-                    month: 'long',
-                    year: 'numeric',
-                  })
-                : '—'
-            }
-          />
-          <InfoRow label={t('profile.society')} value={profile?.society?.name ?? '—'} last />
-        </View>
-
-        {/* Emergency contact */}
-        <View className="mx-6 bg-white dark:bg-gray-900 rounded-2xl px-5 py-4 mb-4 shadow-sm border border-transparent dark:border-gray-800">
-          <View className="flex-row justify-between items-center">
-            <Text className="text-xs text-gray-400 dark:text-gray-500 uppercase tracking-wider">
-              {t('profile.emergencyContact')}
-            </Text>
-            <TouchableOpacity onPress={() => setEmergencyOpen(true)}>
-              <Text className="text-primary-500 dark:text-primary-400 text-sm font-semibold">
-                {emergency?.name ? t('common.edit') : t('profile.emergencyAdd')}
-              </Text>
-            </TouchableOpacity>
-          </View>
-          {emergency?.name ? (
-            <View className="mt-2">
-              <Text className="text-base font-semibold text-gray-900 dark:text-gray-100">
-                {emergency.name}
-              </Text>
-              <Text className="text-sm text-gray-500 dark:text-gray-400">
-                {emergency.phone ?? '—'} · {emergency.relation ?? '—'}
-              </Text>
-            </View>
-          ) : (
-            <Text className="text-sm text-gray-400 dark:text-gray-500 mt-2">
-              {t('profile.emergencyEmpty')}
-            </Text>
-          )}
-        </View>
-
-        {/* Quick links */}
-        <View className="mx-6 bg-white dark:bg-gray-900 rounded-2xl overflow-hidden mb-4 border border-transparent dark:border-gray-800">
-          <QuickLink
-            icon="folder-open-outline"
-            label={t('profile.documents')}
-            onPress={() => router.push('/documents' as any)}
-          />
-          <QuickLink
-            icon="cash-outline"
-            label={t('profile.salarySlips')}
-            onPress={() => router.push('/salary' as any)}
-          />
-          <QuickLink
-            icon="hand-left-outline"
-            label={t('helpRequests.title')}
-            onPress={() => router.push('/help-requests' as any)}
-          />
-          <QuickLink
-            icon="calendar-outline"
-            label={t('leave.requestTitle')}
-            onPress={() => router.push('/leave/new' as any)}
-          />
-          <QuickLink
-            icon="time-outline"
-            label={t('leave.historyTitle')}
-            onPress={() => router.push('/leave/history' as any)}
-          />
-          <QuickLink
-            icon="settings-outline"
-            label={t('profile.settings')}
-            onPress={() => router.push('/settings' as any)}
-          />
-          {/* SOS — moved here from the home FAB. Still one tap away. */}
-          <QuickLink
-            icon="warning-outline"
-            label="Emergency / SOS"
-            onPress={() => router.push('/sos' as any)}
-          />
-          <QuickLink
-            icon="help-circle-outline"
-            label={t('profile.help')}
-            onPress={() => router.push('/settings/help' as any)}
-            last
-          />
-        </View>
-
-        {/* Logout */}
-        <TouchableOpacity
-          className="mx-6 bg-red-50 dark:bg-red-950/40 rounded-2xl py-4 items-center mb-3 border border-transparent dark:border-red-900/50"
-          onPress={handleLogout}
+        <View
+          style={{
+            paddingHorizontal: ds.sizes.screenPadding,
+            paddingBottom: ds.sizes.sectionGap * 2,
+            gap: ds.sizes.sectionGap,
+            marginTop: -ds.sizes.sectionGap * 1.5,
+          }}
         >
-          <Text className="text-red-500 dark:text-red-400 font-semibold text-base">
+          {/* This month in three numbers. */}
+          <Card padding="none">
+            <View style={styles.statRow}>
+              <StatCell label={t('profile.statPresentDays')} value={profile?.presentDays ?? '—'} />
+              <View style={[styles.vrule, { backgroundColor: ds.colors.border }]} />
+              <StatCell
+                label={t('profile.statLeaveBalance')}
+                value={`${profile?.leaveBalance ?? 0}d`}
+              />
+              <View style={[styles.vrule, { backgroundColor: ds.colors.border }]} />
+              <StatCell label={t('profile.statTasksDone')} value={profile?.tasksDone ?? '—'} />
+            </View>
+          </Card>
+
+          {/* Earnings: display only. */}
+          <View
+            style={[
+              styles.earnings,
+              {
+                backgroundColor: ds.colors.primary,
+                borderRadius: radiusRoles.card,
+                padding: ds.sizes.cardPaddingLg,
+              },
+            ]}
+          >
+            <Text variant="overline" style={{ color: onBandSoft }}>
+              {t('profile.earnings')}
+            </Text>
+            <View style={styles.between}>
+              <View>
+                <Text variant="title2" style={[styles.tabular, { color: onBand }]}>
+                  ₹{(slip?.netPay ?? 0).toLocaleString('en-IN')}
+                </Text>
+                <Text variant="caption" style={{ color: onBandSoft }}>
+                  {slip?.period
+                    ? t('profile.latestPeriod', { period: slip.period })
+                    : t('profile.thisMonth')}
+                </Text>
+              </View>
+              <View style={styles.end}>
+                <Text variant="caption" style={{ color: onBandSoft }}>
+                  {t('profile.projectedPayout')}
+                </Text>
+                <Text variant="bodyStrong" style={[styles.tabular, { color: onBand }]}>
+                  ₹{projected.toLocaleString('en-IN')}
+                </Text>
+              </View>
+            </View>
+          </View>
+
+          {/* Details. */}
+          <Card padding="none">
+            {details.map((row, i) => (
+              <Fragment key={row.label}>
+                {i > 0 ? <Divider /> : null}
+                <InfoRow label={row.label} value={row.value} />
+              </Fragment>
+            ))}
+          </Card>
+
+          {/* Emergency contact. */}
+          <Card>
+            <View style={styles.between}>
+              <Text variant="overline" tone="muted">
+                {t('profile.emergencyContact')}
+              </Text>
+              <TextLink onPress={() => setEmergencyOpen(true)}>
+                {emergency?.name ? t('common.edit') : t('profile.emergencyAdd')}
+              </TextLink>
+            </View>
+            {emergency?.name ? (
+              <View style={styles.gapTight}>
+                <Text variant="bodyStrong">{emergency.name}</Text>
+                <Text variant="body" tone="muted">
+                  {emergency.phone ?? '—'} · {emergency.relation ?? '—'}
+                </Text>
+              </View>
+            ) : (
+              <Text variant="body" tone="muted" style={styles.gapTight}>
+                {t('profile.emergencyEmpty')}
+              </Text>
+            )}
+          </Card>
+
+          {/* Everything else. */}
+          <Card padding="none">
+            {links.map((link, i) => (
+              <Fragment key={link.href}>
+                {i > 0 ? <Divider /> : null}
+                <ListRow
+                  title={link.label}
+                  leading={<LinkIcon icon={link.icon} />}
+                  trailing="chevron"
+                  onPress={() => router.push(link.href as never)}
+                />
+              </Fragment>
+            ))}
+          </Card>
+
+          <Button
+            tone="outline"
+            size="lg"
+            fullWidth
+            icon="log-out-outline"
+            onPress={() => setConfirmLogout(true)}
+          >
             {t('profile.logout')}
-          </Text>
-        </TouchableOpacity>
+          </Button>
 
-        {/* Delete account */}
-        <TouchableOpacity className="mx-6 py-3 items-center mb-2" onPress={handleDeleteAccount}>
-          <Text className="text-red-400 dark:text-red-500/90 text-sm">
-            {t('profile.deleteAccount')}
-          </Text>
-        </TouchableOpacity>
+          <Tappable
+            onPress={() => setConfirmDelete(true)}
+            accessibilityRole="button"
+            accessibilityLabel={t('profile.deleteAccount')}
+            style={[styles.centred, { minHeight: ds.sizes.touchTarget }]}
+          >
+            <Text variant="body" tone="destructive">
+              {t('profile.deleteAccount')}
+            </Text>
+          </Tappable>
+          {deleteError ? (
+            <Banner tone="danger" title="Account not deleted" body={deleteError} />
+          ) : null}
 
-        <View className="items-center pb-8 pt-2">
-          <Text className="text-xs text-gray-400 dark:text-gray-500">
-            {t('profile.version')} {version} · Marzi Staff App
+          <Text variant="caption" tone="muted" style={styles.centredText}>
+            {t('profile.version')} {APP_VERSION_LABEL} · Marzi Staff App
           </Text>
         </View>
       </ScrollView>
@@ -393,7 +438,28 @@ export default function StaffProfileScreen() {
         visible={emergencyOpen}
         onClose={() => setEmergencyOpen(false)}
         initial={emergency ?? {}}
-        onSaved={() => qc.invalidateQueries({ queryKey: ['staff-emergency'] })}
+        onSaved={() => {
+          void qc.invalidateQueries({ queryKey: ['staff-emergency'] });
+          toast.show({ message: 'Emergency contact saved', tone: 'success' });
+        }}
+      />
+
+      <ConfirmDialog
+        visible={confirmLogout}
+        title="Sign out?"
+        body="To sign in again you will need your phone number and a new code."
+        confirmLabel="Sign out"
+        onConfirm={() => void signOut()}
+        onCancel={() => setConfirmLogout(false)}
+      />
+      <ConfirmDialog
+        visible={confirmDelete}
+        title="Delete your account?"
+        body="This permanently deletes your account and personal data, as the DPDP Act allows. It cannot be undone."
+        confirmLabel="Delete my account"
+        destructive
+        onConfirm={() => void deleteAccount()}
+        onCancel={() => setConfirmDelete(false)}
       />
     </SafeAreaView>
   );
@@ -401,46 +467,42 @@ export default function StaffProfileScreen() {
 
 function StatCell({ label, value }: { label: string; value: string | number }) {
   return (
-    <View className="flex-1 items-center py-4">
-      <Text className="text-xl font-bold text-gray-900 dark:text-gray-100">{value}</Text>
-      <Text className="text-xs text-gray-400 dark:text-gray-500 mt-0.5 text-center">{label}</Text>
+    <View accessible accessibilityLabel={`${label}: ${value}`} style={styles.statCell}>
+      <Text variant="title3" style={styles.tabular}>
+        {value}
+      </Text>
+      <Text variant="caption" tone="muted" style={styles.centredText}>
+        {label}
+      </Text>
     </View>
   );
 }
 
-function InfoRow({ label, value, last }: { label: string; value: string; last?: boolean }) {
+function InfoRow({ label, value }: { label: string; value: string }) {
+  const ds = useDesignSystem();
   return (
     <View
-      className={`flex-row justify-between items-center px-5 py-3.5 ${!last ? 'border-b border-gray-50 dark:border-gray-800' : ''}`}
+      style={[
+        styles.infoRow,
+        { paddingHorizontal: ds.sizes.cardPadding, minHeight: ds.sizes.listRowMinHeight },
+      ]}
     >
-      <Text className="text-sm text-gray-500 dark:text-gray-400">{label}</Text>
-      <Text className="text-sm font-medium text-gray-900 dark:text-gray-100">{value}</Text>
+      <Text variant="body" tone="muted">
+        {label}
+      </Text>
+      <Text variant="bodyStrong" style={styles.infoValue}>
+        {value}
+      </Text>
     </View>
   );
 }
 
-function QuickLink({
-  icon,
-  label,
-  onPress,
-  last,
-}: {
-  icon: QuickLinkIcon;
-  label: string;
-  onPress: () => void;
-  last?: boolean;
-}) {
+function LinkIcon({ icon }: { icon: IconName }) {
+  const ds = useDesignSystem();
   return (
-    <TouchableOpacity
-      onPress={onPress}
-      className={`px-5 py-4 flex-row items-center ${!last ? 'border-b border-gray-50 dark:border-gray-800' : ''}`}
-    >
-      <View className="w-8 h-8 rounded-full bg-primary-50 dark:bg-primary-900/50 items-center justify-center mr-3">
-        <Ionicons name={icon} size={16} color={colors.primary[500]} />
-      </View>
-      <Text className="flex-1 text-sm font-medium text-gray-900 dark:text-gray-100">{label}</Text>
-      <Ionicons name="chevron-forward" size={16} color="#9CA3AF" />
-    </TouchableOpacity>
+    <View style={[styles.linkIcon, { backgroundColor: ds.colors.band }]}>
+      <Ionicons name={icon} size={ds.sizes.iconSm} color={ds.colors['primary-ink']} />
+    </View>
   );
 }
 
@@ -455,21 +517,25 @@ function EmergencyContactSheet({
   initial: EmergencyContact;
   onSaved: () => void;
 }) {
+  const ds = useDesignSystem();
+  const insets = useSafeAreaInsets();
   const [name, setName] = useState(initial.name ?? '');
   const [phone, setPhone] = useState(initial.phone ?? '');
   const [relation, setRelation] = useState(initial.relation ?? '');
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   // The sheet mounts with the screen, usually before the saved contact has
   // loaded, so its first values are empty. Fill the fields each time it opens:
   // "Edit" shows the saved contact, and Save can never write a blank form over
-  // it. Only on open — a refetch never overwrites what is being typed, and
+  // it. Only on open: a refetch never overwrites what is being typed, and
   // Cancel drops unsaved edits.
   useEffect(() => {
     if (!visible) return;
     setName(initial.name ?? '');
     setPhone(initial.phone ?? '');
     setRelation(initial.relation ?? '');
+    setError(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- refill on open only (see above)
   }, [visible]);
 
@@ -477,12 +543,13 @@ function EmergencyContactSheet({
 
   const save = async () => {
     setSaving(true);
+    setError(null);
     try {
       await api.put('/staff/emergency-contact', { name, phone, relation });
       onSaved();
       onClose();
-    } catch (err: any) {
-      Alert.alert('Save failed', err?.message ?? 'Try again');
+    } catch (err: unknown) {
+      setError(messageOf(err, 'Please try again.'));
     } finally {
       setSaving(false);
     }
@@ -492,61 +559,119 @@ function EmergencyContactSheet({
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' }}
+        style={styles.sheetFrame}
       >
-        <View className="bg-white dark:bg-gray-900 rounded-t-3xl p-6">
-          <Text className="text-lg font-heading text-gray-900 dark:text-gray-100 mb-4">
-            Emergency Contact
+        <Pressable
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          onPress={onClose}
+          style={[styles.fill, { backgroundColor: `${ds.colors.scrim}80` }]}
+        />
+        <View
+          accessibilityViewIsModal
+          style={[
+            shadows.sheet,
+            {
+              backgroundColor: ds.colors.card,
+              borderTopLeftRadius: radiusRoles.sheet,
+              borderTopRightRadius: radiusRoles.sheet,
+              padding: ds.sizes.screenPadding,
+              paddingBottom: insets.bottom + ds.sizes.sectionGap,
+              gap: ds.sizes.sectionGap,
+            },
+          ]}
+        >
+          <Text variant="title3" accessibilityRole="header">
+            Emergency contact
           </Text>
-          <Text className="text-xs text-gray-500 dark:text-gray-400 mb-1">Name</Text>
-          <TextInput
-            className="bg-gray-100 dark:bg-gray-800 rounded-xl px-4 py-3 mb-3 text-gray-900 dark:text-gray-100"
-            value={name}
-            onChangeText={setName}
-            placeholder="Full name"
-            placeholderTextColor="#9CA3AF"
-          />
-          <Text className="text-xs text-gray-500 dark:text-gray-400 mb-1">Phone</Text>
-          <TextInput
-            className="bg-gray-100 dark:bg-gray-800 rounded-xl px-4 py-3 mb-3 text-gray-900 dark:text-gray-100"
+          <TextField label="Name" value={name} onChangeText={setName} placeholder="Full name" />
+          <TextField
+            label="Phone"
             value={phone}
             onChangeText={setPhone}
             keyboardType="phone-pad"
+            autoComplete="tel"
             placeholder="Phone number"
-            placeholderTextColor="#9CA3AF"
           />
-          <Text className="text-xs text-gray-500 dark:text-gray-400 mb-1">Relation</Text>
-          <TextInput
-            className="bg-gray-100 dark:bg-gray-800 rounded-xl px-4 py-3 mb-5 text-gray-900 dark:text-gray-100"
+          <TextField
+            label="Relation"
             value={relation}
             onChangeText={setRelation}
             placeholder="Spouse, parent…"
-            placeholderTextColor="#9CA3AF"
           />
-          <View className="flex-row gap-3">
-            <TouchableOpacity
-              className="flex-1 bg-gray-100 dark:bg-gray-800 rounded-full py-3 items-center"
-              onPress={onClose}
-            >
-              <Text className="text-gray-700 dark:text-gray-200 font-semibold">Cancel</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              className={`flex-1 bg-primary-500 dark:bg-primary-600 rounded-full py-3 items-center ${canSave ? '' : 'opacity-50'}`}
-              onPress={save}
-              disabled={saving || !canSave}
-              accessibilityRole="button"
-              accessibilityLabel="Save emergency contact"
-              accessibilityState={{ disabled: saving || !canSave, busy: saving }}
-            >
-              {saving ? (
-                <ActivityIndicator color="#fff" />
-              ) : (
-                <Text className="text-white font-semibold">Save</Text>
-              )}
-            </TouchableOpacity>
+          {error ? <Banner tone="danger" title="Not saved" body={error} /> : null}
+          <View style={styles.row}>
+            <View style={styles.flex1}>
+              <Button tone="outline" fullWidth onPress={onClose}>
+                Cancel
+              </Button>
+            </View>
+            <View style={styles.flex1}>
+              <Button
+                fullWidth
+                onPress={() => void save()}
+                disabled={!canSave}
+                loading={saving}
+                accessibilityLabel="Save emergency contact"
+              >
+                Save
+              </Button>
+            </View>
           </View>
         </View>
       </KeyboardAvoidingView>
     </Modal>
   );
 }
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  flex1: { flex: 1 },
+  band: { borderBottomLeftRadius: radiusRoles.panel, borderBottomRightRadius: radiusRoles.panel },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  end: { alignItems: 'flex-end' },
+  centred: { alignItems: 'center', justifyContent: 'center' },
+  centredText: { textAlign: 'center' },
+  gapTight: { gap: 2, marginTop: 8 },
+  tabular: { fontVariant: ['tabular-nums'] },
+  avatar: {
+    width: AVATAR,
+    height: AVATAR,
+    borderRadius: AVATAR / 2,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarImage: { width: AVATAR, height: AVATAR },
+  avatarBadge: {
+    position: 'absolute',
+    right: -2,
+    bottom: -2,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  statRow: { flexDirection: 'row', alignItems: 'stretch' },
+  statCell: { flex: 1, alignItems: 'center', paddingVertical: 16, paddingHorizontal: 4, gap: 2 },
+  vrule: { width: StyleSheet.hairlineWidth, marginVertical: 12 },
+  earnings: { gap: 8 },
+  infoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 16,
+    paddingVertical: 10,
+  },
+  infoValue: { flexShrink: 1, textAlign: 'right' },
+  linkIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sheetFrame: { flex: 1, justifyContent: 'flex-end' },
+});
