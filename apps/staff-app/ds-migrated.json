@@ -11,6 +11,7 @@
     "src/components/NetworkBanner.tsx",
     "src/components/attendance/**",
     "src/components/community/**",
+    "src/components/ui/AppHeader.tsx",
     "src/components/ui/PinDots.tsx",
     "src/constants/**",
     "src/contexts/**",

@@ -28,7 +28,20 @@ export function IconButton({
   const ds = useDesignSystem();
   const target = size === 'lg' ? ds.sizes.touchTargetLg : ds.sizes.touchTarget;
   const filled = tone === 'primary';
-  const color = filled ? ds.colors['primary-foreground'] : ds.colors.foreground;
+  // `inverse` sits on a maroon band: the website's ivory circle, maroon glyph.
+  const inverse = tone === 'inverse';
+  let color: string = ds.colors.foreground;
+  let fill: string = NO_FILL;
+  let pressedFill: string = ds.colors.muted;
+  if (filled) {
+    color = ds.colors['primary-foreground'];
+    fill = ds.colors.primary;
+    pressedFill = ds.colors.primary;
+  } else if (inverse) {
+    color = ds.colors['primary-ink'];
+    fill = ds.colors.background;
+    pressedFill = ds.colors.band;
+  }
   return (
     <Tappable
       testID={testID}
@@ -44,14 +57,11 @@ export function IconButton({
           minWidth: target,
           minHeight: target,
           borderRadius: radiusRoles.pill,
-          backgroundColor: filled ? ds.colors.primary : NO_FILL,
+          backgroundColor: fill,
           opacity: disabled ? 0.4 : 1,
         },
       ]}
-      pressedStyle={[
-        styles.pressed,
-        { backgroundColor: filled ? ds.colors.primary : ds.colors.muted },
-      ]}
+      pressedStyle={[styles.pressed, { backgroundColor: pressedFill }]}
     >
       <Ionicons
         name={icon as ComponentProps<typeof Ionicons>['name']}

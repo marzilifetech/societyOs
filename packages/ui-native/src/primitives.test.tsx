@@ -77,6 +77,26 @@ describe('IconButton', () => {
     expect(styleOf('d').minHeight).toBeGreaterThanOrEqual(48);
     expect(styleOf('s').minHeight).toBeGreaterThanOrEqual(56);
   });
+
+  it.each(['light', 'dark'] as const)(
+    'on a maroon band (inverse) is the ivory circle with a maroon glyph, as on the website (%s)',
+    (scheme) => {
+      const p = palettes[scheme];
+      const { UNSAFE_getByProps } = render(
+        <TokensProvider scheme={scheme}>
+          <IconButton
+            testID="inv"
+            tone="inverse"
+            icon="chevron-back"
+            accessibilityLabel="Go back"
+            onPress={jest.fn()}
+          />
+        </TokensProvider>,
+      );
+      expect(styleOf('inv').backgroundColor).toBe(p.background);
+      expect(UNSAFE_getByProps({ name: 'chevron-back' }).props.color).toBe(p['primary-ink']);
+    },
+  );
 });
 
 describe('TextLink', () => {
