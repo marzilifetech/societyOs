@@ -2,9 +2,9 @@ import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps, ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { plural } from '@marzi/ui-core';
-import { Button, Card, StatusChip, Tappable, Text, useDesignSystem } from '@marzi/ui-native';
+import { Card, Tappable, Text, useDesignSystem } from '@marzi/ui-native';
 
+import { EventActions, EventPlaces } from './EventBooking';
 import { eventCategoryMeta, type SocietyEvent } from '../../lib/events';
 import { eventWhen } from '../../lib/marzi-events';
 
@@ -40,87 +40,6 @@ function Detail({ icon, children }: { icon: IoniconName; children: ReactNode }) 
   );
 }
 
-function placesLabel(taken: number, capacity: number): string {
-  if (taken < capacity) return `${taken} of ${plural(capacity, 'place')} taken`;
-  return capacity === 1 ? 'The only place is taken' : `All ${capacity} places are taken`;
-}
-
-function Places({ taken, capacity }: { taken: number; capacity: number }) {
-  const ds = useDesignSystem();
-  const full = taken >= capacity;
-  const label = placesLabel(taken, capacity);
-  return (
-    <View style={styles.places}>
-      <Text variant="label" tone="muted">
-        {label}
-      </Text>
-      {/* The words above say it; the bar is for the eye only. */}
-      <View
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        style={[styles.track, { backgroundColor: ds.colors.muted }]}
-      >
-        <View
-          style={[
-            styles.fill,
-            {
-              width: `${Math.min(100, (taken / capacity) * 100)}%`,
-              backgroundColor: full ? ds.tones.warning.ink : ds.colors.primary,
-            },
-          ]}
-        />
-      </View>
-    </View>
-  );
-}
-
-type ActionsProps = Pick<Props, 'event' | 'busy' | 'onRegister' | 'onCancel'> & {
-  full: boolean;
-};
-
-/** The one thing the resident can do: register, join the waitlist, or give the place up. */
-function Actions({ event, full, busy, onRegister, onCancel }: ActionsProps) {
-  const status = event.myRegistration?.status ?? null;
-  if (status === 'REGISTERED' || status === 'WAITLISTED') {
-    const registered = status === 'REGISTERED';
-    return (
-      <View style={styles.actions}>
-        <StatusChip tone={registered ? 'success' : 'warning'}>
-          {registered ? 'You’re registered' : 'On the waitlist'}
-        </StatusChip>
-        <Button
-          tone="outline"
-          size="sm"
-          onPress={onCancel}
-          disabled={busy}
-          accessibilityLabel={
-            registered
-              ? `Cancel registration for ${event.title}`
-              : `Leave the waitlist for ${event.title}`
-          }
-        >
-          {registered ? 'Cancel' : 'Leave'}
-        </Button>
-      </View>
-    );
-  }
-  // Full is not closed: the server puts the resident on the waitlist.
-  return (
-    <Button
-      tone={full ? 'outline' : 'primary'}
-      fullWidth
-      onPress={onRegister}
-      loading={busy}
-      disabled={busy}
-      accessibilityLabel={
-        full ? `Join the waitlist for ${event.title}` : `Register for ${event.title}`
-      }
-    >
-      {full ? 'Join the waitlist' : 'Register'}
-    </Button>
-  );
-}
-
 /**
  * One society event on the Events tab: what, when, where, how full, and the
  * one thing the resident can do about it. The header opens the event; the
@@ -131,9 +50,7 @@ export function SocietyEventCard({ event, past, busy, onOpen, onRegister, onCanc
   const meta = eventCategoryMeta(event.category);
   const tint = ds.tones[meta.tint];
   const when = eventWhen(event.eventDate);
-  const taken = event.registrationCount ?? 0;
   const capacity = event.capacity ?? null;
-  const full = capacity != null && taken >= capacity;
 
   return (
     <Card padding="lg" testID={`event-${event.id}`}>
@@ -190,17 +107,11 @@ export function SocietyEventCard({ event, past, busy, onOpen, onRegister, onCanc
         </View>
 
         {capacity != null && capacity > 0 && !past ? (
-          <Places taken={taken} capacity={capacity} />
+          <EventPlaces taken={event.registrationCount ?? 0} capacity={capacity} />
         ) : null}
 
         {past ? null : (
-          <Actions
-            event={event}
-            full={full}
-            busy={busy}
-            onRegister={onRegister}
-            onCancel={onCancel}
-          />
+          <EventActions event={event} busy={busy} onRegister={onRegister} onCancel={onCancel} />
         )}
       </View>
     </Card>
@@ -215,13 +126,4 @@ const styles = StyleSheet.create({
   details: { gap: 6 },
   detail: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   detailText: { flex: 1 },
-  places: { gap: 6 },
-  track: { height: 6, borderRadius: 9999, overflow: 'hidden' },
-  fill: { height: '100%', borderRadius: 9999 },
-  actions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
 });

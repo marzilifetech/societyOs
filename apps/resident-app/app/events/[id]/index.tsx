@@ -1,282 +1,236 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { View, ScrollView, ActivityIndicator, Alert } from 'react-native';
+import { useState, type ComponentProps, type ReactNode } from 'react';
+import { Alert, StyleSheet, View } from 'react-native';
 
-import { palette, tones } from '@marzi/tokens/native';
-import { Text } from '@marzi/ui-native';
-
-import { ErrorCard } from '../../../src/components/ErrorCard';
+import { STATE_COPY } from '@marzi/ui-core';
 import {
+  Banner,
+  Button,
+  Card,
+  ErrorState,
+  Screen,
   ScreenHeader,
-  Display,
-  RoundCard,
-  PillButton,
-  IconCircle,
-  StatusPill,
-  rd,
-} from '../../../src/components/ui';
-import { useTheme } from '../../../src/hooks/useTheme';
+  Skeleton,
+  Text,
+  useDesignSystem,
+} from '@marzi/ui-native';
+
+import {
+  EventActions,
+  EventPlaces,
+  LeaveEventDialog,
+} from '../../../src/components/events/EventBooking';
 import { api } from '../../../src/lib/api';
-import { eventCategoryMeta } from '../../../src/lib/events';
+import { eventCategoryMeta, type SocietyEvent } from '../../../src/lib/events';
+import { eventLongDate } from '../../../src/lib/marzi-events';
 
-type IoniconName = keyof typeof Ionicons.glyphMap;
+type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
-// Category chips reuse the StatusPill soft-tone vocabulary (see events/index).
-type EventRegistration = { status: 'REGISTERED' | 'WAITLISTED' };
+function Fact({ icon, label, children }: { icon: IoniconName; label: string; children: string }) {
+  const ds = useDesignSystem();
+  return (
+    <View style={styles.fact}>
+      <Ionicons
+        name={icon}
+        size={ds.sizes.iconMd}
+        color={ds.colors['muted-foreground']}
+        accessibilityElementsHidden
+        importantForAccessibility="no"
+      />
+      <View style={styles.factText}>
+        <Text variant="label" tone="muted">
+          {label}
+        </Text>
+        <Text variant="bodyStrong">{children}</Text>
+      </View>
+    </View>
+  );
+}
 
-type ResidentEvent = {
-  id: string;
-  title: string;
-  description?: string;
-  category: string;
-  eventDate: string;
-  eventTime?: string;
-  venue?: string;
-  capacity?: number;
-  registrationCount?: number;
-  myRegistration?: EventRegistration | null;
-};
-
+/**
+ * One society event: what, when (in India time), where, how full, what it is
+ * about, and the one thing to do about it. Once it is over, someone who went
+ * is asked for feedback.
+ */
 export default function EventDetailScreen() {
-  const t = useTheme();
+  const ds = useDesignSystem();
   const { id } = useLocalSearchParams<{ id: string }>();
   const qc = useQueryClient();
+  const [leaving, setLeaving] = useState<SocietyEvent | null>(null);
 
-  const {
-    data: event,
-    isLoading,
-    isError,
-    refetch,
-  } = useQuery<ResidentEvent>({
+  const query = useQuery<SocietyEvent>({
     queryKey: ['event', id],
-    queryFn: () => api.get<ResidentEvent>(`/events/${id}`),
+    queryFn: () => api.get<SocietyEvent>(`/events/${id}`),
     enabled: !!id,
   });
 
-  const registerMutation = useMutation<void, Error>({
+  const refresh = () => {
+    void qc.invalidateQueries({ queryKey: ['event', id] });
+    void qc.invalidateQueries({ queryKey: ['events'] });
+  };
+
+  const register = useMutation<void, Error>({
     mutationFn: () => api.post<void>(`/events/${id}/register`, {}),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['event', id] });
-      qc.invalidateQueries({ queryKey: ['events'] });
-    },
-    onError: (err) => Alert.alert('Error', err.message),
+    onSuccess: refresh,
+    onError: (err) => Alert.alert('Couldn’t register you', err.message),
   });
 
-  const cancelMutation = useMutation<void, Error>({
+  const cancel = useMutation<void, Error>({
     mutationFn: () => api.patch<void>(`/events/${id}/cancel-registration`, {}),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['event', id] });
-      qc.invalidateQueries({ queryKey: ['events'] });
-    },
-    onError: (err) => Alert.alert('Error', err.message),
+    onSuccess: refresh,
+    onError: (err) => Alert.alert('Couldn’t cancel', err.message),
   });
 
-  if (!event && (isError || !id)) {
+  // Opened from a notification there is nothing to go back to.
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)/events'));
+  const header = <ScreenHeader title="Event" onBack={goBack} />;
+
+  // Only a first load that failed replaces the page; a failed refresh keeps
+  // what is on screen under a banner.
+  if (!query.data) {
+    if (query.isPending && id) {
+      return (
+        <Screen header={header}>
+          <Skeleton width="80%" height={ds.sizes.iconXl} />
+          <Skeleton width="100%" height={ds.sizes.listRowMinHeight * 2} />
+          <Skeleton width="100%" height={ds.sizes.controlHeight} radius={9999} />
+        </Screen>
+      );
+    }
     return (
-      <View style={{ flex: 1, backgroundColor: palette.background }}>
-        <ScreenHeader title="Event Details" />
-        <ErrorCard
-          message="This event couldn't be loaded. Please try again."
-          onRetry={id ? () => refetch() : undefined}
-        />
-      </View>
+      <Screen header={header}>
+        <ErrorState onRetry={id ? () => void query.refetch() : undefined} />
+      </Screen>
     );
   }
 
-  if (isLoading || !event) {
-    return (
-      <View style={{ flex: 1, backgroundColor: palette.background }}>
-        <ScreenHeader title="Event Details" />
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator color={t.accentPrimary} />
-        </View>
-      </View>
-    );
-  }
-
+  const event = query.data;
   const meta = eventCategoryMeta(event.category);
-  const registered = event.myRegistration?.status === 'REGISTERED';
-  const waitlisted = event.myRegistration?.status === 'WAITLISTED';
-  const full =
-    !!event.capacity &&
-    (event.registrationCount ?? 0) >= event.capacity &&
-    !registered &&
-    !waitlisted;
-  const eventDate = new Date(event.eventDate);
-  const isPast = eventDate < new Date();
+  const tint = ds.tones[meta.tint];
+  const when = eventLongDate(event.eventDate);
+  const past = new Date(event.eventDate) < new Date();
+  const capacity = event.capacity ?? null;
+
+  let closing: ReactNode;
+  if (!past) {
+    closing = (
+      <EventActions
+        event={event}
+        busy={register.isPending || cancel.isPending}
+        onRegister={() => register.mutate()}
+        onCancel={() => setLeaving(event)}
+      />
+    );
+  } else if (event.myRegistration?.status === 'REGISTERED') {
+    closing = (
+      <>
+        <Text variant="body" tone="muted">
+          This event is over. How was it?
+        </Text>
+        <Button fullWidth onPress={() => router.push(`/events/${event.id}/feedback`)}>
+          Give feedback
+        </Button>
+      </>
+    );
+  } else {
+    closing = (
+      <Text variant="body" tone="muted">
+        This event is over.
+      </Text>
+    );
+  }
 
   return (
-    <View style={{ flex: 1, backgroundColor: palette.background }}>
-      <ScreenHeader title="Event Details" />
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{
-          paddingHorizontal: t.screenPadding,
-          paddingTop: 8,
-          paddingBottom: 40,
-        }}
-      >
-        {/* Title */}
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start', marginBottom: 20 }}>
-          <IconCircle size={56} bg={meta.iconBg}>
-            <Ionicons name={meta.icon as IoniconName} size={26} color={rd.ink} />
-          </IconCircle>
-          <View style={{ flex: 1, marginLeft: 14 }}>
-            <StatusPill label={meta.label} tone={meta.tone} />
-            <Display size="md" style={{ marginTop: 8 }}>
-              {event.title}
-            </Display>
-          </View>
-        </View>
+    <Screen
+      header={header}
+      onRefresh={() => void query.refetch()}
+      refreshing={query.isRefetching && !register.isPending && !cancel.isPending}
+    >
+      {query.isError ? (
+        <Banner
+          tone="warning"
+          title={STATE_COPY.stale}
+          action={{ label: STATE_COPY.retry, onPress: () => void query.refetch() }}
+        />
+      ) : null}
 
-        {/* Key facts */}
-        <RoundCard tone="white" padding={t.cardPaddingLg} style={{ marginBottom: 16 }}>
-          <View style={{ gap: 14 }}>
-            <FactRow
-              icon="calendar-outline"
-              label="Date"
-              value={eventDate.toLocaleDateString('en-IN', {
-                weekday: 'long',
-                day: 'numeric',
-                month: 'long',
-                year: 'numeric',
-              })}
-            />
-            {event.eventTime ? (
-              <FactRow icon="time-outline" label="Time" value={event.eventTime} />
-            ) : null}
-            {event.venue ? (
-              <FactRow icon="location-outline" label="Venue" value={event.venue} />
-            ) : null}
-            {event.capacity ? (
-              <FactRow
-                icon="people-outline"
-                label="Capacity"
-                value={`${event.registrationCount ?? 0} / ${event.capacity} registered`}
-              />
-            ) : null}
-          </View>
-        </RoundCard>
-
-        {event.capacity && (
-          <View style={{ marginBottom: 16 }}>
-            <View
-              style={{
-                height: 8,
-                backgroundColor: rd.inkSoft,
-                borderRadius: rd.radiusPill,
-                overflow: 'hidden',
-              }}
-            >
-              <View
-                style={{
-                  height: '100%',
-                  backgroundColor: t.accentPrimary,
-                  borderRadius: rd.radiusPill,
-                  width: `${Math.min(100, ((event.registrationCount ?? 0) / event.capacity) * 100)}%`,
-                }}
-              />
-            </View>
-          </View>
-        )}
-
-        {event.description && (
-          <RoundCard tone="gray" padding={t.cardPaddingLg} style={{ marginBottom: 16 }}>
-            <Text
-              style={{
-                fontSize: t.fontXs,
-                color: t.textMuted,
-                textTransform: 'uppercase',
-                letterSpacing: 1,
-                marginBottom: 8,
-              }}
-            >
-              About
-            </Text>
-            <Text
-              style={{
-                fontSize: t.fontBase,
-                color: t.textSecondary,
-                lineHeight: t.fontBase * t.lineHeightBase,
-              }}
-            >
-              {event.description}
-            </Text>
-          </RoundCard>
-        )}
-
-        {!isPast && (
-          <View style={{ gap: 12 }}>
-            {registered && (
-              <>
-                <RoundCard tone="green" padding={t.cardPadding} style={{ alignItems: 'center' }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <Ionicons name="checkmark-circle" size={18} color={rd.green} />
-                    <Text
-                      style={{ color: tones.success.ink, fontSize: t.fontBase, fontWeight: '600' }}
-                    >
-                      You're registered
-                    </Text>
-                  </View>
-                </RoundCard>
-                <PillButton
-                  label="Cancel Registration"
-                  tone="light"
-                  onPress={() => cancelMutation.mutate()}
-                  disabled={cancelMutation.isPending}
-                  loading={cancelMutation.isPending}
-                />
-              </>
-            )}
-            {waitlisted && (
-              <View
-                style={{
-                  backgroundColor: rd.amberSoft,
-                  borderRadius: rd.radiusCard,
-                  paddingVertical: 16,
-                  alignItems: 'center',
-                }}
-              >
-                <Text style={{ color: rd.amberInk, fontSize: t.fontBase, fontWeight: '600' }}>
-                  You're on the waitlist
-                </Text>
-              </View>
-            )}
-            {!registered && !waitlisted && (
-              <PillButton
-                label={full ? 'Event Full' : 'Register'}
-                tone={full ? 'light' : 'dark'}
-                onPress={() => registerMutation.mutate()}
-                disabled={full || registerMutation.isPending}
-                loading={registerMutation.isPending}
-              />
-            )}
-          </View>
-        )}
-
-        {isPast && registered && (
-          <PillButton
-            label="Give Feedback"
-            tone="dark"
-            onPress={() => router.push(`/events/${id}/feedback` as any)}
-            style={{ marginTop: 8 }}
+      <View style={styles.title}>
+        <View
+          style={[
+            styles.icon,
+            {
+              width: ds.sizes.touchTargetLg,
+              height: ds.sizes.touchTargetLg,
+              backgroundColor: tint.surface,
+            },
+          ]}
+        >
+          <Ionicons
+            name={meta.icon as IoniconName}
+            size={ds.sizes.iconLg}
+            color={tint.ink}
+            accessibilityElementsHidden
+            importantForAccessibility="no"
           />
-        )}
-      </ScrollView>
-    </View>
+        </View>
+        <View style={styles.titleText}>
+          <Text variant="overline" tone="muted">
+            {meta.label}
+          </Text>
+          <Text variant="title1" accessibilityRole="header">
+            {event.title}
+          </Text>
+        </View>
+      </View>
+
+      <Card padding="lg">
+        <View style={{ gap: ds.sizes.sectionGap }}>
+          {when ? (
+            <Fact icon="calendar-outline" label="When">
+              {when}
+            </Fact>
+          ) : null}
+          {event.venue ? (
+            <Fact icon="location-outline" label="Where">
+              {event.venue}
+            </Fact>
+          ) : null}
+          {capacity != null && capacity > 0 && !past ? (
+            <EventPlaces taken={event.registrationCount ?? 0} capacity={capacity} />
+          ) : null}
+        </View>
+      </Card>
+
+      {event.description ? (
+        <View style={styles.about}>
+          <Text variant="title3" accessibilityRole="header">
+            About
+          </Text>
+          <Text variant="body">{event.description}</Text>
+        </View>
+      ) : null}
+
+      {closing}
+
+      <LeaveEventDialog
+        event={leaving}
+        onConfirm={() => {
+          cancel.mutate();
+          setLeaving(null);
+        }}
+        onCancel={() => setLeaving(null)}
+      />
+    </Screen>
   );
 }
 
-function FactRow({ icon, label, value }: { icon: IoniconName; label: string; value: string }) {
-  const t = useTheme();
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
-      <Ionicons name={icon} size={16} color={t.textMuted} style={{ marginTop: 2 }} />
-      <View style={{ marginLeft: 10, flex: 1 }}>
-        <Text style={{ fontSize: t.fontXs, color: t.textMuted, marginBottom: 1 }}>{label}</Text>
-        <Text style={{ fontSize: t.fontSm, fontWeight: '600', color: t.textPrimary }}>{value}</Text>
-      </View>
-    </View>
-  );
-}
+const styles = StyleSheet.create({
+  title: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  icon: { borderRadius: 9999, alignItems: 'center', justifyContent: 'center' },
+  titleText: { flex: 1, gap: 4 },
+  fact: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  factText: { flex: 1, gap: 2 },
+  about: { gap: 8 },
+});

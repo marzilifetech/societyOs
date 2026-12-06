@@ -6,7 +6,6 @@ import { Alert, RefreshControl, SectionList, StyleSheet, View } from 'react-nati
 import { STATE_COPY } from '@marzi/ui-core';
 import {
   Banner,
-  ConfirmDialog,
   EmptyState,
   ErrorState,
   Screen,
@@ -16,6 +15,7 @@ import {
   useDesignSystem,
 } from '@marzi/ui-native';
 
+import { LeaveEventDialog } from '../../src/components/events/EventBooking';
 import { SocietyEventCard } from '../../src/components/events/SocietyEventCard';
 import { api } from '../../src/lib/api';
 import { splitEvents, type SocietyEvent } from '../../src/lib/events';
@@ -118,7 +118,6 @@ export default function EventsScreen() {
     ...(past.length > 0 ? [{ key: 'past', title: 'Past events', data: past }] : []),
   ];
   const busyId = (m: typeof register) => (m.isPending ? m.variables : undefined);
-  const registered = leaving?.myRegistration?.status === 'REGISTERED';
 
   return (
     <Screen header={header} scroll={false} padded={false}>
@@ -182,19 +181,10 @@ export default function EventsScreen() {
           />
         }
       />
-      <ConfirmDialog
-        visible={leaving != null}
-        title={registered ? 'Give up your place?' : 'Leave the waitlist?'}
-        body={
-          registered
-            ? 'If others are waiting, the next person on the waitlist gets it.'
-            : 'You won’t get a place if one opens up.'
-        }
-        confirmLabel={registered ? 'Give up my place' : 'Leave the waitlist'}
-        cancelLabel={registered ? 'Keep my place' : 'Stay on it'}
-        destructive
-        onConfirm={() => {
-          if (leaving) cancel.mutate(leaving.id);
+      <LeaveEventDialog
+        event={leaving}
+        onConfirm={(e) => {
+          cancel.mutate(e.id);
           setLeaving(null);
         }}
         onCancel={() => setLeaving(null)}
