@@ -17,6 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { palette, tones } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
+import { deliveryPartnerLabel } from '../utils/visitor';
 import { Tappable } from './ui/Tappable';
 import { api } from '../lib/api';
 
@@ -116,9 +117,11 @@ export function DeliveryApprovalModal({
               )}
             </View>
 
-            {payload.deliveryPartner ? (
+            {deliveryPartnerLabel(payload.deliveryPartner) ? (
               <View style={styles.partnerPill}>
-                <Text style={styles.partnerText}>{payload.deliveryPartner.toUpperCase()}</Text>
+                <Text style={styles.partnerText}>
+                  {deliveryPartnerLabel(payload.deliveryPartner)?.toUpperCase()}
+                </Text>
               </View>
             ) : null}
             <Text style={styles.name} numberOfLines={1}>

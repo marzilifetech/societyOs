@@ -9,20 +9,12 @@ import { palette, tones } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { ErrorCard } from '../../src/components/ErrorCard';
-import { StatusPill, type RdStatusTone } from '../../src/components/ui';
+import { StatusPill } from '../../src/components/ui';
 import { useTheme } from '../../src/hooks/useTheme';
 import { api } from '../../src/lib/api';
-import { isGatePassUsable } from '../../src/utils/visitor';
+import { isGatePassUsable, visitorStatusDisplay } from '../../src/utils/visitor';
 
 // Status chips follow the StatusPill soft-tone vocabulary.
-const STATUS_TONE: Record<string, RdStatusTone> = {
-  EXPECTED: 'pending',
-  CHECKED_IN: 'resolved',
-  CHECKED_OUT: 'neutral',
-  DENIED: 'cancelled',
-  EXPIRED: 'neutral',
-};
-
 export default function VisitorDetailScreen() {
   const t = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -75,8 +67,10 @@ export default function VisitorDetailScreen() {
   }
 
   const rejected = visitor.approvalStatus === 'REJECTED';
-  const statusTone = rejected ? 'cancelled' : (STATUS_TONE[visitor.status] ?? 'neutral');
-  const statusLabel = rejected ? 'REJECTED' : String(visitor.status ?? '').replace('_', ' ');
+  // "Rejected", "Left at security", "Expired" — never the raw EXPECTED.
+  const display = visitorStatusDisplay(visitor);
+  const statusTone = display.tone;
+  const statusLabel = display.label;
   // Only a pass that can still get them in: not rejected, not expired.
   const isPending = isGatePassUsable(visitor);
 

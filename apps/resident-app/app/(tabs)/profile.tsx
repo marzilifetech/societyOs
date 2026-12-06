@@ -14,6 +14,7 @@ import { api } from '../../src/lib/api';
 import { HEALTH_ENABLED } from '../../src/lib/features';
 import { useAccessibilityStore } from '../../src/store/accessibility.store';
 import { useAuthStore } from '../../src/store/auth.store';
+import { residentTypeLabel } from '../../src/utils/labels';
 
 // Soft card shadow matching the redesign-kit RoundCard surface.
 const cardShadow = {
@@ -211,7 +212,7 @@ export default function ProfileScreen() {
   const name = profile?.user?.name ?? 'Resident';
   const phone = profile?.user?.phone ?? '';
   const flatNo = profile ? `Flat ${profile.flat.block}-${profile.flat.number}` : '';
-  const residentType = profile?.type ?? '';
+  const residentType = residentTypeLabel(profile?.type);
 
   return (
     <SafeAreaView className="flex-1 bg-background">

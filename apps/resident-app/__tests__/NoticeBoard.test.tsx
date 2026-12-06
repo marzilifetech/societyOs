@@ -11,10 +11,15 @@ const NOW = new Date('2026-12-04T10:00:00.000Z');
 let mockParams: { tab?: string } = {};
 let mockNotices: unknown[] = [];
 let mockPolls: unknown[] = [];
+let mockBirthdays: unknown[] = [];
 
 jest.mock('@tanstack/react-query', () => ({
   useQuery: ({ queryKey }: { queryKey: unknown[] }) => {
-    const byKey: Record<string, unknown[]> = { notices: mockNotices, polls: mockPolls };
+    const byKey: Record<string, unknown[]> = {
+      notices: mockNotices,
+      polls: mockPolls,
+      birthdays: mockBirthdays,
+    };
     const data = byKey[String(queryKey[0])] ?? [];
     return { data, isLoading: false, isError: false, isRefetching: false, refetch: jest.fn() };
   },
@@ -69,4 +74,34 @@ it('a poll with one vote reads "1 vote", not "1 votes"', () => {
   ];
   render(<NoticesTab />);
   expect(screen.getByText('Closes in 3 days  •  1 vote')).toBeTruthy();
+});
+
+describe('birthdays on the board', () => {
+  const notice = {
+    id: 'n1',
+    title: 'Water supply interruption',
+    body: 'Water will be off on Sunday.',
+    publishedAt: NOW.toISOString(),
+    createdAt: NOW.toISOString(),
+  };
+  // Local dates, as the phone sees its own day.
+  const dob = (m: number, d: number) => new Date(1958, m - 1, d).toISOString();
+
+  it('a birthday months away is not "upcoming", and nobody is "Today" by mistake', () => {
+    mockParams = {};
+    mockNotices = [notice];
+    mockBirthdays = [{ id: 'b1', name: 'Asha Rao', date: dob(5, 10), flat: 'A-101' }];
+    render(<NoticesTab />);
+    expect(screen.queryByText('Upcoming Birthdays')).toBeNull();
+    expect(screen.queryByText(/Today/)).toBeNull();
+  });
+
+  it("a birthday next week shows with its date, not 'Today'", () => {
+    mockParams = {};
+    mockNotices = [notice];
+    mockBirthdays = [{ id: 'b2', name: 'Ravi Kumar', date: dob(12, 12), flat: 'B-202' }];
+    render(<NoticesTab />);
+    expect(screen.getByText('Upcoming Birthdays')).toBeTruthy();
+    expect(screen.getByText('12 Dec  •  Flat B-202')).toBeTruthy();
+  });
 });

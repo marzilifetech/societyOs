@@ -17,6 +17,7 @@ import { palette } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
 import { api } from '../../src/lib/api';
+import { vehicleTypeLabel } from '../../src/utils/labels';
 
 type IoniconName = keyof typeof Ionicons.glyphMap;
 
@@ -274,7 +275,7 @@ export default function VehiclesScreen() {
                     <View className="flex-row gap-2 mt-1">
                       {v.color ? <Text className="text-xs text-primary-500">{v.color}</Text> : null}
                       <Text className="text-xs text-muted-foreground">
-                        {v.type.replace('_', ' ')}
+                        {vehicleTypeLabel(v.type)}
                       </Text>
                     </View>
                   </View>

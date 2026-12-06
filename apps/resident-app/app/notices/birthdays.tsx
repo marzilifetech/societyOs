@@ -9,6 +9,7 @@ import { ErrorCard } from '../../src/components/ErrorCard';
 import { ScreenHeader, Display, IconCircle, rd } from '../../src/components/ui';
 import { useTheme } from '../../src/hooks/useTheme';
 import { api } from '../../src/lib/api';
+import { birthdayLabel, daysUntilBirthday, upcomingBirthdays } from '../../src/lib/birthdays';
 
 type Birthday = {
   id: string;
@@ -22,42 +23,17 @@ type Group = 'Today' | 'This Week' | 'Next Week';
 // -------------------------------------------------------------------------
 // Grouping helpers
 // -------------------------------------------------------------------------
-function dayOfYear(d: Date): number {
-  const start = new Date(d.getFullYear(), 0, 0);
-  const diff = d.getTime() - start.getTime();
-  return Math.floor(diff / 86_400_000);
-}
-
-function formatDate(iso: string): string {
-  const d = new Date(iso);
-  if (isNaN(d.getTime())) return '';
-  const today = new Date();
-  const isSameDay = d.getDate() === today.getDate() && d.getMonth() === today.getMonth();
-  if (isSameDay) return 'Today';
-  // Use month + day
-  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
-}
-
 function groupBirthdays(list: Birthday[]): Record<Group, Birthday[]> {
-  const now = new Date();
-  const todayDoy = dayOfYear(now);
+  const today = new Date();
   const groups: Record<Group, Birthday[]> = { Today: [], 'This Week': [], 'Next Week': [] };
-
-  for (const b of list) {
-    const d = new Date(b.date);
-    if (isNaN(d.getTime())) continue;
-    // Use month+day comparison (ignore year for birthdays)
-    const bDoy = dayOfYear(new Date(now.getFullYear(), d.getMonth(), d.getDate()));
-    const diff = (bDoy - todayDoy + 365) % 365;
-    if (diff === 0) {
-      groups.Today.push(b);
-    } else if (diff > 0 && diff <= 7) {
-      groups['This Week'].push(b);
-    } else if (diff > 7 && diff <= 14) {
-      groups['Next Week'].push(b);
-    }
+  for (const b of upcomingBirthdays(list, today)) {
+    // Counted by calendar date — the old day-of-year arithmetic was off by
+    // one across the end of a leap year.
+    const days = daysUntilBirthday(b.date, today);
+    if (days === 0) groups.Today.push(b);
+    else if (days <= 7) groups['This Week'].push(b);
+    else groups['Next Week'].push(b);
   }
-
   return groups;
 }
 
@@ -83,7 +59,9 @@ export default function BirthdaysScreen() {
 
   const list: Birthday[] = Array.isArray(data) ? data : [];
   const groups = groupBirthdays(list);
-  const hasAny = list.length > 0;
+  // Anyone in the next two weeks — not merely anyone with a birthday on file.
+  // With birthdays only further out, the page rendered blank.
+  const hasAny = groups.Today.length + groups['This Week'].length + groups['Next Week'].length > 0;
 
   return (
     <View style={{ flex: 1, backgroundColor: palette.background }}>
@@ -103,7 +81,7 @@ export default function BirthdaysScreen() {
           style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 }}
         >
           <Display size="md" align="center">
-            No birthdays
+            No birthdays in the next two weeks
           </Display>
           <Text
             style={{
@@ -114,7 +92,7 @@ export default function BirthdaysScreen() {
               lineHeight: t.fontBase * 1.5,
             }}
           >
-            Residents' birthdays will appear here when available.
+            When a neighbour's birthday is coming up, it will appear here.
           </Text>
         </View>
       ) : (
@@ -170,7 +148,7 @@ function BirthdayRow({
   t: ReturnType<typeof useTheme>;
 }) {
   const initStr = initials(birthday.name);
-  const dateLabel = formatDate(birthday.date);
+  const dateLabel = birthdayLabel(birthday.date);
 
   return (
     <View

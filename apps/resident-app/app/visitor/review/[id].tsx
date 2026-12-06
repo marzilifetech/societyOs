@@ -13,6 +13,7 @@ import { api } from '../../../src/lib/api';
 import {
   canDecideVisitor,
   decisionMessage,
+  deliveryPartnerLabel,
   visitorSettledMessage,
 } from '../../../src/utils/visitor';
 
@@ -165,7 +166,7 @@ export default function VisitorReviewScreen() {
                 className="text-tone-progress-ink font-bold text-xs uppercase"
                 style={{ letterSpacing: 1 }}
               >
-                {visitor.deliveryPartner}
+                {deliveryPartnerLabel(visitor.deliveryPartner)}
               </Text>
             </View>
           ) : null}

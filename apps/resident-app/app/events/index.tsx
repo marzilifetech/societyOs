@@ -1,7 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { View, FlatList, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
+import {
+  View,
+  SectionList,
+  StyleSheet,
+  TouchableOpacity,
+  Alert,
+  ActivityIndicator,
+} from 'react-native';
 
 import { palette, tones } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
@@ -14,24 +21,15 @@ import {
   IconCircle,
   StatusPill,
   rd,
-  type RdStatusTone,
 } from '../../src/components/ui';
 import { useTheme } from '../../src/hooks/useTheme';
 import { api } from '../../src/lib/api';
+import { eventCategoryMeta, splitEvents } from '../../src/lib/events';
 
 type IoniconName = keyof typeof Ionicons.glyphMap;
 
 // Category chips reuse the StatusPill soft-tone vocabulary; icons render in
 // tinted IconCircles matching the redesign kit.
-const CATEGORY_META: Record<string, { tone: RdStatusTone; icon: IoniconName; iconBg: string }> = {
-  CULTURAL: { tone: 'cancelled', icon: 'color-palette-outline', iconBg: rd.crimsonSoft },
-  SPORTS: { tone: 'resolved', icon: 'football-outline', iconBg: rd.greenSoft },
-  MEETING: { tone: 'neutral', icon: 'people-outline', iconBg: '#EAF4FB' },
-  CELEBRATION: { tone: 'pending', icon: 'sparkles-outline', iconBg: rd.amberSoft },
-  WORKSHOP: { tone: 'active', icon: 'construct-outline', iconBg: rd.amberSoft },
-  OTHER: { tone: 'neutral', icon: 'calendar-outline', iconBg: rd.inkSoft },
-};
-
 type EventRegistration = {
   status: 'REGISTERED' | 'WAITLISTED';
 };
@@ -81,6 +79,14 @@ export default function EventsScreen() {
     onError: (err: Error) => Alert.alert('Error', err.message),
   });
 
+  // Upcoming first; past events after, the latest first. Everything used to
+  // sit under "Upcoming Events", oldest first — past events included.
+  const { upcoming, past } = splitEvents(events ?? []);
+  const sections = [
+    { key: 'upcoming', title: 'Upcoming Events', data: upcoming },
+    ...(past.length > 0 ? [{ key: 'past', title: 'Past events', data: past }] : []),
+  ];
+
   return (
     <View style={{ flex: 1, backgroundColor: palette.background }}>
       <ScreenHeader title="Events" />
@@ -126,8 +132,9 @@ export default function EventsScreen() {
           </Text>
         </View>
       ) : (
-        <FlatList
-          data={events}
+        <SectionList
+          sections={sections}
+          stickySectionHeadersEnabled={false}
           keyExtractor={(e: ResidentEvent) => e.id}
           initialNumToRender={10}
           maxToRenderPerBatch={10}
@@ -137,14 +144,26 @@ export default function EventsScreen() {
             paddingTop: 8,
             paddingBottom: 32,
           }}
-          ListHeaderComponent={
-            <Display size="md" style={{ marginBottom: 14 }}>
-              Upcoming Events
+          renderSectionHeader={({ section }) => (
+            <Display
+              size="md"
+              style={section.key === 'past' ? styles.pastHeader : styles.sectionHeader}
+            >
+              {section.title}
             </Display>
+          )}
+          renderSectionFooter={({ section }) =>
+            // Only past events: say so, and still list them (a past event is
+            // where "Give feedback" lives).
+            section.key === 'upcoming' && section.data.length === 0 ? (
+              <Text style={[styles.emptyRow, { fontSize: t.fontSm, color: t.textMuted }]}>
+                No upcoming events right now.
+              </Text>
+            ) : null
           }
           ItemSeparatorComponent={() => <View className="h-4" />}
           renderItem={({ item }: { item: ResidentEvent }) => {
-            const meta = CATEGORY_META[item.category] ?? CATEGORY_META.OTHER;
+            const meta = eventCategoryMeta(item.category);
             const registered = item.myRegistration?.status === 'REGISTERED';
             const waitlisted = item.myRegistration?.status === 'WAITLISTED';
             const full =
@@ -164,10 +183,10 @@ export default function EventsScreen() {
                 {/* Title row */}
                 <View style={{ flexDirection: 'row', alignItems: 'flex-start', marginBottom: 12 }}>
                   <IconCircle size={48} bg={meta.iconBg}>
-                    <Ionicons name={meta.icon} size={22} color={rd.ink} />
+                    <Ionicons name={meta.icon as IoniconName} size={22} color={rd.ink} />
                   </IconCircle>
                   <View style={{ flex: 1, marginLeft: 12 }}>
-                    <StatusPill label={item.category} tone={meta.tone} />
+                    <StatusPill label={meta.label} tone={meta.tone} />
                     <Text
                       style={{
                         fontSize: t.fontLg,
@@ -336,3 +355,9 @@ export default function EventsScreen() {
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  sectionHeader: { marginBottom: 14 },
+  pastHeader: { marginTop: 28, marginBottom: 14 },
+  emptyRow: { marginBottom: 8 },
+});

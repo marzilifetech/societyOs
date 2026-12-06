@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { palette, tones } from '@marzi/tokens/native';
 import { Text } from '@marzi/ui-native';
 
+import { deliveryPartnerLabel } from '../utils/visitor';
 import { Tappable } from './ui/Tappable';
 import { api } from '../lib/api';
 import { useAuthStore } from '../store/auth.store';
@@ -125,9 +126,7 @@ export function PendingVisitorsPill() {
                 numberOfLines={1}
               >
                 {isDelivery
-                  ? top.deliveryPartner
-                    ? top.deliveryPartner.toUpperCase()
-                    : 'DELIVERY'
+                  ? (deliveryPartnerLabel(top.deliveryPartner)?.toUpperCase() ?? 'DELIVERY')
                   : 'GUEST AT GATE'}
               </Text>
             </View>

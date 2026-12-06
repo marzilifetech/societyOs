@@ -12,6 +12,7 @@ import { Display, IconCircle, rd } from '../../src/components/ui';
 import { useRefreshOnFocus, usePullToRefresh } from '../../src/hooks/useRefreshOnFocus';
 import { useTheme } from '../../src/hooks/useTheme';
 import { api } from '../../src/lib/api';
+import { visitorStatusDisplay } from '../../src/utils/visitor';
 
 type IoniconName = keyof typeof Ionicons.glyphMap;
 
@@ -41,6 +42,20 @@ const STATUS_CONFIG: Record<string, { bg: string; fg: string; icon: IoniconName;
       label: 'Checked Out',
     },
     DENIED: { bg: rd.crimsonSoft, fg: rd.crimson, icon: 'close-circle', label: 'Denied' },
+    // Still EXPECTED on the server, but the approval (or the clock) has decided.
+    REJECTED: { bg: rd.crimsonSoft, fg: rd.crimson, icon: 'close-circle', label: 'Rejected' },
+    LEFT_AT_SECURITY: {
+      bg: rd.inkSoft,
+      fg: palette['muted-foreground'],
+      icon: 'cube',
+      label: 'Left at security',
+    },
+    EXPIRED: {
+      bg: rd.inkSoft,
+      fg: palette['muted-foreground'],
+      icon: 'hourglass',
+      label: 'Expired',
+    },
   };
 
 export default function VisitorsTab() {
@@ -109,6 +124,7 @@ export default function VisitorsTab() {
         showsVerticalScrollIndicator={false}
         renderItem={({ item }) => {
           const awaiting = item.approvalStatus === 'PENDING';
+          const display = visitorStatusDisplay(item);
           const c = awaiting
             ? {
                 bg: rd.amberSoft,
@@ -116,12 +132,14 @@ export default function VisitorsTab() {
                 icon: 'alert-circle' as IoniconName,
                 label: 'Awaiting you',
               }
-            : (STATUS_CONFIG[item.status] ?? {
-                bg: rd.inkSoft,
-                fg: palette['muted-foreground'],
-                icon: 'person' as IoniconName,
-                label: item.status?.replace('_', ' ') ?? '',
-              });
+            : {
+                ...(STATUS_CONFIG[display.key] ?? {
+                  bg: rd.inkSoft,
+                  fg: palette['muted-foreground'],
+                  icon: 'person' as IoniconName,
+                }),
+                label: display.label,
+              };
           return (
             <TouchableOpacity
               className="bg-card border border-card-border rounded-2xl px-4 py-4 mb-3"

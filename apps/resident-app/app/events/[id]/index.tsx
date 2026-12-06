@@ -15,23 +15,14 @@ import {
   IconCircle,
   StatusPill,
   rd,
-  type RdStatusTone,
 } from '../../../src/components/ui';
 import { useTheme } from '../../../src/hooks/useTheme';
 import { api } from '../../../src/lib/api';
+import { eventCategoryMeta } from '../../../src/lib/events';
 
 type IoniconName = keyof typeof Ionicons.glyphMap;
 
 // Category chips reuse the StatusPill soft-tone vocabulary (see events/index).
-const CATEGORY_META: Record<string, { tone: RdStatusTone; icon: IoniconName; iconBg: string }> = {
-  CULTURAL: { tone: 'cancelled', icon: 'color-palette-outline', iconBg: rd.crimsonSoft },
-  SPORTS: { tone: 'resolved', icon: 'football-outline', iconBg: rd.greenSoft },
-  MEETING: { tone: 'neutral', icon: 'people-outline', iconBg: '#EAF4FB' },
-  CELEBRATION: { tone: 'pending', icon: 'sparkles-outline', iconBg: rd.amberSoft },
-  WORKSHOP: { tone: 'active', icon: 'construct-outline', iconBg: rd.amberSoft },
-  OTHER: { tone: 'neutral', icon: 'calendar-outline', iconBg: rd.inkSoft },
-};
-
 type EventRegistration = { status: 'REGISTERED' | 'WAITLISTED' };
 
 type ResidentEvent = {
@@ -104,7 +95,7 @@ export default function EventDetailScreen() {
     );
   }
 
-  const meta = CATEGORY_META[event.category] ?? CATEGORY_META.OTHER;
+  const meta = eventCategoryMeta(event.category);
   const registered = event.myRegistration?.status === 'REGISTERED';
   const waitlisted = event.myRegistration?.status === 'WAITLISTED';
   const full =
@@ -129,10 +120,10 @@ export default function EventDetailScreen() {
         {/* Title */}
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', marginBottom: 20 }}>
           <IconCircle size={56} bg={meta.iconBg}>
-            <Ionicons name={meta.icon} size={26} color={rd.ink} />
+            <Ionicons name={meta.icon as IoniconName} size={26} color={rd.ink} />
           </IconCircle>
           <View style={{ flex: 1, marginLeft: 14 }}>
-            <StatusPill label={event.category} tone={meta.tone} />
+            <StatusPill label={meta.label} tone={meta.tone} />
             <Display size="md" style={{ marginTop: 8 }}>
               {event.title}
             </Display>

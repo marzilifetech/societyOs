@@ -17,6 +17,7 @@ import { Text } from '@marzi/ui-native';
 
 import { ErrorCard } from '../../src/components/ErrorCard';
 import { api } from '../../src/lib/api';
+import { useAuthStore } from '../../src/store/auth.store';
 
 type Profile = {
   user?: { name?: string; email?: string; phone?: string };
@@ -45,8 +46,11 @@ export default function EditProfileScreen() {
         name: name.trim(),
         email: email.trim() || undefined,
       }),
-    onSuccess: () => {
+    onSuccess: async () => {
       qc.invalidateQueries({ queryKey: ['resident-profile'] });
+      // Keep the signed-in copy in step: Home's first frame and Settings'
+      // fallback read it, and kept the old name until the next sign-in.
+      await useAuthStore.getState().updateUser({ name: name.trim() });
       Alert.alert('Saved', 'Your profile has been updated.', [
         { text: 'OK', onPress: () => router.back() },
       ]);

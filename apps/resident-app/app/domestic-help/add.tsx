@@ -11,7 +11,8 @@ import { Text } from '@marzi/ui-native';
 import { api } from '../../src/lib/api';
 import { pickImageFromLibrary, uploadViaMedia } from '../../src/lib/photo-upload';
 
-const ROLES = ['Cook', 'Maid', 'Driver', 'Gardener', 'Security', 'Other'];
+// No 'Security': the API files it under OTHER, so it came back as "Other".
+const ROLES = ['Cook', 'Maid', 'Driver', 'Gardener', 'Other'];
 
 export default function AddDomesticHelpScreen() {
   const qc = useQueryClient();

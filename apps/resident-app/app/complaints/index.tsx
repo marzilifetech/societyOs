@@ -55,7 +55,9 @@ function mapStatus(raw?: string): { tone: RdStatusTone; label: string } {
   if (s === 'ASSIGNED') return { tone: 'active', label: 'Assigned' };
   if (s === 'IN_PROGRESS') return { tone: 'active', label: 'In Progress' };
   if (s === 'RESOLVED' || s === 'CLOSED') return { tone: 'resolved', label: 'Resolved' };
-  if (s === 'REJECTED' || s === 'CANCELLED') return { tone: 'cancelled', label: 'Cancelled' };
+  // The society rejected it — the resident cancelled nothing.
+  if (s === 'REJECTED') return { tone: 'cancelled', label: 'Rejected' };
+  if (s === 'CANCELLED') return { tone: 'cancelled', label: 'Cancelled' };
   return { tone: 'neutral', label: raw ?? 'Unknown' };
 }
 

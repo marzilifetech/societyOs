@@ -11,11 +11,14 @@ import {
   conciergeTypeLabel,
   isConciergeActive,
 } from '../src/utils/concierge';
+import { domesticHelpRoleLabel, residentTypeLabel, vehicleTypeLabel } from '../src/utils/labels';
 import {
   canDecideVisitor,
   decisionMessage,
+  deliveryPartnerLabel,
   isGatePassUsable,
   visitorSettledMessage,
+  visitorStatusDisplay,
 } from '../src/utils/visitor';
 
 describe('attendanceByDate', () => {
@@ -149,5 +152,71 @@ describe('complaintCategoryLabel', () => {
     expect(complaintCategoryLabel('NEIGHBOR')).toBe('Neighbour');
     expect(complaintCategoryLabel('COMMON_AREA')).toBe('Common Area');
     expect(complaintCategoryLabel(undefined)).toBeNull();
+  });
+});
+
+describe('visitorStatusDisplay', () => {
+  // The list read "Expected" for every pass still EXPECTED — including ones the
+  // household rejected, deliveries left at security, and passes that ran out.
+  const NOW = Date.parse('2026-12-04T10:00:00.000Z');
+  const label = (v: Record<string, unknown>) => visitorStatusDisplay(v, NOW).label;
+
+  it('a pass the household rejected, or a delivery left at security, says so', () => {
+    expect(label({ status: 'EXPECTED', approvalStatus: 'REJECTED' })).toBe('Rejected');
+    expect(label({ status: 'EXPECTED', approvalStatus: 'LEFT_AT_SECURITY' })).toBe(
+      'Left at security',
+    );
+  });
+
+  it('a pass whose time has run out is expired; a live one is expected', () => {
+    const past = '2026-12-04T09:00:00.000Z';
+    const future = '2026-12-04T12:00:00.000Z';
+    expect(label({ status: 'EXPECTED', approvalStatus: 'APPROVED', validUntil: past })).toBe(
+      'Expired',
+    );
+    expect(label({ status: 'EXPECTED', approvalStatus: 'APPROVED', validUntil: future })).toBe(
+      'Expected',
+    );
+  });
+
+  it('once the visitor is in or out, that is what it says', () => {
+    expect(label({ status: 'CHECKED_IN', approvalStatus: 'LEFT_AT_SECURITY' })).toBe('Checked in');
+    expect(label({ status: 'CHECKED_OUT', approvalStatus: 'REJECTED' })).toBe('Checked out');
+  });
+
+  it('carries a tone, and an unknown status in words', () => {
+    expect(visitorStatusDisplay({ status: 'EXPECTED', approvalStatus: 'REJECTED' }, NOW).tone).toBe(
+      'cancelled',
+    );
+    expect(label({ status: 'SOMETHING_NEW' })).toBe('Something new');
+  });
+});
+
+describe('deliveryPartnerLabel', () => {
+  // A free-text partner is stored "Other: <text>"; residents read "Porter".
+  it('drops the internal "Other: " prefix, and leaves known partners alone', () => {
+    expect(deliveryPartnerLabel('Other: Porter')).toBe('Porter');
+    expect(deliveryPartnerLabel('Amazon')).toBe('Amazon');
+    expect(deliveryPartnerLabel(null)).toBeUndefined();
+    expect(deliveryPartnerLabel('Other: ')).toBeUndefined();
+  });
+});
+
+describe('labels for codes the screens printed', () => {
+  it('resident type', () => {
+    expect(residentTypeLabel('OWNER')).toBe('Owner');
+    expect(residentTypeLabel('TENANT')).toBe('Tenant');
+    expect(residentTypeLabel(undefined)).toBe('');
+  });
+
+  it('domestic help role', () => {
+    expect(domesticHelpRoleLabel('COOK')).toBe('Cook');
+    expect(domesticHelpRoleLabel('OTHER')).toBe('Other');
+  });
+
+  it('vehicle type — "SUV", not "Suv"', () => {
+    expect(vehicleTypeLabel('TWO_WHEELER')).toBe('Two Wheeler');
+    expect(vehicleTypeLabel('SUV')).toBe('SUV');
+    expect(vehicleTypeLabel('CAR')).toBe('Car');
   });
 });

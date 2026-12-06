@@ -83,3 +83,52 @@ export function isGatePassUsable(
   }
   return true;
 }
+
+export type VisitorStatusTone = 'pending' | 'resolved' | 'cancelled' | 'neutral';
+
+const VISIT_STATUS: Record<string, { label: string; tone: VisitorStatusTone }> = {
+  EXPECTED: { label: 'Expected', tone: 'pending' },
+  CHECKED_IN: { label: 'Checked in', tone: 'resolved' },
+  CHECKED_OUT: { label: 'Checked out', tone: 'neutral' },
+  DENIED: { label: 'Denied', tone: 'cancelled' },
+  EXPIRED: { label: 'Expired', tone: 'neutral' },
+};
+
+/**
+ * What a visitor's pass says, on the list and on the pass. A rejection only
+ * changes approvalStatus, nothing ever writes EXPIRED, and a delivery left at
+ * security stays EXPECTED — so all three read "Expected". While the visit is
+ * still EXPECTED, the approval (or a lapsed window) decides; once the visitor
+ * is in or out, that wins, whatever the approval says.
+ */
+export function visitorStatusDisplay(
+  v: VisitorLike & { validUntil?: string | null },
+  now: number = Date.now(),
+): { key: string; label: string; tone: VisitorStatusTone } {
+  const status = up(v.status);
+  if (status === 'EXPECTED') {
+    const approval = up(v.approvalStatus);
+    if (approval === 'REJECTED') return { key: 'REJECTED', label: 'Rejected', tone: 'cancelled' };
+    if (approval === 'LEFT_AT_SECURITY') {
+      return { key: 'LEFT_AT_SECURITY', label: 'Left at security', tone: 'neutral' };
+    }
+    if (!isGatePassUsable(v, now)) return { key: 'EXPIRED', label: 'Expired', tone: 'neutral' };
+  }
+  const known = VISIT_STATUS[status];
+  if (known) return { key: status, ...known };
+  const words = status.toLowerCase().replace(/_/g, ' ').trim();
+  return {
+    key: status,
+    label: words.charAt(0).toUpperCase() + words.slice(1),
+    tone: 'neutral',
+  };
+}
+
+/**
+ * A delivery partner as a resident should read it. Free text is stored as
+ * "Other: <text>" (the backend's validation and the staff lookup need that);
+ * alerts read "OTHER: PORTER".
+ */
+export function deliveryPartnerLabel(partner: string | null | undefined): string | undefined {
+  return partner?.replace(/^Other:\s*/i, '').trim() || undefined;
+}

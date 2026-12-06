@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useQuery } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useMemo } from 'react';
@@ -182,13 +183,19 @@ const SECTIONS = ALL_SECTIONS.map((section) => ({
 export default function SettingsScreen() {
   const clearAuth = useAuthStore((s) => s.clearAuth);
   const user = useAuthStore((s) => s.user);
+  // The name as it is now (shared with Home, Profile and Edit profile). The
+  // sign-in copy kept showing the old name after an edit.
+  const { data: profile } = useQuery<{ user?: { name?: string | null } }>({
+    queryKey: ['resident-profile'],
+    queryFn: () => api.get('/residents/me'),
+  });
+  const displayName = profile?.user?.name?.trim() || user?.name?.trim() || '';
 
   const initials = useMemo(() => {
-    const name = user?.name?.trim();
-    if (!name) return null;
-    const parts = name.split(/\s+/).filter(Boolean);
+    if (!displayName) return null;
+    const parts = displayName.split(/\s+/).filter(Boolean);
     return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || null;
-  }, [user?.name]);
+  }, [displayName]);
 
   const go = (route: string) => {
     Haptics.selectionAsync().catch(() => {});
@@ -283,7 +290,7 @@ export default function SettingsScreen() {
           </View>
           <View style={styles.identityBody}>
             <Text style={styles.identityName} numberOfLines={1}>
-              {user?.name?.trim() || 'Your profile'}
+              {displayName || 'Your profile'}
             </Text>
             {user?.phone ? (
               <Text style={styles.identitySub} numberOfLines={1}>

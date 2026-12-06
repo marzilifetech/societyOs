@@ -21,6 +21,7 @@ import {
   type AttendanceRow,
   type AttendanceStatus,
 } from '../../src/utils/attendance';
+import { domesticHelpRoleLabel } from '../../src/utils/labels';
 
 type DomHelper = {
   id: string;
@@ -174,7 +175,9 @@ export default function DomesticHelpDetailScreen() {
               </View>
               <View className="flex-1">
                 <Text className="text-foreground text-xl font-bold">{data.name}</Text>
-                <Text className="text-muted-foreground text-sm">{data.role}</Text>
+                <Text className="text-muted-foreground text-sm">
+                  {domesticHelpRoleLabel(data.role)}
+                </Text>
                 <View className="flex-row items-center gap-1 mt-0.5">
                   <Ionicons name="call-outline" size={12} color={palette['muted-foreground']} />
                   <Text className="text-muted-foreground text-sm">{data.phone}</Text>

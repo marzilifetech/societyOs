@@ -22,6 +22,7 @@ import {
 } from '../../src/components/ui';
 import { useTheme } from '../../src/hooks/useTheme';
 import { api } from '../../src/lib/api';
+import { birthdayLabel, upcomingBirthdays } from '../../src/lib/birthdays';
 
 type Tab = 'notices' | 'polls';
 
@@ -205,6 +206,9 @@ function NoticesTab({
   allBirthdays: Birthday[];
   t: ReturnType<typeof useTheme>;
 }) {
+  // Today's birthdays, else the next two weeks' — soonest first. The board
+  // showed the first three of every resident's birthday, each "Today".
+  const shownBirthdays = todayBdays.length > 0 ? todayBdays : upcomingBirthdays(allBirthdays);
   if (notices.length === 0) {
     return (
       <RoundCard tone="white" padding={t.cardPaddingLg} style={{ marginTop: 8 }}>
@@ -237,7 +241,7 @@ function NoticesTab({
       </View>
 
       {/* Birthdays section */}
-      {allBirthdays.length > 0 && (
+      {shownBirthdays.length > 0 && (
         <View style={{ marginTop: 24 }}>
           <View
             style={{
@@ -262,7 +266,7 @@ function NoticesTab({
             </TouchableOpacity>
           </View>
           <View style={{ gap: 0 }}>
-            {(todayBdays.length > 0 ? todayBdays : allBirthdays).slice(0, 3).map((b, i, arr) => (
+            {shownBirthdays.slice(0, 3).map((b, i, arr) => (
               <BirthdayRow key={b.id} birthday={b} isLast={i === arr.length - 1} t={t} />
             ))}
           </View>
@@ -354,7 +358,8 @@ function BirthdayRow({
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
           <Ionicons name="calendar-outline" size={12} color={t.textMuted} />
           <Text style={{ fontSize: t.fontSm, color: t.textMuted }}>
-            Today{'  '}•{'  '}Flat {birthday.flat}
+            {birthdayLabel(birthday.date)}
+            {'  '}•{'  '}Flat {birthday.flat}
           </Text>
         </View>
       </View>

@@ -11,6 +11,7 @@ import { Text } from '@marzi/ui-native';
 import { api } from '../../src/lib/api';
 import { todayAttendance, type AttendanceRow } from '../../src/utils/attendance';
 import { localDateString } from '../../src/utils/date';
+import { domesticHelpRoleLabel } from '../../src/utils/labels';
 
 type DomesticHelp = {
   id: string;
@@ -146,7 +147,9 @@ export default function DomesticHelpScreen() {
                   onPress={() => router.push(`/domestic-help/${person.id}` as any)}
                 >
                   <Text className="text-foreground text-base font-bold">{person.name}</Text>
-                  <Text className="text-muted-foreground text-sm">{person.role}</Text>
+                  <Text className="text-muted-foreground text-sm">
+                    {domesticHelpRoleLabel(person.role)}
+                  </Text>
                 </TouchableOpacity>
 
                 {statusBadge && (
