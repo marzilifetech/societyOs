@@ -1,13 +1,12 @@
-import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { TouchableOpacity, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { Text } from '@marzi/ui-native';
+import { IconButton, Text, useDesignSystem } from '@marzi/ui-native';
 
 type AppHeaderProps = {
   title: string;
-  /** Optional one-liner under the title, rendered in primary-100. */
+  /** Optional one-liner under the title, in the band's cream. */
   subtitle?: string;
   /** Hide the back button on tab roots. Defaults to shown. */
   showBack?: boolean;
@@ -18,28 +17,44 @@ type AppHeaderProps = {
 };
 
 /**
- * The one berry screen header. Replaces the divergent back idioms
- * ('‹' glyphs, '← Back' text links, bare titles) across the app.
+ * The staff screen header: the maroon band staff know, drawn from palette
+ * roles so night duty (dark mode) gets dark-mode colours. Back is the
+ * website's ivory circle at a full touch target (it was a 40dp circle); the
+ * title is the screen's heading.
  */
 export function AppHeader({ title, subtitle, showBack = true, onBack, right }: AppHeaderProps) {
+  const ds = useDesignSystem();
   return (
-    <View className="bg-primary-500 dark:bg-primary-900 px-5 py-4 flex-row items-center">
+    <View
+      testID="app-header"
+      style={[
+        styles.band,
+        { backgroundColor: ds.colors.primary, paddingHorizontal: ds.sizes.screenPadding },
+      ]}
+    >
       {showBack ? (
-        <TouchableOpacity
-          onPress={onBack ?? (() => router.back())}
-          className="w-10 h-10 rounded-full bg-white/15 items-center justify-center"
-          accessibilityRole="button"
+        <IconButton
+          tone="inverse"
+          icon="chevron-back"
           accessibilityLabel="Go back"
-        >
-          <Ionicons name="chevron-back" size={22} color="#FFFFFF" />
-        </TouchableOpacity>
+          onPress={onBack ?? (() => router.back())}
+        />
       ) : null}
-      <View className={`flex-1 ${showBack ? 'ml-3' : ''}`}>
-        <Text className="font-heading text-white text-lg" numberOfLines={1}>
+      <View style={styles.titles}>
+        <Text
+          variant="headline"
+          accessibilityRole="header"
+          numberOfLines={1}
+          style={{ color: ds.colors['primary-foreground'] }}
+        >
           {title}
         </Text>
         {subtitle ? (
-          <Text className="font-body text-primary-100 text-xs mt-0.5" numberOfLines={1}>
+          <Text
+            variant="caption"
+            numberOfLines={1}
+            style={{ color: ds.colors['primary-band-foreground'] }}
+          >
             {subtitle}
           </Text>
         ) : null}
@@ -48,3 +63,8 @@ export function AppHeader({ title, subtitle, showBack = true, onBack, right }: A
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  band: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  titles: { flex: 1, gap: 2 },
+});
