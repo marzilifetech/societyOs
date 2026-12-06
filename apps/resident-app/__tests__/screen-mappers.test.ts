@@ -7,8 +7,10 @@ import { attendanceByDate, todayAttendance } from '../src/utils/attendance';
 import { billBreakdownRows } from '../src/utils/bill';
 import {
   conciergeStatus,
+  conciergeStatusTone,
   conciergeStepIndex,
   conciergeTypeLabel,
+  findHelpCategory,
   isConciergeActive,
 } from '../src/utils/concierge';
 import { domesticHelpRoleLabel, residentTypeLabel, vehicleTypeLabel } from '../src/utils/labels';
@@ -68,6 +70,23 @@ describe('concierge status', () => {
     expect(conciergeStatus('CANCELLED').tone).toBe('cancelled');
     expect(conciergeTypeLabel('COURIER')).toBe('Package Pickup');
     expect(conciergeTypeLabel(undefined)).toBe('Request');
+  });
+
+  it('gives each status a design-system tone, so the chip is never a raw colour', () => {
+    expect(conciergeStatusTone('PENDING')).toBe('info');
+    expect(conciergeStatusTone('ASSIGNED')).toBe('progress');
+    expect(conciergeStatusTone('IN_PROGRESS')).toBe('progress');
+    expect(conciergeStatusTone('COMPLETED')).toBe('success');
+    expect(conciergeStatusTone('CANCELLED')).toBe('neutral');
+    expect(conciergeStatusTone('SOMETHING_NEW')).toBe('neutral');
+  });
+
+  it('finds a help category by its wire value, or by the label older links passed', () => {
+    expect(findHelpCategory('COURIER')?.label).toBe('Package Pickup');
+    expect(findHelpCategory('Package Pickup')?.value).toBe('COURIER');
+    expect(findHelpCategory('heavy lifting')?.value).toBe('HEAVY_LIFTING');
+    expect(findHelpCategory('NOT_A_THING')).toBeUndefined();
+    expect(findHelpCategory(undefined)).toBeUndefined();
   });
 });
 

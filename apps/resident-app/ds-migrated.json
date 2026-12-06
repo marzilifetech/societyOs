@@ -7,7 +7,6 @@
     "app/(tabs)/visitors.tsx",
     "app/budget/**",
     "app/bylaws/**",
-    "app/concierge/**",
     "app/directory/**",
     "app/events/**",
     "app/housekeeping/**",
@@ -38,6 +37,8 @@
     "src/theme/**",
     "src/utils/**",
     "src/components/PendingVisitorsPill.tsx",
-    "src/components/DeliveryApprovalModal.tsx"
+    "src/components/DeliveryApprovalModal.tsx",
+    "app/help-requests/**",
+    "src/components/concierge/**"
   ]
 }
