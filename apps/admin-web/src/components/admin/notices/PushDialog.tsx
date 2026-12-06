@@ -4,9 +4,8 @@ import { useEffect, useState } from 'react';
 
 import { Button, ConfirmDialog, Dialog, Select, TextField } from '@marzi/ui-web';
 
+import { DateInput } from '@/components/forms/DateInput';
 import { EMPTY_PUSH, pushSummary, type PushForm, type PushTarget } from '@/lib/notices';
-
-import { DateInput } from './DateInput';
 
 type Props = {
   open: boolean;

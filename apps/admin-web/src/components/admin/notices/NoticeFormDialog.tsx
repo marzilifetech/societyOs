@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 
 import { Button, Checkbox, Dialog, Select, TextField } from '@marzi/ui-web';
 
+import { DateInput } from '@/components/forms/DateInput';
 import {
   EMPTY_NOTICE,
   NOTICE_CATEGORIES,
@@ -12,8 +13,6 @@ import {
   type AdminNotice,
   type NoticeForm,
 } from '@/lib/notices';
-
-import { DateInput } from './DateInput';
 
 type Props = {
   open: boolean;
