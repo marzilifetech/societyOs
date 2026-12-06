@@ -1,49 +1,62 @@
 /**
- * Tests for apps/resident-app/src/components/ErrorCard.tsx
+ * apps/resident-app/src/components/ErrorCard.tsx — the "couldn't load" card
+ * 26 resident screens show when a load fails: a design-system card around
+ * ui-native's ErrorState.
+ *
+ * What would make these fail: a screen's own reassurance ("your requests are
+ * safe") replaced by generic copy; no way to try again; the offline case
+ * blamed on the app instead of the connection; the office hint dropped.
  */
 
-import { render, fireEvent } from '@testing-library/react-native';
+import { onlineManager } from '@tanstack/react-query';
+import { act, fireEvent, render } from '@testing-library/react-native';
 import React from 'react';
+
+import { STATE_COPY } from '@marzi/ui-core';
 
 import { ErrorCard } from '../src/components/ErrorCard';
 
+afterEach(() => {
+  act(() => onlineManager.setOnline(true));
+});
+
 describe('ErrorCard', () => {
-  it('renders default message when none provided', () => {
+  it('says the load failed, and reassures by default', () => {
     const { getByText } = render(<ErrorCard />);
+    expect(getByText(STATE_COPY.error.title)).toBeTruthy();
     expect(getByText(/Something didn't load/)).toBeTruthy();
   });
 
-  it('renders custom message', () => {
-    const { getByText } = render(<ErrorCard message="Custom error message" />);
-    expect(getByText('Custom error message')).toBeTruthy();
+  it('shows the screen’s own message', () => {
+    const { getByText } = render(<ErrorCard message="Your requests couldn't be loaded." />);
+    expect(getByText("Your requests couldn't be loaded.")).toBeTruthy();
   });
 
-  it('renders the hint text', () => {
+  it('says who to contact if it keeps happening', () => {
     const { getByText } = render(<ErrorCard />);
     expect(getByText(/If this keeps happening/)).toBeTruthy();
   });
 
-  it('renders retry button when onRetry is provided', () => {
+  it('offers Try again when it can retry, and retries', () => {
     const onRetry = jest.fn();
     const { getByText } = render(<ErrorCard onRetry={onRetry} />);
-    expect(getByText('Try Again')).toBeTruthy();
-  });
-
-  it('does not render retry button when onRetry is absent', () => {
-    const { queryByText } = render(<ErrorCard />);
-    expect(queryByText('Try Again')).toBeNull();
-  });
-
-  it('calls onRetry when retry button is pressed', () => {
-    const onRetry = jest.fn();
-    const { getByText } = render(<ErrorCard onRetry={onRetry} />);
-    fireEvent.press(getByText('Try Again'));
+    fireEvent.press(getByText(STATE_COPY.retry));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
-  it('uses custom retryLabel', () => {
-    const { getByText } = render(<ErrorCard onRetry={jest.fn()} retryLabel="Reload" />);
-    expect(getByText('Reload')).toBeTruthy();
+  it('offers nothing to press when it cannot retry', () => {
+    const { queryByText } = render(<ErrorCard />);
+    expect(queryByText(STATE_COPY.retry)).toBeNull();
+  });
+
+  it('blames the connection, not the app, while the phone is offline', () => {
+    act(() => onlineManager.setOnline(false));
+    const { getByText, queryByText } = render(
+      <ErrorCard message="Your requests couldn't be loaded." onRetry={jest.fn()} />,
+    );
+    expect(getByText(STATE_COPY.offline.title)).toBeTruthy();
+    expect(queryByText(STATE_COPY.error.title)).toBeNull();
+    expect(getByText(STATE_COPY.retry)).toBeTruthy();
   });
 
   it('snapshot without retry button', () => {
@@ -52,9 +65,7 @@ describe('ErrorCard', () => {
   });
 
   it('snapshot with retry button', () => {
-    const tree = render(
-      <ErrorCard message="Oops" onRetry={jest.fn()} retryLabel="Retry" />,
-    ).toJSON();
+    const tree = render(<ErrorCard message="Oops" onRetry={jest.fn()} />).toJSON();
     expect(tree).toMatchSnapshot();
   });
 });
