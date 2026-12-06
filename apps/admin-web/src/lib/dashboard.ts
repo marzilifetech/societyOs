@@ -1,4 +1,4 @@
-import { plural } from '@marzi/ui-core';
+import { formatINR, plural } from '@marzi/ui-core';
 import type { StatusTone } from '@marzi/ui-core';
 
 import { SOCIETY_TIME_ZONE } from '@/lib/datetime';
@@ -175,7 +175,7 @@ export function isSnoozed(stored: string | null, now: Date): boolean {
   return age >= 0 && age < SOS_SNOOZE_MS;
 }
 
-export type AttendanceTile = { label: string; value: number; tone: StatusTone };
+export type AttendanceTile = { label: string; value: number | string; tone: StatusTone };
 
 /** Today's staff counts. Absence is danger only when someone is absent. */
 export function attendanceTiles(s: {
@@ -189,5 +189,30 @@ export function attendanceTiles(s: {
     { label: 'Checked out', value: s.checkedOut, tone: 'neutral' },
     { label: 'On leave', value: s.onLeave, tone: 'info' },
     { label: 'Absent', value: s.absent, tone: s.absent > 0 ? 'danger' : 'neutral' },
+  ];
+}
+
+export type MoneySnapshot = {
+  collected: number;
+  outstanding: number;
+  overdue: number;
+  period: string;
+};
+
+/**
+ * The period's maintenance money in rupees with Indian grouping
+ * (₹8,45,000). Display only: the figures are the API's, untouched. Overdue
+ * is danger only when something is overdue.
+ */
+export function moneyTiles(m: MoneySnapshot): AttendanceTile[] {
+  const tile = (label: string, amount: number, tone: StatusTone) => ({
+    label,
+    value: formatINR(amount),
+    tone,
+  });
+  return [
+    tile('Collected', m.collected, 'success'),
+    tile('Outstanding', m.outstanding, 'warning'),
+    tile('Overdue', m.overdue, m.overdue > 0 ? 'danger' : 'neutral'),
   ];
 }
