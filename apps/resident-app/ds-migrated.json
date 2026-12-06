@@ -7,7 +7,6 @@
     "app/(tabs)/visitors.tsx",
     "app/budget/**",
     "app/bylaws/**",
-    "app/concierge/**",
     "app/directory/**",
     "app/events/**",
     "app/housekeeping/**",
