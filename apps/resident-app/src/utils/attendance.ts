@@ -1,5 +1,3 @@
-import { localDateString } from './date';
-
 /** Backend DomesticAttendanceStatus. */
 export type AttendanceStatus = 'PRESENT' | 'ABSENT' | 'HALF_DAY' | 'HOLIDAY';
 export type AttendanceRow = { date: string; status: string };
@@ -27,12 +25,4 @@ export function attendanceByDate(
     }
   }
   return map;
-}
-
-/** Today's status from attendance rows, or null when not marked / not returned. */
-export function todayAttendance(
-  rows: AttendanceRow[] | null | undefined,
-  today: string = localDateString(),
-): AttendanceStatus | null {
-  return attendanceByDate(rows)[today] ?? null;
 }
