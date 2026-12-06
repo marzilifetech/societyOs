@@ -6,6 +6,7 @@
     "app/salary/**",
     "app/welfare/**",
     "src/components/AppLock.tsx",
+    "src/components/AppUpdateGate.tsx",
     "src/components/ErrorBoundary.tsx",
     "src/components/InAppBanner.tsx",
     "src/components/NetworkBanner.tsx",
