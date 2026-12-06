@@ -13,7 +13,6 @@
  */
 
 import { act, fireEvent, render } from '@testing-library/react-native';
-import React from 'react';
 import { Platform } from 'react-native';
 
 jest.mock('@react-native-community/datetimepicker', () => {
