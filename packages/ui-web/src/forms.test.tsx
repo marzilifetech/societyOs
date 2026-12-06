@@ -58,6 +58,24 @@ function Phone(props: Partial<TextFieldProps>) {
 }
 
 describe('TextField', () => {
+  it('says when it gains and loses focus, as the native one does', async () => {
+    const onFocus = vi.fn();
+    const onBlur = vi.fn();
+    render(
+      <TextField
+        label="Aadhaar"
+        value=""
+        onChangeText={vi.fn()}
+        onFocus={onFocus}
+        onBlur={onBlur}
+      />,
+    );
+    await userEvent.click(screen.getByLabelText('Aadhaar'));
+    expect(onFocus).toHaveBeenCalledTimes(1);
+    await userEvent.tab();
+    expect(onBlur).toHaveBeenCalledTimes(1);
+  });
+
   it('is named by its visible label, and typing reaches the screen', async () => {
     const onChangeText = vi.fn();
     function Field() {

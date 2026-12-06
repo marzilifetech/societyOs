@@ -75,6 +75,8 @@
     "src/components/housekeeping/**",
     "app/(auth)/pending-approval.tsx",
     "app/(auth)/society-select.tsx",
-    "app/(auth)/profile-setup.tsx"
+    "app/(auth)/profile-setup.tsx",
+    "app/(auth)/documents.tsx",
+    "src/components/onboarding/**"
   ]
 }

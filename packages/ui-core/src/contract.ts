@@ -286,6 +286,7 @@ export type TextFieldProps = BaseProps & {
   label: string;
   value: string;
   onChangeText: (text: string) => void;
+  onFocus?: () => void;
   onBlur?: () => void;
   hint?: string;
   /** Shown under the field, announced, and the field's border turns destructive. */

@@ -109,6 +109,24 @@ describe('TextField', () => {
     expect(screen.getByLabelText('Name').props.multiline).toBeFalsy();
   });
 
+  it('says when it gains and loses focus, so a screen can mask a number at rest', () => {
+    const onFocus = jest.fn();
+    const onBlur = jest.fn();
+    render(
+      <TextField
+        label="Aadhaar"
+        value=""
+        onChangeText={jest.fn()}
+        onFocus={onFocus}
+        onBlur={onBlur}
+      />,
+    );
+    fireEvent(screen.getByLabelText('Aadhaar'), 'focus');
+    expect(onFocus).toHaveBeenCalledTimes(1);
+    fireEvent(screen.getByLabelText('Aadhaar'), 'blur');
+    expect(onBlur).toHaveBeenCalledTimes(1);
+  });
+
   // iOS autofills from textContentType, not autoComplete: without it, a field
   // takes whatever the one before it took — a phone number into the email.
   it('names the field for iOS autofill from its autoComplete, and capitalises to suit', () => {
