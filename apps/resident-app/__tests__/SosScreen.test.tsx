@@ -42,6 +42,18 @@ jest.mock('expo-router', () => ({
   Link: ({ children }: any) => children,
 }));
 
+// The shared setup answers every query with null; this one can hand the
+// screen the society's emergency contacts.
+let mockContacts: unknown = null;
+jest.mock('@tanstack/react-query', () => ({
+  useQuery: ({ queryKey }: { queryKey: string[] }) => ({
+    data: queryKey[0] === 'emergency-contacts' ? mockContacts : null,
+    isLoading: false,
+    error: null,
+  }),
+  useMutation: () => ({ mutate: jest.fn(), isPending: false }),
+}));
+
 const mockPost = jest.fn().mockResolvedValue({ id: 'sos-test-id' });
 jest.mock('../src/lib/api', () => ({
   api: {
@@ -76,26 +88,26 @@ describe('SosScreen (2026 redesign)', () => {
     mockReplace.mockClear();
   });
 
-  it('renders the Emergency Alert form phase', () => {
+  it('renders the emergency alert form phase', () => {
     const { getByText, getByLabelText, queryByText } = render(<SosScreen />);
 
-    // Header + serif title + subtitle
+    // Header, title and subtitle
     expect(getByText('Emergency SOS')).toBeTruthy();
-    expect(getByText('Emergency Alert')).toBeTruthy();
-    expect(getByText('Send instant alert to security and nearby responders')).toBeTruthy();
+    expect(getByText('Emergency alert')).toBeTruthy();
+    expect(getByText('Send an instant alert to security and nearby responders.')).toBeTruthy();
 
-    // "Alerts will be sent to" responders
-    expect(getByText('Alerts will be sent to')).toBeTruthy();
-    expect(getByText('Help Desk')).toBeTruthy();
-    expect(getByText('First Responder')).toBeTruthy();
-    expect(getByText('Security Gate')).toBeTruthy();
+    // Who the alert goes to
+    expect(getByText('Alerts go to')).toBeTruthy();
+    expect(getByText('Help desk')).toBeTruthy();
+    expect(getByText('First responders')).toBeTruthy();
+    expect(getByText('Security gate')).toBeTruthy();
 
     // Optional details + send action
-    expect(getByText('Additional Details (optional)')).toBeTruthy();
-    expect(getByLabelText('Send Alert')).toBeTruthy();
+    expect(getByText('Additional details (optional)')).toBeTruthy();
+    expect(getByLabelText('Send alert')).toBeTruthy();
 
     // Active-phase-only action is absent in the form phase
-    expect(queryByText('Mark As Resolved')).toBeNull();
+    expect(queryByText('Mark as resolved')).toBeNull();
   });
 
   // Faking microtasks/nextTick as well hangs React's scheduler, so only the
@@ -103,13 +115,13 @@ describe('SosScreen (2026 redesign)', () => {
   const fakeTimers = () =>
     jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
 
-  it('Send Alert enters the 5-second sending countdown', () => {
+  it('Send alert enters the 5-second sending countdown', () => {
     fakeTimers();
     try {
       const { getByLabelText, getByText } = render(<SosScreen />);
-      fireEvent.press(getByLabelText('Send Alert'));
-      expect(getByText('Sending Alert')).toBeTruthy();
-      expect(getByLabelText('Cancel SOS Alert')).toBeTruthy();
+      fireEvent.press(getByLabelText('Send alert'));
+      expect(getByText('Sending alert')).toBeTruthy();
+      expect(getByLabelText('Cancel alert')).toBeTruthy();
     } finally {
       jest.useRealTimers();
     }
@@ -133,7 +145,7 @@ describe('SosScreen (2026 redesign)', () => {
       Location.getLastKnownPositionAsync = jest.fn().mockResolvedValue(null);
       Location.getCurrentPositionAsync = jest.fn(() => new Promise(() => {}));
       const { getByLabelText } = render(<SosScreen />);
-      fireEvent.press(getByLabelText('Send Alert'));
+      fireEvent.press(getByLabelText('Send alert'));
       await runCountdown();
       expect(mockPost).toHaveBeenCalledTimes(1);
       expect(mockPost).toHaveBeenCalledWith('/sos/trigger', {});
@@ -147,12 +159,50 @@ describe('SosScreen (2026 redesign)', () => {
     try {
       mockPost.mockClear();
       const { getByLabelText, getByText } = render(<SosScreen />);
-      fireEvent.press(getByLabelText('Send Alert'));
-      fireEvent.press(getByLabelText('Cancel SOS Alert'));
+      fireEvent.press(getByLabelText('Send alert'));
+      fireEvent.press(getByLabelText('Cancel alert'));
       await runCountdown();
-      expect(getByText('Emergency Alert')).toBeTruthy();
+      expect(getByText('Emergency alert')).toBeTruthy();
       expect(mockPost).not.toHaveBeenCalled();
     } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  // A failed send must stay on screen (an alert dialog is gone with one tap)
+  // and offer the society's security number when there is one.
+  it('a failed send stays on screen and says to call security', async () => {
+    fakeTimers();
+    try {
+      mockPost.mockClear();
+      mockPost.mockRejectedValueOnce(new Error('Network down'));
+      const { getByLabelText, getByText } = render(<SosScreen />);
+      fireEvent.press(getByLabelText('Send alert'));
+      await runCountdown();
+      expect(getByText('SOS not sent')).toBeTruthy();
+      expect(getByText('Network down. Please call security directly.')).toBeTruthy();
+      // Back on the form, so a second press can try again.
+      expect(getByLabelText('Send alert')).toBeTruthy();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('a failed send offers a call to the society security number', async () => {
+    fakeTimers();
+    mockContacts = {
+      config: { emergencyContacts: [{ label: 'Security desk', phone: '98450 00000' }] },
+    };
+    try {
+      mockPost.mockClear();
+      mockPost.mockRejectedValueOnce(new Error('Network down'));
+      const { getByLabelText, getByText } = render(<SosScreen />);
+      fireEvent.press(getByLabelText('Send alert'));
+      await runCountdown();
+      expect(getByText('Network down')).toBeTruthy();
+      expect(getByText('Call Security desk')).toBeTruthy();
+    } finally {
+      mockContacts = null;
       jest.useRealTimers();
     }
   });
