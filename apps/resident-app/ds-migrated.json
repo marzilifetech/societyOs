@@ -52,6 +52,8 @@
     "app/domestic-help/**",
     "src/components/domestic-help/**",
     "app/community/**",
-    "src/components/community/**"
+    "src/components/community/**",
+    "app/canteen/**",
+    "src/components/canteen/**"
   ]
 }
