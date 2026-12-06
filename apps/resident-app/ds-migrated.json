@@ -72,6 +72,7 @@
     "src/components/documents/**",
     "app/feedback/**",
     "src/components/feedback/**",
-    "src/components/housekeeping/**"
+    "src/components/housekeeping/**",
+    "app/(auth)/pending-approval.tsx"
   ]
 }
