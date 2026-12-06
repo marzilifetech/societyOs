@@ -1,18 +1,27 @@
 import { Stack } from 'expo-router';
 
+import { useDesignSystem } from '@marzi/ui-native';
+
+/**
+ * The community stack. Notices draws its own header, like every other staff
+ * screen; the rest keep the native one, now coloured from the design system
+ * (it was hard-coded white, a bright bar across the top in dark mode).
+ */
 export default function CommunityLayout() {
+  const ds = useDesignSystem();
   return (
     <Stack
       screenOptions={{
         headerShown: true,
         headerTitle: 'Community',
-        headerStyle: { backgroundColor: '#ffffff' },
-        headerTitleStyle: { fontWeight: '700', color: '#111827' },
+        headerStyle: { backgroundColor: ds.colors.card },
+        headerTintColor: ds.colors['primary-ink'],
+        headerTitleStyle: { fontWeight: '700', color: ds.colors.foreground },
       }}
     >
-      <Stack.Screen name="notices" options={{ title: 'Notices' }} />
+      <Stack.Screen name="notices" options={{ headerShown: false }} />
       <Stack.Screen name="messages" options={{ title: 'Messages' }} />
-      <Stack.Screen name="messages/[groupId]" options={{ title: 'Group Chat' }} />
+      <Stack.Screen name="messages/[groupId]" options={{ title: 'Group chat' }} />
       <Stack.Screen name="training" options={{ title: 'Training' }} />
       <Stack.Screen name="recognition" options={{ title: 'Recognition' }} />
     </Stack>

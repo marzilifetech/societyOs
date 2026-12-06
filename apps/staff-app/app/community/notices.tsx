@@ -1,144 +1,59 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { View, FlatList, TouchableOpacity, ActivityIndicator, ScrollView } from 'react-native';
+import { FlatList, Linking, RefreshControl, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Text } from '@marzi/ui-native';
+import { radiusRoles } from '@marzi/tokens/native';
+import type { StatusTone } from '@marzi/ui-core';
+import {
+  Badge,
+  Card,
+  ChipGroup,
+  EmptyState,
+  Skeleton,
+  StatusChip,
+  Tappable,
+  Text,
+  TextLink,
+  useDesignSystem,
+} from '@marzi/ui-native';
 
-import { noticeAuthor, type NoticeAuthorFields } from '@societyos/mobile-core';
+import { noticeAuthor, swallow, type NoticeAuthorFields } from '@societyos/mobile-core';
 
-import { CategoryPill } from '../../src/components/community/CategoryPill';
 import { ErrorCard } from '../../src/components/ErrorCard';
+import { AppHeader } from '../../src/components/ui/AppHeader';
 import { api } from '../../src/lib/api';
-import { NOTICE_CATEGORY_TONES, type NoticeCategory } from '../../src/lib/status-theme';
+
+type Category = 'POLICY' | 'SAFETY' | 'SCHEDULE' | 'WELFARE';
 
 type Notice = NoticeAuthorFields & {
   id: string;
   title: string;
   body: string;
-  category: 'POLICY' | 'SAFETY' | 'SCHEDULE' | 'WELFARE';
+  category: Category;
   publishedAt: string | null;
   createdAt?: string;
   pinnedUntil?: string | null;
   attachments?: { url: string; name: string }[];
 };
 
-const CATEGORIES = ['All', 'POLICY', 'SAFETY', 'SCHEDULE', 'WELFARE'] as const;
-type Cat = (typeof CATEGORIES)[number];
+const CATEGORIES: Record<Category, { label: string; tone: StatusTone }> = {
+  SAFETY: { label: 'Safety', tone: 'danger' },
+  POLICY: { label: 'Policy', tone: 'info' },
+  SCHEDULE: { label: 'Schedule', tone: 'warning' },
+  WELFARE: { label: 'Welfare', tone: 'success' },
+};
 
-export default function NoticesScreen() {
-  const [cat, setCat] = useState<Cat>('All');
-  const [expanded, setExpanded] = useState<string | null>(null);
+type Filter = 'ALL' | Category;
 
-  // A failed load used to be swallowed into an empty list, so a guard opening
-  // an urgent broadcast offline saw "No notices" with no way to retry.
-  const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['notices'],
-    queryFn: () => api.get<Notice[]>('/staff/community/notices'),
-  });
-
-  const filtered = (data ?? []).filter((n) => cat === 'All' || n.category === cat);
-
-  return (
-    <SafeAreaView className="flex-1 bg-gray-50">
-      <View className="px-6 pt-4 pb-3 bg-white">
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          <View className="flex-row gap-2">
-            {CATEGORIES.map((c) => (
-              <TouchableOpacity
-                key={c}
-                className={`px-3 py-1.5 rounded-full border ${
-                  cat === c ? 'bg-primary-500 border-primary-500' : 'bg-white border-gray-200'
-                }`}
-                onPress={() => setCat(c)}
-              >
-                <Text
-                  className={`text-xs font-medium ${cat === c ? 'text-white' : 'text-gray-600'}`}
-                >
-                  {c === 'All' ? 'All' : NOTICE_CATEGORY_TONES[c].label}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </ScrollView>
-      </View>
-
-      {isError && !data ? (
-        <ErrorCard
-          message="Notices couldn't be loaded."
-          detail={error instanceof Error ? error.message : undefined}
-          onRetry={() => void refetch()}
-        />
-      ) : isLoading ? (
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator color="#821A52" />
-        </View>
-      ) : filtered.length === 0 ? (
-        <View className="flex-1 items-center justify-center">
-          <Text className="text-4xl mb-3">📢</Text>
-          <Text className="text-gray-400">No notices</Text>
-        </View>
-      ) : (
-        <FlatList
-          data={filtered}
-          keyExtractor={(n) => n.id}
-          initialNumToRender={10}
-          maxToRenderPerBatch={10}
-          windowSize={7}
-          contentContainerStyle={{ paddingHorizontal: 24, paddingVertical: 16 }}
-          ItemSeparatorComponent={() => <View className="h-3" />}
-          renderItem={({ item }) => {
-            const isExpanded = expanded === item.id;
-            const isPinned = item.pinnedUntil && new Date(item.pinnedUntil).getTime() > Date.now();
-            return (
-              <TouchableOpacity
-                activeOpacity={0.85}
-                onPress={() => setExpanded(isExpanded ? null : item.id)}
-                className="bg-white rounded-2xl p-4 shadow-sm"
-              >
-                {isPinned && (
-                  <View className="bg-amber-100 self-start rounded-full px-2 py-0.5 mb-2">
-                    <Text className="text-[10px] text-amber-700 font-semibold">📌 Pinned</Text>
-                  </View>
-                )}
-                <View className="flex-row items-center justify-between mb-2">
-                  <CategoryPill
-                    category={
-                      NOTICE_CATEGORY_TONES[item.category as NoticeCategory]?.label ?? item.category
-                    }
-                  />
-                  <Text className="text-[10px] text-gray-400">
-                    {formatDay(item.publishedAt ?? item.createdAt)}
-                  </Text>
-                </View>
-                <Text className="text-base font-semibold text-gray-900 mb-1">{item.title}</Text>
-                <Text className="text-xs text-gray-500 mb-1">
-                  {`Posted by ${noticeAuthor(item)}`}
-                </Text>
-                <Text
-                  className="text-sm text-gray-600 leading-5"
-                  numberOfLines={isExpanded ? undefined : 2}
-                >
-                  {item.body}
-                </Text>
-                {isExpanded && item.attachments && item.attachments.length > 0 && (
-                  <View className="mt-3">
-                    <Text className="text-xs font-semibold text-gray-500 mb-1">Attachments</Text>
-                    {item.attachments.map((a) => (
-                      <Text key={a.url} className="text-xs text-primary-500 mt-0.5">
-                        📎 {a.name}
-                      </Text>
-                    ))}
-                  </View>
-                )}
-              </TouchableOpacity>
-            );
-          }}
-        />
-      )}
-    </SafeAreaView>
-  );
-}
+const FILTERS: { value: Filter; label: string }[] = [
+  { value: 'ALL', label: 'All' },
+  ...(Object.keys(CATEGORIES) as Category[]).map((c) => ({
+    value: c as Filter,
+    label: CATEGORIES[c].label,
+  })),
+];
 
 function formatDay(iso: string | null | undefined): string {
   if (!iso) return '';
@@ -147,3 +62,171 @@ function formatDay(iso: string | null | undefined): string {
     ? ''
     : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 }
+
+export default function NoticesScreen() {
+  const ds = useDesignSystem();
+  const [filter, setFilter] = useState<Filter>('ALL');
+  const [expanded, setExpanded] = useState<string | null>(null);
+
+  // A failed load used to be swallowed into an empty list, so a guard opening
+  // an urgent broadcast offline saw "No notices" with no way to retry.
+  const { data, isLoading, isError, error, refetch, isRefetching } = useQuery({
+    queryKey: ['notices'],
+    queryFn: () => api.get<Notice[]>('/staff/community/notices'),
+  });
+
+  const shown = (data ?? []).filter((n) => filter === 'ALL' || n.category === filter);
+  const filterLabel = filter === 'ALL' ? '' : `${CATEGORIES[filter].label.toLowerCase()} `;
+
+  let body;
+  if (isError && !data) {
+    body = (
+      <ErrorCard
+        message="Notices couldn’t be loaded."
+        detail={error instanceof Error ? error.message : undefined}
+        onRetry={() => void refetch()}
+      />
+    );
+  } else if (isLoading) {
+    body = (
+      <View style={[styles.gap, { padding: ds.sizes.screenPadding }]}>
+        <Skeleton height={120} radius={radiusRoles.card} />
+        <Skeleton height={120} radius={radiusRoles.card} />
+      </View>
+    );
+  } else {
+    body = (
+      <FlatList
+        data={shown}
+        keyExtractor={(n) => n.id}
+        initialNumToRender={10}
+        maxToRenderPerBatch={10}
+        windowSize={7}
+        contentContainerStyle={[styles.list, { padding: ds.sizes.screenPadding }]}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefetching}
+            onRefresh={() => void refetch()}
+            tintColor={ds.colors['primary-ink']}
+            colors={[ds.colors['primary-ink']]}
+          />
+        }
+        ListHeaderComponent={
+          <ChipGroup<Filter>
+            accessibilityLabel="Show notices about"
+            options={FILTERS}
+            value={[filter]}
+            onChange={(next) => setFilter(next[0] ?? 'ALL')}
+          />
+        }
+        ListEmptyComponent={
+          <Card padding="none">
+            <EmptyState
+              icon="megaphone-outline"
+              title={`No ${filterLabel}notices`}
+              body="Notices from the society office show here."
+            />
+          </Card>
+        }
+        renderItem={({ item }) => (
+          <NoticeCard
+            notice={item}
+            expanded={expanded === item.id}
+            onToggle={() => setExpanded(expanded === item.id ? null : item.id)}
+          />
+        )}
+      />
+    );
+  }
+
+  return (
+    <SafeAreaView
+      testID="staff-notices"
+      edges={['top']}
+      style={[styles.fill, { backgroundColor: ds.colors.background }]}
+    >
+      <AppHeader title="Notices" />
+      {body}
+    </SafeAreaView>
+  );
+}
+
+function NoticeCard({
+  notice,
+  expanded,
+  onToggle,
+}: {
+  notice: Notice;
+  expanded: boolean;
+  onToggle: () => void;
+}) {
+  const ds = useDesignSystem();
+  const pinned = !!notice.pinnedUntil && new Date(notice.pinnedUntil).getTime() > Date.now();
+  const category = CATEGORIES[notice.category];
+  const attachments = notice.attachments ?? [];
+  return (
+    <Card padding="none">
+      <Tappable
+        onPress={onToggle}
+        accessibilityRole="button"
+        accessibilityLabel={`${notice.title}${pinned ? ', pinned' : ''}`}
+        accessibilityHint={expanded ? 'Shows less' : 'Shows the whole notice'}
+        accessibilityState={{ expanded }}
+        style={[styles.notice, { padding: ds.sizes.cardPadding }]}
+        pressedStyle={{ backgroundColor: ds.colors.muted }}
+      >
+        <View style={styles.meta}>
+          <View style={styles.badges}>
+            {category ? (
+              <StatusChip tone={category.tone}>{category.label}</StatusChip>
+            ) : (
+              <StatusChip tone="neutral">{notice.category}</StatusChip>
+            )}
+            {pinned ? <Badge tone="warning">Pinned</Badge> : null}
+          </View>
+          <Text variant="caption" tone="muted">
+            {formatDay(notice.publishedAt ?? notice.createdAt)}
+          </Text>
+        </View>
+        <Text variant="headline">{notice.title}</Text>
+        <Text variant="caption" tone="muted">
+          {`Posted by ${noticeAuthor(notice)}`}
+        </Text>
+        <Text variant="body" numberOfLines={expanded ? undefined : 2}>
+          {notice.body}
+        </Text>
+      </Tappable>
+      {expanded && attachments.length > 0 ? (
+        <View
+          style={[
+            styles.attachments,
+            { paddingHorizontal: ds.sizes.cardPadding, paddingBottom: ds.sizes.cardPadding },
+          ]}
+        >
+          <Text variant="overline" tone="muted">
+            Attachments
+          </Text>
+          {attachments.map((a) => (
+            <View key={a.url} style={styles.attachment}>
+              <Ionicons name="attach" size={18} color={ds.colors['muted-foreground']} />
+              <TextLink onPress={() => void swallow(() => Linking.openURL(a.url))}>
+                {a.name}
+              </TextLink>
+            </View>
+          ))}
+        </View>
+      ) : null}
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  gap: { gap: 12 },
+  list: { gap: 12, flexGrow: 1 },
+  notice: { gap: 6 },
+  meta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  badges: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  attachments: { gap: 6 },
+  attachment: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+});
