@@ -24,8 +24,11 @@ export type TextFieldProps = ContractTextFieldProps & {
   id?: string;
 };
 
+// The box shows focus (focus-within), so the control inside draws none —
+// including a halo an app's global `input:focus` rule would add, which drew
+// a second ring inside the first in admin-web.
 const CONTROL =
-  'min-w-0 flex-1 bg-transparent py-2.5 text-body text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed';
+  'min-w-0 flex-1 bg-transparent py-2.5 text-body text-foreground outline-none focus:shadow-none placeholder:text-muted-foreground disabled:cursor-not-allowed';
 
 /**
  * A labelled text field. The label is always visible above the field (a
