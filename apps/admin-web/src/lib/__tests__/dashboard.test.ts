@@ -7,6 +7,7 @@ import {
   dashboardDate,
   inboxRows,
   isSnoozed,
+  moneyTiles,
   nextEventThisWeek,
   registrationLabel,
   upcomingEvents,
@@ -186,5 +187,26 @@ describe('attendanceTiles', () => {
     expect(attendanceTiles({ onDuty: 0, checkedOut: 0, onLeave: 0, absent: 0 })[3].tone).toBe(
       'neutral',
     );
+  });
+});
+
+describe('moneyTiles', () => {
+  it('collected, outstanding and overdue, in Indian grouping, each with a tone', () => {
+    expect(
+      moneyTiles({
+        collected: 845000,
+        outstanding: 126500,
+        overdue: 38200,
+        period: 'December 2026',
+      }),
+    ).toEqual([
+      { label: 'Collected', value: '₹8,45,000', tone: 'success' },
+      { label: 'Outstanding', value: '₹1,26,500', tone: 'warning' },
+      { label: 'Overdue', value: '₹38,200', tone: 'danger' },
+    ]);
+  });
+  it('nothing overdue is not shown as danger', () => {
+    const tiles = moneyTiles({ collected: 0, outstanding: 0, overdue: 0, period: 'x' });
+    expect(tiles[2]).toEqual({ label: 'Overdue', value: '₹0', tone: 'neutral' });
   });
 });
