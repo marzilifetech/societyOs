@@ -129,7 +129,8 @@ describe('Home — first paint', () => {
       ],
     };
     renderHome();
-    expect(screen.getByText('plumbing')).toBeTruthy();
-    expect(screen.queryByText('electrical')).toBeNull(); // completed: not active
+    // Capitalised as it reads on screen (it was a style transform before).
+    expect(screen.getByText('Plumbing')).toBeTruthy();
+    expect(screen.queryByText(/electrical/i)).toBeNull(); // completed: not active
   });
 });
