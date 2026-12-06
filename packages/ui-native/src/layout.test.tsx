@@ -63,6 +63,19 @@ describe('ScreenHeader', () => {
     expect(onBack).toHaveBeenCalled();
     expect(screen.getByText('ACT')).toBeTruthy();
   });
+
+  // A tab's large header has no back button and usually no actions; it drew
+  // their empty 48pt row anyway, a blank band above every tab's title.
+  it('a large header with nothing beside the title draws no empty bar above it', () => {
+    render(<ScreenHeader variant="large" title="Events" />);
+    expect(screen.getByRole('header', { name: 'Events' })).toBeTruthy();
+    expect(screen.queryByTestId('screen-header-bar')).toBeNull();
+  });
+
+  it('a large header keeps the bar when there is a back button', () => {
+    render(<ScreenHeader variant="large" title="Events" onBack={jest.fn()} />);
+    expect(screen.getByTestId('screen-header-bar')).toBeTruthy();
+  });
 });
 
 describe('Screen', () => {
@@ -98,6 +111,19 @@ describe('Screen', () => {
     } finally {
       Platform.OS = original;
     }
+  });
+
+  // A screen that brings its own list (scroll={false}) owns its end room. The
+  // frame padded the list's box instead, which clipped the list a band short
+  // of the tab bar on both Events tabs.
+  it('does not pad the bottom of a screen that brings its own list', () => {
+    render(
+      <Screen scroll={false} padded={false}>
+        <RNText>LIST</RNText>
+      </Screen>,
+    );
+    const box = screen.getByText('LIST').parent?.parent;
+    expect(StyleSheet.flatten(box?.props.style).paddingBottom ?? 0).toBe(0);
   });
 
   it('renders a sticky footer outside the scroll area', () => {

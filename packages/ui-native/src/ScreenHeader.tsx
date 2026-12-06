@@ -24,6 +24,9 @@ export function ScreenHeader({
   const ds = useDesignSystem();
   const insets = useSafeAreaInsets();
   const large = variant === 'large';
+  // A large title sits under its own bar only when something sits in the bar;
+  // on a tab there is no back button, and the empty row was a blank band.
+  const bar = !large || onBack != null || actions != null;
   return (
     <View
       testID={testID}
@@ -37,33 +40,36 @@ export function ScreenHeader({
         gap: 4,
       }}
     >
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          minHeight: ds.sizes.touchTarget,
-          gap: 4,
-        }}
-      >
-        {onBack ? (
-          <IconButton icon="chevron-back" accessibilityLabel="Go back" onPress={onBack} />
-        ) : null}
-        {large ? (
-          <View style={{ flex: 1 }} />
-        ) : (
-          <Text
-            variant="headline"
-            accessibilityRole="header"
-            numberOfLines={1}
-            style={{ flex: 1, paddingHorizontal: 8 }}
-          >
-            {title}
-          </Text>
-        )}
-        {actions ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>{actions}</View>
-        ) : null}
-      </View>
+      {bar ? (
+        <View
+          testID="screen-header-bar"
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            minHeight: ds.sizes.touchTarget,
+            gap: 4,
+          }}
+        >
+          {onBack ? (
+            <IconButton icon="chevron-back" accessibilityLabel="Go back" onPress={onBack} />
+          ) : null}
+          {large ? (
+            <View style={{ flex: 1 }} />
+          ) : (
+            <Text
+              variant="headline"
+              accessibilityRole="header"
+              numberOfLines={1}
+              style={{ flex: 1, paddingHorizontal: 8 }}
+            >
+              {title}
+            </Text>
+          )}
+          {actions ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>{actions}</View>
+          ) : null}
+        </View>
+      ) : null}
       {large ? (
         <View style={{ paddingHorizontal: 8, gap: 4 }}>
           <Text variant="title1" accessibilityRole="header">
