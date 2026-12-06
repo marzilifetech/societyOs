@@ -12,38 +12,16 @@ import {
   Screen,
   ScreenHeader,
   Skeleton,
-  StatusChip,
   Text,
   useDesignSystem,
 } from '@marzi/ui-native';
 
-import { api } from '../../src/lib/api';
 import {
-  HELP_CATEGORIES,
-  conciergeStatus,
-  conciergeStatusTone,
-  conciergeTypeLabel,
-  isConciergeActive,
-  type HelpCategory,
-} from '../../src/utils/concierge';
-
-type HelpRequest = {
-  id: string;
-  category?: string;
-  type?: string;
-  description: string;
-  urgency?: string;
-  status: string;
-  createdAt: string;
-  preferredTime?: string;
-  staffName?: string;
-};
-
-function fmtDate(iso: string): string {
-  const d = new Date(iso);
-  if (!iso || isNaN(d.getTime())) return '';
-  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-}
+  RequestCard,
+  type ConciergeRequestSummary,
+} from '../../src/components/concierge/RequestCard';
+import { api } from '../../src/lib/api';
+import { HELP_CATEGORIES, isConciergeActive, type HelpCategory } from '../../src/utils/concierge';
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
@@ -52,9 +30,9 @@ const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
  * the requests still open. Finished ones are in the history.
  */
 export default function HelpRequestsScreen() {
-  const query = useQuery<HelpRequest[]>({
+  const query = useQuery<ConciergeRequestSummary[]>({
     queryKey: ['concierge-requests'],
-    queryFn: () => api.get<HelpRequest[]>('/concierge/my'),
+    queryFn: () => api.get<ConciergeRequestSummary[]>('/concierge/my'),
   });
   const active = (query.data ?? []).filter((r) => isConciergeActive(r.status));
 
@@ -80,7 +58,7 @@ export default function HelpRequestsScreen() {
       </Card>
     );
   } else {
-    requests = active.map((r) => <ActiveRequest key={r.id} request={r} />);
+    requests = active.map((r) => <RequestCard key={r.id} request={r} />);
   }
 
   return (
@@ -141,41 +119,6 @@ function CategoryTile({ category }: { category: HelpCategory }) {
   );
 }
 
-function ActiveRequest({ request }: { request: HelpRequest }) {
-  const ds = useDesignSystem();
-  const status = conciergeStatus(request.status);
-  const label = request.category ?? conciergeTypeLabel(request.type);
-  const meta = [fmtDate(request.createdAt), request.staffName].filter(Boolean).join(' · ');
-  return (
-    <Card
-      accessibilityLabel={`${label}, ${status.label}${
-        request.staffName ? `, with ${request.staffName}` : ''
-      }. Opens the tracker.`}
-      onPress={() => router.push(`/help-requests/${request.id}`)}
-    >
-      <View style={styles.gap}>
-        <View style={styles.between}>
-          <Text variant="headline" style={styles.flex1}>
-            {label}
-          </Text>
-          <StatusChip tone={conciergeStatusTone(request.status)}>{status.label}</StatusChip>
-        </View>
-        {request.description ? (
-          <Text variant="body" tone="muted" numberOfLines={2}>
-            {request.description}
-          </Text>
-        ) : null}
-        <View style={styles.between}>
-          <Text variant="caption" tone="muted" style={styles.flex1}>
-            {meta}
-          </Text>
-          <Ionicons name="chevron-forward" size={20} color={ds.colors['muted-foreground']} />
-        </View>
-      </View>
-    </Card>
-  );
-}
-
 const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 },
   tile: { width: '48%' },
@@ -188,7 +131,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   centerText: { textAlign: 'center' },
-  gap: { gap: 8 },
-  between: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  flex1: { flex: 1 },
 });
