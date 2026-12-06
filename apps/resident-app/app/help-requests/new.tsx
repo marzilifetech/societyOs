@@ -1,24 +1,21 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { radiusRoles } from '@marzi/tokens/native';
 import {
   Button,
   ChipGroup,
   Screen,
   ScreenHeader,
-  Tappable,
   Text,
   TextField,
-  useDesignSystem,
   useToast,
 } from '@marzi/ui-native';
 
 import { unwrapApiEnvelope } from '@societyos/api-client';
 
+import { CategoryPicker } from '../../src/components/requests/CategoryGrid';
 import { api } from '../../src/lib/api';
 import { HELP_CATEGORIES, findHelpCategory, type HelpCategory } from '../../src/utils/concierge';
 
@@ -41,7 +38,6 @@ const back = () => (router.canGoBack() ? router.back() : router.replace('/help-r
  * if you like, then Send. Success opens the request's tracker.
  */
 export default function NewHelpRequestScreen() {
-  const ds = useDesignSystem();
   const toast = useToast();
   const qc = useQueryClient();
   const params = useLocalSearchParams<{ category?: string }>();
@@ -104,41 +100,7 @@ export default function NewHelpRequestScreen() {
       footer={footer}
     >
       <Text variant="title3">What do you need help with?</Text>
-      <View accessibilityRole="radiogroup" style={styles.grid}>
-        {HELP_CATEGORIES.map((c) => {
-          const selected = category?.value === c.value;
-          return (
-            <Tappable
-              key={c.value}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: selected }}
-              accessibilityLabel={`${c.label}. ${c.subtitle}.`}
-              onPress={() => setCategory(c)}
-              style={[
-                styles.tile,
-                {
-                  padding: ds.sizes.cardPadding,
-                  backgroundColor: selected ? ds.colors['band-subtle'] : ds.colors.card,
-                  borderColor: selected ? ds.colors.ring : ds.colors['card-border'],
-                },
-                selected ? styles.tileSelected : null,
-              ]}
-            >
-              <Ionicons
-                name={c.icon}
-                size={28}
-                color={selected ? ds.colors['primary-ink'] : ds.colors['muted-foreground']}
-              />
-              <Text variant="bodyStrong" style={styles.centerText}>
-                {c.label}
-              </Text>
-              <Text variant="caption" tone="muted" style={styles.centerText}>
-                {c.subtitle}
-              </Text>
-            </Tappable>
-          );
-        })}
-      </View>
+      <CategoryPicker options={HELP_CATEGORIES} value={category?.value} onChange={setCategory} />
 
       <TextField
         label="Details (optional)"
@@ -163,15 +125,6 @@ export default function NewHelpRequestScreen() {
 }
 
 const styles = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 },
-  tile: {
-    width: '48%',
-    alignItems: 'center',
-    gap: 6,
-    borderRadius: radiusRoles.card,
-    borderWidth: 1,
-  },
-  tileSelected: { borderWidth: 2 },
   stack: { gap: 8 },
   centerText: { textAlign: 'center' },
 });

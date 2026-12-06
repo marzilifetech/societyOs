@@ -1,10 +1,7 @@
-import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
-
-import { Card, StatusChip, Text, useDesignSystem } from '@marzi/ui-native';
 
 import { conciergeStatus, conciergeStatusTone, conciergeTypeLabel } from '../../utils/concierge';
+import { StatusCard } from '../requests/StatusCard';
 
 export type ConciergeRequestSummary = {
   id: string;
@@ -23,47 +20,22 @@ function fmtDate(iso: string): string {
 }
 
 /**
- * One help request in a list (the Concierge hub, Request history): a single
- * large target, announced in words ("Heavy Lifting, In Progress, with
- * Ramesh. Opens the tracker."), that opens the request's tracker.
+ * One help request in a list (the Concierge hub, Request history), announced
+ * in words ("Heavy Lifting, In Progress, with Ramesh. Opens the tracker.").
  */
 export function RequestCard({ request }: { request: ConciergeRequestSummary }) {
-  const ds = useDesignSystem();
-  const status = conciergeStatus(request.status);
   const label = request.category ?? conciergeTypeLabel(request.type);
-  const meta = [fmtDate(request.createdAt), request.staffName].filter(Boolean).join(' · ');
+  const status = conciergeStatus(request.status);
   return (
-    <Card
+    <StatusCard
+      title={label}
+      status={{ label: status.label, tone: conciergeStatusTone(request.status) }}
+      description={request.description}
+      meta={[fmtDate(request.createdAt), request.staffName].filter(Boolean).join(' · ')}
       accessibilityLabel={`${label}, ${status.label}${
         request.staffName ? `, with ${request.staffName}` : ''
       }. Opens the tracker.`}
       onPress={() => router.push(`/help-requests/${request.id}`)}
-    >
-      <View style={styles.gap}>
-        <View style={styles.between}>
-          <Text variant="headline" style={styles.flex1}>
-            {label}
-          </Text>
-          <StatusChip tone={conciergeStatusTone(request.status)}>{status.label}</StatusChip>
-        </View>
-        {request.description ? (
-          <Text variant="body" tone="muted" numberOfLines={2}>
-            {request.description}
-          </Text>
-        ) : null}
-        <View style={styles.between}>
-          <Text variant="caption" tone="muted" style={styles.flex1}>
-            {meta}
-          </Text>
-          <Ionicons name="chevron-forward" size={20} color={ds.colors['muted-foreground']} />
-        </View>
-      </View>
-    </Card>
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  gap: { gap: 8 },
-  between: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  flex1: { flex: 1 },
-});

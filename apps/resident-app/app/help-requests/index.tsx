@@ -1,7 +1,5 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
 
 import { radiusRoles } from '@marzi/tokens/native';
 import {
@@ -13,15 +11,15 @@ import {
   ScreenHeader,
   Skeleton,
   Text,
-  useDesignSystem,
 } from '@marzi/ui-native';
 
 import {
   RequestCard,
   type ConciergeRequestSummary,
 } from '../../src/components/concierge/RequestCard';
+import { CategoryGrid, CategoryTile } from '../../src/components/requests/CategoryGrid';
 import { api } from '../../src/lib/api';
-import { HELP_CATEGORIES, isConciergeActive, type HelpCategory } from '../../src/utils/concierge';
+import { HELP_CATEGORIES, isConciergeActive } from '../../src/utils/concierge';
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
@@ -82,53 +80,19 @@ export default function HelpRequestsScreen() {
       refreshing={query.isRefetching}
     >
       <Text variant="title3">What do you need help with?</Text>
-      <View style={styles.grid}>
+      <CategoryGrid>
         {HELP_CATEGORIES.map((c) => (
-          <CategoryTile key={c.value} category={c} />
+          <CategoryTile
+            key={c.value}
+            category={c}
+            onPress={() =>
+              router.push({ pathname: '/help-requests/new', params: { category: c.value } })
+            }
+          />
         ))}
-      </View>
+      </CategoryGrid>
       <Text variant="title3">Active requests</Text>
       {requests}
     </Screen>
   );
 }
-
-function CategoryTile({ category }: { category: HelpCategory }) {
-  const ds = useDesignSystem();
-  return (
-    <View style={styles.tile}>
-      <Card
-        accessibilityLabel={`${category.label}. ${category.subtitle}.`}
-        onPress={() =>
-          router.push({ pathname: '/help-requests/new', params: { category: category.value } })
-        }
-      >
-        <View style={styles.tileBody}>
-          <View style={[styles.icon, { backgroundColor: ds.colors['band-subtle'] }]}>
-            <Ionicons name={category.icon} size={28} color={ds.colors['primary-ink']} />
-          </View>
-          <Text variant="bodyStrong" style={styles.centerText}>
-            {category.label}
-          </Text>
-          <Text variant="caption" tone="muted" style={styles.centerText}>
-            {category.subtitle}
-          </Text>
-        </View>
-      </Card>
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 },
-  tile: { width: '48%' },
-  tileBody: { alignItems: 'center', gap: 6 },
-  icon: {
-    width: 56,
-    height: 56,
-    borderRadius: radiusRoles.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  centerText: { textAlign: 'center' },
-});
