@@ -76,6 +76,16 @@ describe('ScreenHeader', () => {
     render(<ScreenHeader variant="large" title="Events" onBack={jest.fn()} />);
     expect(screen.getByTestId('screen-header-bar')).toBeTruthy();
   });
+
+  // The compact header dropped its subtitle: "Book a doctor appointment" under
+  // "Medical" vanished when that screen moved to this header.
+  it('a compact header shows its subtitle under the title', () => {
+    render(
+      <ScreenHeader title="Medical" subtitle="Book a doctor appointment" onBack={jest.fn()} />,
+    );
+    expect(screen.getByRole('header', { name: 'Medical' })).toBeTruthy();
+    expect(screen.getByText('Book a doctor appointment')).toBeTruthy();
+  });
 });
 
 describe('Screen', () => {

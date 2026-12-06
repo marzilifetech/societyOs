@@ -56,14 +56,16 @@ export function ScreenHeader({
           {large ? (
             <View style={{ flex: 1 }} />
           ) : (
-            <Text
-              variant="headline"
-              accessibilityRole="header"
-              numberOfLines={1}
-              style={{ flex: 1, paddingHorizontal: 8 }}
-            >
-              {title}
-            </Text>
+            <View style={{ flex: 1, paddingHorizontal: 8 }}>
+              <Text variant="headline" accessibilityRole="header" numberOfLines={1}>
+                {title}
+              </Text>
+              {subtitle ? (
+                <Text variant="caption" tone="muted" numberOfLines={1}>
+                  {subtitle}
+                </Text>
+              ) : null}
+            </View>
           )}
           {actions ? (
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>{actions}</View>
