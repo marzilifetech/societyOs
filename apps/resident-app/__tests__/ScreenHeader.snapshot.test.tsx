@@ -1,9 +1,17 @@
 /**
- * Snapshot + behaviour tests for ScreenHeader.
+ * Snapshot + behaviour tests for the resident kit's ScreenHeader, which now
+ * draws ui-native's ScreenHeader and keeps only its own routing rules: back
+ * goes through the router, and never shows on a tab root or with no history.
+ *
+ * What would make these fail: a back button on a tab root (it either did
+ * nothing or yanked the resident out of the tab); a back button smaller than
+ * the touch target; the title no longer announced as the screen's heading;
+ * a subtitle dropped.
  */
 
 import { render, fireEvent } from '@testing-library/react-native';
 import React from 'react';
+import { StyleSheet } from 'react-native';
 
 jest.mock('../src/store/accessibility.store', () => ({
   useAccessibilityStore: (sel: any) =>
@@ -76,5 +84,21 @@ describe('ScreenHeader', () => {
     const { Text } = require('react-native');
     const { getByText } = render(<ScreenHeader title="X" trailing={<Text>BADGE</Text>} />);
     expect(getByText('BADGE')).toBeTruthy();
+  });
+
+  it('announces the title as the screen heading, with its subtitle', () => {
+    const { getByRole, getByText } = render(
+      <ScreenHeader title="Medical" subtitle="Book a doctor appointment" />,
+    );
+    expect(getByRole('header', { name: 'Medical' })).toBeTruthy();
+    expect(getByText('Book a doctor appointment')).toBeTruthy();
+  });
+
+  it('gives the back button at least a full touch target', () => {
+    const { getByLabelText } = render(<ScreenHeader title="X" />);
+    const style = StyleSheet.flatten(getByLabelText('Go back').props.style);
+    const width = Math.max(Number(style.width ?? 0), Number(style.minWidth ?? 0));
+    const height = Math.max(Number(style.height ?? 0), Number(style.minHeight ?? 0));
+    expect(Math.min(width, height)).toBeGreaterThanOrEqual(48);
   });
 });

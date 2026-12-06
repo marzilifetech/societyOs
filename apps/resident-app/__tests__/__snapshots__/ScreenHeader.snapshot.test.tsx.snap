@@ -5,7 +5,12 @@ exports[`ScreenHeader renders title + subtitle 1`] = `
   style={
     {
       "backgroundColor": "#FEF9F1",
-      "paddingTop": 0,
+      "borderBottomColor": "#DFD8DC",
+      "borderBottomWidth": 1,
+      "gap": 4,
+      "paddingBottom": 8,
+      "paddingHorizontal": 12,
+      "paddingTop": 8,
     }
   }
 >
@@ -14,11 +19,11 @@ exports[`ScreenHeader renders title + subtitle 1`] = `
       {
         "alignItems": "center",
         "flexDirection": "row",
+        "gap": 4,
         "minHeight": 48,
-        "paddingHorizontal": 20,
-        "paddingVertical": 12,
       }
     }
+    testID="screen-header-bar"
   >
     <View
       accessibilityLabel="Go back"
@@ -27,7 +32,7 @@ exports[`ScreenHeader renders title + subtitle 1`] = `
         {
           "busy": undefined,
           "checked": undefined,
-          "disabled": undefined,
+          "disabled": false,
           "expanded": undefined,
           "selected": undefined,
         }
@@ -43,15 +48,10 @@ exports[`ScreenHeader renders title + subtitle 1`] = `
       accessible={true}
       collapsable={false}
       focusable={true}
-      hitSlop={
-        {
-          "bottom": 12,
-          "left": 12,
-          "right": 12,
-          "top": 12,
-        }
-      }
+      hitSlop={8}
+      onBlur={[Function]}
       onClick={[Function]}
+      onFocus={[Function]}
       onResponderGrant={[Function]}
       onResponderMove={[Function]}
       onResponderRelease={[Function]}
@@ -59,45 +59,54 @@ exports[`ScreenHeader renders title + subtitle 1`] = `
       onResponderTerminationRequest={[Function]}
       onStartShouldSetResponder={[Function]}
       style={
-        {
-          "alignItems": "center",
-          "borderRadius": 20,
-          "height": 40,
-          "justifyContent": "center",
-          "marginRight": 8,
-          "opacity": 1,
-          "width": 40,
-        }
+        [
+          [
+            {
+              "alignItems": "center",
+              "justifyContent": "center",
+            },
+            {
+              "backgroundColor": "transparent",
+              "borderRadius": 9999,
+              "minHeight": 48,
+              "minWidth": 48,
+              "opacity": 1,
+            },
+          ],
+          false,
+        ]
       }
     >
       <Icon
         color="#1D161A"
         name="chevron-back"
-        size={24}
+        size={22}
       />
     </View>
     <View
       style={
         {
           "flex": 1,
+          "paddingHorizontal": 8,
         }
       }
     >
       <Text
         accessibilityRole="header"
-        maxFontSizeMultiplier={2}
+        maxFontSizeMultiplier={1.6}
         numberOfLines={1}
         style={
           [
-            {},
-            null,
             {
               "color": "#1D161A",
-              "fontSize": 20,
-              "fontWeight": "700",
-              "letterSpacing": 0.2,
+              "fontSize": 18,
+              "lineHeight": 24,
             },
-            {},
+            null,
+            undefined,
+            {
+              "fontWeight": "600",
+            },
           ]
         }
       >
@@ -108,14 +117,18 @@ exports[`ScreenHeader renders title + subtitle 1`] = `
         numberOfLines={1}
         style={
           [
-            {},
-            null,
+            {
+              "color": "#1D161A",
+              "fontSize": 14,
+              "lineHeight": 20,
+            },
             {
               "color": "#5D5158",
-              "fontSize": 14,
-              "marginTop": 2,
             },
-            {},
+            undefined,
+            {
+              "fontWeight": "400",
+            },
           ]
         }
       >
@@ -131,7 +144,12 @@ exports[`ScreenHeader renders title only (default) 1`] = `
   style={
     {
       "backgroundColor": "#FEF9F1",
-      "paddingTop": 0,
+      "borderBottomColor": "#DFD8DC",
+      "borderBottomWidth": 1,
+      "gap": 4,
+      "paddingBottom": 8,
+      "paddingHorizontal": 12,
+      "paddingTop": 8,
     }
   }
 >
@@ -140,11 +158,11 @@ exports[`ScreenHeader renders title only (default) 1`] = `
       {
         "alignItems": "center",
         "flexDirection": "row",
+        "gap": 4,
         "minHeight": 48,
-        "paddingHorizontal": 20,
-        "paddingVertical": 12,
       }
     }
+    testID="screen-header-bar"
   >
     <View
       accessibilityLabel="Go back"
@@ -153,7 +171,7 @@ exports[`ScreenHeader renders title only (default) 1`] = `
         {
           "busy": undefined,
           "checked": undefined,
-          "disabled": undefined,
+          "disabled": false,
           "expanded": undefined,
           "selected": undefined,
         }
@@ -169,15 +187,10 @@ exports[`ScreenHeader renders title only (default) 1`] = `
       accessible={true}
       collapsable={false}
       focusable={true}
-      hitSlop={
-        {
-          "bottom": 12,
-          "left": 12,
-          "right": 12,
-          "top": 12,
-        }
-      }
+      hitSlop={8}
+      onBlur={[Function]}
       onClick={[Function]}
+      onFocus={[Function]}
       onResponderGrant={[Function]}
       onResponderMove={[Function]}
       onResponderRelease={[Function]}
@@ -185,45 +198,54 @@ exports[`ScreenHeader renders title only (default) 1`] = `
       onResponderTerminationRequest={[Function]}
       onStartShouldSetResponder={[Function]}
       style={
-        {
-          "alignItems": "center",
-          "borderRadius": 20,
-          "height": 40,
-          "justifyContent": "center",
-          "marginRight": 8,
-          "opacity": 1,
-          "width": 40,
-        }
+        [
+          [
+            {
+              "alignItems": "center",
+              "justifyContent": "center",
+            },
+            {
+              "backgroundColor": "transparent",
+              "borderRadius": 9999,
+              "minHeight": 48,
+              "minWidth": 48,
+              "opacity": 1,
+            },
+          ],
+          false,
+        ]
       }
     >
       <Icon
         color="#1D161A"
         name="chevron-back"
-        size={24}
+        size={22}
       />
     </View>
     <View
       style={
         {
           "flex": 1,
+          "paddingHorizontal": 8,
         }
       }
     >
       <Text
         accessibilityRole="header"
-        maxFontSizeMultiplier={2}
+        maxFontSizeMultiplier={1.6}
         numberOfLines={1}
         style={
           [
-            {},
-            null,
             {
               "color": "#1D161A",
-              "fontSize": 20,
-              "fontWeight": "700",
-              "letterSpacing": 0.2,
+              "fontSize": 18,
+              "lineHeight": 24,
             },
-            {},
+            null,
+            undefined,
+            {
+              "fontWeight": "600",
+            },
           ]
         }
       >
