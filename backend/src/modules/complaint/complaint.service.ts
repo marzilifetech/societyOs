@@ -6,6 +6,7 @@ import {
   RateComplaintDto,
   UpdateComplaintStatusDto,
 } from './dto/complaint.dto';
+import { withoutAnonymousAuthor } from '../../common/anonymous-author';
 import { PushService } from '../../common/notification/push.service';
 import { RESIDENT_BRIEF } from '../../common/prisma-selects';
 import { requireResidentByUserId } from '../../common/utils/resident-context';
@@ -112,13 +113,12 @@ export class ComplaintService {
     const blockWhere = managedBlocks?.length
       ? { resident: { flat: { block: { in: managedBlocks } } } }
       : {};
-    return this.prisma.complaint.findMany({
+    const rows = await this.prisma.complaint.findMany({
       where: { societyId, ...(status ? { status: status as any } : {}), ...blockWhere },
-      include: {
-        resident: { include: { user: true, flat: true } },
-      },
+      include: { resident: RESIDENT_BRIEF },
       orderBy: { createdAt: 'desc' },
     });
+    return rows.map(withoutAnonymousAuthor);
   }
 
   /**
