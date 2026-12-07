@@ -24,6 +24,7 @@ import { api } from '@/lib/api';
 import { conciergeNextStep, conciergeStatusView } from '@/lib/concierge';
 import { formatDate } from '@/lib/datetime';
 import { flatLabel, humanizeEnum, personName, plural } from '@/lib/display';
+import { useUrlState } from '@/lib/url-state';
 
 type ConciergeRequest = {
   id: string;
@@ -87,7 +88,7 @@ function CompleteDialog({
 
 export default function ConciergeRequestsPage() {
   const qc = useQueryClient();
-  const [filter, setFilter] = useState<Filter>('ALL');
+  const [filter, setFilter] = useUrlState<Filter>('status', 'ALL', FILTERS);
   const [completing, setCompleting] = useState<ConciergeRequest | null>(null);
 
   // One request: the list is uncapped, so the counts and the filter come from

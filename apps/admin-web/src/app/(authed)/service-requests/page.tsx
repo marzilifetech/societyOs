@@ -39,6 +39,7 @@ import {
   type ServiceRequestRow,
   type ServiceRequestTab,
 } from '@/lib/service-requests';
+import { useUrlState } from '@/lib/url-state';
 
 // ─── Shapes ──────────────────────────────────────────────────────────────────
 
@@ -59,6 +60,7 @@ const TABS: { key: Tab; label: string }[] = [
   { key: 'SCHEDULED', label: 'Scheduled' },
   { key: 'COMPLETED', label: 'Completed' },
 ];
+const TAB_KEYS = TABS.map((t) => t.key);
 
 /** Tab -> the statuses the server should include, so the file matches the view. */
 const TAB_EXPORT_STATUSES: Record<Tab, string | undefined> = {
@@ -605,7 +607,7 @@ function actionLabel(status: string): string {
 export default function ServiceRequestsPage() {
   const [confirm, confirmDialog] = useConfirm();
   const qc = useQueryClient();
-  const [tab, setTab] = useState<Tab>('ALL');
+  const [tab, setTab] = useUrlState<Tab>('tab', 'ALL', TAB_KEYS);
   const [assignFor, setAssignFor] = useState<ServiceRequest | null>(null);
   const [disputeFor, setDisputeFor] = useState<ServiceRequest | null>(null);
   const [tagsFor, setTagsFor] = useState<ServiceRequest | null>(null);

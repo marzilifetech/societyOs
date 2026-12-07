@@ -31,6 +31,7 @@ import {
   countLabel,
   housekeepingStatusView,
 } from '@/lib/housekeeping';
+import { useUrlState } from '@/lib/url-state';
 
 type HousekeepingBooking = {
   id: string;
@@ -130,7 +131,7 @@ function AssignDialog({ booking, onClose }: { booking: HousekeepingBooking; onCl
 export default function HousekeepingPage() {
   const [confirm, confirmDialog] = useConfirm();
   const qc = useQueryClient();
-  const [filter, setFilter] = useState<Filter>('ALL');
+  const [filter, setFilter] = useUrlState<Filter>('status', 'ALL', FILTERS);
   const [page, setPage] = useState(1);
   const [assigning, setAssigning] = useState<HousekeepingBooking | null>(null);
 

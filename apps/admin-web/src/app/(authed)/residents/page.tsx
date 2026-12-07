@@ -37,8 +37,10 @@ import {
   type FlatOption,
   type ResidentStatusFilter,
 } from '@/lib/residents';
+import { useUrlState } from '@/lib/url-state';
 
-type Tab = 'ALL' | 'PENDING';
+const TABS = ['ALL', 'PENDING'] as const;
+type Tab = (typeof TABS)[number];
 
 /**
  * `REJECTED` is not part of the default view: once a request is turned away
@@ -52,6 +54,7 @@ const STATUS_OPTIONS: { value: ResidentStatusFilter; label: string }[] = [
   { value: 'INACTIVE', label: 'Inactive' },
   { value: 'REJECTED', label: 'Rejected (archived)' },
 ];
+const STATUS_VALUES = STATUS_OPTIONS.map((o) => o.value);
 
 function LoadingRows() {
   return (
@@ -64,8 +67,8 @@ function LoadingRows() {
 }
 
 export default function ResidentsPage() {
-  const [tab, setTab] = useState<Tab>('ALL');
-  const [status, setStatus] = useState<ResidentStatusFilter>('All');
+  const [tab, setTab] = useUrlState<Tab>('tab', 'ALL', TABS);
+  const [status, setStatus] = useUrlState<ResidentStatusFilter>('status', 'All', STATUS_VALUES);
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [dialog, setDialog] = useState<'add' | 'import' | 'message' | null>(null);
