@@ -1,478 +1,496 @@
 'use client';
 
 import { useMutation } from '@tanstack/react-query';
-import {
-  ArrowLeft,
-  ArrowRight,
-  Building2,
-  CheckCircle2,
-  ShieldAlert,
-  UploadCloud,
-  UserCog,
-} from 'lucide-react';
+import { ArrowLeft, Check, CheckCircle2, UploadCloud } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { useRef, useState, type ChangeEvent } from 'react';
 import { toast } from 'sonner';
 
-import { Button, Card, Field, Input, Textarea } from '@/components/primitives';
+import {
+  Banner,
+  Button,
+  Card,
+  Heading,
+  PageHeader,
+  SwitchRow,
+  Text,
+  TextField,
+  TextLink,
+  cn,
+} from '@marzi/ui-web';
+
 import { api } from '@/lib/api';
+import { importOutcome, type ImportResult } from '@/lib/csv';
 import { plural } from '@/lib/display';
+import {
+  EMPTY_SOCIETY,
+  createSocietyPayload,
+  csvRowCount,
+  firstAdminErrors,
+  societyErrors,
+  type FirstAdminForm,
+  type SocietyForm,
+} from '@/lib/societies';
 import { useAuthStore } from '@/store/auth.store';
 
-type Step = 1 | 2 | 3 | 4 | 5;
+const STEPS = ['Society', 'First admin', 'Flats', 'Residents', 'Check and create'] as const;
 
-const STEPS: { n: Step; label: string; icon: typeof Building2 }[] = [
-  { n: 1, label: 'Society', icon: Building2 },
-  { n: 2, label: 'Admin', icon: UserCog },
-  { n: 3, label: 'Flats', icon: UploadCloud },
-  { n: 4, label: 'Residents', icon: UploadCloud },
-  { n: 5, label: 'Review', icon: CheckCircle2 },
-];
+/** Shaped by AdminService.createSociety. */
+type Created = {
+  society: { id: string; name: string };
+  admin: { name: string; phone: string };
+  flats: ImportResult;
+  residents: ImportResult;
+};
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PINCODE_RE = /^\d{4,8}$/;
-const SHORTCODE_RE = /^[A-Za-z0-9-]{2,20}$/;
-const PHONE_RE = /^\+?\d[\d\s-]{7,14}$/;
+type CsvFile = { name: string; text: string };
+
+const BACK = (
+  <TextLink asChild>
+    <Link href="/societies">
+      <ArrowLeft aria-hidden="true" className="size-5" />
+      Societies
+    </Link>
+  </TextLink>
+);
+
+function Stepper({ step }: { step: number }) {
+  return (
+    <ol className="m-0 flex list-none flex-wrap gap-2 p-0" aria-label="Steps">
+      {STEPS.map((label, i) => {
+        const done = i < step;
+        const current = i === step;
+        return (
+          <li
+            key={label}
+            aria-current={current ? 'step' : undefined}
+            className={cn(
+              'flex min-h-10 items-center gap-2 rounded-pill px-4 text-sm font-semibold',
+              current && 'bg-primary text-primary-foreground',
+              done && 'bg-muted text-foreground',
+              !current && !done && 'border border-border text-muted-foreground',
+            )}
+          >
+            {done ? (
+              <Check aria-hidden="true" className="size-4" />
+            ) : (
+              <span aria-hidden="true">{i + 1}</span>
+            )}
+            {label}
+            {done ? <span className="sr-only">(done)</span> : null}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function CsvPicker({
+  columns,
+  file,
+  onChange,
+  noun,
+}: {
+  columns: string;
+  file: CsvFile | null;
+  onChange: (file: CsvFile | null) => void;
+  noun: string;
+}) {
+  const ref = useRef<HTMLInputElement>(null);
+  const pick = async (e: ChangeEvent<HTMLInputElement>) => {
+    const chosen = e.target.files?.[0];
+    // Cleared, so choosing the same file again after Remove still fires.
+    if (ref.current) ref.current.value = '';
+    if (!chosen) return;
+    try {
+      onChange({ name: chosen.name, text: await chosen.text() });
+    } catch (err) {
+      toast.error((err as Error).message || 'Could not read that file.');
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-3">
+      <Text tone="muted">
+        Optional — you can add these later from the society’s console. The file’s first row names
+        the columns: <code className="font-mono text-foreground">{columns}</code>
+      </Text>
+      <input
+        ref={ref}
+        type="file"
+        accept=".csv,text/csv"
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden="true"
+        onChange={(e) => void pick(e)}
+      />
+      {file ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <Text variant="bodyStrong">
+            {file.name} · {plural(csvRowCount(file.text), noun)}
+          </Text>
+          <Button size="sm" tone="ghost" onPress={() => onChange(null)}>
+            Remove
+          </Button>
+        </div>
+      ) : (
+        <div>
+          <Button
+            tone="outline"
+            icon={<UploadCloud aria-hidden="true" />}
+            onPress={() => ref.current?.click()}
+          >
+            Choose a CSV file
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Review({
+  society,
+  admin,
+  flats,
+  residents,
+}: {
+  society: SocietyForm;
+  admin: FirstAdminForm;
+  flats: CsvFile | null;
+  residents: CsvFile | null;
+}) {
+  const rows: [string, string][] = [
+    ['Society', society.name.trim()],
+    ['Join code', society.shortCode.trim().toUpperCase() || 'None'],
+    ['Address', `${society.address.trim()}, ${society.city.trim()} ${society.pincode.trim()}`],
+    [
+      'Contact',
+      [society.contactPhone.trim(), society.contactEmail.trim()].filter(Boolean).join(' · ') ||
+        'None',
+    ],
+    ['App directory', society.showInDirectory ? 'Listed' : 'Not listed'],
+    [
+      'First admin',
+      [admin.name.trim(), admin.phone.trim(), admin.email.trim()].filter(Boolean).join(' · '),
+    ],
+    ['Flats', flats ? `${plural(csvRowCount(flats.text), 'flat')} from ${flats.name}` : 'None'],
+    [
+      'Residents',
+      residents
+        ? `${plural(csvRowCount(residents.text), 'resident')} from ${residents.name}`
+        : 'None',
+    ],
+  ];
+  return (
+    <dl className="m-0 divide-y divide-border">
+      {rows.map(([label, value]) => (
+        <div key={label} className="flex flex-col gap-0.5 py-3 sm:flex-row sm:gap-4">
+          <Text as="dt" variant="label" tone="muted" className="sm:w-36 sm:shrink-0">
+            {label}
+          </Text>
+          <Text as="dd" className="break-words">
+            {value}
+          </Text>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function Done({
+  created,
+  imported,
+}: {
+  created: Created;
+  imported: { flats: boolean; residents: boolean };
+}) {
+  const router = useRouter();
+  const problems = [
+    ...(created.flats?.errors ?? []).map((e) => `Flats file, row ${e.row}: ${e.reason}`),
+    ...(created.residents?.errors ?? []).map((e) => `Residents file, row ${e.row}: ${e.reason}`),
+  ];
+  return (
+    <div className="flex max-w-2xl flex-col gap-5 p-5 lg:px-8 lg:py-6">
+      <Card padding="md" className="flex flex-col items-start gap-4">
+        <CheckCircle2 aria-hidden="true" className="size-12 text-tone-success-ink" />
+        <div className="flex flex-col gap-1">
+          <Heading level={1}>{created.society.name} is ready</Heading>
+          <Text tone="muted">
+            {created.admin.name} can sign in now with {created.admin.phone}.
+          </Text>
+        </div>
+        {imported.flats ? <Text>{importOutcome(created.flats, 'flat')}</Text> : null}
+        {imported.residents ? <Text>{importOutcome(created.residents, 'resident')}</Text> : null}
+        {problems.length ? (
+          <div className="flex w-full flex-col gap-2">
+            <Banner
+              tone="warning"
+              title={`${plural(problems.length, 'row')} could not be added. Fix them and import again from the society’s console.`}
+            />
+            <ul className="m-0 flex list-disc flex-col gap-1 pl-5">
+              {problems.slice(0, 8).map((p) => (
+                <li key={p}>
+                  <Text variant="caption">{p}</Text>
+                </li>
+              ))}
+            </ul>
+            {problems.length > 8 ? (
+              <Text variant="caption" tone="muted">
+                …and {problems.length - 8} more.
+              </Text>
+            ) : null}
+          </div>
+        ) : null}
+        <div className="flex flex-wrap gap-3">
+          <Button onPress={() => router.push(`/societies/${created.society.id}`)}>
+            Open the society
+          </Button>
+          <Button tone="ghost" onPress={() => router.push('/societies')}>
+            All societies
+          </Button>
+        </div>
+      </Card>
+    </div>
+  );
+}
 
 export default function NewSocietyPage() {
-  const router = useRouter();
-  const { user } = useAuthStore();
-  const [step, setStep] = useState<Step>(1);
-  const [done, setDone] = useState(false);
-  const [result, setResult] = useState<any>(null);
+  const isSuperAdmin = useAuthStore((s) => s.user?.role === 'SUPER_ADMIN');
+  const [step, setStep] = useState(0);
+  const [tried, setTried] = useState(false);
+  const [society, setSociety] = useState<SocietyForm>(EMPTY_SOCIETY);
+  const [admin, setAdmin] = useState<FirstAdminForm>({ name: '', phone: '', email: '' });
+  const [flats, setFlats] = useState<CsvFile | null>(null);
+  const [residents, setResidents] = useState<CsvFile | null>(null);
 
-  const [society, setSociety] = useState({
-    name: '',
-    shortCode: '',
-    address: '',
-    city: '',
-    pincode: '',
-    contactEmail: '',
-    contactPhone: '',
-    showInDirectory: true,
-  });
-  const [admin, setAdmin] = useState({ name: '', phone: '', email: '' });
-  const [flatsCsv, setFlatsCsv] = useState('');
-  const [flatsName, setFlatsName] = useState('');
-  const [residentsCsv, setResidentsCsv] = useState('');
-  const [residentsName, setResidentsName] = useState('');
+  const sErrors = societyErrors(society);
+  const aErrors = firstAdminErrors(admin);
+  const stepErrors = [sErrors, aErrors];
+  const shownS = (k: keyof SocietyForm) => (tried ? sErrors[k] : undefined);
+  const shownA = (k: keyof FirstAdminForm) => (tried ? aErrors[k] : undefined);
+  const setS = (k: keyof SocietyForm) => (value: string) =>
+    setSociety((f) => ({ ...f, [k]: value }));
+  const setA = (k: keyof FirstAdminForm) => (value: string) =>
+    setAdmin((f) => ({ ...f, [k]: value }));
 
-  const createMutation = useMutation({
+  const create = useMutation({
     mutationFn: () =>
-      api.post('/admin/societies', {
-        name: society.name.trim(),
-        address: society.address.trim(),
-        city: society.city.trim(),
-        pincode: society.pincode.trim(),
-        showInDirectory: society.showInDirectory,
-        // Optional society fields — omit when blank so the backend's
-        // forbidNonWhitelisted validation and the UNIQUE shortCode column
-        // aren't handed empty strings.
-        contactEmail: society.contactEmail.trim() || undefined,
-        contactPhone: society.contactPhone.trim() || undefined,
-        shortCode: society.shortCode.trim().toUpperCase() || undefined,
-        adminName: admin.name.trim(),
-        adminPhone: admin.phone.trim(),
-        adminEmail: admin.email.trim() || undefined,
-        flatsCsv: flatsCsv.trim() || undefined,
-        residentsCsv: residentsCsv.trim() || undefined,
-      }),
-    onSuccess: (data) => {
-      setResult(data);
-      setDone(true);
-      toast.success('Society onboarded successfully');
-    },
-    onError: (err: Error) => toast.error(err.message),
+      api.post<Created>(
+        '/admin/societies',
+        createSocietyPayload(society, admin, {
+          flats: flats?.text ?? '',
+          residents: residents?.text ?? '',
+        }),
+      ),
+    onSuccess: (data) => toast.success(`${data.society.name} is onboarded.`),
+    onError: (err: Error) => toast.error(err.message || 'Not created. Please try again.'),
   });
 
-  // Per-field validation. Errors only surface for fields the user has touched
-  // OR once they try to advance, so the form doesn't shout on first paint.
-  const errors = useMemo(() => {
-    const e: Record<string, string> = {};
-    if (!society.name.trim() || society.name.trim().length < 2)
-      e.name = 'Enter the society name (min 2 characters).';
-    if (!society.address.trim()) e.address = 'Address is required.';
-    if (!society.city.trim()) e.city = 'City is required.';
-    if (!PINCODE_RE.test(society.pincode.trim())) e.pincode = 'Pincode must be 4–8 digits.';
-    if (society.shortCode.trim() && !SHORTCODE_RE.test(society.shortCode.trim()))
-      e.shortCode = '2–20 letters, numbers, or dashes.';
-    if (society.contactEmail.trim() && !EMAIL_RE.test(society.contactEmail.trim()))
-      e.contactEmail = 'Enter a valid email.';
-    if (society.contactPhone.trim() && !PHONE_RE.test(society.contactPhone.trim()))
-      e.contactPhone = 'Enter a valid phone number.';
-    if (!admin.name.trim() || admin.name.trim().length < 2)
-      e.adminName = 'Admin name is required (min 2 characters).';
-    if (!PHONE_RE.test(admin.phone.trim())) e.adminPhone = 'Enter a valid admin phone.';
-    if (admin.email.trim() && !EMAIL_RE.test(admin.email.trim()))
-      e.adminEmail = 'Enter a valid email.';
-    return e;
-  }, [society, admin]);
-
-  const stepValid = (s: Step): boolean => {
-    if (s === 1)
-      return (
-        !errors.name &&
-        !errors.address &&
-        !errors.city &&
-        !errors.pincode &&
-        !errors.shortCode &&
-        !errors.contactEmail &&
-        !errors.contactPhone
-      );
-    if (s === 2) return !errors.adminName && !errors.adminPhone && !errors.adminEmail;
-    return true; // steps 3 & 4 are optional imports
-  };
-
-  const [showErrors, setShowErrors] = useState(false);
-  const err = (key: string) => (showErrors ? errors[key] : undefined);
-
-  const goNext = () => {
-    if (!stepValid(step)) {
-      setShowErrors(true);
+  const next = () => {
+    const errors = stepErrors[step];
+    if (errors && Object.keys(errors).length) {
+      setTried(true);
       return;
     }
-    setShowErrors(false);
-    setStep((s) => (s + 1) as Step);
-  };
-  const goBack = () => {
-    setShowErrors(false);
-    setStep((s) => (s - 1) as Step);
+    setTried(false);
+    setStep((s) => s + 1);
   };
 
-  const readFile = (file: File, setter: (v: string) => void, nameSetter: (v: string) => void) => {
-    const reader = new FileReader();
-    reader.onload = () => setter(String(reader.result ?? ''));
-    reader.readAsText(file);
-    nameSetter(file.name);
+  const submit = () => {
+    // Both required steps, again: either could have been left by Back.
+    const bad = stepErrors.findIndex((e) => Object.keys(e).length > 0);
+    if (bad >= 0) {
+      setTried(true);
+      setStep(bad);
+      return;
+    }
+    create.mutate();
   };
 
-  if (user?.role !== 'SUPER_ADMIN') {
+  if (!isSuperAdmin) {
     return (
-      <div className="p-8">
-        <Card>
-          <div className="flex items-start gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-700">
-              <ShieldAlert className="h-5 w-5" />
-            </div>
-            <div>
-              <h2 className="text-[15px] font-semibold text-gray-950">Restricted</h2>
-              <p className="mt-0.5 text-[13px] text-gray-500">
-                Only super-admins can onboard societies.
-              </p>
-            </div>
-          </div>
-        </Card>
+      <div className="flex flex-col gap-5 p-5 lg:px-8 lg:py-6">
+        <PageHeader title="Onboard a society" back={BACK} />
+        <Banner tone="info" title="Only a platform super admin can onboard a society." />
       </div>
     );
   }
 
-  if (done && result) {
+  if (create.data) {
     return (
-      <div className="mx-auto max-w-lg p-8 text-center">
-        <CheckCircle2 className="mx-auto mb-4 h-14 w-14 text-green-500" />
-        <h1 className="mb-2 text-2xl font-bold text-gray-900">Society Created</h1>
-        <p className="mb-1 text-sm text-gray-500">
-          <span className="font-medium text-gray-800">{result.society?.name}</span> is ready.
-        </p>
-        <p className="mb-6 text-sm text-gray-500">
-          {plural(result.flats?.created ?? 0, 'flat')} ·{' '}
-          {plural(result.residents?.created ?? 0, 'resident')} · admin {result.admin?.name}
-        </p>
-        <div className="flex justify-center gap-3">
-          <Link href="/societies">
-            <Button variant="secondary">All societies</Button>
-          </Link>
-          <Button onClick={() => router.push(`/societies/${result.society?.id}`)}>
-            View details
-          </Button>
-        </div>
-      </div>
+      <Done
+        created={create.data}
+        imported={{ flats: Boolean(flats), residents: Boolean(residents) }}
+      />
     );
   }
 
   return (
-    <div className="max-w-2xl p-5 lg:px-8 lg:py-6">
-      <Link
-        href="/societies"
-        className="mb-4 inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-800"
-      >
-        <ArrowLeft className="h-4 w-4" /> Back to societies
-      </Link>
+    <div className="flex max-w-3xl flex-col gap-5 p-5 lg:px-8 lg:py-6">
+      <PageHeader
+        title="Onboard a society"
+        description="Create the society and its first admin. Flats and residents can come from a file now, or later."
+        back={BACK}
+      />
+      <Stepper step={step} />
 
-      <p className="text-[12px] font-medium uppercase tracking-wide text-gray-500">Platform</p>
-      <h1 className="mt-1 text-[28px] font-semibold tracking-tight text-gray-950">
-        Onboard a society
-      </h1>
-      <p className="mb-6 mt-1 text-[14px] text-gray-500">
-        Create the tenant, its first admin, and (optionally) import flats &amp; residents.
-      </p>
+      <Card padding="md" className="flex flex-col gap-4">
+        <Heading level={2}>{STEPS[step]}</Heading>
 
-      {/* Stepper */}
-      <div className="mb-6 flex items-center gap-1 overflow-x-auto">
-        {STEPS.map((s, i) => {
-          const active = s.n === step;
-          const complete = s.n < step;
-          return (
-            <div key={s.n} className="flex shrink-0 items-center gap-1">
-              <div
-                className={`flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium ${
-                  active
-                    ? 'bg-gray-950 text-white'
-                    : complete
-                      ? 'bg-gray-100 text-gray-900'
-                      : 'text-gray-400'
-                }`}
-              >
-                {complete ? (
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                ) : (
-                  <s.icon className="h-3.5 w-3.5" />
-                )}
-                {s.label}
-              </div>
-              {i < STEPS.length - 1 && <span className="h-px w-4 bg-gray-200" />}
-            </div>
-          );
-        })}
-      </div>
-
-      <Card>
-        {step === 1 && (
-          <div className="space-y-4">
-            <h2 className="font-semibold text-gray-950">Society details</h2>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="sm:col-span-2">
-                <Field label="Society name" required error={err('name')}>
-                  <Input
-                    value={society.name}
-                    invalid={!!err('name')}
-                    placeholder="e.g. Prestige Lakeside Habitat"
-                    onChange={(e) => setSociety((p) => ({ ...p, name: e.target.value }))}
-                  />
-                </Field>
-              </div>
-              <Field
-                label="Join / short code"
-                hint="Optional. Unique code residents can use to find the society."
-                error={err('shortCode')}
-              >
-                <Input
-                  value={society.shortCode}
-                  invalid={!!err('shortCode')}
-                  placeholder="e.g. MZ-PLH1"
-                  onChange={(e) => setSociety((p) => ({ ...p, shortCode: e.target.value }))}
-                />
-              </Field>
-              <Field label="Pincode" required error={err('pincode')}>
-                <Input
-                  value={society.pincode}
-                  invalid={!!err('pincode')}
-                  inputMode="numeric"
-                  placeholder="560103"
-                  onChange={(e) => setSociety((p) => ({ ...p, pincode: e.target.value }))}
-                />
-              </Field>
-              <div className="sm:col-span-2">
-                <Field label="Address" required error={err('address')}>
-                  <Textarea
-                    value={society.address}
-                    invalid={!!err('address')}
-                    rows={2}
-                    placeholder="Street, area, landmark"
-                    onChange={(e) => setSociety((p) => ({ ...p, address: e.target.value }))}
-                  />
-                </Field>
-              </div>
-              <Field label="City" required error={err('city')}>
-                <Input
-                  value={society.city}
-                  invalid={!!err('city')}
-                  placeholder="Bengaluru"
-                  onChange={(e) => setSociety((p) => ({ ...p, city: e.target.value }))}
-                />
-              </Field>
-              <Field label="Contact phone" hint="Shown to residents" error={err('contactPhone')}>
-                <Input
-                  value={society.contactPhone}
-                  invalid={!!err('contactPhone')}
-                  inputMode="tel"
-                  placeholder="+91 98765 43210"
-                  onChange={(e) => setSociety((p) => ({ ...p, contactPhone: e.target.value }))}
-                />
-              </Field>
-              <div className="sm:col-span-2">
-                <Field label="Contact email" hint="Shown to residents" error={err('contactEmail')}>
-                  <Input
-                    value={society.contactEmail}
-                    invalid={!!err('contactEmail')}
-                    inputMode="email"
-                    placeholder="office@society.in"
-                    onChange={(e) => setSociety((p) => ({ ...p, contactEmail: e.target.value }))}
-                  />
-                </Field>
-              </div>
-            </div>
-            <label className="inline-flex cursor-pointer items-center gap-2 pt-1 text-sm text-gray-800">
-              <input
-                type="checkbox"
-                className="h-4 w-4 rounded border-gray-300"
-                checked={society.showInDirectory}
-                onChange={(e) => setSociety((p) => ({ ...p, showInDirectory: e.target.checked }))}
+        {step === 0 ? (
+          <>
+            <div className="grid gap-4 md:grid-cols-2">
+              <TextField
+                className="md:col-span-2"
+                label="Society name"
+                value={society.name}
+                onChangeText={setS('name')}
+                placeholder="Prestige Lakeside Habitat"
+                maxLength={120}
+                error={shownS('name')}
               />
-              Show in the resident-app pre-login directory
-            </label>
-          </div>
-        )}
+              <TextField
+                className="md:col-span-2"
+                label="Address"
+                value={society.address}
+                onChangeText={setS('address')}
+                placeholder="Street, area, landmark"
+                multiline
+                rows={2}
+                maxLength={500}
+                error={shownS('address')}
+              />
+              <TextField
+                label="City"
+                value={society.city}
+                onChangeText={setS('city')}
+                placeholder="Bengaluru"
+                maxLength={80}
+                error={shownS('city')}
+              />
+              <TextField
+                label="Pincode"
+                value={society.pincode}
+                onChangeText={setS('pincode')}
+                placeholder="560103"
+                keyboardType="number-pad"
+                maxLength={8}
+                error={shownS('pincode')}
+              />
+              <TextField
+                label="Join code (optional)"
+                hint="Residents can type it to find the society. Must be unique."
+                value={society.shortCode}
+                onChangeText={setS('shortCode')}
+                placeholder="MZ-PLH1"
+                maxLength={20}
+                error={shownS('shortCode')}
+              />
+              <TextField
+                label="Contact phone (optional)"
+                hint="Shown to residents."
+                value={society.contactPhone}
+                onChangeText={setS('contactPhone')}
+                placeholder="080 2345 6789"
+                keyboardType="phone-pad"
+                maxLength={20}
+                error={shownS('contactPhone')}
+              />
+              <TextField
+                className="md:col-span-2"
+                label="Contact email (optional)"
+                hint="Shown to residents."
+                value={society.contactEmail}
+                onChangeText={setS('contactEmail')}
+                placeholder="office@society.in"
+                keyboardType="email-address"
+                error={shownS('contactEmail')}
+              />
+            </div>
+            <SwitchRow
+              label="List in the app’s society directory"
+              description="People choosing their society before signing in can find it."
+              value={society.showInDirectory}
+              onValueChange={(showInDirectory) => setSociety((f) => ({ ...f, showInDirectory }))}
+            />
+          </>
+        ) : null}
 
-        {step === 2 && (
-          <div className="space-y-4">
-            <h2 className="font-semibold text-gray-950">Primary admin</h2>
-            <p className="-mt-2 text-[13px] text-gray-500">
-              This person gets an ADMIN account in the new society and can log in immediately.
-            </p>
-            <Field label="Admin name" required error={err('adminName')}>
-              <Input
+        {step === 1 ? (
+          <>
+            <Text tone="muted">
+              They get an admin account in the new society and can sign in straight away with this
+              mobile number.
+            </Text>
+            <div className="grid gap-4 md:grid-cols-2">
+              <TextField
+                className="md:col-span-2"
+                label="Full name"
                 value={admin.name}
-                invalid={!!err('adminName')}
-                placeholder="Full name"
-                onChange={(e) => setAdmin((p) => ({ ...p, name: e.target.value }))}
+                onChangeText={setA('name')}
+                maxLength={120}
+                error={shownA('name')}
               />
-            </Field>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Admin phone" required error={err('adminPhone')}>
-                <Input
-                  value={admin.phone}
-                  invalid={!!err('adminPhone')}
-                  inputMode="tel"
-                  placeholder="+91 98765 43210"
-                  onChange={(e) => setAdmin((p) => ({ ...p, phone: e.target.value }))}
-                />
-              </Field>
-              <Field label="Admin email" hint="Optional" error={err('adminEmail')}>
-                <Input
-                  value={admin.email}
-                  invalid={!!err('adminEmail')}
-                  inputMode="email"
-                  placeholder="admin@society.in"
-                  onChange={(e) => setAdmin((p) => ({ ...p, email: e.target.value }))}
-                />
-              </Field>
+              <TextField
+                label="Mobile number"
+                value={admin.phone}
+                onChangeText={setA('phone')}
+                placeholder="98765 43210"
+                keyboardType="phone-pad"
+                maxLength={16}
+                error={shownA('phone')}
+              />
+              <TextField
+                label="Email (optional)"
+                value={admin.email}
+                onChangeText={setA('email')}
+                placeholder="admin@society.in"
+                keyboardType="email-address"
+                error={shownA('email')}
+              />
             </div>
-          </div>
-        )}
+          </>
+        ) : null}
 
-        {step === 3 && (
-          <div className="space-y-3">
-            <h2 className="font-semibold text-gray-950">Import flats (optional)</h2>
-            <p className="text-[13px] text-gray-500">
-              CSV columns: <code className="text-gray-700">block,floor,number,areaSqft</code>. You
-              can also skip this and add flats later.
-            </p>
-            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-gray-300 px-4 py-6 text-sm text-gray-500 hover:border-gray-400 hover:bg-gray-50">
-              <UploadCloud className="h-4 w-4" />
-              {flatsName || 'Choose a CSV file'}
-              <input
-                type="file"
-                accept=".csv"
-                className="hidden"
-                onChange={(e) =>
-                  e.target.files?.[0] && readFile(e.target.files[0], setFlatsCsv, setFlatsName)
-                }
-              />
-            </label>
-            {flatsCsv && (
-              <p className="text-[13px] text-green-600">
-                Loaded {flatsName} ·{' '}
-                {plural(Math.max(0, flatsCsv.trim().split('\n').length - 1), 'row')}
-              </p>
-            )}
-          </div>
-        )}
+        {step === 2 ? (
+          <CsvPicker
+            columns="block,floor,number,areaSqft"
+            file={flats}
+            onChange={setFlats}
+            noun="flat"
+          />
+        ) : null}
 
-        {step === 4 && (
-          <div className="space-y-3">
-            <h2 className="font-semibold text-gray-950">Import residents (optional)</h2>
-            <p className="text-[13px] text-gray-500">
-              CSV columns:{' '}
-              <code className="text-gray-700">name,phone,email,block,flatNumber,type</code>.
-            </p>
-            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-gray-300 px-4 py-6 text-sm text-gray-500 hover:border-gray-400 hover:bg-gray-50">
-              <UploadCloud className="h-4 w-4" />
-              {residentsName || 'Choose a CSV file'}
-              <input
-                type="file"
-                accept=".csv"
-                className="hidden"
-                onChange={(e) =>
-                  e.target.files?.[0] &&
-                  readFile(e.target.files[0], setResidentsCsv, setResidentsName)
-                }
-              />
-            </label>
-            {residentsCsv && (
-              <p className="text-[13px] text-green-600">
-                Loaded {residentsName} · {Math.max(0, residentsCsv.trim().split('\n').length - 1)}{' '}
-                rows
-              </p>
-            )}
-          </div>
-        )}
+        {step === 3 ? (
+          <CsvPicker
+            columns="name,phone,email,block,flatNumber,type"
+            file={residents}
+            onChange={setResidents}
+            noun="resident"
+          />
+        ) : null}
 
-        {step === 5 && (
-          <div className="space-y-4 text-sm">
-            <h2 className="font-semibold text-gray-950">Review &amp; create</h2>
-            <dl className="divide-y divide-gray-100">
-              {[
-                ['Society', `${society.name}`],
-                ['Short code', society.shortCode.trim().toUpperCase() || '—'],
-                ['Address', `${society.address}, ${society.city} ${society.pincode}`],
-                [
-                  'Contact',
-                  [society.contactPhone.trim(), society.contactEmail.trim()]
-                    .filter(Boolean)
-                    .join(' · ') || '—',
-                ],
-                ['Directory', society.showInDirectory ? 'Visible' : 'Hidden'],
-                [
-                  'Admin',
-                  `${admin.name} · ${admin.phone}${admin.email ? ` · ${admin.email}` : ''}`,
-                ],
-                ['Flats CSV', flatsCsv ? `${flatsName}` : 'Skipped'],
-                ['Residents CSV', residentsCsv ? `${residentsName}` : 'Skipped'],
-              ].map(([k, v]) => (
-                <div key={k} className="flex gap-4 py-2">
-                  <dt className="w-28 shrink-0 text-gray-500">{k}</dt>
-                  <dd className="break-words text-gray-900">{v}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        )}
+        {step === 4 ? (
+          <Review society={society} admin={admin} flats={flats} residents={residents} />
+        ) : null}
       </Card>
 
-      <div className="mt-6 flex justify-between">
-        <Button variant="ghost" onClick={goBack} disabled={step === 1}>
+      <div className="flex flex-wrap justify-between gap-3">
+        <Button
+          tone="ghost"
+          disabled={step === 0 || create.isPending}
+          onPress={() => {
+            setTried(false);
+            setStep((s) => s - 1);
+          }}
+        >
           Back
         </Button>
-        {step < 5 ? (
-          <Button onClick={goNext} trailingIcon={<ArrowRight className="h-4 w-4" />}>
-            Next
-          </Button>
+        {step < STEPS.length - 1 ? (
+          <Button onPress={next}>Next</Button>
         ) : (
-          <Button
-            onClick={() => {
-              // Final guard — both required steps must be valid before we POST.
-              if (!stepValid(1) || !stepValid(2)) {
-                setShowErrors(true);
-                setStep(!stepValid(1) ? 1 : 2);
-                toast.error('Please fix the highlighted fields.');
-                return;
-              }
-              createMutation.mutate();
-            }}
-            loading={createMutation.isPending}
-          >
+          <Button loading={create.isPending} onPress={submit}>
             Create society
           </Button>
         )}
