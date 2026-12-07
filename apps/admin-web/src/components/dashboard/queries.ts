@@ -4,6 +4,8 @@ import { useQuery } from '@tanstack/react-query';
 
 import { api } from '@/lib/api';
 import type { DashboardEvent } from '@/lib/dashboard';
+import { useLiveRefresh } from '@/lib/live';
+import { SOS_FALLBACK_POLL_SECONDS } from '@/lib/sos';
 import { useAuthStore } from '@/store/auth.store';
 
 /**
@@ -85,13 +87,19 @@ export function usePendingResidents() {
   });
 }
 
-/** Same key as the SOS page, so opening either shows the other's latest. */
+/**
+ * Same key as the SOS page, so opening either shows the other's latest. Like
+ * the page, it refetches the moment the server announces an alert, and polls
+ * only as the fallback for a dropped connection.
+ */
 export function useActiveSos() {
-  return useQuery({
+  const query = useQuery({
     queryKey: ['active-sos'],
     queryFn: () => api.get<unknown[]>('/sos/active'),
-    refetchInterval: 30_000,
+    refetchInterval: SOS_FALLBACK_POLL_SECONDS * 1000,
   });
+  useLiveRefresh('sos:new', ['active-sos']);
+  return query;
 }
 
 export function useBirthdaysToday() {
