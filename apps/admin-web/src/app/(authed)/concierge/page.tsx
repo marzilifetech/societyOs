@@ -1,21 +1,36 @@
 'use client';
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ConciergeBell } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
-import { ErrorState } from '@/components/ui/ErrorState';
+import { resolveAsyncState } from '@marzi/ui-core';
+import {
+  AsyncState,
+  Button,
+  ChipGroup,
+  DataTable,
+  Dialog,
+  PageHeader,
+  Skeleton,
+  StatusChip,
+  Text,
+  TextField,
+  type DataColumn,
+} from '@marzi/ui-web';
+
 import { api } from '@/lib/api';
-import { cn } from '@/lib/cn';
-import { flatLabel, humanizeEnum } from '@/lib/display';
+import { conciergeNextStep, conciergeStatusView } from '@/lib/concierge';
+import { formatDate } from '@/lib/datetime';
+import { flatLabel, humanizeEnum, personName, plural } from '@/lib/display';
 
 type ConciergeRequest = {
   id: string;
   type: string;
-  description?: string;
+  description?: string | null;
   status: string;
-  note?: string;
+  note?: string | null;
   createdAt: string;
   resident?: {
     user?: { name?: string | null } | null;
@@ -23,234 +38,204 @@ type ConciergeRequest = {
   } | null;
 };
 
-const STATUSES = ['ALL', 'PENDING', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'] as const;
+const FILTERS = ['ALL', 'PENDING', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'] as const;
+type Filter = (typeof FILTERS)[number];
 
-const STATUS_META: Record<string, { label: string; color: string }> = {
-  PENDING: { label: 'Pending', color: 'bg-amber-100 text-amber-700' },
-  // Both were missing, so an assigned or accepted request showed as "Pending".
-  ASSIGNED: { label: 'Assigned', color: 'bg-purple-100 text-purple-700' },
-  ACCEPTED: { label: 'Accepted', color: 'bg-purple-100 text-purple-700' },
-  IN_PROGRESS: { label: 'In Progress', color: 'bg-blue-100 text-blue-700' },
-  COMPLETED: { label: 'Completed', color: 'bg-green-100 text-green-700' },
-  CANCELLED: { label: 'Cancelled', color: 'bg-gray-100 text-gray-600' },
-};
+type Update = { id: string; status: string; note?: string };
+
+function CompleteDialog({
+  request,
+  saving,
+  onSave,
+  onClose,
+}: {
+  request: ConciergeRequest;
+  saving: boolean;
+  onSave: (note: string) => void;
+  onClose: () => void;
+}) {
+  const [note, setNote] = useState('');
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title="Complete this request?"
+      description={`${humanizeEnum(request.type)} for ${personName(request.resident)}. They are told it is done.`}
+      footer={
+        <>
+          <Button tone="ghost" onPress={onClose}>
+            Cancel
+          </Button>
+          <Button loading={saving} onPress={() => onSave(note.trim())}>
+            Complete
+          </Button>
+        </>
+      }
+    >
+      <TextField
+        label="Note for the resident (optional)"
+        multiline
+        rows={3}
+        maxLength={500}
+        value={note}
+        onChangeText={setNote}
+        placeholder="Tickets booked for 14 Dec, 7 pm."
+      />
+    </Dialog>
+  );
+}
 
 export default function ConciergeRequestsPage() {
   const qc = useQueryClient();
-  const [status, setStatus] = useState<(typeof STATUSES)[number]>('ALL');
-  const [completingId, setCompletingId] = useState<string | null>(null);
-  const [noteInput, setNoteInput] = useState('');
+  const [filter, setFilter] = useState<Filter>('ALL');
+  const [completing, setCompleting] = useState<ConciergeRequest | null>(null);
 
-  const { data: allRequests } = useQuery({
-    queryKey: ['admin-concierge', 'ALL'],
+  // One request: the list is uncapped, so the counts and the filter come from
+  // it. The page used to fetch it once per status tab as well.
+  const query = useQuery({
+    queryKey: ['admin-concierge'],
     queryFn: () => api.get<ConciergeRequest[]>('/concierge/admin/requests'),
   });
+  const all = query.data ?? [];
+  const rows = filter === 'ALL' ? all : all.filter((r) => r.status === filter);
+  const countFor = (s: Filter) =>
+    s === 'ALL' ? all.length : all.filter((r) => r.status === s).length;
 
-  const {
-    data: requests,
-    isLoading,
-    isError,
-    refetch,
-  } = useQuery({
-    queryKey: ['admin-concierge', status],
-    queryFn: () =>
-      api.get<ConciergeRequest[]>(
-        `/concierge/admin/requests${status !== 'ALL' ? `?status=${status}` : ''}`,
+  const update = useMutation({
+    mutationFn: ({ id, status, note }: Update) =>
+      api.patch(`/concierge/admin/requests/${id}/status`, { status, ...(note ? { note } : {}) }),
+    onSuccess: (_, { status }) => {
+      void qc.invalidateQueries({ queryKey: ['admin-concierge'] });
+      toast.success(status === 'COMPLETED' ? 'Request completed' : 'Request started');
+      setCompleting(null);
+    },
+    onError: (err: Error) => toast.error(err.message || 'Not updated. Please try again.'),
+  });
+
+  const columns: DataColumn<ConciergeRequest>[] = [
+    {
+      key: 'resident',
+      header: 'Resident',
+      cell: (r) => (
+        <div className="flex flex-col">
+          <Text variant="bodyStrong">{personName(r.resident)}</Text>
+          <Text variant="caption" tone="muted">
+            {flatLabel(r.resident?.flat)}
+          </Text>
+        </div>
       ),
-  });
-
-  const updateMutation = useMutation({
-    mutationFn: ({ id, newStatus, note }: { id: string; newStatus: string; note?: string }) =>
-      api.patch(`/concierge/admin/requests/${id}/status`, {
-        status: newStatus,
-        ...(note ? { note } : {}),
-      }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['admin-concierge'] });
-      toast.success('Status updated');
-      setCompletingId(null);
-      setNoteInput('');
     },
-    onError: (err: Error) => {
-      toast.error(err.message ?? 'Failed to update status');
+    { key: 'type', header: 'Request', cell: (r) => humanizeEnum(r.type) || '—' },
+    {
+      key: 'description',
+      header: 'Details',
+      cell: (r) => (
+        <div className="flex max-w-xs flex-col gap-0.5">
+          <Text variant="caption" numberOfLines={2}>
+            {r.description || '—'}
+          </Text>
+          {r.note ? (
+            <Text variant="caption" tone="muted" numberOfLines={2}>
+              Note: {r.note}
+            </Text>
+          ) : null}
+        </div>
+      ),
     },
-  });
-
-  const countFor = (s: (typeof STATUSES)[number]) => {
-    if (!allRequests) return null;
-    if (s === 'ALL') return allRequests.length;
-    return allRequests.filter((r) => r.status === s).length;
-  };
+    { key: 'date', header: 'Asked', cell: (r) => formatDate(r.createdAt) || '—' },
+    {
+      key: 'status',
+      header: 'Status',
+      cell: (r) => {
+        const view = conciergeStatusView(r.status);
+        return <StatusChip tone={view.tone}>{view.label}</StatusChip>;
+      },
+    },
+    {
+      key: 'action',
+      header: 'Next step',
+      hideHeader: true,
+      cell: (r) => {
+        const step = conciergeNextStep(r.status);
+        if (!step) return null;
+        return (
+          <Button
+            size="sm"
+            tone={step.status === 'COMPLETED' ? 'primary' : 'outline'}
+            loading={update.isPending && update.variables?.id === r.id}
+            disabled={update.isPending}
+            accessibilityLabel={`${step.label} ${personName(r.resident)}’s request`}
+            onPress={() =>
+              step.status === 'COMPLETED'
+                ? setCompleting(r)
+                : update.mutate({ id: r.id, status: step.status })
+            }
+          >
+            {step.label}
+          </Button>
+        );
+      },
+    },
+  ];
 
   return (
-    <div className="p-6 lg:p-8">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Concierge Requests</h1>
-        <p className="mt-1 text-sm text-gray-500">Manage resident concierge service requests</p>
+    <div className="flex flex-col gap-6 p-6 lg:p-8">
+      <PageHeader
+        title="Concierge requests"
+        description={query.data ? plural(all.length, 'request') : 'Errands residents ask for.'}
+      />
+
+      <div className="flex flex-col gap-2">
+        <Text variant="label">Status</Text>
+        <ChipGroup<Filter>
+          accessibilityLabel="Status"
+          value={[filter]}
+          onChange={(v) => setFilter(v[0] ?? 'ALL')}
+          options={FILTERS.map((s) => {
+            const label = s === 'ALL' ? 'All' : conciergeStatusView(s).label;
+            return { value: s, label: query.data ? `${label} (${countFor(s)})` : label };
+          })}
+        />
       </div>
 
-      <div className="mb-6 flex flex-wrap gap-2">
-        {STATUSES.map((s) => {
-          const count = countFor(s);
-          return (
-            <button
-              key={s}
-              onClick={() => setStatus(s)}
-              className={cn(
-                'flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors',
-                status === s
-                  ? 'border-primary-500 bg-primary-500 text-white'
-                  : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300',
-              )}
-            >
-              {s === 'ALL' ? 'All' : (STATUS_META[s]?.label ?? s)}
-              {count !== null && (
-                <span
-                  className={cn(
-                    'rounded-full px-1.5 py-0.5 text-xs font-semibold',
-                    status === s ? 'bg-white text-primary-600' : 'bg-gray-100 text-gray-600',
-                  )}
-                >
-                  {count}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="overflow-hidden overflow-x-auto rounded-2xl border border-gray-100 bg-white shadow-sm">
-        {isLoading ? (
-          <div className="py-16 text-center text-gray-400">Loading…</div>
-        ) : isError ? (
-          <ErrorState
-            onRetry={refetch}
-            message="Concierge requests couldn't be loaded. Your data is safe — please try again."
-          />
-        ) : !requests?.length ? (
-          <div className="flex flex-col items-center justify-center py-16 text-center">
-            <ConciergeBell className="mb-3 h-10 w-10 text-gray-300" />
-            <p className="font-medium text-gray-700">No concierge requests yet</p>
-            <p className="mt-1 text-sm text-gray-400">
-              Resident concierge requests will appear here.
-            </p>
+      <AsyncState
+        state={resolveAsyncState(query, { isEmpty: () => rows.length === 0 })}
+        loading={
+          <div className="flex flex-col gap-3">
+            {[1, 2, 3].map((i) => (
+              <Skeleton key={i} height={64} />
+            ))}
           </div>
-        ) : (
-          <table className="w-full">
-            <thead className="bg-gray-50">
-              <tr>
-                {['Resident', 'Flat', 'Type', 'Description', 'Status', 'Date', 'Actions'].map(
-                  (h) => (
-                    <th
-                      key={h}
-                      className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500"
-                    >
-                      {h}
-                    </th>
-                  ),
-                )}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-50">
-              {requests.map((req) => {
-                const meta = STATUS_META[req.status] ?? {
-                  label: humanizeEnum(req.status),
-                  color: 'bg-gray-100 text-gray-600',
-                };
-                return (
-                  <tr key={req.id} className="hover:bg-gray-50">
-                    <td className="px-4 py-3 text-sm text-gray-700">
-                      {req.resident?.user?.name ?? '—'}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-gray-500">
-                      {flatLabel(req.resident?.flat)}
-                    </td>
-                    <td className="px-4 py-3 text-sm font-medium text-gray-900">
-                      {humanizeEnum(req.type)}
-                    </td>
-                    <td className="max-w-[200px] truncate px-4 py-3 text-sm text-gray-400">
-                      {req.description ?? '—'}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={cn('rounded-full px-2.5 py-1 text-xs font-medium', meta.color)}
-                      >
-                        {meta.label}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-xs text-gray-400">
-                      {new Date(req.createdAt).toLocaleDateString('en-IN', {
-                        day: 'numeric',
-                        month: 'short',
-                      })}
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex flex-col gap-1.5">
-                        <div className="flex gap-1.5">
-                          {req.status === 'PENDING' && (
-                            <button
-                              className="rounded-lg bg-primary-50 px-2.5 py-1 text-xs text-primary-600 transition-colors hover:bg-primary-100"
-                              onClick={() =>
-                                updateMutation.mutate({ id: req.id, newStatus: 'IN_PROGRESS' })
-                              }
-                              disabled={updateMutation.isPending}
-                            >
-                              Start
-                            </button>
-                          )}
-                          {req.status === 'IN_PROGRESS' && completingId !== req.id && (
-                            <button
-                              className="rounded-lg bg-green-50 px-2.5 py-1 text-xs text-green-700 transition-colors hover:bg-green-100"
-                              onClick={() => {
-                                setCompletingId(req.id);
-                                setNoteInput('');
-                              }}
-                            >
-                              Complete
-                            </button>
-                          )}
-                        </div>
-                        {completingId === req.id && (
-                          <div className="flex flex-col gap-1.5">
-                            <input
-                              type="text"
-                              value={noteInput}
-                              onChange={(e) => setNoteInput(e.target.value)}
-                              placeholder="Add a note (optional)…"
-                              className="w-48 rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs outline-none focus:border-primary-400"
-                            />
-                            <div className="flex gap-1.5">
-                              <button
-                                className="rounded-lg bg-primary-500 px-2.5 py-1 text-xs text-white transition-colors hover:bg-primary-600"
-                                onClick={() =>
-                                  updateMutation.mutate({
-                                    id: req.id,
-                                    newStatus: 'COMPLETED',
-                                    note: noteInput || undefined,
-                                  })
-                                }
-                                disabled={updateMutation.isPending}
-                              >
-                                Confirm
-                              </button>
-                              <button
-                                className="rounded-lg bg-gray-100 px-2.5 py-1 text-xs text-gray-700 transition-colors hover:bg-gray-200"
-                                onClick={() => setCompletingId(null)}
-                              >
-                                Cancel
-                              </button>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        )}
-      </div>
+        }
+        onRetry={() => void query.refetch()}
+        empty={{
+          icon: <ConciergeBell aria-hidden="true" />,
+          title: filter === 'ALL' ? 'No concierge requests yet' : 'None with this status',
+          body:
+            filter === 'ALL'
+              ? 'Requests residents make will appear here.'
+              : 'Choose another status to see the rest.',
+        }}
+      >
+        <DataTable
+          caption="Concierge requests"
+          density="compact"
+          columns={columns}
+          rows={rows}
+          rowKey={(r) => r.id}
+        />
+      </AsyncState>
+
+      {completing ? (
+        <CompleteDialog
+          request={completing}
+          saving={update.isPending}
+          onSave={(note) =>
+            update.mutate({ id: completing.id, status: 'COMPLETED', note: note || undefined })
+          }
+          onClose={() => setCompleting(null)}
+        />
+      ) : null}
     </div>
   );
 }

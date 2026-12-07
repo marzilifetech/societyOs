@@ -161,21 +161,24 @@ export function serviceRequestStatus(status: string | null | undefined): {
   );
 }
 
-const LAUNDRY_STATUS: Record<string, { label: string; color: string }> = {
-  SCHEDULED: { label: 'Scheduled', color: 'bg-amber-100 text-amber-700' },
-  PICKED_UP: { label: 'Picked up', color: 'bg-blue-100 text-blue-700' },
-  IN_PROGRESS: { label: 'Washing', color: 'bg-blue-100 text-blue-700' },
-  READY: { label: 'Ready', color: 'bg-purple-100 text-purple-700' },
-  DELIVERED: { label: 'Delivered', color: 'bg-green-100 text-green-700' },
-  CANCELLED: { label: 'Cancelled', color: 'bg-gray-100 text-gray-600' },
+const LAUNDRY_STATUS: Record<string, { label: string; tone: StatusTone }> = {
+  SCHEDULED: { label: 'Scheduled', tone: 'info' },
+  PICKED_UP: { label: 'Picked up', tone: 'progress' },
+  IN_PROGRESS: { label: 'Washing', tone: 'progress' },
+  READY: { label: 'Ready', tone: 'success' },
+  DELIVERED: { label: 'Delivered', tone: 'neutral' },
+  CANCELLED: { label: 'Cancelled', tone: 'neutral' },
 };
 
 /** A laundry booking's status in words, from the backend's LaundryBookingStatus. */
-export function laundryStatus(status: string | null | undefined): { label: string; color: string } {
+export function laundryStatus(status: string | null | undefined): {
+  label: string;
+  tone: StatusTone;
+} {
   return (
     LAUNDRY_STATUS[status ?? ''] ?? {
       label: humanizeEnum(status) || '—',
-      color: 'bg-gray-100 text-gray-600',
+      tone: 'neutral',
     }
   );
 }
