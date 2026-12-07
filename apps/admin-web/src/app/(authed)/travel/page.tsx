@@ -5,6 +5,8 @@ import { Plane } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
+import { useConfirm } from '@marzi/ui-web';
+
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -133,6 +135,7 @@ function PauseCard({
 }
 
 export default function TravelPage() {
+  const [confirm, confirmDialog] = useConfirm();
   const qc = useQueryClient();
   const [filter, setFilter] = useState<FilterOption>('ALL');
 
@@ -173,6 +176,7 @@ export default function TravelPage() {
 
   return (
     <div className="mx-auto max-w-4xl p-6 lg:p-8">
+      {confirmDialog}
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-gray-900">Travel Pauses</h1>
         <p className="mt-1 text-sm text-gray-500">Manage resident travel pause requests</p>
@@ -235,8 +239,15 @@ export default function TravelPage() {
               key={pause.id}
               pause={pause}
               onApprove={(id) => approveMutation.mutate(id)}
-              onReject={(id) => {
-                if (window.confirm('Reject this travel pause?')) rejectMutation.mutate(id);
+              onReject={async (id) => {
+                if (
+                  await confirm({
+                    title: 'Reject this travel pause?',
+                    confirmLabel: 'Reject',
+                    destructive: true,
+                  })
+                )
+                  rejectMutation.mutate(id);
               }}
               loading={loading}
             />

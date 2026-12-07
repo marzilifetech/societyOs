@@ -5,6 +5,8 @@ import { Building2, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
+import { useConfirm } from '@marzi/ui-web';
+
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 
@@ -24,6 +26,7 @@ type CreateForm = {
 };
 
 export default function AdminsPage() {
+  const [confirm, confirmDialog] = useConfirm();
   const qc = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState<CreateForm>({ name: '', phone: '' });
@@ -66,6 +69,7 @@ export default function AdminsPage() {
 
   return (
     <div className="max-w-4xl p-6 lg:p-8">
+      {confirmDialog}
       <div className="mb-6 flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Admins</h1>
@@ -175,8 +179,14 @@ export default function AdminsPage() {
                     </td>
                     <td className="px-5 py-3 text-right">
                       <button
-                        onClick={() => {
-                          if (window.confirm(`Remove ${admin.name} as admin?`)) {
+                        onClick={async () => {
+                          if (
+                            await confirm({
+                              title: `Remove ${admin.name} as admin?`,
+                              confirmLabel: 'Remove',
+                              destructive: true,
+                            })
+                          ) {
                             deleteMutation.mutate(admin.id);
                           }
                         }}

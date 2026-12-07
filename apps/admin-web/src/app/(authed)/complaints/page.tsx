@@ -6,6 +6,8 @@ import { useState, useMemo } from 'react';
 import { LineChart, Line, ResponsiveContainer, Tooltip } from 'recharts';
 import { toast } from 'sonner';
 
+import { useConfirm } from '@marzi/ui-web';
+
 import type { Complaint, ComplaintStatus } from '@societyos/api-client';
 
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -104,6 +106,7 @@ function ComplaintCard({
   onUpdate: (id: string, status: ComplaintStatus, adminNote?: string) => void;
   onAssign: (id: string, staffId: string, staffName: string) => void;
 }) {
+  const [confirm, confirmDialog] = useConfirm();
   const meta = STATUS_META[c.status];
   const [selectedStatus, setSelectedStatus] = useState<ComplaintStatus>(c.status);
   const [adminNote, setAdminNote] = useState('');
@@ -126,6 +129,7 @@ function ComplaintCard({
 
   return (
     <div key={c.id} className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+      {confirmDialog}
       <div className="mb-2 flex items-start justify-between">
         <div className="mr-4 min-w-0 flex-1">
           <div className="mb-1 flex flex-wrap items-center gap-2">
@@ -191,10 +195,15 @@ function ComplaintCard({
           </select>
           <button
             className="rounded-lg bg-primary-500 px-3 py-1.5 text-xs text-white transition-colors hover:bg-primary-600"
-            onClick={() => {
+            onClick={async () => {
               if (
                 selectedStatus === 'REJECTED' &&
-                !window.confirm('Reject this complaint? This will close it without resolution.')
+                !(await confirm({
+                  title: 'Reject this complaint?',
+                  body: 'It will be closed without a resolution.',
+                  confirmLabel: 'Reject',
+                  destructive: true,
+                }))
               )
                 return;
               const note = showNote ? adminNote.trim() : undefined;

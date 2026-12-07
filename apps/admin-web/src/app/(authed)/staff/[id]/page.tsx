@@ -16,6 +16,8 @@ import { useRouter, useParams } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 
+import { useConfirm } from '@marzi/ui-web';
+
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -73,6 +75,7 @@ function calcAge(dob: string): number | null {
 type FamilyMember = { name: string; relation: string; phone: string };
 
 export default function StaffDetailPage() {
+  const [confirm, confirmDialog] = useConfirm();
   const router = useRouter();
   const params = useParams();
   const qc = useQueryClient();
@@ -424,6 +427,7 @@ export default function StaffDetailPage() {
 
   return (
     <div className="p-6 lg:p-8">
+      {confirmDialog}
       <button
         onClick={() => router.back()}
         className="mb-4 inline-flex items-center gap-1.5 text-sm text-primary-500 hover:text-primary-600"
@@ -885,8 +889,15 @@ export default function StaffDetailPage() {
                     )}
                     {canWrite && doc.id && (
                       <button
-                        onClick={() => {
-                          if (window.confirm('Delete this document? This cannot be undone.')) {
+                        onClick={async () => {
+                          if (
+                            await confirm({
+                              title: 'Delete this document?',
+                              body: 'This cannot be undone.',
+                              confirmLabel: 'Delete',
+                              destructive: true,
+                            })
+                          ) {
                             deleteDocMutation.mutate(doc.id);
                           }
                         }}

@@ -5,6 +5,8 @@ import { Wrench, AlertTriangle, Check, Plus, Upload, Download, X } from 'lucide-
 import { useState } from 'react';
 import { toast } from 'sonner';
 
+import { Button, Dialog, TextField } from '@marzi/ui-web';
+
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api, downloadAdminFile } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -42,6 +44,8 @@ export default function InfrastructurePage() {
     severity: 'MEDIUM',
   });
   const [activeTab, setActiveTab] = useState<'items' | 'incidents'>('items');
+  // The incident being marked resolved, with its optional note. Was window.prompt.
+  const [resolving, setResolving] = useState<{ id: string; note: string } | null>(null);
   const [showAdd, setShowAdd] = useState(false);
   const [addForm, setAddForm] = useState({ name: '', type: 'LIFT', status: 'OPERATIONAL' });
   const [showImport, setShowImport] = useState(false);
@@ -142,6 +146,41 @@ export default function InfrastructurePage() {
 
   return (
     <div className="p-6 lg:p-8">
+      <Dialog
+        open={resolving !== null}
+        onClose={() => setResolving(null)}
+        title="Mark this incident resolved?"
+        description="Add a note on what was done, if you like."
+        footer={
+          <>
+            <Button
+              loading={resolveMutation.isPending}
+              onPress={() => {
+                if (!resolving) return;
+                resolveMutation.mutate({
+                  id: resolving.id,
+                  resolution: resolving.note.trim() || undefined,
+                });
+                setResolving(null);
+              }}
+            >
+              Mark resolved
+            </Button>
+            <Button tone="outline" onPress={() => setResolving(null)}>
+              Cancel
+            </Button>
+          </>
+        }
+      >
+        <TextField
+          label="Resolution note (optional)"
+          value={resolving?.note ?? ''}
+          onChangeText={(note) => setResolving((r) => (r ? { ...r, note } : r))}
+          multiline
+          rows={3}
+          maxLength={500}
+        />
+      </Dialog>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Infrastructure</h1>
@@ -418,13 +457,7 @@ export default function InfrastructurePage() {
                 </div>
                 {incident.status !== 'RESOLVED' && (
                   <button
-                    onClick={() => {
-                      const note = window.prompt('Resolution note (optional)') ?? undefined;
-                      resolveMutation.mutate({
-                        id: incident.id,
-                        resolution: note?.trim() || undefined,
-                      });
-                    }}
+                    onClick={() => setResolving({ id: incident.id, note: '' })}
                     disabled={resolveMutation.isPending}
                     className="ml-4 inline-flex shrink-0 items-center gap-1 rounded-lg bg-green-500 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-green-600 disabled:opacity-50"
                   >

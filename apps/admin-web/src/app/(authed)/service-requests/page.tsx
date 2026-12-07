@@ -6,6 +6,8 @@ import Link from 'next/link';
 import { useState, useRef } from 'react';
 import { toast } from 'sonner';
 
+import { useConfirm } from '@marzi/ui-web';
+
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api, downloadAdminFile } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -504,6 +506,7 @@ function NewRequestModal({ onClose, onCreated }: { onClose: () => void; onCreate
 // ─── Main page ────────────────────────────────────────────────────────────────
 
 export default function ServiceRequestsPage() {
+  const [confirm, confirmDialog] = useConfirm();
   const qc = useQueryClient();
   const [tab, setTab] = useState<Tab>('ALL');
   const [assigningId, setAssigningId] = useState<string | null>(null);
@@ -617,6 +620,7 @@ export default function ServiceRequestsPage() {
 
   return (
     <div className="p-6 lg:p-8">
+      {confirmDialog}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Service Requests</h1>
@@ -847,10 +851,14 @@ export default function ServiceRequestsPage() {
                             <button
                               key={action}
                               className="rounded-lg bg-gray-100 px-2.5 py-1 text-xs text-gray-700 transition-colors hover:bg-gray-200"
-                              onClick={() => {
+                              onClick={async () => {
                                 if (
                                   action === 'REJECTED' &&
-                                  !window.confirm('Reject this service request?')
+                                  !(await confirm({
+                                    title: 'Reject this service request?',
+                                    confirmLabel: 'Reject',
+                                    destructive: true,
+                                  }))
                                 )
                                   return;
                                 updateMutation.mutate({ id: sr.id, newStatus: action });
@@ -863,11 +871,14 @@ export default function ServiceRequestsPage() {
                           <button
                             className="rounded-lg bg-red-50 p-1 text-xs text-red-600 transition-colors hover:bg-red-100"
                             title="Delete request"
-                            onClick={() => {
+                            onClick={async () => {
                               if (
-                                window.confirm(
-                                  'Delete this service request? This cannot be undone.',
-                                )
+                                await confirm({
+                                  title: 'Delete this service request?',
+                                  body: 'This cannot be undone.',
+                                  confirmLabel: 'Delete',
+                                  destructive: true,
+                                })
                               ) {
                                 deleteMutation.mutate(sr.id);
                               }

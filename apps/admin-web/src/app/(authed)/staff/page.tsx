@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation';
 import { Fragment, useState } from 'react';
 import { toast } from 'sonner';
 
+import { useConfirm } from '@marzi/ui-web';
+
 import type { StaffUser, LeaveRequest, LeaveStatus } from '@societyos/api-client';
 
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -275,6 +277,7 @@ function StaffDrawer({ staffId }: { staffId: string }) {
 }
 
 export default function StaffPage() {
+  const [confirm, confirmDialog] = useConfirm();
   const router = useRouter();
   const qc = useQueryClient();
   const [leaveFilterTab, setLeaveFilterTab] = useState<LeaveFilterTab>('All');
@@ -377,12 +380,15 @@ export default function StaffPage() {
     setExpandedId((prev) => (prev === id ? null : id));
   };
 
-  const handleDeactivate = (e: React.MouseEvent, id: string, name?: string) => {
+  const handleDeactivate = async (e: React.MouseEvent, id: string, name?: string) => {
     e.stopPropagation();
     if (
-      !window.confirm(
-        `Deactivate ${name ?? 'this staff member'}? They will not be able to sign in to the staff app until reactivated.`,
-      )
+      !(await confirm({
+        title: `Deactivate ${name ?? 'this staff member'}?`,
+        body: 'They will not be able to sign in to the staff app until reactivated.',
+        confirmLabel: 'Deactivate',
+        destructive: true,
+      }))
     )
       return;
     deactivateMutation.mutate(id);
@@ -395,6 +401,7 @@ export default function StaffPage() {
 
   return (
     <div className="p-6 lg:p-8">
+      {confirmDialog}
       <div className="mb-6">
         <div className="flex items-center justify-between">
           <div>

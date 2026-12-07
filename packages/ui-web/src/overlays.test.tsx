@@ -9,7 +9,7 @@
  * also appears on keyboard focus and describes its trigger.
  */
 
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -21,6 +21,7 @@ import { ConfirmDialog } from './ConfirmDialog';
 import { Dialog } from './Dialog';
 import { Popover } from './Popover';
 import { Tooltip } from './Tooltip';
+import { useConfirm } from './useConfirm';
 
 const contracts: [ComponentContract<ConfirmDialogProps>, ComponentContract<BottomSheetProps>] = [
   ConfirmDialog,
@@ -153,5 +154,72 @@ describe('Tooltip', () => {
       'Sends a test notification to your phones',
     );
     expect(trigger).toHaveAccessibleDescription('Sends a test notification to your phones');
+  });
+});
+
+describe('useConfirm', () => {
+  /** A page that asks before closing a poll, the way admin pages do. */
+  function Ask({ onAnswer }: { onAnswer: (ok: boolean) => void }) {
+    const [confirm, dialog] = useConfirm();
+    const ask = async () =>
+      onAnswer(
+        await confirm({
+          title: 'Close this poll?',
+          body: 'Residents will no longer be able to vote.',
+          confirmLabel: 'Close poll',
+          destructive: true,
+        }),
+      );
+    return (
+      <>
+        <Button onPress={() => void ask()}>Ask</Button>
+        {dialog}
+      </>
+    );
+  }
+
+  it('asks in the design system’s alertdialog and answers yes on confirm', async () => {
+    const onAnswer = vi.fn();
+    render(<Ask onAnswer={onAnswer} />);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ask' }));
+    const dialog = screen.getByRole('alertdialog', { name: 'Close this poll?' });
+    expect(dialog).toHaveAccessibleDescription('Residents will no longer be able to vote.');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Close poll' }));
+    await waitFor(() => expect(onAnswer).toHaveBeenCalledWith(true));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  });
+
+  it('answers no on Cancel and on Escape', async () => {
+    const onAnswer = vi.fn();
+    render(<Ask onAnswer={onAnswer} />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ask' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(onAnswer).toHaveBeenLastCalledWith(false));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ask' }));
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(onAnswer).toHaveBeenCalledTimes(2));
+    expect(onAnswer).toHaveBeenLastCalledWith(false);
+  });
+
+  it('never leaves an earlier question waiting', async () => {
+    let confirmFn!: ReturnType<typeof useConfirm>[0];
+    function Bare() {
+      const [confirm, dialog] = useConfirm();
+      confirmFn = confirm;
+      return dialog;
+    }
+    render(<Bare />);
+
+    const first = confirmFn({ title: 'First?', confirmLabel: 'Yes' });
+    const second = confirmFn({ title: 'Second?', confirmLabel: 'Yes' });
+    await expect(first).resolves.toBe(false);
+    await screen.findByRole('alertdialog', { name: 'Second?' });
+    await userEvent.click(screen.getByRole('button', { name: 'Yes' }));
+    await expect(second).resolves.toBe(true);
   });
 });

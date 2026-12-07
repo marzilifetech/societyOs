@@ -5,6 +5,8 @@ import { Building2, Plane } from 'lucide-react';
 import { Fragment, useState } from 'react';
 import { toast } from 'sonner';
 
+import { useConfirm } from '@marzi/ui-web';
+
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -84,6 +86,7 @@ const TABS: { key: ActiveTab; label: string }[] = [
 ];
 
 export default function PropertyPage() {
+  const [confirm, confirmDialog] = useConfirm();
   const qc = useQueryClient();
   const [activeTab, setActiveTab] = useState<ActiveTab>('listings');
   const [listingsFilter, setListingsFilter] = useState<StatusFilter>('ALL');
@@ -175,6 +178,7 @@ export default function PropertyPage() {
 
   return (
     <div className="p-6 lg:p-8">
+      {confirmDialog}
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-gray-900">Property</h1>
       </div>
@@ -304,8 +308,14 @@ export default function PropertyPage() {
                                 Approve
                               </button>
                               <button
-                                onClick={() => {
-                                  if (window.confirm('Reject this listing?'))
+                                onClick={async () => {
+                                  if (
+                                    await confirm({
+                                      title: 'Reject this listing?',
+                                      confirmLabel: 'Reject',
+                                      destructive: true,
+                                    })
+                                  )
                                     rejectListing.mutate(listing.id);
                                 }}
                                 disabled={pendingAction === listing.id}
@@ -428,8 +438,14 @@ export default function PropertyPage() {
                                 Approve
                               </button>
                               <button
-                                onClick={() => {
-                                  if (window.confirm('Reject this travel pause?'))
+                                onClick={async () => {
+                                  if (
+                                    await confirm({
+                                      title: 'Reject this travel pause?',
+                                      confirmLabel: 'Reject',
+                                      destructive: true,
+                                    })
+                                  )
                                     rejectTravel.mutate(t.id);
                                 }}
                                 disabled={pendingAction === t.id}

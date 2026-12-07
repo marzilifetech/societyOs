@@ -6,6 +6,8 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
+import { useConfirm } from '@marzi/ui-web';
+
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -31,6 +33,7 @@ const defaultForm = {
 };
 
 export default function DoctorsPage() {
+  const [confirm, confirmDialog] = useConfirm();
   const qc = useQueryClient();
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState<Doctor | null>(null);
@@ -107,6 +110,7 @@ export default function DoctorsPage() {
 
   return (
     <div className="p-6 lg:p-8">
+      {confirmDialog}
       <div className="mb-6 flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Doctors</h1>
@@ -222,8 +226,14 @@ export default function DoctorsPage() {
                         Edit
                       </button>
                       <button
-                        onClick={() => {
-                          if (window.confirm('Deactivate this doctor?'))
+                        onClick={async () => {
+                          if (
+                            await confirm({
+                              title: 'Deactivate this doctor?',
+                              confirmLabel: 'Deactivate',
+                              destructive: true,
+                            })
+                          )
                             deactivateMutation.mutate(doc.id);
                         }}
                         disabled={deactivateMutation.isPending}

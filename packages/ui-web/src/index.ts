@@ -34,6 +34,7 @@ export { SwitchRow } from './SwitchRow';
 export { Checkbox } from './Checkbox';
 export { Dialog, type DialogProps } from './Dialog';
 export { ConfirmDialog } from './ConfirmDialog';
+export { useConfirm, type ConfirmOptions } from './useConfirm';
 export { BottomSheet } from './BottomSheet';
 export { Popover, type PopoverProps } from './Popover';
 export { Tooltip, type TooltipProps } from './Tooltip';

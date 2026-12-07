@@ -6,6 +6,8 @@ import { useState } from 'react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { toast } from 'sonner';
 
+import { useConfirm } from '@marzi/ui-web';
+
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -59,6 +61,7 @@ function pollVoteCount(poll: Poll): number {
 }
 
 export default function PollsPage() {
+  const [confirm, confirmDialog] = useConfirm();
   const qc = useQueryClient();
   const [selectedPollId, setSelectedPollId] = useState<string | null>(null);
   const [showCreateForm, setShowCreateForm] = useState(false);
@@ -107,8 +110,15 @@ export default function PollsPage() {
     onError: (err: Error) => toast.error(err.message ?? 'Failed to close poll'),
   });
 
-  function confirmClose(id: string) {
-    if (window.confirm('Close this poll? Residents will no longer be able to vote.')) {
+  async function confirmClose(id: string) {
+    if (
+      await confirm({
+        title: 'Close this poll?',
+        body: 'Residents will no longer be able to vote.',
+        confirmLabel: 'Close poll',
+        destructive: true,
+      })
+    ) {
       closeMutation.mutate(id);
     }
   }
@@ -150,6 +160,7 @@ export default function PollsPage() {
 
   return (
     <div className="p-6 lg:p-8">
+      {confirmDialog}
       <div className="mb-6 flex items-center justify-between">
         <h1 className="text-2xl font-bold text-gray-900">Polls</h1>
         <button

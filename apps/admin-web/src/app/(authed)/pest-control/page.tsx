@@ -5,6 +5,8 @@ import { Bug, Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
+import { useConfirm } from '@marzi/ui-web';
+
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -42,6 +44,7 @@ type CreateForm = {
 };
 
 export default function PestControlPage() {
+  const [confirm, confirmDialog] = useConfirm();
   const qc = useQueryClient();
   const [filter, setFilter] = useState<Filter>('ALL');
   const [showForm, setShowForm] = useState(false);
@@ -105,6 +108,7 @@ export default function PestControlPage() {
 
   return (
     <div className="p-6 lg:p-8">
+      {confirmDialog}
       <div className="mb-6 flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Pest Control</h1>
@@ -270,8 +274,15 @@ export default function PestControlPage() {
                       {completeMutation.isPending ? 'Completing…' : 'Mark Complete'}
                     </button>
                     <button
-                      onClick={() => {
-                        if (window.confirm('Cancel this pest control job?'))
+                      onClick={async () => {
+                        if (
+                          await confirm({
+                            title: 'Cancel this pest control job?',
+                            confirmLabel: 'Cancel job',
+                            cancelLabel: 'Keep it',
+                            destructive: true,
+                          })
+                        )
                           cancelMutation.mutate(item.id);
                       }}
                       disabled={cancelMutation.isPending}

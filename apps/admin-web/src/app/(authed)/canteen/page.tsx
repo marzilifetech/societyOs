@@ -5,6 +5,8 @@ import { ChevronLeft, ChevronRight, Plus, X, UtensilsCrossed, ClipboardList } fr
 import { useState } from 'react';
 import { toast } from 'sonner';
 
+import { useConfirm } from '@marzi/ui-web';
+
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -118,6 +120,7 @@ function pickMenu(res: Menu[] | Menu | null | undefined, mealType: string): Menu
 }
 
 export default function CanteenPage() {
+  const [confirm, confirmDialog] = useConfirm();
   const qc = useQueryClient();
   const [activeTab, setActiveTab] = useState<Tab>('menu');
   const [selectedDate, setSelectedDate] = useState<string>(toISODate(new Date()));
@@ -277,6 +280,7 @@ export default function CanteenPage() {
 
   return (
     <div className="p-6 lg:p-8">
+      {confirmDialog}
       <div className="mb-6 flex items-start justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Canteen Management</h1>
@@ -332,11 +336,13 @@ export default function CanteenPage() {
               </button>
               <div className="ml-auto">
                 <button
-                  onClick={() => {
+                  onClick={async () => {
                     if (
-                      window.confirm(
-                        'Copy all menus from last week to this week? Existing menus will not be overwritten.',
-                      )
+                      await confirm({
+                        title: 'Copy last week’s menus to this week?',
+                        body: 'Menus already set for this week are kept.',
+                        confirmLabel: 'Copy menus',
+                      })
                     ) {
                       copyWeekMutation.mutate();
                     }
@@ -483,8 +489,15 @@ export default function CanteenPage() {
                               Edit
                             </button>
                             <button
-                              onClick={() => {
-                                if (window.confirm('Delete this dish?'))
+                              onClick={async () => {
+                                if (
+                                  await confirm({
+                                    title: 'Delete this dish?',
+                                    body: 'This cannot be undone.',
+                                    confirmLabel: 'Delete',
+                                    destructive: true,
+                                  })
+                                )
                                   deleteDishMutation.mutate(dish.id);
                               }}
                               disabled={deleteDishMutation.isPending}
