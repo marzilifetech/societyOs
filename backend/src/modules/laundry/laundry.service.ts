@@ -6,9 +6,10 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { LaundryBookingStatus, LaundryType } from '@prisma/client';
+import { LaundryBookingStatus, LaundryType, UserRole } from '@prisma/client';
 
 import { PushService } from '../../common/notification/push.service';
+import { RESIDENT_BRIEF } from '../../common/prisma-selects';
 import { S3Service } from '../../common/storage/s3.service';
 import { requireOwnedById } from '../../common/tenancy/require-owned.util';
 import { requireResidentByUserId } from '../../common/utils/resident-context';
@@ -88,16 +89,25 @@ export class LaundryService {
       );
   }
 
-  async getBookingById(id: string, societyId: string) {
-    return requireOwnedById(
+  /**
+   * One booking. Staff and admins open any booking in the society, and see
+   * its resident by name, phone and flat only; a resident opens only their
+   * own — a neighbour's is "not found", so ids cannot be probed.
+   */
+  async getBookingById(id: string, societyId: string, viewer?: { userId: string; role: string }) {
+    const booking = await requireOwnedById(
       () =>
         this.prisma.laundryBooking.findUnique({
           where: { id },
-          include: { resident: { include: { user: true, flat: true } } },
+          include: { resident: RESIDENT_BRIEF },
         }),
       societyId,
       'Booking',
     );
+    if (viewer?.role === UserRole.RESIDENT && booking.resident?.userId !== viewer.userId) {
+      throw new NotFoundException('Booking not found');
+    }
+    return booking;
   }
 
   /**

@@ -1,9 +1,10 @@
 import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { LaundryBookingStatus } from '@prisma/client';
+import { LaundryBookingStatus, UserRole } from '@prisma/client';
 
 import { LaundryService } from './laundry.service';
 import { PushService } from '../../common/notification/push.service';
+import { RESIDENT_BRIEF } from '../../common/prisma-selects';
 import { S3Service } from '../../common/storage/s3.service';
 import { PrismaService } from '../../prisma/prisma.service';
 
@@ -73,6 +74,48 @@ describe('LaundryService — cross-tenant guard', () => {
     it('throws NotFoundException when booking missing', async () => {
       mockPrisma.laundryBooking.findUnique.mockResolvedValue(null);
       await expect(service.getBookingById('missing', 'soc-1')).rejects.toThrow(NotFoundException);
+    });
+
+    /*
+     * Staff open a booking to collect it, so they see who it belongs to —
+     * but only a name, phone and flat. It used to send the whole User and
+     * Resident rows: PAN, Aadhaar and ID-proof URLs, date of birth, wallet
+     * balance, emergency contact.
+     */
+    it('shows the resident by name, phone and flat only', async () => {
+      mockPrisma.laundryBooking.findUnique.mockResolvedValue({ id: 'b1', societyId: 'soc-1' });
+      await service.getBookingById('b1', 'soc-1');
+
+      const args = mockPrisma.laundryBooking.findUnique.mock.calls[0][0];
+      expect(args.include.resident).toEqual(RESIDENT_BRIEF);
+      expect(JSON.stringify(args)).not.toContain('"user":true');
+    });
+
+    it('opens a resident’s own booking for them', async () => {
+      const booking = { id: 'b1', societyId: 'soc-1', resident: { userId: 'u-1' } };
+      mockPrisma.laundryBooking.findUnique.mockResolvedValue(booking);
+      await expect(
+        service.getBookingById('b1', 'soc-1', { userId: 'u-1', role: UserRole.RESIDENT }),
+      ).resolves.toBe(booking);
+    });
+
+    it('does not open a neighbour’s booking for a resident', async () => {
+      mockPrisma.laundryBooking.findUnique.mockResolvedValue({
+        id: 'b1',
+        societyId: 'soc-1',
+        resident: { userId: 'u-neighbour' },
+      });
+      await expect(
+        service.getBookingById('b1', 'soc-1', { userId: 'u-1', role: UserRole.RESIDENT }),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('opens any booking in the society for staff', async () => {
+      const booking = { id: 'b1', societyId: 'soc-1', resident: { userId: 'u-neighbour' } };
+      mockPrisma.laundryBooking.findUnique.mockResolvedValue(booking);
+      await expect(
+        service.getBookingById('b1', 'soc-1', { userId: 'u-staff', role: UserRole.STAFF }),
+      ).resolves.toBe(booking);
     });
   });
 

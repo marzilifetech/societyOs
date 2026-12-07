@@ -121,13 +121,18 @@ export class ComplaintService {
     });
   }
 
-  async update(id: string, dto: UpdateComplaintStatusDto) {
-    const complaint = await this.prisma.complaint.findUnique({ where: { id } });
+  /**
+   * Looked up by id and society together: the tenant extension does not scope
+   * a lookup by id, so the id alone would let an admin change a complaint in
+   * another society.
+   */
+  async update(id: string, dto: UpdateComplaintStatusDto, societyId: string) {
+    const complaint = await this.prisma.complaint.findFirst({ where: { id, societyId } });
     if (!complaint) throw new NotFoundException('Complaint not found');
     const updated = await this.prisma.complaint.update({
       where: { id },
       data: dto as any,
-      include: { resident: { include: { user: true } } },
+      include: { resident: RESIDENT_BRIEF },
     });
 
     this.complaintGateway.emitComplaintUpdated(updated.residentId, {
@@ -144,7 +149,7 @@ export class ComplaintService {
         id: updated.id,
         status: updated.status,
         title: updated.title,
-        resident: { userId: updated.resident?.user?.id ?? null },
+        resident: { userId: updated.resident?.userId ?? null },
       });
     }
 
