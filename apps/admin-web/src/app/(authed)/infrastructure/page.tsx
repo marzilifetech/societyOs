@@ -2,7 +2,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Wrench, AlertTriangle, Check, Plus, Upload, Download, X } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useId } from 'react';
 import { toast } from 'sonner';
 
 import { Button, Dialog, TextField } from '@marzi/ui-web';
@@ -36,6 +36,8 @@ const INFRA_TYPES = ['LIFT', 'POWER', 'WATER', 'GENERATOR', 'WIFI'] as const;
 const INFRA_STATUSES = ['OPERATIONAL', 'MAINTENANCE', 'FAULT'] as const;
 
 export default function InfrastructurePage() {
+  // Ties each label to its field, so a screen reader names it.
+  const fieldId = useId();
   const qc = useQueryClient();
   const [showIncidentForm, setShowIncidentForm] = useState<string | null>(null);
   const [incidentForm, setIncidentForm] = useState({
@@ -486,8 +488,11 @@ export default function InfrastructurePage() {
               </button>
             </div>
             <div>
-              <label className="mb-1 block text-xs text-gray-500">Name *</label>
+              <label htmlFor={`${fieldId}-name`} className="mb-1 block text-xs text-gray-500">
+                Name *
+              </label>
               <input
+                id={`${fieldId}-name`}
                 className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-200"
                 placeholder="e.g. Main Lift, Borewell Pump"
                 value={addForm.name}
@@ -496,8 +501,11 @@ export default function InfrastructurePage() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="mb-1 block text-xs text-gray-500">Type *</label>
+                <label htmlFor={`${fieldId}-type`} className="mb-1 block text-xs text-gray-500">
+                  Type *
+                </label>
                 <select
+                  id={`${fieldId}-type`}
                   className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-200"
                   value={addForm.type}
                   onChange={(e) => setAddForm((f) => ({ ...f, type: e.target.value }))}
@@ -510,8 +518,11 @@ export default function InfrastructurePage() {
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs text-gray-500">Status</label>
+                <label htmlFor={`${fieldId}-status`} className="mb-1 block text-xs text-gray-500">
+                  Status
+                </label>
                 <select
+                  id={`${fieldId}-status`}
                   className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-200"
                   value={addForm.status}
                   onChange={(e) => setAddForm((f) => ({ ...f, status: e.target.value }))}

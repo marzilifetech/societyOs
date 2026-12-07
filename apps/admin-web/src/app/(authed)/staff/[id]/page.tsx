@@ -13,10 +13,10 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useParams } from 'next/navigation';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useId } from 'react';
 import { toast } from 'sonner';
 
-import { useConfirm } from '@marzi/ui-web';
+import { Dialog, useConfirm } from '@marzi/ui-web';
 
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
@@ -75,6 +75,8 @@ function calcAge(dob: string): number | null {
 type FamilyMember = { name: string; relation: string; phone: string };
 
 export default function StaffDetailPage() {
+  // Ties each label to its field, so a screen reader names it.
+  const fieldId = useId();
   const [confirm, confirmDialog] = useConfirm();
   const router = useRouter();
   const params = useParams();
@@ -556,8 +558,11 @@ export default function StaffDetailPage() {
             <h2 className="mb-4 font-semibold text-gray-900">Edit Profile</h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs text-gray-500">Gender</label>
+                <label htmlFor={`${fieldId}-gender`} className="mb-1 block text-xs text-gray-500">
+                  Gender
+                </label>
                 <select
+                  id={`${fieldId}-gender`}
                   value={editForm.gender}
                   onChange={(e) => {
                     setEditForm((f) => ({ ...f, gender: e.target.value }));
@@ -572,8 +577,14 @@ export default function StaffDetailPage() {
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs text-gray-500">Date of Birth</label>
+                <label
+                  htmlFor={`${fieldId}-date-of-birth`}
+                  className="mb-1 block text-xs text-gray-500"
+                >
+                  Date of Birth
+                </label>
                 <input
+                  id={`${fieldId}-date-of-birth`}
                   type="date"
                   value={editForm.dateOfBirth}
                   onChange={(e) => {
@@ -584,8 +595,14 @@ export default function StaffDetailPage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs text-gray-500">Department</label>
+                <label
+                  htmlFor={`${fieldId}-department`}
+                  className="mb-1 block text-xs text-gray-500"
+                >
+                  Department
+                </label>
                 <select
+                  id={`${fieldId}-department`}
                   value={editForm.department}
                   onChange={(e) => {
                     setEditForm((f) => ({ ...f, department: e.target.value }));
@@ -602,8 +619,14 @@ export default function StaffDetailPage() {
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs text-gray-500">Designation</label>
+                <label
+                  htmlFor={`${fieldId}-designation`}
+                  className="mb-1 block text-xs text-gray-500"
+                >
+                  Designation
+                </label>
                 <input
+                  id={`${fieldId}-designation`}
                   type="text"
                   value={editForm.designation}
                   onChange={(e) => {
@@ -615,8 +638,14 @@ export default function StaffDetailPage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs text-gray-500">Leaving Date</label>
+                <label
+                  htmlFor={`${fieldId}-leaving-date`}
+                  className="mb-1 block text-xs text-gray-500"
+                >
+                  Leaving Date
+                </label>
                 <input
+                  id={`${fieldId}-leaving-date`}
                   type="date"
                   value={editForm.leavingDate}
                   onChange={(e) => {
@@ -657,8 +686,14 @@ export default function StaffDetailPage() {
               </p>
             ) : (
               <>
-                <label className="mb-1 block text-xs text-gray-500">Assigned shift</label>
+                <label
+                  htmlFor={`${fieldId}-assigned-shift`}
+                  className="mb-1 block text-xs text-gray-500"
+                >
+                  Assigned shift
+                </label>
                 <select
+                  id={`${fieldId}-assigned-shift`}
                   value={shiftTemplateId}
                   onChange={(e) => {
                     setShiftTemplateId(e.target.value);
@@ -794,8 +829,14 @@ export default function StaffDetailPage() {
           {canWrite && showDocUpload && (
             <div className="mb-5 space-y-3 rounded-xl border border-gray-200 bg-gray-50 p-4">
               <div>
-                <label className="mb-1 block text-xs text-gray-500">Document Type</label>
+                <label
+                  htmlFor={`${fieldId}-document-type`}
+                  className="mb-1 block text-xs text-gray-500"
+                >
+                  Document Type
+                </label>
                 <select
+                  id={`${fieldId}-document-type`}
                   value={docForm.documentType}
                   onChange={(e) => setDocForm((f) => ({ ...f, documentType: e.target.value }))}
                   className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-primary-400"
@@ -808,8 +849,11 @@ export default function StaffDetailPage() {
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs text-gray-500">File</label>
+                <label htmlFor={`${fieldId}-file`} className="mb-1 block text-xs text-gray-500">
+                  File
+                </label>
                 <input
+                  id={`${fieldId}-file`}
                   type="file"
                   accept=".pdf,.jpg,.jpeg,.png,.webp"
                   onChange={(e) => setDocForm((f) => ({ ...f, file: e.target.files?.[0] ?? null }))}
@@ -951,8 +995,14 @@ export default function StaffDetailPage() {
                   </div>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <div>
-                      <label className="mb-1 block text-xs text-gray-500">Name</label>
+                      <label
+                        htmlFor={`${fieldId}-family-${i}-name`}
+                        className="mb-1 block text-xs text-gray-500"
+                      >
+                        Name
+                      </label>
                       <input
+                        id={`${fieldId}-family-${i}-name`}
                         type="text"
                         value={member.name}
                         onChange={(e) => {
@@ -966,8 +1016,14 @@ export default function StaffDetailPage() {
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-xs text-gray-500">Relation</label>
+                      <label
+                        htmlFor={`${fieldId}-family-${i}-relation`}
+                        className="mb-1 block text-xs text-gray-500"
+                      >
+                        Relation
+                      </label>
                       <input
+                        id={`${fieldId}-family-${i}-relation`}
                         type="text"
                         value={member.relation}
                         onChange={(e) => {
@@ -981,8 +1037,14 @@ export default function StaffDetailPage() {
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-xs text-gray-500">Phone</label>
+                      <label
+                        htmlFor={`${fieldId}-family-${i}-phone`}
+                        className="mb-1 block text-xs text-gray-500"
+                      >
+                        Phone
+                      </label>
                       <input
+                        id={`${fieldId}-family-${i}-phone`}
                         type="tel"
                         value={member.phone}
                         onChange={(e) => {
@@ -1108,130 +1170,109 @@ export default function StaffDetailPage() {
       )}
 
       {showTransfer && (
-        <div
-          className="fixed inset-0 flex items-center justify-center bg-black/50 p-4"
-          onClick={() => setShowTransfer(false)}
-        >
-          <div
-            className="w-full max-w-md rounded-2xl bg-white p-6"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 className="mb-4 text-lg font-bold">Transfer Staff</h2>
+        <Dialog open onClose={() => setShowTransfer(false)} title="Transfer Staff">
+          <div className="space-y-4">
+            <div>
+              <label
+                htmlFor={`${fieldId}-target-society-id`}
+                className="mb-1 block text-sm font-medium text-gray-700"
+              >
+                Target Society ID
+              </label>
+              <input
+                id={`${fieldId}-target-society-id`}
+                type="text"
+                value={transferForm.toSocietyId}
+                onChange={(e) =>
+                  setTransferForm((prev) => ({ ...prev, toSocietyId: e.target.value }))
+                }
+                className="w-full rounded-xl border border-gray-200 px-4 py-2"
+                placeholder="Enter society ID"
+              />
+            </div>
 
-            <div className="space-y-4">
-              <div>
-                <label className="mb-1 block text-sm font-medium text-gray-700">
-                  Target Society ID
-                </label>
-                <input
-                  type="text"
-                  value={transferForm.toSocietyId}
-                  onChange={(e) =>
-                    setTransferForm((prev) => ({ ...prev, toSocietyId: e.target.value }))
-                  }
-                  className="w-full rounded-xl border border-gray-200 px-4 py-2"
-                  placeholder="Enter society ID"
-                />
-              </div>
+            <div>
+              <label
+                htmlFor={`${fieldId}-reason-optional`}
+                className="mb-1 block text-sm font-medium text-gray-700"
+              >
+                Reason (optional)
+              </label>
+              <textarea
+                id={`${fieldId}-reason-optional`}
+                value={transferForm.reason}
+                onChange={(e) => setTransferForm((prev) => ({ ...prev, reason: e.target.value }))}
+                className="w-full rounded-xl border border-gray-200 px-4 py-2"
+                rows={2}
+              />
+            </div>
 
-              <div>
-                <label className="mb-1 block text-sm font-medium text-gray-700">
-                  Reason (optional)
-                </label>
-                <textarea
-                  value={transferForm.reason}
-                  onChange={(e) => setTransferForm((prev) => ({ ...prev, reason: e.target.value }))}
-                  className="w-full rounded-xl border border-gray-200 px-4 py-2"
-                  rows={2}
-                />
-              </div>
-
-              <div className="flex gap-2">
-                <button
-                  onClick={() => setShowTransfer(false)}
-                  className="flex-1 rounded-xl border border-gray-200 py-2"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={() => transferMutation.mutate()}
-                  disabled={!transferForm.toSocietyId || transferMutation.isPending}
-                  className="flex-1 rounded-xl bg-primary-500 py-2 text-white"
-                >
-                  {transferMutation.isPending ? 'Transferring...' : 'Confirm'}
-                </button>
-              </div>
+            <div className="flex gap-2">
+              <button
+                onClick={() => setShowTransfer(false)}
+                className="flex-1 rounded-xl border border-gray-200 py-2"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => transferMutation.mutate()}
+                disabled={!transferForm.toSocietyId || transferMutation.isPending}
+                className="flex-1 rounded-xl bg-primary-500 py-2 text-white"
+              >
+                {transferMutation.isPending ? 'Transferring...' : 'Confirm'}
+              </button>
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
 
       {showDeactivate && (
-        <div
-          className="fixed inset-0 flex items-center justify-center bg-black/50 p-4"
-          onClick={() => setShowDeactivate(false)}
-        >
-          <div
-            className="w-full max-w-md rounded-2xl bg-white p-6"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 className="mb-2 text-lg font-bold">Deactivate Staff?</h2>
-            <p className="mb-4 text-sm text-gray-500">
-              This will deactivate {staff?.name}&apos;s account. They will no longer be able to
-              login.
-            </p>
+        <Dialog open onClose={() => setShowDeactivate(false)} title="Deactivate Staff?">
+          <p className="mb-4 text-sm text-gray-500">
+            This will deactivate {staff?.name}&apos;s account. They will no longer be able to login.
+          </p>
 
-            <div className="flex gap-2">
-              <button
-                onClick={() => setShowDeactivate(false)}
-                className="flex-1 rounded-xl border border-gray-200 py-2"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={() => deactivateMutation.mutate()}
-                disabled={deactivateMutation.isPending}
-                className="flex-1 rounded-xl bg-red-500 py-2 text-white disabled:opacity-50"
-              >
-                {deactivateMutation.isPending ? 'Deactivating…' : 'Deactivate'}
-              </button>
-            </div>
+          <div className="flex gap-2">
+            <button
+              onClick={() => setShowDeactivate(false)}
+              className="flex-1 rounded-xl border border-gray-200 py-2"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={() => deactivateMutation.mutate()}
+              disabled={deactivateMutation.isPending}
+              className="flex-1 rounded-xl bg-red-500 py-2 text-white disabled:opacity-50"
+            >
+              {deactivateMutation.isPending ? 'Deactivating…' : 'Deactivate'}
+            </button>
           </div>
-        </div>
+        </Dialog>
       )}
 
       {showDismiss && (
-        <div
-          className="fixed inset-0 flex items-center justify-center bg-black/50 p-4"
-          onClick={() => setShowDismiss(false)}
-        >
-          <div
-            className="w-full max-w-md rounded-2xl bg-white p-6"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 className="mb-2 text-lg font-bold">Mark as Left Society?</h2>
-            <p className="mb-4 text-sm text-gray-500">
-              This will set today as {staff?.name}&apos;s leaving date and suspend their account.
-              This action marks them as ex-staff.
-            </p>
+        <Dialog open onClose={() => setShowDismiss(false)} title="Mark as Left Society?">
+          <p className="mb-4 text-sm text-gray-500">
+            This will set today as {staff?.name}&apos;s leaving date and suspend their account. This
+            action marks them as ex-staff.
+          </p>
 
-            <div className="flex gap-2">
-              <button
-                onClick={() => setShowDismiss(false)}
-                className="flex-1 rounded-xl border border-gray-200 py-2"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={() => dismissMutation.mutate()}
-                disabled={dismissMutation.isPending}
-                className="flex-1 rounded-xl bg-orange-500 py-2 text-white disabled:opacity-50"
-              >
-                {dismissMutation.isPending ? 'Processing…' : 'Confirm'}
-              </button>
-            </div>
+          <div className="flex gap-2">
+            <button
+              onClick={() => setShowDismiss(false)}
+              className="flex-1 rounded-xl border border-gray-200 py-2"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={() => dismissMutation.mutate()}
+              disabled={dismissMutation.isPending}
+              className="flex-1 rounded-xl bg-orange-500 py-2 text-white disabled:opacity-50"
+            >
+              {dismissMutation.isPending ? 'Processing…' : 'Confirm'}
+            </button>
           </div>
-        </div>
+        </Dialog>
       )}
     </div>
   );

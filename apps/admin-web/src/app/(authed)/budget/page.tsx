@@ -2,7 +2,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { PiggyBank, Plus, X } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useId } from 'react';
 import { toast } from 'sonner';
 
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -54,6 +54,8 @@ function StatCard({ label, value, color }: { label: string; value: string; color
 }
 
 function PublishForm({ onPublished }: { onPublished: () => void }) {
+  // Ties each label to its field, so a screen reader names it.
+  const fieldId = useId();
   const [year, setYear] = useState(CURRENT_YEAR);
   const [totalBudget, setTotalBudget] = useState('');
   const [categories, setCategories] = useState<BreakdownItem[]>([{ name: '', allocated: 0 }]);
@@ -110,8 +112,14 @@ function PublishForm({ onPublished }: { onPublished: () => void }) {
       <h2 className="mb-4 text-lg font-semibold text-gray-900">Publish Budget</h2>
       <div className="mb-6 grid grid-cols-2 gap-4">
         <div>
-          <label className="mb-1 block text-xs font-medium text-gray-700">Year</label>
+          <label
+            htmlFor={`${fieldId}-year`}
+            className="mb-1 block text-xs font-medium text-gray-700"
+          >
+            Year
+          </label>
           <input
+            id={`${fieldId}-year`}
             type="number"
             value={year}
             onChange={(e) => setYear(Number(e.target.value))}
@@ -120,8 +128,14 @@ function PublishForm({ onPublished }: { onPublished: () => void }) {
           />
         </div>
         <div>
-          <label className="mb-1 block text-xs font-medium text-gray-700">Total Budget (₹)</label>
+          <label
+            htmlFor={`${fieldId}-total-budget`}
+            className="mb-1 block text-xs font-medium text-gray-700"
+          >
+            Total Budget (₹)
+          </label>
           <input
+            id={`${fieldId}-total-budget`}
             type="number"
             value={totalBudget}
             onChange={(e) => setTotalBudget(e.target.value)}
@@ -338,6 +352,8 @@ function BudgetDetail({ budget }: { budget: Budget }) {
 }
 
 export default function BudgetPage() {
+  // Ties each label to its field, so a screen reader names it.
+  const fieldId = useId();
   const [tab, setTab] = useState<'current' | 'history'>('current');
   const [year, setYear] = useState(CURRENT_YEAR);
 
@@ -389,8 +405,11 @@ export default function BudgetPage() {
       {tab === 'current' && (
         <div>
           <div className="mb-6 flex items-center gap-3">
-            <label className="text-sm font-medium text-gray-600">Year:</label>
+            <label htmlFor={`${fieldId}-year`} className="text-sm font-medium text-gray-600">
+              Year:
+            </label>
             <input
+              id={`${fieldId}-year`}
               type="number"
               value={year}
               onChange={(e) => setYear(Number(e.target.value))}

@@ -2,7 +2,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Dumbbell, Plus, X } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useId } from 'react';
 import { toast } from 'sonner';
 
 import { useConfirm } from '@marzi/ui-web';
@@ -40,6 +40,8 @@ const EMPTY_FORM = {
 };
 
 export default function AmenitiesPage() {
+  // Ties each label to its field, so a screen reader names it.
+  const fieldId = useId();
   const [confirm, confirmDialog] = useConfirm();
   const qc = useQueryClient();
   const [showForm, setShowForm] = useState(false);
@@ -118,8 +120,14 @@ export default function AmenitiesPage() {
           <h2 className="mb-4 font-semibold text-gray-900">New Amenity</h2>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="mb-1 block text-xs font-medium text-gray-500">Name</label>
+              <label
+                htmlFor={`${fieldId}-name`}
+                className="mb-1 block text-xs font-medium text-gray-500"
+              >
+                Name
+              </label>
               <input
+                id={`${fieldId}-name`}
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 placeholder="e.g. Swimming Pool"
@@ -127,10 +135,14 @@ export default function AmenitiesPage() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-gray-500">
+              <label
+                htmlFor={`${fieldId}-booking-slot-minutes`}
+                className="mb-1 block text-xs font-medium text-gray-500"
+              >
                 Booking slot (minutes)
               </label>
               <input
+                id={`${fieldId}-booking-slot-minutes`}
                 type="number"
                 min={5}
                 max={720}
@@ -140,8 +152,14 @@ export default function AmenitiesPage() {
               />
             </div>
             <div className="col-span-2">
-              <label className="mb-1 block text-xs font-medium text-gray-500">Description</label>
+              <label
+                htmlFor={`${fieldId}-description`}
+                className="mb-1 block text-xs font-medium text-gray-500"
+              >
+                Description
+              </label>
               <textarea
+                id={`${fieldId}-description`}
                 value={form.description}
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
                 className="w-full resize-none rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400"
@@ -149,8 +167,14 @@ export default function AmenitiesPage() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-gray-500">Opens at</label>
+              <label
+                htmlFor={`${fieldId}-opens-at`}
+                className="mb-1 block text-xs font-medium text-gray-500"
+              >
+                Opens at
+              </label>
               <input
+                id={`${fieldId}-opens-at`}
                 type="time"
                 value={form.openTime}
                 onChange={(e) => setForm({ ...form, openTime: e.target.value })}
@@ -158,8 +182,14 @@ export default function AmenitiesPage() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-gray-500">Closes at</label>
+              <label
+                htmlFor={`${fieldId}-closes-at`}
+                className="mb-1 block text-xs font-medium text-gray-500"
+              >
+                Closes at
+              </label>
               <input
+                id={`${fieldId}-closes-at`}
                 type="time"
                 value={form.closeTime}
                 onChange={(e) => setForm({ ...form, closeTime: e.target.value })}
@@ -167,8 +197,14 @@ export default function AmenitiesPage() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-gray-500">Max Capacity</label>
+              <label
+                htmlFor={`${fieldId}-max-capacity`}
+                className="mb-1 block text-xs font-medium text-gray-500"
+              >
+                Max Capacity
+              </label>
               <input
+                id={`${fieldId}-max-capacity`}
                 type="number"
                 min={0}
                 value={form.capacity}
@@ -177,10 +213,14 @@ export default function AmenitiesPage() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-gray-500">
+              <label
+                htmlFor={`${fieldId}-price-per-slot`}
+                className="mb-1 block text-xs font-medium text-gray-500"
+              >
                 Price per slot (₹)
               </label>
               <input
+                id={`${fieldId}-price-per-slot`}
                 type="number"
                 min={0}
                 value={form.pricePerSlot}

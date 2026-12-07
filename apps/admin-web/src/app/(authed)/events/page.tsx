@@ -2,8 +2,10 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Calendar, Plus, Users, X } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useId } from 'react';
 import { toast } from 'sonner';
+
+import { Button, ConfirmDialog, Dialog, TextField } from '@marzi/ui-web';
 
 import type { Society_Event, EventCategory } from '@societyos/api-client';
 
@@ -73,6 +75,8 @@ type AdminEvent = {
 };
 
 export default function EventsPage() {
+  // Ties each label to its field, so a screen reader names it.
+  const fieldId = useId();
   const qc = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -276,8 +280,11 @@ export default function EventsPage() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs text-gray-500">Date & time *</label>
+              <label htmlFor={`${fieldId}-date-time`} className="mb-1 block text-xs text-gray-500">
+                Date & time *
+              </label>
               <input
+                id={`${fieldId}-date-time`}
                 type="datetime-local"
                 className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none"
                 value={form.startAt}
@@ -476,105 +483,66 @@ export default function EventsPage() {
         )}
       </div>
 
-      {confirmDeleteId && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
-          onClick={() => setConfirmDeleteId(null)}
-        >
-          <div
-            className="mx-4 w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3 className="mb-2 font-bold text-gray-900">Delete this event?</h3>
-            <p className="mb-4 text-sm text-gray-600">
-              This permanently removes the event and any registrations. This cannot be undone.
-            </p>
-            <div className="flex gap-3">
-              <button
-                className="flex-1 rounded-xl bg-gray-100 py-2.5 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-200"
-                onClick={() => setConfirmDeleteId(null)}
-              >
-                Cancel
-              </button>
-              <button
-                className="flex-1 rounded-xl bg-red-500 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-red-600 disabled:opacity-50"
-                disabled={deleteMutation.isPending}
-                onClick={() => deleteMutation.mutate(confirmDeleteId)}
-              >
-                {deleteMutation.isPending ? 'Deleting…' : 'Delete'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        visible={confirmDeleteId !== null}
+        title="Delete this event?"
+        body="This permanently removes the event and its registrations. It cannot be undone."
+        confirmLabel="Delete event"
+        destructive
+        onConfirm={() => {
+          const id = confirmDeleteId;
+          setConfirmDeleteId(null);
+          if (id) deleteMutation.mutate(id);
+        }}
+        onCancel={() => setConfirmDeleteId(null)}
+      />
 
-      {confirmCancelId && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
-          onClick={() => setConfirmCancelId(null)}
-        >
-          <div
-            className="mx-4 w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3 className="mb-2 font-bold text-gray-900">Cancel this event?</h3>
-            <p className="mb-4 text-sm text-gray-600">
-              Registered attendees will be notified. The event remains visible with a cancelled
-              status.
-            </p>
-            <div className="flex gap-3">
-              <button
-                className="flex-1 rounded-xl bg-gray-100 py-2.5 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-200"
-                onClick={() => setConfirmCancelId(null)}
-              >
-                Keep Event
-              </button>
-              <button
-                className="flex-1 rounded-xl bg-amber-500 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-amber-600 disabled:opacity-50"
-                disabled={cancelMutation.isPending}
-                onClick={() => cancelMutation.mutate(confirmCancelId)}
-              >
-                {cancelMutation.isPending ? 'Cancelling…' : 'Cancel Event'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        visible={confirmCancelId !== null}
+        title="Cancel this event?"
+        body="Registered attendees will be told. The event stays listed, marked cancelled."
+        confirmLabel="Cancel event"
+        cancelLabel="Keep event"
+        destructive
+        onConfirm={() => {
+          const id = confirmCancelId;
+          setConfirmCancelId(null);
+          if (id) cancelMutation.mutate(id);
+        }}
+        onCancel={() => setConfirmCancelId(null)}
+      />
 
-      {notifyEventId && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
-          onClick={() => setNotifyEventId(null)}
-        >
-          <div
-            className="mx-4 w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3 className="mb-3 font-bold text-gray-900">Notify Registrants</h3>
-            <textarea
-              className="mb-4 min-h-[100px] w-full resize-none rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-primary-400"
-              placeholder="Message to send to all registrants…"
-              value={notifyMsg}
-              onChange={(e) => setNotifyMsg(e.target.value)}
-            />
-            <div className="flex gap-3">
-              <button
-                className="flex-1 rounded-xl bg-primary-500 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-600 disabled:opacity-40"
-                disabled={!notifyMsg || notifyMutation.isPending}
-                onClick={() => notifyMutation.mutate({ id: notifyEventId, message: notifyMsg })}
-              >
-                {notifyMutation.isPending ? 'Sending…' : 'Send Notification'}
-              </button>
-              <button
-                className="flex-1 rounded-xl bg-gray-100 py-2.5 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-200"
-                onClick={() => setNotifyEventId(null)}
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <Dialog
+        open={notifyEventId !== null}
+        onClose={() => setNotifyEventId(null)}
+        title="Notify registrants"
+        description="Everyone registered for this event gets the message."
+        footer={
+          <>
+            <Button
+              loading={notifyMutation.isPending}
+              disabled={!notifyMsg.trim() || notifyMutation.isPending}
+              onPress={() => {
+                if (notifyEventId) notifyMutation.mutate({ id: notifyEventId, message: notifyMsg });
+              }}
+            >
+              Send notification
+            </Button>
+            <Button tone="outline" onPress={() => setNotifyEventId(null)}>
+              Cancel
+            </Button>
+          </>
+        }
+      >
+        <TextField
+          label="Message"
+          value={notifyMsg}
+          onChangeText={setNotifyMsg}
+          multiline
+          rows={4}
+          maxLength={500}
+        />
+      </Dialog>
     </div>
   );
 }

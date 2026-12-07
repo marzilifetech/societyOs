@@ -1,10 +1,12 @@
 'use client';
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Users, X, ChevronDown } from 'lucide-react';
+import { Users, ChevronDown } from 'lucide-react';
 import Image from 'next/image';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useId } from 'react';
 import { toast } from 'sonner';
+
+import { Dialog } from '@marzi/ui-web';
 
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
@@ -96,6 +98,8 @@ function AttendanceLogPanel({ helperId }: { helperId: string }) {
 }
 
 function MarkAttendanceModal({ helper, onClose }: { helper: DomesticHelper; onClose: () => void }) {
+  // Ties each label to its field, so a screen reader names it.
+  const fieldId = useId();
   const qc = useQueryClient();
   const today = new Date().toISOString().split('T')[0];
   const [status, setStatus] = useState<AttendanceStatus>('PRESENT');
@@ -131,75 +135,63 @@ function MarkAttendanceModal({ helper, onClose }: { helper: DomesticHelper; onCl
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="mb-5 flex items-center justify-between">
-          <h2 className="text-base font-semibold text-gray-900">Mark Attendance</h2>
-          <button
-            onClick={onClose}
-            aria-label="Close"
-            className="text-gray-400 hover:text-gray-600"
+    <Dialog open onClose={onClose} title="Mark Attendance">
+      <p className="mb-4 text-sm text-gray-600">
+        {helper.name} · {today}
+      </p>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="flex gap-2">
+          {(['PRESENT', 'ABSENT', 'HALF_DAY'] as AttendanceStatus[]).map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => setStatus(s)}
+              className={cn(
+                'flex-1 rounded-xl border py-2 text-xs font-medium transition-colors',
+                status === s
+                  ? 'border-primary-500 bg-primary-500 text-white'
+                  : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300',
+              )}
+            >
+              {ATTENDANCE_META[s].label}
+            </button>
+          ))}
+        </div>
+        <div>
+          <label
+            htmlFor={`${fieldId}-notes-optional`}
+            className="mb-1 block text-xs font-medium text-gray-700"
           >
-            <X className="h-5 w-5" />
+            Notes (optional)
+          </label>
+          <input
+            id={`${fieldId}-notes-optional`}
+            type="text"
+            placeholder="Any notes..."
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-primary-400"
+          />
+        </div>
+        {error && <p className="text-xs text-red-600">{error}</p>}
+        <div className="flex gap-3 pt-1">
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex-1 rounded-xl border border-gray-200 py-2.5 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={mutation.isPending}
+            className="flex-1 rounded-xl bg-primary-500 py-2.5 text-sm font-medium text-white transition-colors hover:bg-primary-600 disabled:opacity-50"
+          >
+            {mutation.isPending ? 'Saving…' : 'Save'}
           </button>
         </div>
-        <p className="mb-4 text-sm text-gray-600">
-          {helper.name} · {today}
-        </p>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="flex gap-2">
-            {(['PRESENT', 'ABSENT', 'HALF_DAY'] as AttendanceStatus[]).map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => setStatus(s)}
-                className={cn(
-                  'flex-1 rounded-xl border py-2 text-xs font-medium transition-colors',
-                  status === s
-                    ? 'border-primary-500 bg-primary-500 text-white'
-                    : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300',
-                )}
-              >
-                {ATTENDANCE_META[s].label}
-              </button>
-            ))}
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-gray-700">Notes (optional)</label>
-            <input
-              type="text"
-              placeholder="Any notes..."
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-primary-400"
-            />
-          </div>
-          {error && <p className="text-xs text-red-600">{error}</p>}
-          <div className="flex gap-3 pt-1">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 rounded-xl border border-gray-200 py-2.5 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-50"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={mutation.isPending}
-              className="flex-1 rounded-xl bg-primary-500 py-2.5 text-sm font-medium text-white transition-colors hover:bg-primary-600 disabled:opacity-50"
-            >
-              {mutation.isPending ? 'Saving…' : 'Save'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+      </form>
+    </Dialog>
   );
 }
 
@@ -302,7 +294,10 @@ export default function DomesticHelpPage() {
                 key={helper.id}
                 className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm"
               >
+                {/* A click anywhere on the row is a mouse shortcut; the chevron is the
+                    real control, for the keyboard and screen readers. */}
                 <div
+                  role="presentation"
                   className="flex cursor-pointer items-center gap-4 p-4 transition-colors hover:bg-gray-50"
                   onClick={() => toggleExpand(helper.id)}
                 >
@@ -379,12 +374,20 @@ export default function DomesticHelpPage() {
                     >
                       Mark Attendance
                     </button>
-                    <ChevronDown
-                      className={cn(
-                        'h-4 w-4 text-gray-400 transition-transform',
-                        isExpanded && 'rotate-180',
-                      )}
-                    />
+                    <button
+                      type="button"
+                      aria-expanded={isExpanded}
+                      aria-label={`${isExpanded ? 'Hide' : 'Show'} attendance log for ${helper.name}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleExpand(helper.id);
+                      }}
+                      className="rounded-lg p-1 text-gray-400 hover:bg-gray-100"
+                    >
+                      <ChevronDown
+                        className={cn('h-4 w-4 transition-transform', isExpanded && 'rotate-180')}
+                      />
+                    </button>
                   </div>
                 </div>
 

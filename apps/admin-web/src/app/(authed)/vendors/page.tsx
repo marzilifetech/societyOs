@@ -2,8 +2,10 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Store, Plus, Pencil, Inbox } from 'lucide-react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { toast } from 'sonner';
+
+import { Dialog } from '@marzi/ui-web';
 
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
@@ -100,6 +102,8 @@ function VendorModal({
   vendor?: Vendor;
   onClose: () => void;
 }) {
+  // Ties each label to its field, so a screen reader names it.
+  const fieldId = useId();
   const qc = useQueryClient();
   const [name, setName] = useState(vendor?.name ?? '');
   const [category, setCategory] = useState(vendor?.category ?? CATEGORIES[0].value);
@@ -129,80 +133,91 @@ function VendorModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h2 className="mb-4 text-lg font-semibold text-gray-900">
-          {mode === 'add' ? 'Add Vendor' : 'Edit Vendor'}
-        </h2>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="mb-1 block text-xs font-medium text-gray-700">Name</label>
-            <input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400"
-              required
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-gray-700">Category</label>
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400"
-            >
-              {CATEGORIES.map((c) => (
-                <option key={c.value} value={c.value}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-gray-700">Phone</label>
-            <input
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400"
-              required
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-gray-700">
-              Logo URL (optional)
-            </label>
-            <input
-              value={logoUrl}
-              onChange={(e) => setLogoUrl(e.target.value)}
-              placeholder="https://..."
-              className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400"
-            />
-          </div>
-          <div className="flex gap-2 pt-2">
-            <button
-              type="submit"
-              disabled={mutation.isPending}
-              className="flex-1 rounded-xl bg-primary-500 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-600 disabled:opacity-60"
-            >
-              {mutation.isPending ? 'Saving…' : mode === 'add' ? 'Add Vendor' : 'Save Changes'}
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-xl border border-gray-200 px-4 py-2 text-sm text-gray-600 hover:bg-gray-50"
-            >
-              Cancel
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+    <Dialog open onClose={onClose} title={mode === 'add' ? 'Add Vendor' : 'Edit Vendor'}>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label
+            htmlFor={`${fieldId}-name`}
+            className="mb-1 block text-xs font-medium text-gray-700"
+          >
+            Name
+          </label>
+          <input
+            id={`${fieldId}-name`}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400"
+            required
+          />
+        </div>
+        <div>
+          <label
+            htmlFor={`${fieldId}-category`}
+            className="mb-1 block text-xs font-medium text-gray-700"
+          >
+            Category
+          </label>
+          <select
+            id={`${fieldId}-category`}
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400"
+          >
+            {CATEGORIES.map((c) => (
+              <option key={c.value} value={c.value}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label
+            htmlFor={`${fieldId}-phone`}
+            className="mb-1 block text-xs font-medium text-gray-700"
+          >
+            Phone
+          </label>
+          <input
+            id={`${fieldId}-phone`}
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400"
+            required
+          />
+        </div>
+        <div>
+          <label
+            htmlFor={`${fieldId}-logo-url`}
+            className="mb-1 block text-xs font-medium text-gray-700"
+          >
+            Logo URL (optional)
+          </label>
+          <input
+            id={`${fieldId}-logo-url`}
+            value={logoUrl}
+            onChange={(e) => setLogoUrl(e.target.value)}
+            placeholder="https://..."
+            className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400"
+          />
+        </div>
+        <div className="flex gap-2 pt-2">
+          <button
+            type="submit"
+            disabled={mutation.isPending}
+            className="flex-1 rounded-xl bg-primary-500 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-600 disabled:opacity-60"
+          >
+            {mutation.isPending ? 'Saving…' : mode === 'add' ? 'Add Vendor' : 'Save Changes'}
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-xl border border-gray-200 px-4 py-2 text-sm text-gray-600 hover:bg-gray-50"
+          >
+            Cancel
+          </button>
+        </div>
+      </form>
+    </Dialog>
   );
 }
 

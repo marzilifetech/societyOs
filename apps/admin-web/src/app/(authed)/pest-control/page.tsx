@@ -2,7 +2,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Bug, Plus, X } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useId } from 'react';
 import { toast } from 'sonner';
 
 import { useConfirm } from '@marzi/ui-web';
@@ -44,6 +44,8 @@ type CreateForm = {
 };
 
 export default function PestControlPage() {
+  // Ties each label to its field, so a screen reader names it.
+  const fieldId = useId();
   const [confirm, confirmDialog] = useConfirm();
   const qc = useQueryClient();
   const [filter, setFilter] = useState<Filter>('ALL');
@@ -128,8 +130,11 @@ export default function PestControlPage() {
           <h2 className="mb-4 font-semibold text-gray-900">New Pest Control Job</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs text-gray-500">Pest Type *</label>
+              <label htmlFor={`${fieldId}-pest-type`} className="mb-1 block text-xs text-gray-500">
+                Pest Type *
+              </label>
               <select
+                id={`${fieldId}-pest-type`}
                 className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-300"
                 value={form.type}
                 onChange={(e) => setForm((f) => ({ ...f, type: e.target.value }))}
@@ -142,8 +147,14 @@ export default function PestControlPage() {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs text-gray-500">Scheduled Date *</label>
+              <label
+                htmlFor={`${fieldId}-scheduled-date`}
+                className="mb-1 block text-xs text-gray-500"
+              >
+                Scheduled Date *
+              </label>
               <input
+                id={`${fieldId}-scheduled-date`}
                 type="datetime-local"
                 className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-300"
                 value={form.scheduledAt}
@@ -151,10 +162,14 @@ export default function PestControlPage() {
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="mb-1 block text-xs text-gray-500">
+              <label
+                htmlFor={`${fieldId}-target-areas-comma-separated`}
+                className="mb-1 block text-xs text-gray-500"
+              >
                 Target Areas * (comma-separated)
               </label>
               <input
+                id={`${fieldId}-target-areas-comma-separated`}
                 className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-300"
                 placeholder="e.g. Kitchen, Basement, Garden"
                 value={form.areas}
@@ -162,8 +177,11 @@ export default function PestControlPage() {
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="mb-1 block text-xs text-gray-500">Notes</label>
+              <label htmlFor={`${fieldId}-notes`} className="mb-1 block text-xs text-gray-500">
+                Notes
+              </label>
               <textarea
+                id={`${fieldId}-notes`}
                 className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-300"
                 rows={2}
                 placeholder="Additional instructions..."

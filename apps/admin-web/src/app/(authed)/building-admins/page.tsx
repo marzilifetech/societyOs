@@ -2,7 +2,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Building2, Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useId } from 'react';
 import { toast } from 'sonner';
 
 import { useConfirm } from '@marzi/ui-web';
@@ -26,6 +26,8 @@ type CreateForm = {
 };
 
 export default function AdminsPage() {
+  // Ties each label to its field, so a screen reader names it.
+  const fieldId = useId();
   const [confirm, confirmDialog] = useConfirm();
   const qc = useQueryClient();
   const [showForm, setShowForm] = useState(false);
@@ -96,8 +98,11 @@ export default function AdminsPage() {
           <h2 className="mb-4 font-semibold text-gray-900">New Admin</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs text-gray-500">Name *</label>
+              <label htmlFor={`${fieldId}-name`} className="mb-1 block text-xs text-gray-500">
+                Name *
+              </label>
               <input
+                id={`${fieldId}-name`}
                 className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-200"
                 placeholder="Full name"
                 value={form.name}
@@ -105,8 +110,11 @@ export default function AdminsPage() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs text-gray-500">Phone *</label>
+              <label htmlFor={`${fieldId}-phone`} className="mb-1 block text-xs text-gray-500">
+                Phone *
+              </label>
               <input
+                id={`${fieldId}-phone`}
                 className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-200"
                 placeholder="+91XXXXXXXXXX"
                 value={form.phone}

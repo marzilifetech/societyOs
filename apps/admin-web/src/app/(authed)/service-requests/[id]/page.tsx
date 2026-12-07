@@ -3,7 +3,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Star, UserCheck } from 'lucide-react';
 import { useParams, useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useId } from 'react';
 import { toast } from 'sonner';
 
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -36,6 +36,8 @@ interface StaffMember {
 }
 
 export default function ServiceRequestDetailPage() {
+  // Ties each label to its field, so a screen reader names it.
+  const fieldId = useId();
   const params = useParams();
   const router = useRouter();
   const qc = useQueryClient();
@@ -145,10 +147,14 @@ export default function ServiceRequestDetailPage() {
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium uppercase tracking-wide text-gray-400">
+          <label
+            htmlFor={`${fieldId}-description`}
+            className="mb-1 block text-xs font-medium uppercase tracking-wide text-gray-400"
+          >
             Description
           </label>
           <textarea
+            id={`${fieldId}-description`}
             className="min-h-[80px] w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-primary-400"
             defaultValue={sr.description}
             onBlur={(e) => {
@@ -161,10 +167,14 @@ export default function ServiceRequestDetailPage() {
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="mb-1 block text-xs font-medium uppercase tracking-wide text-gray-400">
+            <label
+              htmlFor={`${fieldId}-category`}
+              className="mb-1 block text-xs font-medium uppercase tracking-wide text-gray-400"
+            >
               Category
             </label>
             <input
+              id={`${fieldId}-category`}
               className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-primary-400"
               defaultValue={sr.category}
               onBlur={(e) => {
@@ -174,18 +184,18 @@ export default function ServiceRequestDetailPage() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium uppercase tracking-wide text-gray-400">
+            <p className="mb-1 block text-xs font-medium uppercase tracking-wide text-gray-400">
               Resident
-            </label>
+            </p>
             <p className="text-sm text-gray-900">{residentName}</p>
             <p className="text-xs text-gray-500">Unit {flatNumber}</p>
           </div>
 
           {/* Assign Staff */}
           <div className="col-span-2">
-            <label className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-gray-400">
+            <p className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-gray-400">
               Assigned Staff
-            </label>
+            </p>
 
             {assignedNames && (
               <div className="mb-2 flex flex-wrap gap-1.5">
@@ -211,6 +221,7 @@ export default function ServiceRequestDetailPage() {
             ) : (
               <div className="flex items-center gap-2">
                 <select
+                  aria-label="Assign staff"
                   className="flex-1 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-700 outline-none focus:border-primary-400"
                   defaultValue=""
                   onChange={(e) => {
@@ -249,7 +260,10 @@ export default function ServiceRequestDetailPage() {
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium uppercase tracking-wide text-gray-400">
+            <label
+              htmlFor={`${fieldId}-scheduled`}
+              className="mb-1 block text-xs font-medium uppercase tracking-wide text-gray-400"
+            >
               Scheduled
             </label>
             {/*
@@ -259,6 +273,7 @@ export default function ServiceRequestDetailPage() {
               5h30m offset and drifted by another 5h30m on every save.
             */}
             <input
+              id={`${fieldId}-scheduled`}
               type="datetime-local"
               className="w-full rounded-xl border border-gray-200 px-4 py-2 text-sm outline-none focus:border-primary-400"
               defaultValue={toDateTimeLocalValue(sr.scheduledTime)}
@@ -275,10 +290,14 @@ export default function ServiceRequestDetailPage() {
             )}
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium uppercase tracking-wide text-gray-400">
+            <label
+              htmlFor={`${fieldId}-reminder-minutes-before`}
+              className="mb-1 block text-xs font-medium uppercase tracking-wide text-gray-400"
+            >
               Reminder (minutes before)
             </label>
             <input
+              id={`${fieldId}-reminder-minutes-before`}
               type="number"
               min={1}
               className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-primary-400"
@@ -290,9 +309,9 @@ export default function ServiceRequestDetailPage() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium uppercase tracking-wide text-gray-400">
+            <p className="mb-1 block text-xs font-medium uppercase tracking-wide text-gray-400">
               Paid request
-            </label>
+            </p>
             <label className="inline-flex items-center gap-2 text-sm">
               <input
                 type="checkbox"
@@ -306,9 +325,9 @@ export default function ServiceRequestDetailPage() {
 
         {(sr.tags ?? []).length > 0 && (
           <div>
-            <label className="mb-2 block text-xs font-medium uppercase tracking-wide text-gray-400">
+            <p className="mb-2 block text-xs font-medium uppercase tracking-wide text-gray-400">
               Tags
-            </label>
+            </p>
             <div className="flex flex-wrap gap-1">
               {sr.tags.map((t: string) => (
                 <span key={t} className="rounded-full bg-sky-100 px-2 py-0.5 text-xs text-sky-700">
@@ -321,9 +340,9 @@ export default function ServiceRequestDetailPage() {
 
         {sr.rating != null && (
           <div>
-            <label className="mb-2 block text-xs font-medium uppercase tracking-wide text-gray-400">
+            <p className="mb-2 block text-xs font-medium uppercase tracking-wide text-gray-400">
               Resident Feedback
-            </label>
+            </p>
             <StarRating value={Number(sr.rating)} />
             {sr.ratingNote && <p className="mt-2 text-sm text-gray-600">{sr.ratingNote}</p>}
           </div>

@@ -7,6 +7,8 @@ import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
+import { Dialog } from '@marzi/ui-web';
+
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { plural } from '@/lib/display';
@@ -357,38 +359,29 @@ export default function EventDetailPage() {
       )}
 
       {showNotify && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
-          onClick={() => setShowNotify(false)}
-        >
-          <div
-            className="mx-4 w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3 className="mb-4 font-semibold text-gray-900">Notify Registrants</h3>
-            <textarea
-              className="mb-4 min-h-[100px] w-full resize-none rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none"
-              placeholder="Message to send to all registrants…"
-              value={notifyMsg}
-              onChange={(e) => setNotifyMsg(e.target.value)}
-            />
-            <div className="flex gap-3">
-              <button
-                onClick={() => notifyMutation.mutate()}
-                disabled={!notifyMsg || notifyMutation.isPending}
-                className="flex-1 rounded-xl bg-primary-500 py-2.5 text-sm font-semibold text-white disabled:opacity-40"
-              >
-                {notifyMutation.isPending ? 'Sending…' : 'Send Notification'}
-              </button>
-              <button
-                onClick={() => setShowNotify(false)}
-                className="flex-1 rounded-xl border border-gray-200 py-2.5 text-sm text-gray-600"
-              >
-                Cancel
-              </button>
-            </div>
+        <Dialog open onClose={() => setShowNotify(false)} title="Notify Registrants">
+          <textarea
+            className="mb-4 min-h-[100px] w-full resize-none rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none"
+            placeholder="Message to send to all registrants…"
+            value={notifyMsg}
+            onChange={(e) => setNotifyMsg(e.target.value)}
+          />
+          <div className="flex gap-3">
+            <button
+              onClick={() => notifyMutation.mutate()}
+              disabled={!notifyMsg || notifyMutation.isPending}
+              className="flex-1 rounded-xl bg-primary-500 py-2.5 text-sm font-semibold text-white disabled:opacity-40"
+            >
+              {notifyMutation.isPending ? 'Sending…' : 'Send Notification'}
+            </button>
+            <button
+              onClick={() => setShowNotify(false)}
+              className="flex-1 rounded-xl border border-gray-200 py-2.5 text-sm text-gray-600"
+            >
+              Cancel
+            </button>
           </div>
-        </div>
+        </Dialog>
       )}
     </div>
   );

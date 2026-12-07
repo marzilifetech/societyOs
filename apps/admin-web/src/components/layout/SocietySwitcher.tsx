@@ -173,9 +173,9 @@ export function SocietySwitcher() {
 
   return (
     <div className="relative px-3 pb-3">
-      <label className="mb-1.5 block px-1 text-[10px] font-semibold uppercase tracking-widest text-gray-400">
+      <p className="mb-1.5 block px-1 text-[10px] font-semibold uppercase tracking-widest text-gray-400">
         Active society
-      </label>
+      </p>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}

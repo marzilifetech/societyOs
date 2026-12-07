@@ -3,7 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useId } from 'react';
 import { toast } from 'sonner';
 
 import { api } from '@/lib/api';
@@ -36,6 +36,8 @@ const DEPARTMENTS = [
 ];
 
 export default function AddStaffPage() {
+  // Ties each label to its field, so a screen reader names it.
+  const fieldId = useId();
   const router = useRouter();
   const qc = useQueryClient();
   const [step, setStep] = useState<'form' | 'success'>('form');
@@ -139,8 +141,14 @@ export default function AddStaffPage() {
 
       <div className="space-y-4 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
         <div>
-          <label className="mb-1 block text-sm font-medium text-gray-700">Full Name *</label>
+          <label
+            htmlFor={`${fieldId}-full-name`}
+            className="mb-1 block text-sm font-medium text-gray-700"
+          >
+            Full Name *
+          </label>
           <input
+            id={`${fieldId}-full-name`}
             type="text"
             value={form.name}
             onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
@@ -150,8 +158,14 @@ export default function AddStaffPage() {
         </div>
 
         <div>
-          <label className="mb-1 block text-sm font-medium text-gray-700">Phone Number *</label>
+          <label
+            htmlFor={`${fieldId}-phone-number`}
+            className="mb-1 block text-sm font-medium text-gray-700"
+          >
+            Phone Number *
+          </label>
           <input
+            id={`${fieldId}-phone-number`}
             type="tel"
             value={form.phone}
             onChange={(e) => setForm((prev) => ({ ...prev, phone: e.target.value }))}
@@ -161,8 +175,14 @@ export default function AddStaffPage() {
         </div>
 
         <div>
-          <label className="mb-1 block text-sm font-medium text-gray-700">Designation *</label>
+          <label
+            htmlFor={`${fieldId}-designation`}
+            className="mb-1 block text-sm font-medium text-gray-700"
+          >
+            Designation *
+          </label>
           <select
+            id={`${fieldId}-designation`}
             value={form.designation}
             onChange={(e) => setForm((prev) => ({ ...prev, designation: e.target.value }))}
             className="w-full rounded-xl border border-gray-200 px-4 py-3"
@@ -177,11 +197,19 @@ export default function AddStaffPage() {
         </div>
 
         <div>
-          <label className="mb-2 block text-sm font-medium text-gray-700">Categories</label>
-          <div className="flex flex-wrap gap-2">
+          <p id={`${fieldId}-categories`} className="mb-2 block text-sm font-medium text-gray-700">
+            Categories
+          </p>
+          <div
+            role="group"
+            aria-labelledby={`${fieldId}-categories`}
+            className="flex flex-wrap gap-2"
+          >
             {CATEGORIES.map((cat) => (
               <button
                 key={cat.id}
+                type="button"
+                aria-pressed={form.categories.includes(cat.id)}
                 onClick={() => toggleCategory(cat.id)}
                 className={`rounded-full border px-3 py-1.5 text-sm ${
                   form.categories.includes(cat.id)
@@ -196,8 +224,14 @@ export default function AddStaffPage() {
         </div>
 
         <div>
-          <label className="mb-1 block text-sm font-medium text-gray-700">Monthly Salary (₹)</label>
+          <label
+            htmlFor={`${fieldId}-monthly-salary`}
+            className="mb-1 block text-sm font-medium text-gray-700"
+          >
+            Monthly Salary (₹)
+          </label>
           <input
+            id={`${fieldId}-monthly-salary`}
             type="number"
             value={form.salary}
             onChange={(e) => setForm((prev) => ({ ...prev, salary: e.target.value }))}
@@ -207,8 +241,14 @@ export default function AddStaffPage() {
         </div>
 
         <div>
-          <label className="mb-1 block text-sm font-medium text-gray-700">Department</label>
+          <label
+            htmlFor={`${fieldId}-department`}
+            className="mb-1 block text-sm font-medium text-gray-700"
+          >
+            Department
+          </label>
           <select
+            id={`${fieldId}-department`}
             value={form.department}
             onChange={(e) => setForm((prev) => ({ ...prev, department: e.target.value }))}
             className="w-full rounded-xl border border-gray-200 px-4 py-3"
@@ -223,8 +263,14 @@ export default function AddStaffPage() {
         </div>
 
         <div>
-          <label className="mb-1 block text-sm font-medium text-gray-700">Gender</label>
+          <label
+            htmlFor={`${fieldId}-gender`}
+            className="mb-1 block text-sm font-medium text-gray-700"
+          >
+            Gender
+          </label>
           <select
+            id={`${fieldId}-gender`}
             value={form.gender}
             onChange={(e) => setForm((prev) => ({ ...prev, gender: e.target.value }))}
             className="w-full rounded-xl border border-gray-200 px-4 py-3"
@@ -237,8 +283,14 @@ export default function AddStaffPage() {
         </div>
 
         <div>
-          <label className="mb-1 block text-sm font-medium text-gray-700">Date of Birth</label>
+          <label
+            htmlFor={`${fieldId}-date-of-birth`}
+            className="mb-1 block text-sm font-medium text-gray-700"
+          >
+            Date of Birth
+          </label>
           <input
+            id={`${fieldId}-date-of-birth`}
             type="date"
             value={form.dateOfBirth}
             onChange={(e) => setForm((prev) => ({ ...prev, dateOfBirth: e.target.value }))}

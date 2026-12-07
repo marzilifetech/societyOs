@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useId } from 'react';
 import { toast } from 'sonner';
 
 import { api } from '@/lib/api';
@@ -77,6 +77,8 @@ function readConfig<T>(
 }
 
 export default function SettingsPage() {
+  // Ties each label to its field, so a screen reader names it.
+  const fieldId = useId();
   const qc = useQueryClient();
   const { user } = useAuthStore();
   const [features, setFeatures] = useState<Record<FeatureKey, boolean>>(
@@ -299,8 +301,14 @@ export default function SettingsPage() {
         <h2 className="mb-4 font-semibold text-gray-900">Contact Details</h2>
         <div className="mb-4 grid grid-cols-2 gap-4">
           <div>
-            <label className="mb-1 block text-xs text-gray-400">Contact Email</label>
+            <label
+              htmlFor={`${fieldId}-contact-email`}
+              className="mb-1 block text-xs text-gray-400"
+            >
+              Contact Email
+            </label>
             <input
+              id={`${fieldId}-contact-email`}
               type="email"
               value={contact.contactEmail}
               onChange={(e) => setContact((c) => ({ ...c, contactEmail: e.target.value }))}
@@ -309,8 +317,14 @@ export default function SettingsPage() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs text-gray-400">Contact Phone</label>
+            <label
+              htmlFor={`${fieldId}-contact-phone`}
+              className="mb-1 block text-xs text-gray-400"
+            >
+              Contact Phone
+            </label>
             <input
+              id={`${fieldId}-contact-phone`}
               type="tel"
               value={contact.contactPhone}
               onChange={(e) => setContact((c) => ({ ...c, contactPhone: e.target.value }))}
