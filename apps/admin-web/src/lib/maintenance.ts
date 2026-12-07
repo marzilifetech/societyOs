@@ -4,7 +4,7 @@
  * Money is never computed here beyond the page's own totals: amounts are the
  * server's, summed for display.
  */
-import type { StatusTone } from '@marzi/ui-core';
+import { formatINR, type StatusTone } from '@marzi/ui-core';
 
 /** Society maintenance rate card (GET/PUT /admin/maintenance/rate-config). */
 export type MaintenanceRate = {
@@ -102,3 +102,47 @@ export function reminderOutcome(data: MaintenanceRemindResult): { ok: boolean; m
   }
   return { ok: true, message: 'Reminder sent.' };
 }
+
+// ─── Financial reports ───────────────────────────────────────────────────────
+
+/**
+ * A report amount in rupees, tolerating a missing field: `fmt(undefined)`
+ * once threw inside toLocaleString and took the whole Reports page down.
+ */
+export function reportAmount(amount: number | null | undefined): string {
+  const n = Number(amount);
+  return formatINR(Number.isFinite(n) ? n : 0);
+}
+
+const MONTH_NAMES = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+/** "Mar" for "2026-03"; anything else as it came. */
+export function reportMonth(isoMonth: string): string {
+  const [, mm] = isoMonth.split('-');
+  return MONTH_NAMES[parseInt(mm, 10) - 1] ?? isoMonth;
+}
+
+/** The aging buckets the report returns, youngest first. */
+export const AGING_ROWS: {
+  key: 'current' | 'overdue30' | 'overdue60' | 'overdue90';
+  label: string;
+  tone: StatusTone;
+}[] = [
+  { key: 'current', label: 'Current (0–30 days)', tone: 'success' },
+  { key: 'overdue30', label: 'Overdue 30–60 days', tone: 'warning' },
+  { key: 'overdue60', label: 'Overdue 60–90 days', tone: 'warning' },
+  { key: 'overdue90', label: 'Overdue 90+ days', tone: 'danger' },
+];

@@ -12,6 +12,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  AGING_ROWS,
   billActions,
   billSummary,
   billView,
@@ -19,6 +20,8 @@ import {
   filterBills,
   rateLabel,
   reminderOutcome,
+  reportAmount,
+  reportMonth,
 } from '@/lib/maintenance';
 
 const NOW = new Date('2026-12-07T10:00:00.000Z');
@@ -152,5 +155,44 @@ describe('reminderOutcome', () => {
       ok: false,
       message: 'Server says no.',
     });
+  });
+});
+
+describe('reportAmount', () => {
+  // One missing field (`outstanding` on a payload that only carried
+  // `totalOutstanding`) threw inside toLocaleString and blanked the Reports
+  // page. A missing or unreadable amount reads ₹0 instead.
+  it('formats an amount in rupees', () => {
+    expect(reportAmount(125000)).toBe('₹1,25,000');
+  });
+  it('a missing or unreadable amount is ₹0, never a crash', () => {
+    expect(reportAmount(undefined)).toBe('₹0');
+    expect(reportAmount(null)).toBe('₹0');
+    expect(reportAmount(Number.NaN)).toBe('₹0');
+  });
+  it('more collected than billed shows a minus', () => {
+    expect(reportAmount(-500)).toBe('−₹500');
+  });
+});
+
+describe('reportMonth', () => {
+  it('names the month of a YYYY-MM key', () => {
+    expect(reportMonth('2026-03')).toBe('Mar');
+    expect(reportMonth('2026-12')).toBe('Dec');
+  });
+  it('anything else is shown as it came', () => {
+    expect(reportMonth('2026-13')).toBe('2026-13');
+    expect(reportMonth('bad')).toBe('bad');
+  });
+});
+
+describe('AGING_ROWS', () => {
+  it('lists the four buckets oldest last, each with a tone', () => {
+    expect(AGING_ROWS.map((r) => [r.key, r.tone])).toEqual([
+      ['current', 'success'],
+      ['overdue30', 'warning'],
+      ['overdue60', 'warning'],
+      ['overdue90', 'danger'],
+    ]);
   });
 });
