@@ -2,6 +2,7 @@ import { GoneException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 
 import { NoticeService } from './notice.service';
+import { RESIDENT_BRIEF } from '../../common/prisma-selects';
 import { PushService } from '../../common/notification/push.service';
 import { WhatsAppService } from '../../common/notification/whatsapp.service';
 import { RealtimeGateway } from '../../common/realtime/realtime.gateway';
@@ -19,6 +20,8 @@ const mockPrisma = {
   pollVote: { upsert: jest.fn(), findMany: jest.fn() },
   resident: { findUnique: jest.fn() },
   user: { findMany: jest.fn().mockResolvedValue([]) },
+  propertyListing: { findMany: jest.fn().mockResolvedValue([]) },
+  travelPause: { findMany: jest.fn().mockResolvedValue([]) },
 };
 
 const mockRealtime = {
@@ -343,6 +346,30 @@ describe('NoticeService', () => {
       expect(mockPrisma.pollVote.upsert).not.toHaveBeenCalled();
 
       jest.useRealTimers();
+    });
+  });
+  // Property listings are shown to every resident; travel pauses and the
+  // office's listing queue to admins. Each used to carry the whole User and
+  // Resident rows: PAN, Aadhaar and ID-proof URLs, emergency contact, date of
+  // birth, wallet balance and the admin's private note about the person.
+  describe('what listings and travel pauses show of a resident', () => {
+    it.each([
+      [
+        'every listing, to residents',
+        () => service.getAllListingsForSociety('soc-1'),
+        'propertyListing',
+      ],
+      [
+        'the listing queue, to admins',
+        () => service.getPropertyListings('soc-1'),
+        'propertyListing',
+      ],
+      ['travel pauses, to admins', () => service.getTravelPauses('soc-1'), 'travelPause'],
+    ] as const)('%s: name, phone and flat only', async (_label, call, model) => {
+      await call();
+      const args = mockPrisma[model].findMany.mock.calls[0][0];
+      expect(args.include.resident).toEqual(RESIDENT_BRIEF);
+      expect(JSON.stringify(args)).not.toContain('"user":true');
     });
   });
 });
