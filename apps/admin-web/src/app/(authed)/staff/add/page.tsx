@@ -2,11 +2,26 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, CheckCircle2 } from 'lucide-react';
-import { useRouter } from 'next/navigation';
-import { useState, useId } from 'react';
+import Link from 'next/link';
+import { useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 
+import {
+  Button,
+  Card,
+  ChipGroup,
+  DateField,
+  Heading,
+  PageHeader,
+  Select,
+  Text,
+  TextField,
+  TextLink,
+} from '@marzi/ui-web';
+
 import { api } from '@/lib/api';
+import { nationalNumber, spacedNumber } from '@/lib/phone-input';
+import { EMPTY_NEW_STAFF, newStaffErrors, newStaffPayload, type NewStaffForm } from '@/lib/staff';
 
 const DESIGNATIONS = [
   'Security Guard',
@@ -17,297 +32,181 @@ const DESIGNATIONS = [
   'Manager',
   'Accountant',
   'Receptionist',
+].map((d) => ({ value: d, label: d }));
+
+const AREAS = [
+  { value: 'SECURITY', label: 'Security' },
+  { value: 'HOUSEKEEPING', label: 'Housekeeping' },
+  { value: 'MAINTENANCE', label: 'Maintenance' },
+  { value: 'ADMIN', label: 'Admin' },
+  { value: 'MEDICAL', label: 'Medical' },
 ];
 
-const CATEGORIES = [
-  { id: 'SECURITY', label: 'Security' },
-  { id: 'HOUSEKEEPING', label: 'Housekeeping' },
-  { id: 'MAINTENANCE', label: 'Maintenance' },
-  { id: 'ADMIN', label: 'Admin' },
-  { id: 'MEDICAL', label: 'Medical' },
+/** A Select needs a value for "none"; the form keeps '' for it. */
+const NONE = 'NONE';
+
+const GENDERS = [
+  { value: NONE, label: 'Not specified' },
+  { value: 'MALE', label: 'Male' },
+  { value: 'FEMALE', label: 'Female' },
+  { value: 'OTHER', label: 'Other' },
 ];
 
-const DEPARTMENTS = [
-  { id: 'SECURITY', label: 'Security' },
-  { id: 'HOUSEKEEPING', label: 'Housekeeping' },
-  { id: 'MAINTENANCE', label: 'Maintenance' },
-  { id: 'ADMIN', label: 'Admin' },
-  { id: 'MEDICAL', label: 'Medical' },
-];
+const today = () => new Date().toISOString().slice(0, 10);
+
+function Added({ name, onAnother }: { name: string; onAnother: () => void }) {
+  return (
+    <Card padding="lg">
+      <div className="flex flex-col items-center gap-4 py-6 text-center">
+        <CheckCircle2 aria-hidden="true" className="size-16 text-tone-success-ink" />
+        <Heading level={2}>{name} has been added</Heading>
+        <Text tone="muted">They can now sign in to the staff app with their mobile number.</Text>
+        <div className="flex flex-wrap justify-center gap-3">
+          <Button asChild>
+            <Link href="/staff">See all staff</Link>
+          </Button>
+          <Button tone="outline" onPress={onAnother}>
+            Add someone else
+          </Button>
+        </div>
+      </div>
+    </Card>
+  );
+}
 
 export default function AddStaffPage() {
-  // Ties each label to its field, so a screen reader names it.
-  const fieldId = useId();
-  const router = useRouter();
   const qc = useQueryClient();
-  const [step, setStep] = useState<'form' | 'success'>('form');
-  const [form, setForm] = useState({
-    name: '',
-    phone: '',
-    designation: '',
-    categories: [] as string[],
-    salary: '',
-    department: '',
-    gender: '',
-    dateOfBirth: '',
-  });
+  const [form, setForm] = useState<NewStaffForm>(EMPTY_NEW_STAFF);
+  const [tried, setTried] = useState(false);
+  const [added, setAdded] = useState<string | null>(null);
+  const set = <K extends keyof NewStaffForm>(key: K, value: NewStaffForm[K]) =>
+    setForm((f) => ({ ...f, [key]: value }));
+
+  const errors = newStaffErrors(form);
+  const shown = (e: string | undefined) => (tried ? e : undefined);
 
   const mutation = useMutation({
-    mutationFn: () => {
-      const trimmedPhone = form.phone.trim().replace(/\s/g, '');
-      const phone = trimmedPhone.startsWith('+')
-        ? trimmedPhone
-        : `+91${trimmedPhone.replace(/^0+/, '')}`;
-      return api.post('/admin/staff', {
-        phone,
-        name: form.name.trim(),
-        designation: form.designation,
-        categories: form.categories,
-        salary: form.salary ? parseFloat(form.salary) : undefined,
-        department: form.department || undefined,
-        gender: form.gender || undefined,
-        dateOfBirth: form.dateOfBirth || undefined,
-      });
-    },
+    mutationFn: () => api.post('/admin/staff', newStaffPayload(form)),
     onSuccess: () => {
-      setStep('success');
-      toast.success('Staff added successfully');
-      qc.invalidateQueries({ queryKey: ['admin-staff'] });
+      setAdded(form.name.trim());
+      toast.success('Staff member added');
+      void qc.invalidateQueries({ queryKey: ['admin-staff'] });
     },
-    onError: (err: Error) => toast.error(err.message ?? 'Could not add staff'),
+    onError: (err: Error) => toast.error(err.message || 'Not added. Please try again.'),
   });
 
-  const toggleCategory = (id: string) => {
-    setForm((prev) => ({
-      ...prev,
-      categories: prev.categories.includes(id)
-        ? prev.categories.filter((c) => c !== id)
-        : [...prev.categories, id],
-    }));
-  };
-
-  const isValid = form.name.length > 0 && form.phone.length >= 10 && form.designation;
-
-  if (step === 'success') {
-    return (
-      <div className="flex min-h-[60vh] flex-col items-center justify-center p-6 lg:p-8">
-        <CheckCircle2 className="mb-4 h-16 w-16 text-green-500" />
-        <h1 className="mb-2 text-2xl font-bold text-gray-900">Staff Added</h1>
-        <p className="mb-6 text-center text-gray-500">
-          {form.name} has been added to your society.
-          <br />
-          They can now login to the staff app.
-        </p>
-        <button
-          onClick={() => router.push('/staff')}
-          className="rounded-xl bg-primary-500 px-6 py-3 font-medium text-white transition-colors hover:bg-primary-600"
-        >
-          View All Staff
-        </button>
-        <button
-          onClick={() => {
-            setStep('form');
-            setForm({
-              name: '',
-              phone: '',
-              designation: '',
-              categories: [],
-              salary: '',
-              department: '',
-              gender: '',
-              dateOfBirth: '',
-            });
-          }}
-          className="mt-4 text-sm text-gray-500 hover:text-gray-700"
-        >
-          Add Another
-        </button>
-      </div>
-    );
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    setTried(true);
+    if (Object.keys(errors).length) return;
+    mutation.mutate();
   }
 
   return (
-    <div className="max-w-2xl p-6 lg:p-8">
-      <div className="mb-6">
-        <button
-          onClick={() => router.back()}
-          className="inline-flex items-center gap-1.5 text-sm text-primary-500 hover:text-primary-600"
-        >
-          <ArrowLeft className="h-4 w-4" /> Back
-        </button>
-        <h1 className="mt-2 text-2xl font-bold text-gray-900">Add New Staff</h1>
-        <p className="mt-1 text-sm text-gray-500">Create staff account for your society</p>
-      </div>
+    <div className="flex max-w-2xl flex-col gap-6 p-6 lg:p-8">
+      <PageHeader
+        title="Add staff"
+        description="They sign in to the staff app with this mobile number."
+        back={
+          <TextLink asChild>
+            <Link href="/staff">
+              <ArrowLeft aria-hidden="true" className="size-5" />
+              Staff
+            </Link>
+          </TextLink>
+        }
+      />
 
-      <div className="space-y-4 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
-        <div>
-          <label
-            htmlFor={`${fieldId}-full-name`}
-            className="mb-1 block text-sm font-medium text-gray-700"
-          >
-            Full Name *
-          </label>
-          <input
-            id={`${fieldId}-full-name`}
-            type="text"
-            value={form.name}
-            onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
-            className="w-full rounded-xl border border-gray-200 px-4 py-3"
-            placeholder="e.g. Rajesh Kumar"
-          />
-        </div>
-
-        <div>
-          <label
-            htmlFor={`${fieldId}-phone-number`}
-            className="mb-1 block text-sm font-medium text-gray-700"
-          >
-            Phone Number *
-          </label>
-          <input
-            id={`${fieldId}-phone-number`}
-            type="tel"
-            value={form.phone}
-            onChange={(e) => setForm((prev) => ({ ...prev, phone: e.target.value }))}
-            className="w-full rounded-xl border border-gray-200 px-4 py-3"
-            placeholder="+91 98765 43210"
-          />
-        </div>
-
-        <div>
-          <label
-            htmlFor={`${fieldId}-designation`}
-            className="mb-1 block text-sm font-medium text-gray-700"
-          >
-            Designation *
-          </label>
-          <select
-            id={`${fieldId}-designation`}
-            value={form.designation}
-            onChange={(e) => setForm((prev) => ({ ...prev, designation: e.target.value }))}
-            className="w-full rounded-xl border border-gray-200 px-4 py-3"
-          >
-            <option value="">Select designation</option>
-            {DESIGNATIONS.map((d) => (
-              <option key={d} value={d}>
-                {d}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <p id={`${fieldId}-categories`} className="mb-2 block text-sm font-medium text-gray-700">
-            Categories
-          </p>
-          <div
-            role="group"
-            aria-labelledby={`${fieldId}-categories`}
-            className="flex flex-wrap gap-2"
-          >
-            {CATEGORIES.map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                aria-pressed={form.categories.includes(cat.id)}
-                onClick={() => toggleCategory(cat.id)}
-                className={`rounded-full border px-3 py-1.5 text-sm ${
-                  form.categories.includes(cat.id)
-                    ? 'border-primary-500 bg-primary-50 text-primary-600'
-                    : 'border-gray-200 text-gray-600'
-                }`}
-              >
-                {cat.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div>
-          <label
-            htmlFor={`${fieldId}-monthly-salary`}
-            className="mb-1 block text-sm font-medium text-gray-700"
-          >
-            Monthly Salary (₹)
-          </label>
-          <input
-            id={`${fieldId}-monthly-salary`}
-            type="number"
-            value={form.salary}
-            onChange={(e) => setForm((prev) => ({ ...prev, salary: e.target.value }))}
-            className="w-full rounded-xl border border-gray-200 px-4 py-3"
-            placeholder="e.g. 25000"
-          />
-        </div>
-
-        <div>
-          <label
-            htmlFor={`${fieldId}-department`}
-            className="mb-1 block text-sm font-medium text-gray-700"
-          >
-            Department
-          </label>
-          <select
-            id={`${fieldId}-department`}
-            value={form.department}
-            onChange={(e) => setForm((prev) => ({ ...prev, department: e.target.value }))}
-            className="w-full rounded-xl border border-gray-200 px-4 py-3"
-          >
-            <option value="">Select department (optional)</option>
-            {DEPARTMENTS.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label
-            htmlFor={`${fieldId}-gender`}
-            className="mb-1 block text-sm font-medium text-gray-700"
-          >
-            Gender
-          </label>
-          <select
-            id={`${fieldId}-gender`}
-            value={form.gender}
-            onChange={(e) => setForm((prev) => ({ ...prev, gender: e.target.value }))}
-            className="w-full rounded-xl border border-gray-200 px-4 py-3"
-          >
-            <option value="">Not specified</option>
-            <option value="MALE">Male</option>
-            <option value="FEMALE">Female</option>
-            <option value="OTHER">Other</option>
-          </select>
-        </div>
-
-        <div>
-          <label
-            htmlFor={`${fieldId}-date-of-birth`}
-            className="mb-1 block text-sm font-medium text-gray-700"
-          >
-            Date of Birth
-          </label>
-          <input
-            id={`${fieldId}-date-of-birth`}
-            type="date"
-            value={form.dateOfBirth}
-            onChange={(e) => setForm((prev) => ({ ...prev, dateOfBirth: e.target.value }))}
-            className="w-full rounded-xl border border-gray-200 px-4 py-3"
-          />
-        </div>
-
-        <button
-          onClick={() => mutation.mutate()}
-          disabled={!isValid || mutation.isPending}
-          className={`mt-2 w-full rounded-xl py-3.5 font-medium transition-colors ${
-            isValid ? 'bg-primary-500 text-white hover:bg-primary-600' : 'bg-gray-200 text-gray-400'
-          }`}
-        >
-          {mutation.isPending ? 'Adding…' : 'Add Staff Member'}
-        </button>
-      </div>
+      {added !== null ? (
+        <Added
+          name={added}
+          onAnother={() => {
+            setForm(EMPTY_NEW_STAFF);
+            setTried(false);
+            setAdded(null);
+          }}
+        />
+      ) : (
+        <Card padding="lg">
+          <form noValidate onSubmit={submit} className="flex flex-col gap-5">
+            <TextField
+              label="Full name"
+              value={form.name}
+              onChangeText={(t) => set('name', t)}
+              placeholder="Rajesh Kumar"
+              autoComplete="off"
+              error={shown(errors.name)}
+            />
+            <TextField
+              label="Mobile number"
+              prefix="+91"
+              keyboardType="phone-pad"
+              value={form.phone}
+              onChangeText={(t) => {
+                const national = nationalNumber(t);
+                set('phone', national.length === 10 ? spacedNumber(national).slice(4) : t);
+              }}
+              placeholder="98765 43210"
+              error={shown(errors.phone)}
+            />
+            <Select
+              label="Designation"
+              value={form.designation || null}
+              onChange={(v) => set('designation', v)}
+              options={DESIGNATIONS}
+              placeholder="Choose a designation"
+              error={shown(errors.designation)}
+            />
+            <div className="flex flex-col gap-2">
+              <Text variant="label">Areas of work (optional)</Text>
+              <ChipGroup
+                multiple
+                accessibilityLabel="Areas of work"
+                value={form.categories}
+                onChange={(v) => set('categories', v)}
+                options={AREAS}
+              />
+              <Text variant="caption" tone="muted">
+                Service requests in these areas are suggested to them.
+              </Text>
+            </div>
+            <div className="grid gap-5 sm:grid-cols-2">
+              <TextField
+                label="Monthly salary (optional)"
+                prefix="₹"
+                keyboardType="number-pad"
+                value={form.salary}
+                onChangeText={(t) => set('salary', t)}
+                placeholder="25000"
+                error={shown(errors.salary)}
+              />
+              <Select
+                label="Department (optional)"
+                value={form.department || NONE}
+                onChange={(v) => set('department', v === NONE ? '' : v)}
+                options={[{ value: NONE, label: 'None' }, ...AREAS]}
+              />
+              <Select
+                label="Gender (optional)"
+                value={form.gender || NONE}
+                onChange={(v) => set('gender', v === NONE ? '' : v)}
+                options={GENDERS}
+              />
+              <DateField
+                label="Date of birth (optional)"
+                value={form.dateOfBirth}
+                onChangeText={(t) => set('dateOfBirth', t)}
+                max={today()}
+              />
+            </div>
+            <div>
+              <Button type="submit" size="lg" loading={mutation.isPending}>
+                Add staff member
+              </Button>
+            </div>
+          </form>
+        </Card>
+      )}
     </div>
   );
 }

@@ -286,10 +286,10 @@ is `null` until chosen (the `placeholder` shows). Same label/hint/error rules.
 
 ### DateField — web · native
 
-A date, time or both (`mode`), through the platform picker. `mode="date"`
-returns the **local** calendar date as `YYYY-MM-DD` — never a UTC instant that
-shifts the day across midnight. `timeAsHHMM` stores `HH:MM` (medication
-reminders).
+A date, time or both (`mode`; on the web also a month), through the platform
+picker. `mode="date"` returns the **local** calendar date as `YYYY-MM-DD` —
+never a UTC instant that shifts the day across midnight. `timeAsHHMM` stores
+`HH:MM` (medication reminders).
 
 On the web it is the browser's own `date` / `time` / `datetime-local` input,
 with TextField's label, edge, hint and error. `value` is the browser's string
