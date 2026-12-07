@@ -193,9 +193,19 @@ export class DocumentRequestService {
     });
   }
 
-  async approve(id: string, documentUrl?: string, adminNotes?: string) {
-    const req = await this.prisma.documentRequest.findUnique({ where: { id } });
+  /**
+   * One request of the office's own society. Approve and reject found it by
+   * id alone, and the tenant extension does not scope findUnique or update by
+   * id, so one society's office could decide another society's request.
+   */
+  private async requestInSociety(id: string, societyId: string) {
+    const req = await this.prisma.documentRequest.findFirst({ where: { id, societyId } });
     if (!req) throw new NotFoundException('Document request not found');
+    return req;
+  }
+
+  async approve(id: string, societyId: string, documentUrl?: string, adminNotes?: string) {
+    const req = await this.requestInSociety(id, societyId);
     const updated = await this.prisma.documentRequest.update({
       where: { id },
       data: {
@@ -208,9 +218,8 @@ export class DocumentRequestService {
     return updated;
   }
 
-  async reject(id: string, reason: string) {
-    const req = await this.prisma.documentRequest.findUnique({ where: { id } });
-    if (!req) throw new NotFoundException('Document request not found');
+  async reject(id: string, societyId: string, reason: string) {
+    const req = await this.requestInSociety(id, societyId);
     const updated = await this.prisma.documentRequest.update({
       where: { id },
       data: { status: DocumentRequestStatus.REJECTED, adminNotes: reason },

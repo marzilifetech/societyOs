@@ -59,13 +59,17 @@ export class DocumentRequestController {
 
   @Patch(':id/approve')
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
-  approve(@Param('id') id: string, @Body() body: { documentUrl?: string; adminNotes?: string }) {
-    return this.documentRequestService.approve(id, body.documentUrl, body.adminNotes);
+  approve(
+    @Param('id') id: string,
+    @SocietyId() societyId: string,
+    @Body() body: { documentUrl?: string; adminNotes?: string },
+  ) {
+    return this.documentRequestService.approve(id, societyId, body.documentUrl, body.adminNotes);
   }
 
   @Patch(':id/reject')
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
-  reject(@Param('id') id: string, @Body('reason') reason: string) {
-    return this.documentRequestService.reject(id, reason);
+  reject(@Param('id') id: string, @SocietyId() societyId: string, @Body('reason') reason: string) {
+    return this.documentRequestService.reject(id, societyId, reason);
   }
 }
