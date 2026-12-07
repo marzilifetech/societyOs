@@ -21,7 +21,7 @@ import { swallow } from '@societyos/mobile-core';
 
 import { api } from '../lib/api';
 import { useAuthStore } from '../store/auth.store';
-import { decisionToast, deliveryPartnerLabel } from '../utils/visitor';
+import { arrivedLine, decisionToast, deliveryPartnerLabel } from '../utils/visitor';
 
 type Visitor = {
   id: string;
@@ -108,6 +108,8 @@ export function PendingVisitorsPill() {
   let kind = 'Guest at the gate';
   if (delivery) kind = partner ? `${partner} delivery` : 'Delivery';
   const name = top.name?.trim() || (delivery ? 'Delivery agent' : 'Visitor');
+  // When they came: a prompt left for hours may be for someone who has gone.
+  const arrived = arrivedLine(top.createdAt);
   const busy = (d: Decision) => decide.isPending && decide.variables === d;
   const scale = pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.04] });
 
@@ -142,7 +144,9 @@ export function PendingVisitorsPill() {
 
           <Tappable
             accessibilityRole="button"
-            accessibilityLabel={`${name}${top.phone ? `, ${top.phone}` : ''}. Opens full details.`}
+            accessibilityLabel={`${name}${top.phone ? `, ${top.phone}` : ''}.${
+              arrived ? ` ${arrived.replace(' · ', ', ')}.` : ''
+            } Opens full details.`}
             onPress={() => router.push(`/visitor/review/${top.id}`)}
             style={styles.identity}
           >
@@ -164,6 +168,11 @@ export function PendingVisitorsPill() {
               <Text variant="caption" tone="muted" numberOfLines={1}>
                 {top.phone || 'Tap for full details'}
               </Text>
+              {arrived ? (
+                <Text variant="caption" tone="muted" numberOfLines={1}>
+                  {arrived}
+                </Text>
+              ) : null}
             </View>
             <Ionicons name="chevron-forward" size={20} color={ds.colors['muted-foreground']} />
           </Tappable>
