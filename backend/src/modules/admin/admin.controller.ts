@@ -639,8 +639,8 @@ export class AdminController {
 
   @Get('events/:id/attendees')
   @RequirePermission(PERMISSIONS.EVENTS_MANAGE)
-  getEventAttendees(@Param('id') id: string) {
-    return this.adminService.getEventAttendees(id);
+  getEventAttendees(@SocietyId() societyId: string, @Param('id') id: string) {
+    return this.adminService.getEventAttendees(societyId, id);
   }
 
   @Post('events/:id/notify')

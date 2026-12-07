@@ -63,20 +63,20 @@ export class EventController {
 
   @Patch(':id/cancel')
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
-  cancel(@Param('id') id: string) {
-    return this.eventService.cancelEvent(id);
+  cancel(@Param('id') id: string, @SocietyId() societyId: string) {
+    return this.eventService.cancelEvent(id, societyId);
   }
 
   @Patch('admin/:id')
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
-  update(@Param('id') id: string, @Body() dto: UpdateEventDto) {
-    return this.eventService.update(id, dto);
+  update(@Param('id') id: string, @SocietyId() societyId: string, @Body() dto: UpdateEventDto) {
+    return this.eventService.update(id, dto, societyId);
   }
 
   @Delete('admin/:id')
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
-  remove(@Param('id') id: string) {
-    return this.eventService.remove(id);
+  remove(@Param('id') id: string, @SocietyId() societyId: string) {
+    return this.eventService.remove(id, societyId);
   }
 
   @Post(':id/feedback')

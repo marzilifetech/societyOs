@@ -182,9 +182,19 @@ export class EventService {
     return event;
   }
 
-  async cancelEvent(id: string) {
-    const event = await this.prisma.event.findUnique({ where: { id } });
+  /**
+   * One event of the caller's society. The admin actions found it by id
+   * alone, and the tenant extension does not scope findUnique or update by
+   * id, so another society's event could be cancelled, edited or deleted.
+   */
+  private async eventInSociety(id: string, societyId: string) {
+    const event = await this.prisma.event.findFirst({ where: { id, societyId } });
     if (!event) throw new NotFoundException('Event not found');
+    return event;
+  }
+
+  async cancelEvent(id: string, societyId: string) {
+    const event = await this.eventInSociety(id, societyId);
     const updated = await this.prisma.event.update({
       where: { id },
       data: { status: 'CANCELLED' },
@@ -220,9 +230,8 @@ export class EventService {
     return updated;
   }
 
-  async update(id: string, data: any) {
-    const event = await this.prisma.event.findUnique({ where: { id } });
-    if (!event) throw new NotFoundException('Event not found');
+  async update(id: string, data: any, societyId: string) {
+    await this.eventInSociety(id, societyId);
     return this.prisma.event.update({
       where: { id },
       data: {
@@ -236,9 +245,8 @@ export class EventService {
     });
   }
 
-  async remove(id: string) {
-    const event = await this.prisma.event.findUnique({ where: { id } });
-    if (!event) throw new NotFoundException('Event not found');
+  async remove(id: string, societyId: string) {
+    await this.eventInSociety(id, societyId);
     await this.prisma.eventRegistration.deleteMany({ where: { eventId: id } });
     await this.prisma.eventFeedback.deleteMany({ where: { eventId: id } });
     return this.prisma.event.delete({ where: { id } });
