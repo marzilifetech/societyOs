@@ -4,7 +4,6 @@ import { AuthGuard } from '@/components/auth/AuthGuard';
 import { CrossTabSocietySync } from '@/components/layout/CrossTabSocietySync';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { TopBar } from '@/components/layout/TopBar';
-import { OfflineBanner } from '@/components/ui/OfflineBanner';
 import { AccessProvider } from '@/lib/useAccess';
 
 // Opt the entire authed route segment OUT of static generation. These pages
@@ -26,10 +25,9 @@ export default function AuthedLayout({ children }: { children: React.ReactNode }
           mounting it above the guard fires a 401 on every unauthenticated
           paint. */}
       <AccessProvider>
-        {/* OfflineBanner renders nothing when online; absolutely-positioned at
-            top when offline so users get honest network feedback instead of
-            opaque "Something went wrong" errors. */}
-        <OfflineBanner />
+        {/* The offline strip is NOT mounted here: the root layout already
+            has it, and a second one stacked two strips and announced the
+            change twice. */}
         {/* Reload this tab when another tab switches the active society —
             prevents stale React Query cache from leaking the previous tenant's
             data into the current tab. */}
