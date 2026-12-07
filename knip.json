@@ -11,6 +11,7 @@
         "src/lambda/handlers/*.ts",
         "src/lambda/smoke.ts",
         "scripts/*.ts",
+        "scripts/perf/*.ts",
         "prisma/seed*.ts",
         "prisma/add-super-admin.ts",
         "test/**/*.e2e-spec.ts",
