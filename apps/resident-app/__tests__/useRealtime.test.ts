@@ -60,6 +60,11 @@ describe('useRealtime', () => {
   it.each([
     ['emergency:broadcast', ['notices']],
     ['visitor:arrived', ['my-visitors']],
+    // A visitor waiting at the gate, and a household member's decision on
+    // one: the waiting-visitor pill reads ['my-visitors'] and no longer polls
+    // every 20 s.
+    ['visitor:pending', ['my-visitors']],
+    ['visitor:decided', ['my-visitors']],
     ['complaint:updated', ['my-complaints']],
     ['package:arrived', ['packages']],
     ['service-request:updated', ['my-service-requests']],

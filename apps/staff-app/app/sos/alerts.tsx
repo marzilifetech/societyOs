@@ -19,6 +19,7 @@ import {
 
 import { ErrorCard } from '../../src/components/ErrorCard';
 import { AppHeader } from '../../src/components/ui/AppHeader';
+import { useLiveRefresh } from '../../src/hooks/useLiveRefresh';
 import { api } from '../../src/lib/api';
 import { SOS_ACTIVE_KEY, fetchActiveSos, flatLabel, type SosAlertRow } from '../../src/lib/sos';
 import { useAuthStore } from '../../src/store/auth.store';
@@ -30,8 +31,10 @@ import { useAuthStore } from '../../src/store/auth.store';
  * which never contains SOS alerts: guards tapped an emergency notification
  * and got an empty screen, and no staff screen could acknowledge an alert.
  *
- * Polls every 10 s while open; the alert a push pointed at (`?focus=`) is
- * pinned to the top.
+ * Refreshes the moment the server announces a new or changed alert
+ * (`sos:new` on the realtime connection), with a 60 s poll in case the
+ * connection has dropped; the alert a push pointed at (`?focus=`) is pinned
+ * to the top.
  */
 export default function SosAlertsScreen() {
   const { focus } = useLocalSearchParams<{ focus?: string }>();
@@ -51,8 +54,9 @@ export default function SosAlertsScreen() {
   } = useQuery({
     queryKey: SOS_ACTIVE_KEY,
     queryFn: fetchActiveSos,
-    refetchInterval: 10_000,
+    refetchInterval: 60_000,
   });
+  useLiveRefresh('sos:new', SOS_ACTIVE_KEY);
 
   const alerts = focus
     ? [...data].sort((a, b) => Number(b.id === focus) - Number(a.id === focus))

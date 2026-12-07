@@ -5,7 +5,8 @@
  * "I'm responding" not reaching the server; an alert closed on the first tap
  * (it must only close once the person is safe); Call or Directions going
  * nowhere; a staff member's alert described by a flat they do not have;
- * light-only colours at night.
+ * light-only colours at night; a new alert waiting for the next poll instead
+ * of appearing when the server announces it.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
@@ -34,6 +35,13 @@ jest.mock('../src/lib/api', () => ({
 const mockList = jest.fn();
 jest.mock('../src/lib/unwrapped-get', () => ({
   getUnwrappedArray: (...args: unknown[]) => mockList(...args),
+}));
+const mockLive = new Map<string, (data: unknown) => void>();
+jest.mock('../src/lib/socket', () => ({
+  subscribe: (event: string, listener: (data: unknown) => void) => {
+    mockLive.set(event, listener);
+    return () => mockLive.delete(event);
+  },
 }));
 jest.mock('../src/store/auth.store', () => ({
   useAuthStore: (select: (s: unknown) => unknown) => select({ user: { id: 'me' } }),
@@ -163,4 +171,17 @@ it('draws from the dark palette at night', async () => {
   await screen.findByText('Asha Rao');
   const bg = StyleSheet.flatten(screen.getByTestId('staff-sos-alerts').props.style).backgroundColor;
   expect(bg).toBe(palettes.dark.background);
+});
+
+it('shows a new alert as soon as the server announces it', async () => {
+  mockList.mockResolvedValueOnce([RAJU]);
+  renderAlerts();
+  await screen.findByText('Raju Das');
+  expect(screen.queryByText('Asha Rao')).toBeNull();
+
+  await act(async () => {
+    mockLive.get('sos:new')?.({ id: 'a1' });
+  });
+
+  expect(await screen.findByText('Asha Rao')).toBeTruthy();
 });

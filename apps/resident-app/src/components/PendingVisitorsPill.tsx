@@ -66,7 +66,10 @@ export function PendingVisitorsPill() {
     queryKey: ['my-visitors'],
     queryFn: () => api.get<Visitor[]>('/visitors/my'),
     enabled: !!token,
-    refetchInterval: 20_000,
+    // The server announces a waiting visitor and each decision on the
+    // realtime connection (useRealtime → ['my-visitors']); this poll only
+    // covers a dropped connection. It ran every 20 s on every screen.
+    refetchInterval: 120_000,
     staleTime: 0,
   });
 

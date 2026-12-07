@@ -31,6 +31,7 @@ jest.mock('@tanstack/react-query', () => ({
     refetch: jest.fn().mockResolvedValue(undefined),
     ...mockQueries[queryKey.join('/')],
   }),
+  useQueryClient: () => ({ invalidateQueries: jest.fn() }),
 }));
 
 jest.mock('react-i18next', () => ({

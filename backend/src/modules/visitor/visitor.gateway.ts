@@ -17,4 +17,18 @@ export class VisitorGateway {
   ) {
     this.realtime.emit(`resident:${residentId}`, 'visitor:arrived', payload);
   }
+
+  /**
+   * To every member of a flat, in the room each resident's connection joins
+   * (`society:<societyId>:resident:<userId>`, see EventsGateway.roomsFor).
+   * Open apps refetch on it; pushes stay the alarm.
+   */
+  emitToHousehold(societyId: string, userIds: string[], event: string, payload: unknown) {
+    if (userIds.length === 0) return;
+    this.realtime.emitMany(
+      userIds.map((userId) => `society:${societyId}:resident:${userId}`),
+      event,
+      payload,
+    );
+  }
 }

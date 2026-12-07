@@ -24,6 +24,7 @@ import {
 import { flatLabel, type ServiceRequest } from '@societyos/api-client';
 
 import { ErrorCard } from '../../src/components/ErrorCard';
+import { useLiveRefresh } from '../../src/hooks/useLiveRefresh';
 import { HEALTH_ENABLED } from '../../src/lib/features';
 import { HOUSEKEEPING_KEY, fetchMyHousekeeping } from '../../src/lib/housekeeping';
 import i18nInstance from '../../src/lib/i18n';
@@ -147,13 +148,15 @@ export default function StaffHomeScreen() {
 
   // Open SOS alerts in the society. A push is the primary signal, but a guard
   // who missed it (phone off, notifications muted by the OEM) must still see
-  // an emergency the moment they open the app.
+  // an emergency the moment they open the app. The realtime `sos:new` event
+  // refreshes it at once; the 60 s poll covers a dropped connection.
   const { data: openSos = [], refetch: refetchSos } = useQuery({
     queryKey: SOS_ACTIVE_KEY,
     queryFn: fetchActiveSos,
     enabled: !!user,
-    refetchInterval: 30_000,
+    refetchInterval: 60_000,
   });
+  useLiveRefresh('sos:new', SOS_ACTIVE_KEY, !!user);
   const sosNeedingHelp = openSos.filter((a) => a.status === 'ACTIVE').length;
 
   // Shown only to staff who have housekeeping jobs assigned.

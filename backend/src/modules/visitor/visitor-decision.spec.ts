@@ -7,8 +7,9 @@ import { PrismaService } from '../../prisma/prisma.service';
 
 const mockPrisma = {
   visitor: { updateMany: jest.fn(), findUnique: jest.fn() },
+  resident: { findMany: jest.fn().mockResolvedValue([]) },
 };
-const mockGateway = { emitVisitorArrived: jest.fn() };
+const mockGateway = { emitVisitorArrived: jest.fn(), emitToHousehold: jest.fn() };
 const mockPush = { send: jest.fn() };
 
 describe('VisitorService.decide — idempotent / race-safe', () => {
@@ -124,5 +125,43 @@ describe('VisitorService.decide — idempotent / race-safe', () => {
 
     await new Promise((r) => setImmediate(r));
     expect(mockPush.send).not.toHaveBeenCalled();
+  });
+
+  /*
+   * The rest of the household's open apps drop the waiting visitor as soon as
+   * one of them decides — once, from the decision that took effect.
+   */
+  it('tells the household the decision that took effect, once', async () => {
+    mockPrisma.resident.findMany.mockResolvedValue([{ userId: 'u1' }, { userId: 'u2' }]);
+    mockPrisma.visitor.updateMany.mockResolvedValue({ count: 1 });
+    mockPrisma.visitor.findUnique.mockResolvedValue({
+      id: 'v1',
+      approvalStatus: 'APPROVED',
+      resident: { userId: 'u1', flatId: 'f1' },
+    });
+
+    await service.decide('v1', 'soc1', 'u1', 'APPROVE');
+    await new Promise((r) => setImmediate(r));
+
+    expect(mockGateway.emitToHousehold).toHaveBeenCalledTimes(1);
+    const [societyId, userIds, event, payload] = mockGateway.emitToHousehold.mock.calls[0];
+    expect(societyId).toBe('soc1');
+    expect([...userIds].sort()).toEqual(['u1', 'u2']);
+    expect(event).toBe('visitor:decided');
+    expect(payload).toEqual({ visitorId: 'v1', approvalStatus: 'APPROVED' });
+  });
+
+  it('says nothing for a decision that lost the race', async () => {
+    mockPrisma.visitor.updateMany.mockResolvedValue({ count: 0 });
+    mockPrisma.visitor.findUnique.mockResolvedValue({
+      id: 'v1',
+      approvalStatus: 'APPROVED',
+      resident: { userId: 'u1', flatId: 'f1' },
+    });
+
+    await service.decide('v1', 'soc1', 'u2', 'REJECT');
+    await new Promise((r) => setImmediate(r));
+
+    expect(mockGateway.emitToHousehold).not.toHaveBeenCalled();
   });
 });

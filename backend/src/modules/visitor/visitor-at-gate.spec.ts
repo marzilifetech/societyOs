@@ -19,7 +19,7 @@ describe('VisitorService.createAtGate — guest vs delivery', () => {
     resident: { findFirst: jest.fn(), findMany: jest.fn() },
     visitor: { create: jest.fn() },
   };
-  const mockGateway = { emitVisitorArrived: jest.fn() };
+  const mockGateway = { emitVisitorArrived: jest.fn(), emitToHousehold: jest.fn() };
   const mockPush = { send: jest.fn().mockResolvedValue({ ok: true }) };
 
   let service: VisitorService;
@@ -65,6 +65,39 @@ describe('VisitorService.createAtGate — guest vs delivery', () => {
     );
     const recipients = mockPush.send.mock.calls.map(([uid]) => uid).sort();
     expect(recipients).toEqual(['resident-user-1', 'spouse-user']);
+  });
+
+  /*
+   * An open app shows the waiting visitor at once (the resident app refetches
+   * on this event instead of polling every 20 s), even when the push fails.
+   * Only the visitor's id travels: the app fetches the rest through its API.
+   */
+  it('tells every member of the flat on the realtime connection, push or no push', async () => {
+    mockPrisma.visitor.create.mockImplementationOnce(async ({ data }: any) => ({
+      id: 'v-new',
+      ...data,
+      resident: { ...baseResident, flatId: 'flat-1' },
+    }));
+    mockPrisma.resident.findMany.mockResolvedValueOnce([
+      { userId: 'resident-user-1' },
+      { userId: 'spouse-user' },
+    ]);
+    mockPush.send.mockRejectedValue(new Error('FCM down'));
+
+    await service.createAtGate('guard-1', 'soc1', {
+      residentId: 'r1',
+      name: 'Courier',
+      phone: '+919999000009',
+    });
+    await new Promise((r) => setImmediate(r));
+
+    expect(mockGateway.emitToHousehold).toHaveBeenCalledTimes(1);
+    const [societyId, userIds, event, payload] = mockGateway.emitToHousehold.mock.calls[0];
+    expect(societyId).toBe('soc1');
+    expect([...userIds].sort()).toEqual(['resident-user-1', 'spouse-user']);
+    expect(event).toBe('visitor:pending');
+    expect(payload).toEqual({ visitorId: 'v-new' });
+    mockPush.send.mockResolvedValue({ ok: true });
   });
 
   it('GUEST entry persists type=GUEST + creates a 2-button visitor_approval push', async () => {
