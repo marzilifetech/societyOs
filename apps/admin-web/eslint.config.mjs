@@ -28,12 +28,14 @@ export default [
     rules: {
       // ===== RATCHET — counts measured 2026-12-02, may only go down =====
 
-      // 103 + 47 + 47 + 1. The accessibility debt, and the most valuable
-      // entries on this list: an admin console driven by keyboard is how a
-      // society manager with RSI does their job. `label-has-associated-control`
-      // alone is 103 form fields a screen reader announces as nothing.
-      // See docs/guidelines/DESIGN-SYSTEM.md §8.
-      'jsx-a11y/label-has-associated-control': 'warn',
+      // The accessibility debt, and the most valuable entries on this list:
+      // an admin console driven by keyboard is how a society manager with RSI
+      // does their job. See docs/guidelines/DESIGN-SYSTEM.md §8.
+      //
+      // Done: every label names its field (`htmlFor` + `useId`), and a heading
+      // over a group or over plain text is a <p>. An unlabelled field is now
+      // an error, except on the payments pages below.
+      'jsx-a11y/label-has-associated-control': 'error',
       'jsx-a11y/click-events-have-key-events': 'warn',
       'jsx-a11y/no-static-element-interactions': 'warn',
       'jsx-a11y/interactive-supports-focus': 'warn',
@@ -67,9 +69,10 @@ export default [
     },
   },
   {
-    // Payments: the last browser confirm. Changing it is a payments-area edit,
-    // which waits for the owner's approval (AGENTS.md, stop-and-ask 2).
-    files: ['src/app/(authed)/maintenance/**'],
-    rules: { 'no-alert': 'warn' },
+    // Payments: the last browser confirm and the last unlabelled fields.
+    // Changing them is a payments-area edit, which waits for the owner's
+    // approval (AGENTS.md, stop-and-ask 2).
+    files: ['src/app/(authed)/maintenance/**', 'src/app/(authed)/wallet/**'],
+    rules: { 'no-alert': 'warn', 'jsx-a11y/label-has-associated-control': 'warn' },
   },
 ];
