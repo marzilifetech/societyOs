@@ -3,6 +3,8 @@
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
+import { Spinner } from '@marzi/ui-web';
+
 /**
  * Landing route. Can't read localStorage on the server, so this is a client
  * redirect: send authenticated users to /dashboard and everyone else to
@@ -19,8 +21,8 @@ export default function Home() {
   }, [router]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50">
-      <div className="text-sm text-gray-400">Loading…</div>
+    <div className="flex min-h-screen items-center justify-center bg-background">
+      <Spinner label="Loading" />
     </div>
   );
 }

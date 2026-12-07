@@ -3,6 +3,8 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
+import { Spinner } from '@marzi/ui-web';
+
 /**
  * Client-side gate for the entire `(authed)` route segment.
  *
@@ -35,8 +37,8 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
 
   if (!ready) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gray-50">
-        <div className="text-sm text-gray-400">Loading…</div>
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <Spinner label="Loading" />
       </div>
     );
   }
