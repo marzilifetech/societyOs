@@ -1,12 +1,25 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Lock, Plus, Trash2, Pencil, X } from 'lucide-react';
+import { Lock, Plus } from 'lucide-react';
 import { useState } from 'react';
+import { toast } from 'sonner';
+
+import {
+  Badge,
+  Button,
+  Card,
+  Dialog,
+  Heading,
+  Skeleton,
+  Text,
+  TextField,
+  useConfirm,
+} from '@marzi/ui-web';
 
 import { RolePermissionPicker } from '@/components/admin/RolePermissionPicker';
+import { roleErrors, roleKeyFor } from '@/lib/admins';
 import { api } from '@/lib/api';
-import { cn } from '@/lib/cn';
 import { plural } from '@/lib/display';
 import type { Permission } from '@/lib/permissions';
 
@@ -20,210 +33,214 @@ type Role = {
   societyId: string | null;
 };
 
-const slugify = (name: string) =>
-  name
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_+|_+$/g, '')
-    .slice(0, 32);
+type Draft = { name: string; description: string; permissions: Permission[] };
 
-export function RolesTab({ onError }: { onError: (m: string | null) => void }) {
+/** `role` set: editing it. Unset: a new role, from `start` when duplicating. */
+function RoleDialog({ role, start, onClose }: { role?: Role; start: Draft; onClose: () => void }) {
   const qc = useQueryClient();
-  const [editing, setEditing] = useState<Role | null>(null);
-  const [creating, setCreating] = useState(false);
-  const [draft, setDraft] = useState<{
-    name: string;
-    description: string;
-    permissions: Permission[];
-  }>({ name: '', description: '', permissions: [] });
+  const [draft, setDraft] = useState<Draft>(start);
+  const [tried, setTried] = useState(false);
+  const errors = roleErrors(draft);
+
+  const save = useMutation({
+    mutationFn: () =>
+      role
+        ? api.patch(`/admin/roles/${role.id}`, {
+            name: draft.name.trim(),
+            description: draft.description.trim(),
+            permissions: draft.permissions,
+          })
+        : api.post('/admin/roles', {
+            key: roleKeyFor(draft.name),
+            name: draft.name.trim(),
+            description: draft.description.trim() || undefined,
+            permissions: draft.permissions,
+          }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['admin'] });
+      toast.success(
+        role ? 'Role saved.' : `${draft.name.trim()} added. You can give it to an admin now.`,
+      );
+      onClose();
+    },
+    // The server's reason, word for word: these are the escalation guards
+    // ("you cannot grant permissions you do not have").
+    onError: (err: Error) => toast.error(err.message || 'Not saved. Please try again.'),
+  });
+
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      size="lg"
+      title={role ? `Edit ${role.name}` : 'New role'}
+      description="Pick exactly what this role can do. Anyone given it gets these permissions."
+      footer={
+        <>
+          <Button tone="ghost" onPress={onClose}>
+            Cancel
+          </Button>
+          <Button
+            loading={save.isPending}
+            onPress={() => {
+              setTried(true);
+              if (!errors.name && !errors.permissions) save.mutate();
+            }}
+          >
+            {role ? 'Save changes' : 'Create role'}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-5">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <TextField
+            label="Role name"
+            value={draft.name}
+            onChangeText={(name) => setDraft({ ...draft, name })}
+            placeholder="Facility manager"
+            maxLength={60}
+            error={tried ? errors.name : undefined}
+          />
+          <TextField
+            label="What it is for (optional)"
+            value={draft.description}
+            onChangeText={(description) => setDraft({ ...draft, description })}
+            placeholder="Looks after lifts, pumps and the generator"
+            maxLength={200}
+          />
+        </div>
+        <RolePermissionPicker
+          selected={draft.permissions}
+          onChange={(permissions) => setDraft({ ...draft, permissions })}
+        />
+        {tried && errors.permissions ? (
+          <div role="alert">
+            <Text variant="caption" tone="destructive">
+              {errors.permissions}
+            </Text>
+          </div>
+        ) : (
+          <Text variant="caption" tone="muted">
+            {`${plural(draft.permissions.length, 'permission')} chosen`}
+          </Text>
+        )}
+      </div>
+    </Dialog>
+  );
+}
+
+const EMPTY: Draft = { name: '', description: '', permissions: [] };
+
+export function RolesTab() {
+  const qc = useQueryClient();
+  const [confirm, confirmDialog] = useConfirm();
+  const [open, setOpen] = useState<{ role?: Role; start: Draft } | null>(null);
 
   const { data: roles = [], isLoading } = useQuery<Role[]>({
     queryKey: ['admin', 'roles'],
     queryFn: () => api.get<Role[]>('/admin/roles'),
   });
 
-  const done = () => {
-    setEditing(null);
-    setCreating(false);
-    setDraft({ name: '', description: '', permissions: [] });
-    onError(null);
-    qc.invalidateQueries({ queryKey: ['admin'] });
-  };
-
-  const createRole = useMutation({
-    mutationFn: () =>
-      api.post('/admin/roles', {
-        key: slugify(draft.name),
-        name: draft.name.trim(),
-        description: draft.description.trim() || undefined,
-        permissions: draft.permissions,
-      }),
-    onSuccess: done,
-    onError: (e: any) => onError(e?.message ?? 'Could not create this role.'),
-  });
-
-  const updateRole = useMutation({
-    mutationFn: (role: Role) =>
-      api.patch(`/admin/roles/${role.id}`, {
-        name: draft.name.trim(),
-        description: draft.description.trim(),
-        permissions: draft.permissions,
-      }),
-    onSuccess: done,
-    onError: (e: any) => onError(e?.message ?? 'Could not update this role.'),
-  });
-
   const deleteRole = useMutation({
     mutationFn: (roleId: string) => api.delete(`/admin/roles/${roleId}`),
-    onSuccess: done,
-    onError: (e: any) => onError(e?.message ?? 'Could not delete this role.'),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['admin'] });
+      toast.success('Role deleted.');
+    },
+    onError: (err: Error) => toast.error(err.message || 'Not deleted. Please try again.'),
   });
 
-  const startEdit = (role: Role) => {
-    setCreating(false);
-    setEditing(role);
-    setDraft({
-      name: role.name,
-      description: role.description ?? '',
-      permissions: role.permissions,
+  const askDelete = async (role: Role) => {
+    const ok = await confirm({
+      title: `Delete ${role.name}?`,
+      body: 'Admins who have this role lose its permissions.',
+      confirmLabel: 'Delete role',
+      destructive: true,
     });
+    if (ok) deleteRole.mutate(role.id);
   };
 
-  const startDuplicate = (role: Role) => {
-    setEditing(null);
-    setCreating(true);
-    setDraft({
-      name: `${role.name} (copy)`,
-      description: role.description ?? '',
-      permissions: role.permissions,
-    });
-  };
-
-  const isOpen = creating || !!editing;
+  const fromRole = (role: Role, name: string): Draft => ({
+    name,
+    description: role.description ?? '',
+    permissions: role.permissions,
+  });
 
   return (
-    <div className="space-y-5">
-      {!isOpen && (
-        <button
-          onClick={() => {
-            setCreating(true);
-            setDraft({ name: '', description: '', permissions: [] });
-          }}
-          className="inline-flex items-center gap-2 rounded-lg bg-primary-500 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-600"
-        >
-          <Plus className="h-4 w-4" />
+    <div className="flex flex-col gap-4">
+      {confirmDialog}
+      <div>
+        <Button icon={<Plus aria-hidden="true" />} onPress={() => setOpen({ start: EMPTY })}>
           New role
-        </button>
-      )}
+        </Button>
+      </div>
 
-      {isOpen && (
-        <section className="rounded-xl border border-gray-200 bg-white p-5">
-          <div className="mb-4 flex items-start justify-between">
-            <div>
-              <h2 className="text-sm font-semibold text-gray-900">
-                {creating ? 'New role' : `Edit ${editing?.name}`}
-              </h2>
-              <p className="mt-0.5 text-xs text-gray-500">
-                Pick exactly what this role can do. Anyone assigned it gets these permissions.
-              </p>
-            </div>
-            <button onClick={done} className="rounded p-1 text-gray-400 hover:bg-gray-100">
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-
-          <div className="mb-4 grid gap-3 sm:grid-cols-2">
-            <input
-              value={draft.name}
-              onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-              placeholder="Role name (e.g. Facility Manager)"
-              className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
-            />
-            <input
-              value={draft.description}
-              onChange={(e) => setDraft({ ...draft, description: e.target.value })}
-              placeholder="What is this role for? (optional)"
-              className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
-            />
-          </div>
-
-          <RolePermissionPicker
-            selected={draft.permissions}
-            onChange={(permissions) => setDraft({ ...draft, permissions })}
-          />
-
-          <div className="mt-5 flex items-center gap-3">
-            <button
-              onClick={() =>
-                creating ? createRole.mutate() : editing && updateRole.mutate(editing)
-              }
-              disabled={!draft.name.trim() || draft.permissions.length === 0}
-              className={cn(
-                'rounded-lg px-4 py-2 text-sm font-semibold text-white',
-                !draft.name.trim() || draft.permissions.length === 0
-                  ? 'bg-gray-300'
-                  : 'bg-primary-500 hover:bg-primary-600',
-              )}
-            >
-              {creating ? 'Create role' : 'Save changes'}
-            </button>
-            <span className="text-xs text-gray-500">
-              {draft.permissions.length} permission{draft.permissions.length === 1 ? '' : 's'}
-              {draft.permissions.length === 0 && ' — pick at least one'}
-            </span>
-          </div>
-        </section>
-      )}
-
-      <div className="grid gap-3 md:grid-cols-2">
-        {isLoading ? (
-          <p className="text-sm text-gray-400">Loading roles…</p>
-        ) : (
-          roles.map((role) => (
-            <div key={role.id} className="rounded-xl border border-gray-200 bg-white p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <p className="truncate text-sm font-semibold text-gray-900">{role.name}</p>
-                    {role.isSystem && (
-                      <span
-                        className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-gray-500"
-                        title="Built-in roles are managed in code and re-synced on deploy"
-                      >
-                        <Lock className="h-2.5 w-2.5" /> Built-in
-                      </span>
-                    )}
-                  </div>
-                  <p className="mt-0.5 text-xs text-gray-500">{role.description}</p>
-                  <p className="mt-2 text-xs text-gray-400">
-                    {plural(role.permissions.length, 'permission')}
-                  </p>
+      {isLoading ? (
+        <Skeleton height={120} />
+      ) : (
+        <ul className="m-0 grid list-none gap-3 p-0 md:grid-cols-2">
+          {roles.map((role) => (
+            <li key={role.id}>
+              <Card padding="md" className="flex h-full flex-col gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Heading level={3} className="text-headline">
+                    {role.name}
+                  </Heading>
+                  {role.isSystem ? (
+                    <Badge tone="neutral">
+                      <Lock aria-hidden="true" className="size-3" /> Built-in
+                    </Badge>
+                  ) : null}
                 </div>
-                <div className="flex shrink-0 gap-1">
+                {role.description ? <Text tone="muted">{role.description}</Text> : null}
+                <Text variant="caption" tone="muted">
+                  {plural(role.permissions.length, 'permission')}
+                </Text>
+                <div className="mt-auto flex flex-wrap gap-2 pt-1">
                   {/* Built-ins are duplicated rather than edited: they are
                       re-synced from code on every deploy, so an edit would be
                       silently reverted. */}
-                  <button
-                    onClick={() => (role.isSystem ? startDuplicate(role) : startEdit(role))}
-                    className="rounded-lg px-2 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-100"
-                  >
-                    {role.isSystem ? 'Duplicate' : <Pencil className="h-3.5 w-3.5" />}
-                  </button>
-                  {!role.isSystem && (
-                    <button
-                      onClick={() => deleteRole.mutate(role.id)}
-                      className="rounded-lg px-2 py-1.5 text-red-600 hover:bg-red-50"
+                  {role.isSystem ? (
+                    <Button
+                      size="sm"
+                      tone="outline"
+                      accessibilityLabel={`Duplicate ${role.name}`}
+                      onPress={() => setOpen({ start: fromRole(role, `${role.name} (copy)`) })}
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                      Duplicate
+                    </Button>
+                  ) : (
+                    <>
+                      <Button
+                        size="sm"
+                        tone="outline"
+                        accessibilityLabel={`Edit ${role.name}`}
+                        onPress={() => setOpen({ role, start: fromRole(role, role.name) })}
+                      >
+                        Edit
+                      </Button>
+                      <Button
+                        size="sm"
+                        tone="ghost"
+                        accessibilityLabel={`Delete ${role.name}`}
+                        disabled={deleteRole.isPending}
+                        onPress={() => void askDelete(role)}
+                      >
+                        Delete
+                      </Button>
+                    </>
                   )}
                 </div>
-              </div>
-            </div>
-          ))
-        )}
-      </div>
+              </Card>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {open ? (
+        <RoleDialog role={open.role} start={open.start} onClose={() => setOpen(null)} />
+      ) : null}
     </div>
   );
 }
