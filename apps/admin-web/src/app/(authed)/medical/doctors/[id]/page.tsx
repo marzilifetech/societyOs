@@ -1,16 +1,35 @@
 'use client';
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Calendar, MessageSquare, ArrowLeft, Star } from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowLeft, Calendar, MessageSquare, Star } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 
-import { ErrorState } from '@/components/ui/ErrorState';
+import { resolveAsyncState } from '@marzi/ui-core';
+import {
+  AsyncState,
+  Badge,
+  Button,
+  Card,
+  ChipGroup,
+  DataTable,
+  EmptyState,
+  Heading,
+  PageHeader,
+  Skeleton,
+  StatusChip,
+  Tabs,
+  Text,
+  TextLink,
+  type DataColumn,
+} from '@marzi/ui-web';
+
+import { DAYS } from '@/components/medical/DoctorFormDialog';
 import { api } from '@/lib/api';
-import { cn } from '@/lib/cn';
-import { dayLabel, humanizeEnum, plural } from '@/lib/display';
+import { dayLabel, plural } from '@/lib/display';
+import { appointmentStatusView } from '@/lib/medical-admin';
 
 interface Doctor {
   id: string;
@@ -42,327 +61,253 @@ interface DoctorRatings {
   }>;
 }
 
-const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+type Tab = 'schedule' | 'appointments' | 'ratings';
 
-export default function DoctorDetailPage() {
-  const { id } = useParams<{ id: string }>();
-  const qc = useQueryClient();
-  const [activeTab, setActiveTab] = useState<'schedule' | 'appointments' | 'ratings'>('schedule');
-  const [availableDays, setAvailableDays] = useState<string[]>([]);
-  const [daysEditing, setDaysEditing] = useState(false);
+const LOADING = (
+  <div className="flex flex-col gap-3">
+    {[1, 2, 3].map((i) => (
+      <Skeleton key={i} height={56} />
+    ))}
+  </div>
+);
 
-  const {
-    data: doctor,
-    isLoading,
-    isError,
-    refetch,
-    error,
-  } = useQuery<Doctor>({
-    queryKey: ['doctor', id],
-    queryFn: () => api.get<Doctor>(`/medical/doctors/${id}`),
-  });
-
-  useEffect(() => {
-    if (doctor && !daysEditing) {
-      setAvailableDays(doctor.availableDays ?? []);
-    }
-  }, [doctor, daysEditing]);
-
-  const { data: appointments } = useQuery<DoctorAppointment[]>({
-    queryKey: ['doctor-appointments', id],
-    queryFn: () =>
-      api.get<DoctorAppointment[]>(`/medical/admin/medical/appointments?doctorId=${id}`),
-    enabled: activeTab === 'appointments',
-  });
-
-  const {
-    data: ratings,
-    isLoading: ratingsLoading,
-    isError: ratingsFailed,
-    refetch: refetchRatings,
-  } = useQuery<DoctorRatings>({
-    queryKey: ['doctor-ratings', id],
-    queryFn: () => api.get<DoctorRatings>(`/medical/admin/medical/staff/${id}/ratings`),
-    enabled: activeTab === 'ratings',
-  });
-
-  const schedMutation = useMutation({
-    mutationFn: () => api.patch(`/medical/admin/medical/staff/${id}`, { availableDays }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['doctor', id] });
-      setDaysEditing(false);
-      toast.success('Schedule updated');
+const APPT_COLUMNS: DataColumn<DoctorAppointment>[] = [
+  { key: 'resident', header: 'Resident', cell: (a) => a.residentName },
+  { key: 'flat', header: 'Flat', cell: (a) => a.flat },
+  { key: 'date', header: 'Date', cell: (a) => dayLabel(a.date) },
+  { key: 'slot', header: 'Time', cell: (a) => a.slot },
+  {
+    key: 'status',
+    header: 'Status',
+    cell: (a) => {
+      const view = appointmentStatusView(a.status);
+      return <StatusChip tone={view.tone}>{view.label}</StatusChip>;
     },
-    onError: (err: Error) => toast.error(err.message ?? 'Save failed'),
+  },
+];
+
+function ScheduleCard({ doctor }: { doctor: Doctor }) {
+  const qc = useQueryClient();
+  const saved = doctor.availableDays ?? [];
+  const [editing, setEditing] = useState(false);
+  const [days, setDays] = useState<string[]>(saved);
+
+  const save = useMutation({
+    mutationFn: () =>
+      api.patch(`/medical/admin/medical/staff/${doctor.id}`, { availableDays: days }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['doctor', doctor.id] });
+      setEditing(false);
+      toast.success('Days saved');
+    },
+    onError: (err: Error) => toast.error(err.message || 'Not saved. Please try again.'),
   });
-
-  function toggleDay(day: string) {
-    setAvailableDays((prev) =>
-      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day],
-    );
-  }
-
-  if (isLoading) return <div className="p-6 text-gray-400 lg:p-8">Loading…</div>;
-  if (isError) {
-    const notFound = /not found/i.test(error?.message ?? '');
-    return (
-      <div className="p-6 lg:p-8">
-        <Link
-          href="/medical/doctors"
-          className="mb-4 inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700"
-        >
-          <ArrowLeft className="h-4 w-4" /> Back to Doctors
-        </Link>
-        {notFound ? (
-          <div className="rounded-2xl border border-gray-100 bg-white py-16 text-center">
-            <p className="font-medium text-gray-700">Doctor not found</p>
-            <p className="mt-1 text-sm text-gray-400">This doctor may have been removed.</p>
-          </div>
-        ) : (
-          <ErrorState
-            onRetry={refetch}
-            message="Doctor information couldn't be loaded. Your data is safe — please try again."
-          />
-        )}
-      </div>
-    );
-  }
-  if (!doctor) return <div className="p-6 text-gray-400 lg:p-8">Doctor not found</div>;
-
-  const TABS = [
-    { key: 'schedule' as const, label: 'Schedule' },
-    { key: 'appointments' as const, label: 'Appointments' },
-    { key: 'ratings' as const, label: 'Ratings' },
-  ];
 
   return (
-    <div className="p-6 lg:p-8">
-      <Link
-        href="/medical/doctors"
-        className="mb-4 inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700"
-      >
-        <ArrowLeft className="h-4 w-4" /> Back to Doctors
-      </Link>
-      <div className="mb-6">
-        <div className="mb-4 flex items-center gap-4">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-primary-100">
-            <span className="text-xl font-bold text-primary-600">
-              {doctor.name
-                ?.split(' ')
-                .map((n: string) => n[0])
-                .join('')
-                .slice(0, 2)
-                .toUpperCase()}
-            </span>
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">{doctor.name}</h1>
-            <p className="text-sm text-gray-500">
-              {doctor.designation}
-              {doctor.specialty ? ` · ${doctor.specialty}` : ''}
-            </p>
-            {doctor.qualifications && (
-              <p className="mt-0.5 text-xs text-gray-400">{doctor.qualifications}</p>
-            )}
-          </div>
-        </div>
-      </div>
-
-      <div className="mb-6 flex gap-2">
-        {TABS.map((tab) => (
-          <button
-            key={tab.key}
-            onClick={() => setActiveTab(tab.key)}
-            className={cn(
-              'rounded-xl px-4 py-2 text-sm font-medium transition-colors',
-              activeTab === tab.key
-                ? 'bg-primary-500 text-white'
-                : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50',
-            )}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      {activeTab === 'schedule' && (
-        <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-semibold text-gray-900">Available Days</h2>
-            {!daysEditing ? (
-              <button
-                onClick={() => {
-                  setDaysEditing(true);
-                  setAvailableDays(doctor.availableDays ?? []);
-                }}
-                className="text-sm text-primary-500 hover:underline"
-              >
-                Edit
-              </button>
-            ) : (
-              <div className="flex gap-2">
-                <button
-                  onClick={() => schedMutation.mutate()}
-                  disabled={schedMutation.isPending}
-                  className="rounded-lg bg-primary-500 px-3 py-1 text-sm text-white disabled:opacity-40"
-                >
-                  {schedMutation.isPending ? 'Saving…' : 'Save'}
-                </button>
-                <button
-                  onClick={() => setDaysEditing(false)}
-                  className="text-sm text-gray-500 hover:text-gray-700"
-                >
-                  Cancel
-                </button>
-              </div>
-            )}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {DAYS.map((day) => {
-              const active = (daysEditing ? availableDays : (doctor.availableDays ?? [])).includes(
-                day,
-              );
-              return (
-                <button
-                  key={day}
-                  type="button"
-                  onClick={() => daysEditing && toggleDay(day)}
-                  className={cn(
-                    'rounded-xl border px-4 py-2 text-sm font-medium transition-colors',
-                    active
-                      ? 'border-primary-500 bg-primary-500 text-white'
-                      : 'border-gray-200 text-gray-500',
-                    !daysEditing && 'cursor-default',
-                  )}
-                >
-                  {day}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {activeTab === 'appointments' && (
-        <div className="overflow-x-auto rounded-2xl border border-gray-100 bg-white shadow-sm">
-          {!appointments?.length ? (
-            <div className="py-16 text-center">
-              <Calendar className="mx-auto mb-3 h-10 w-10 text-gray-300" />
-              <p className="font-medium text-gray-700">No appointments yet</p>
-              <p className="mt-1 text-sm text-gray-400">
-                This doctor&apos;s bookings will appear here.
-              </p>
-            </div>
-          ) : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-gray-100">
-                  {['Resident', 'Flat', 'Date', 'Slot', 'Status'].map((h) => (
-                    <th
-                      key={h}
-                      className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500"
-                    >
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-50">
-                {appointments.map((appt) => (
-                  <tr key={appt.id} className="hover:bg-gray-50">
-                    <td className="px-5 py-3 font-medium text-gray-900">{appt.residentName}</td>
-                    <td className="px-5 py-3 text-gray-600">{appt.flat}</td>
-                    <td className="px-5 py-3 text-gray-600">
-                      {new Date(appt.date).toLocaleDateString('en-IN', {
-                        day: 'numeric',
-                        month: 'short',
-                        year: 'numeric',
-                      })}
-                    </td>
-                    <td className="px-5 py-3 text-gray-600">{appt.slot}</td>
-                    <td className="px-5 py-3">
-                      <span className="rounded-full bg-blue-100 px-2.5 py-1 text-xs text-blue-700">
-                        {humanizeEnum(appt.status)}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+    <Card>
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Heading level={2}>Days available</Heading>
+          {editing ? null : (
+            <Button
+              size="sm"
+              tone="outline"
+              onPress={() => {
+                setDays(saved);
+                setEditing(true);
+              }}
+            >
+              Change days
+            </Button>
           )}
         </div>
-      )}
-
-      {activeTab === 'ratings' && (
-        <RatingsPanel
-          ratings={ratings}
-          loading={ratingsLoading}
-          failed={ratingsFailed}
-          onRetry={() => refetchRatings()}
-        />
-      )}
-    </div>
+        {editing ? (
+          <>
+            <ChipGroup
+              multiple
+              accessibilityLabel="Days available"
+              value={days}
+              onChange={setDays}
+              options={DAYS.map((d) => ({ value: d, label: d }))}
+            />
+            <div className="flex flex-wrap gap-3">
+              <Button loading={save.isPending} onPress={() => save.mutate()}>
+                Save days
+              </Button>
+              <Button tone="ghost" onPress={() => setEditing(false)}>
+                Cancel
+              </Button>
+            </div>
+          </>
+        ) : (
+          <ul className="flex flex-wrap gap-2" aria-label="Days available">
+            {saved.length ? (
+              DAYS.filter((d) => saved.includes(d)).map((d) => (
+                <li key={d}>
+                  <Badge tone="primary">{d}</Badge>
+                </li>
+              ))
+            ) : (
+              <li>
+                <Text tone="muted">No days set, so residents cannot book them.</Text>
+              </li>
+            )}
+          </ul>
+        )}
+      </div>
+    </Card>
   );
 }
 
 /** The Ratings tab: residents' scores and comments for this doctor. */
-function RatingsPanel({
-  ratings,
-  loading,
-  failed,
-  onRetry,
-}: {
-  ratings: DoctorRatings | undefined;
-  loading: boolean;
-  failed: boolean;
-  onRetry: () => void;
-}) {
-  if (failed) {
-    return <ErrorState message="Reviews didn't load. Please try again." onRetry={onRetry} />;
-  }
-  if (loading) {
-    return (
-      <div className="rounded-2xl border border-gray-100 bg-white py-16 text-center text-sm text-gray-400">
-        Loading reviews…
-      </div>
-    );
-  }
-  if (!ratings?.count) {
-    return (
-      <div className="rounded-2xl border border-gray-100 bg-white py-16 text-center">
-        <MessageSquare className="mx-auto mb-3 h-10 w-10 text-gray-300" />
-        <p className="font-medium text-gray-700">No reviews yet</p>
-        <p className="mt-1 text-sm text-gray-400">Resident feedback will appear once collected.</p>
-      </div>
-    );
-  }
+function RatingsPanel({ id }: { id: string }) {
+  const query = useQuery<DoctorRatings>({
+    queryKey: ['doctor-ratings', id],
+    queryFn: () => api.get<DoctorRatings>(`/medical/admin/medical/staff/${id}/ratings`),
+  });
+  const ratings = query.data;
+
   return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-4 rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-        <Star className="h-8 w-8 fill-amber-400 text-amber-400" aria-hidden />
-        <div>
-          <p className="text-2xl font-bold text-gray-900">
-            {ratings.avg.toFixed(1)}
-            <span className="text-sm font-medium text-gray-400"> / 5</span>
-          </p>
-          <p className="text-sm text-gray-500">{plural(ratings.count, 'review')}</p>
-        </div>
-      </div>
-      <ul className="divide-y divide-gray-50 rounded-2xl border border-gray-100 bg-white shadow-sm">
-        {ratings.recent.map((review) => (
-          <li
-            key={`${review.createdAt}-${review.residentName}-${review.rating}`}
-            className="px-5 py-4"
-          >
-            <div className="flex items-center justify-between gap-3">
-              <p className="font-medium text-gray-900">{review.residentName}</p>
-              <p className="text-sm font-semibold text-amber-600">{review.rating.toFixed(0)} / 5</p>
+    <AsyncState
+      state={resolveAsyncState(query, { isEmpty: (d) => !(d as DoctorRatings).count })}
+      loading={LOADING}
+      onRetry={() => void query.refetch()}
+      empty={{
+        icon: <MessageSquare aria-hidden="true" />,
+        title: 'No reviews yet',
+        body: 'What residents say after an appointment will appear here.',
+      }}
+    >
+      {ratings ? (
+        <div className="flex flex-col gap-4">
+          <Card>
+            <div className="flex items-center gap-4">
+              <Star aria-hidden="true" className="size-8 fill-current text-tone-progress-ink" />
+              <div className="flex flex-col">
+                <Text variant="title2">
+                  {ratings.avg.toFixed(1)}{' '}
+                  <span className="text-body text-muted-foreground">of 5</span>
+                </Text>
+                <Text tone="muted">{plural(ratings.count, 'review')}</Text>
+              </div>
             </div>
-            {review.comment ? <p className="mt-1 text-sm text-gray-600">{review.comment}</p> : null}
-            <p className="mt-1 text-xs text-gray-400">{dayLabel(review.createdAt)}</p>
-          </li>
-        ))}
-      </ul>
+          </Card>
+          <Card padding="sm">
+            <ul className="flex flex-col divide-y divide-border">
+              {ratings.recent.map((review) => (
+                <li
+                  key={`${review.createdAt}-${review.residentName}-${review.rating}`}
+                  className="flex flex-col gap-1 py-3"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <Text variant="bodyStrong">{review.residentName}</Text>
+                    <Badge tone="neutral">{review.rating.toFixed(0)} of 5</Badge>
+                  </div>
+                  {review.comment ? <Text>{review.comment}</Text> : null}
+                  <Text variant="caption" tone="muted">
+                    {dayLabel(review.createdAt)}
+                  </Text>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </div>
+      ) : null}
+    </AsyncState>
+  );
+}
+
+function AppointmentsPanel({ id }: { id: string }) {
+  const query = useQuery<DoctorAppointment[]>({
+    queryKey: ['doctor-appointments', id],
+    queryFn: () =>
+      api.get<DoctorAppointment[]>(`/medical/admin/medical/appointments?doctorId=${id}`),
+  });
+  return (
+    <AsyncState
+      state={resolveAsyncState(query)}
+      loading={LOADING}
+      onRetry={() => void query.refetch()}
+      empty={{
+        icon: <Calendar aria-hidden="true" />,
+        title: 'No appointments yet',
+        body: 'This doctor’s bookings will appear here.',
+      }}
+    >
+      <DataTable
+        caption="Appointments"
+        density="compact"
+        columns={APPT_COLUMNS}
+        rows={query.data ?? []}
+        rowKey={(a) => a.id}
+      />
+    </AsyncState>
+  );
+}
+
+export default function DoctorDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const [tab, setTab] = useState<Tab>('schedule');
+
+  const query = useQuery<Doctor>({
+    queryKey: ['doctor', id],
+    queryFn: () => api.get<Doctor>(`/medical/doctors/${id}`),
+  });
+  const { data: doctor, error } = query;
+  const notFound = /not found/i.test(error?.message ?? '');
+
+  const back = (
+    <TextLink asChild>
+      <Link href="/medical/doctors">
+        <ArrowLeft aria-hidden="true" className="size-5" />
+        Doctors
+      </Link>
+    </TextLink>
+  );
+
+  return (
+    <div className="flex flex-col gap-6 p-6 lg:p-8">
+      <PageHeader
+        title={doctor?.name ?? 'Doctor'}
+        description={
+          doctor
+            ? [doctor.designation, doctor.specialty, doctor.qualifications]
+                .filter(Boolean)
+                .join(' · ')
+            : undefined
+        }
+        back={back}
+      />
+      {notFound ? (
+        <EmptyState
+          title="Doctor not found"
+          body="This doctor may have been removed. Go back to the list of doctors."
+        />
+      ) : (
+        <AsyncState
+          state={resolveAsyncState(query, { isEmpty: () => false })}
+          loading={<Skeleton height={200} />}
+          onRetry={() => void query.refetch()}
+          empty={{ title: 'Doctor not found' }}
+        >
+          {doctor ? (
+            <Tabs<Tab>
+              accessibilityLabel={doctor.name}
+              value={tab}
+              onChange={setTab}
+              items={[
+                { value: 'schedule', label: 'Schedule', content: <ScheduleCard doctor={doctor} /> },
+                {
+                  value: 'appointments',
+                  label: 'Appointments',
+                  content: <AppointmentsPanel id={id} />,
+                },
+                { value: 'ratings', label: 'Ratings', content: <RatingsPanel id={id} /> },
+              ]}
+            />
+          ) : null}
+        </AsyncState>
+      )}
     </div>
   );
 }
