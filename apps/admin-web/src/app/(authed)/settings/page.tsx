@@ -248,7 +248,7 @@ export default function SettingsPage() {
   ];
 
   return (
-    <div className="max-w-3xl p-6 lg:p-8">
+    <div className="max-w-3xl p-5 lg:px-8 lg:py-6">
       <div className="mb-8">
         <h1 className="text-2xl font-bold text-gray-900">Settings</h1>
       </div>

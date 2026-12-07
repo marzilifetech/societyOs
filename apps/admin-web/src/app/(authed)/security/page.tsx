@@ -374,7 +374,7 @@ function Rounds() {
 export default function SecurityPage() {
   const [tab, setTab] = useState<Tab>('incidents');
   return (
-    <div className="flex flex-col gap-6 p-6 lg:p-8">
+    <div className="flex flex-col gap-5 p-5 lg:px-8 lg:py-6">
       <PageHeader title="Security" description="Incidents reported, and the rounds guards walk." />
       <Tabs<Tab>
         accessibilityLabel="Security"

@@ -260,7 +260,7 @@ export default function ParkingPage() {
   const filtered = type !== 'ALL' || state !== 'ALL';
 
   return (
-    <div className="flex flex-col gap-6 p-6 lg:p-8">
+    <div className="flex flex-col gap-5 p-5 lg:px-8 lg:py-6">
       <PageHeader
         title="Parking"
         description="The society’s bays, and guests parked now."

@@ -103,7 +103,7 @@ export default function AddStaffPage() {
   }
 
   return (
-    <div className="flex max-w-2xl flex-col gap-6 p-6 lg:p-8">
+    <div className="flex max-w-2xl flex-col gap-5 p-5 lg:px-8 lg:py-6">
       <PageHeader
         title="Add staff"
         description="They sign in to the staff app with this mobile number."

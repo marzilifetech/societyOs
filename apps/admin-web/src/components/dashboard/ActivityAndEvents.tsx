@@ -39,13 +39,13 @@ const ACTIVITY_SHOWN = 10;
 function RecentActivity() {
   const { data: activity = [] } = useRecentActivity();
   return (
-    <Card padding="lg">
+    <Card padding="md">
       <section aria-labelledby="activity-heading" className="flex flex-col gap-4">
         <Heading level={2} id="activity-heading">
           Recent activity
         </Heading>
         {activity.length === 0 ? (
-          <EmptyState title="Nothing has happened yet" icon={<ClipboardList />} />
+          <EmptyState compact title="Nothing has happened yet" icon={<ClipboardList />} />
         ) : (
           <ul className="m-0 flex list-none flex-col gap-3 p-0">
             {activity.slice(0, ACTIVITY_SHOWN).map((item) => {
@@ -80,7 +80,7 @@ function UpcomingEvents() {
   const { data: events = [] } = useAdminEvents();
   const shown = upcomingEvents(events, new Date());
   return (
-    <Card padding="lg">
+    <Card padding="md">
       <section aria-labelledby="events-heading" className="flex flex-col gap-4">
         <div className="flex items-center justify-between gap-3">
           <Heading level={2} id="events-heading">
@@ -91,7 +91,7 @@ function UpcomingEvents() {
           </TextLink>
         </div>
         {shown.length === 0 ? (
-          <EmptyState title="No upcoming events" icon={<PartyPopper />} />
+          <EmptyState compact title="No upcoming events" icon={<PartyPopper />} />
         ) : (
           <ul className="m-0 flex list-none flex-col gap-3 p-0">
             {shown.map((event) => (

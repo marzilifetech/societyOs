@@ -306,7 +306,7 @@ export default function ServiceRequestDetailPage() {
   const sr = query.data;
 
   return (
-    <div className="flex max-w-3xl flex-col gap-6 p-6 lg:p-8">
+    <div className="flex max-w-3xl flex-col gap-5 p-5 lg:px-8 lg:py-6">
       <PageHeader
         title={sr ? sr.category : 'Service request'}
         description={sr ? `Request #${sr.id.slice(0, 8)}` : undefined}

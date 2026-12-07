@@ -42,7 +42,7 @@ export function FinancialSnapshot() {
         {financial
           ? moneyTiles(financial).map((tile) => (
               <li key={tile.label}>
-                <Card padding="lg" className="h-full">
+                <Card padding="md" className="h-full">
                   <dl className="m-0 flex flex-col gap-1">
                     <Text as="dt" variant="overline" tone="muted">
                       {tile.label}
@@ -59,7 +59,7 @@ export function FinancialSnapshot() {
             ))
           : LABELS.map((label) => (
               <li key={label}>
-                <Card padding="lg">
+                <Card padding="md">
                   <Text variant="overline" tone="muted">
                     {label}
                   </Text>

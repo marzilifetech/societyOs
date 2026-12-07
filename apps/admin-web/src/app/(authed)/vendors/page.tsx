@@ -274,7 +274,7 @@ export default function VendorsPage() {
   const orders: VendorOrder[] = ordersData ?? [];
 
   return (
-    <div className="p-6 lg:p-8">
+    <div className="p-5 lg:px-8 lg:py-6">
       {modal && (
         <VendorModal mode={modal.mode} vendor={modal.vendor} onClose={() => setModal(null)} />
       )}

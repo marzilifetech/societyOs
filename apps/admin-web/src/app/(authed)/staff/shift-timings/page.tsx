@@ -155,7 +155,7 @@ export default function ShiftTimingsPage() {
   };
 
   return (
-    <div className="flex max-w-3xl flex-col gap-6 p-6 lg:p-8">
+    <div className="flex max-w-3xl flex-col gap-5 p-5 lg:px-8 lg:py-6">
       <PageHeader
         title="Shift timings"
         description="The shift windows used for staff attendance and rosters, in 24-hour time."

@@ -65,7 +65,7 @@ export default function PlatformOverviewPage() {
   }
 
   return (
-    <div className="max-w-[1200px] p-6 lg:p-8">
+    <div className="max-w-[1200px] p-5 lg:px-8 lg:py-6">
       <header className="mb-6 flex items-start justify-between gap-4">
         <div>
           <p className="text-[12px] font-medium uppercase tracking-wide text-gray-500">Platform</p>

@@ -172,7 +172,7 @@ export default function SocietiesPage() {
   }
 
   return (
-    <div className="max-w-[1200px] p-6 lg:p-8">
+    <div className="max-w-[1200px] p-5 lg:px-8 lg:py-6">
       {confirmDialog}
       <header className="mb-5 flex flex-wrap items-start justify-between gap-4">
         <div>

@@ -1,8 +1,9 @@
 'use client';
 
+import { UserRound } from 'lucide-react';
 import Link from 'next/link';
 
-import { Card, Heading, Skeleton, StatusChip, Text, TextLink } from '@marzi/ui-web';
+import { Card, EmptyState, Heading, Skeleton, StatusChip, Text, TextLink } from '@marzi/ui-web';
 
 import { useAttendanceToday } from '@/components/dashboard/queries';
 import { cn } from '@/lib/cn';
@@ -23,7 +24,7 @@ export function StaffOnDuty() {
   const onDuty = attendance?.staff.filter((s) => s.state === 'ON_DUTY') ?? [];
 
   return (
-    <Card padding="lg">
+    <Card padding="md">
       <section aria-labelledby="on-duty-heading" className="flex flex-col gap-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex flex-col gap-1">
@@ -48,7 +49,11 @@ export function StaffOnDuty() {
 
         {!attendance && !isError ? <Skeleton height={80} /> : null}
 
-        {attendance ? (
+        {attendance?.summary.totalStaff === 0 ? (
+          <EmptyState compact title="No staff on record yet" icon={<UserRound />} />
+        ) : null}
+
+        {attendance && attendance.summary.totalStaff > 0 ? (
           <>
             <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 lg:grid-cols-4">
               {attendanceTiles(attendance.summary).map((tile) => (
@@ -96,10 +101,6 @@ export function StaffOnDuty() {
                   </li>
                 ))}
               </ul>
-            ) : null}
-
-            {attendance.summary.totalStaff === 0 ? (
-              <Text tone="muted">No staff on record yet.</Text>
             ) : null}
           </>
         ) : null}

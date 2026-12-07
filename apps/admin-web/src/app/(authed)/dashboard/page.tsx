@@ -21,10 +21,13 @@ import { dashboardDate } from '@/lib/dashboard';
  */
 export default function DashboardPage() {
   return (
-    <div className="flex flex-col gap-6 p-6 lg:p-8">
-      <PageHeader title="Dashboard" description={dashboardDate(new Date())} />
+    <div className="flex flex-col gap-5 p-5 lg:px-8 lg:py-6">
+      <PageHeader
+        title="Dashboard"
+        description={dashboardDate(new Date())}
+        actions={<QuickActions />}
+      />
       <SosBanner />
-      <QuickActions />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <TodaysInbox />
         <TodayAtSociety />

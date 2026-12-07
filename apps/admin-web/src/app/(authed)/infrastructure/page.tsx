@@ -147,7 +147,7 @@ export default function InfrastructurePage() {
   const openIncidents = incidents?.filter((i) => !i.resolvedAt && i.status !== 'RESOLVED') ?? [];
 
   return (
-    <div className="p-6 lg:p-8">
+    <div className="p-5 lg:px-8 lg:py-6">
       <Dialog
         open={resolving !== null}
         onClose={() => setResolving(null)}

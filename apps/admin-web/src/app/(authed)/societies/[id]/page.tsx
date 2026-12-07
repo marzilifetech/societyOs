@@ -95,7 +95,7 @@ export default function SocietyDetailPage() {
   if (isError || !data) return <ErrorState onRetry={() => refetch()} />;
 
   return (
-    <div className="max-w-3xl p-6 lg:p-8">
+    <div className="max-w-3xl p-5 lg:px-8 lg:py-6">
       <Link
         href="/societies"
         className="mb-4 inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-800"

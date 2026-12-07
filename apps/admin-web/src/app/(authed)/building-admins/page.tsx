@@ -70,7 +70,7 @@ export default function AdminsPage() {
   const isFormValid = form.name.trim() && form.phone.trim();
 
   return (
-    <div className="max-w-4xl p-6 lg:p-8">
+    <div className="max-w-4xl p-5 lg:px-8 lg:py-6">
       {confirmDialog}
       <div className="mb-6 flex items-center justify-between">
         <div>

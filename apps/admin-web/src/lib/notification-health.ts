@@ -6,6 +6,7 @@
  * know three things in words: can phones get push at all, who only sees
  * messages in the app, and what went wrong in the last day.
  */
+import { plural } from '@/lib/display';
 
 export type NotificationHealth = {
   providers: {
@@ -145,4 +146,29 @@ export function summariseNotificationHealth(h: NotificationHealth): Notification
   ).sort((a, b) => b.count - a.count);
 
   return { warnings, phones, inAppOnly, outcomes, problems };
+}
+
+const total = (rows: Count[]) => rows.reduce((sum, r) => sum + r.count, 0);
+
+/**
+ * The card's one line, so the details can stay folded: how many phones get
+ * push, who sees messages in the app only, the last day's volume, and whether
+ * anything went wrong.
+ */
+export function deliveryFacts(s: NotificationHealthSummary): string[] {
+  const phones = total(s.phones);
+  const appOnly = total(s.inAppOnly);
+  const sent = total(s.outcomes);
+  return [
+    phones === 0
+      ? 'No phones registered yet'
+      : `${plural(phones, 'phone')} ${phones === 1 ? 'gets' : 'get'} push`,
+    appOnly === 0
+      ? 'Everyone has a phone registered'
+      : `${plural(appOnly, 'person', 'people')} ${appOnly === 1 ? 'sees' : 'see'} messages in the app only`,
+    sent === 0 ? 'Nothing sent in the last day' : `${plural(sent, 'notification')} in the last day`,
+    s.problems.length === 0
+      ? 'No delivery problems'
+      : "Some didn't reach a phone — see the details",
+  ];
 }
