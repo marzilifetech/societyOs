@@ -206,10 +206,10 @@ export function orderItemCount(items: unknown): number | null {
   }, 0);
 }
 
-const WALLET_TXN_STATUS: Record<string, { label: string; color: string }> = {
-  COMPLETED: { label: 'Completed', color: 'bg-green-100 text-green-700' },
-  PENDING: { label: 'Pending', color: 'bg-amber-100 text-amber-700' },
-  FAILED: { label: 'Failed', color: 'bg-red-100 text-red-700' },
+const WALLET_TXN_STATUS: Record<string, { label: string; tone: StatusTone }> = {
+  COMPLETED: { label: 'Completed', tone: 'success' },
+  PENDING: { label: 'Pending', tone: 'warning' },
+  FAILED: { label: 'Failed', tone: 'danger' },
 };
 
 /**
@@ -218,14 +218,23 @@ const WALLET_TXN_STATUS: Record<string, { label: string; color: string }> = {
  */
 export function walletTxnStatus(status: string | null | undefined): {
   label: string;
-  color: string;
+  tone: StatusTone;
 } {
-  return (
-    WALLET_TXN_STATUS[status ?? ''] ?? {
-      label: humanizeEnum(status) || '—',
-      color: 'bg-gray-100 text-gray-600',
-    }
-  );
+  return WALLET_TXN_STATUS[status ?? ''] ?? { label: humanizeEnum(status) || '—', tone: 'neutral' };
+}
+
+const WALLET_TXN_TYPE: Record<string, { label: string; tone: StatusTone }> = {
+  CREDIT: { label: 'Credit', tone: 'success' },
+  DEBIT: { label: 'Debit', tone: 'warning' },
+  REFUND: { label: 'Refund', tone: 'info' },
+};
+
+/** A wallet transaction's type: money in, money out, or a refund. */
+export function walletTxnType(type: string | null | undefined): {
+  label: string;
+  tone: StatusTone;
+} {
+  return WALLET_TXN_TYPE[type ?? ''] ?? { label: humanizeEnum(type) || '—', tone: 'neutral' };
 }
 
 /**
