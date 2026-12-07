@@ -8,6 +8,7 @@
  * `status`, the dashboard `/service-requests?limit=5` — or paging not
  * accepted beside the filter.
  */
+import { ValidationPipe } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 
@@ -37,5 +38,24 @@ describe.each([
 
   it('refuses a bad limit', () => {
     expect(errors(Dto, { limit: '500' })).toEqual(['limit']);
+  });
+});
+
+describe('through the global ValidationPipe, as main.container.ts builds it', () => {
+  const pipe = new ValidationPipe({
+    whitelist: true,
+    forbidNonWhitelisted: true,
+    transform: true,
+    transformOptions: { enableImplicitConversion: true },
+  });
+  const run = (query: Record<string, string>) =>
+    pipe.transform(query, { type: 'query', metatype: ServiceRequestListQueryDto });
+
+  it("the dashboard's ?limit=5 arrives as the number 5", async () => {
+    await expect(run({ limit: '5' })).resolves.toMatchObject({ limit: 5 });
+  });
+
+  it('an undeclared parameter is refused', async () => {
+    await expect(run({ limit: '5', sort: 'name' })).rejects.toThrow();
   });
 });
