@@ -1,6 +1,6 @@
 import { ApiClient, type ApiClientConfig } from '@societyos/api-client';
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000/v1';
+export const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000/v1';
 
 // Friendly translations of backend auth error codes — the raw NestJS
 // `UnauthorizedException` message is just "Unauthorized" which is useless
@@ -169,12 +169,15 @@ class AdminApiClient extends ApiClient {
   }
 }
 
+/** The signed-in admin's access token, or null (and always null on the server). */
+export function readAdminToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  return localStorage.getItem('admin_token');
+}
+
 export const api = new AdminApiClient({
   baseUrl: BASE_URL,
-  getToken: () => {
-    if (typeof window === 'undefined') return null;
-    return localStorage.getItem('admin_token');
-  },
+  getToken: readAdminToken,
   // Wire refresh-token rotation so a stale access token does NOT immediately
   // log the user out. Without these two callbacks, client.ts:tryRefresh
   // early-returns null and fires onUnauthorized() → /login bounce. The keys

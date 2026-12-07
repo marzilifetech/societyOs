@@ -20,7 +20,13 @@ import { EmergencyContactsPanel } from '@/components/sos/EmergencyContactsPanel'
 import { SosRecipientsPanel } from '@/components/sos/SosRecipientsPanel';
 import { api } from '@/lib/api';
 import { plural } from '@/lib/display';
-import { SOS_REFRESH_SECONDS, sosRaisedBy, type SosAlert } from '@/lib/sos';
+import { useLiveRefresh } from '@/lib/live';
+import {
+  SOS_FALLBACK_POLL_SECONDS,
+  SOS_PAGE_DESCRIPTION,
+  sosRaisedBy,
+  type SosAlert,
+} from '@/lib/sos';
 
 const failed = (fallback: string) => (err: unknown) =>
   showToast({ tone: 'danger', message: (err as Error)?.message || fallback });
@@ -37,8 +43,9 @@ export default function SosPage() {
   const query = useQuery({
     queryKey: ['active-sos'],
     queryFn: () => api.get<SosAlert[]>('/sos/active'),
-    refetchInterval: SOS_REFRESH_SECONDS * 1000,
+    refetchInterval: SOS_FALLBACK_POLL_SECONDS * 1000,
   });
+  useLiveRefresh('sos:new', ['active-sos']);
   const alerts = query.data ?? [];
   const refresh = () => qc.invalidateQueries({ queryKey: ['active-sos'] });
 
@@ -70,7 +77,7 @@ export default function SosPage() {
     <div className="flex flex-col gap-6 p-5 lg:px-8 lg:py-6">
       <PageHeader
         title="SOS alerts"
-        description={`When someone presses SOS, every admin, building admin and staff member is alerted. This page checks for new alerts every ${SOS_REFRESH_SECONDS} seconds.`}
+        description={SOS_PAGE_DESCRIPTION}
         actions={
           <span aria-live="polite">
             {alerts.length > 0 ? (

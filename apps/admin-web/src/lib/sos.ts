@@ -9,12 +9,20 @@ import { flatLabel, humanizeEnum } from '@/lib/display';
  */
 
 /**
- * How often the page asks for new alerts. The backend's `sos` throttler
- * allows 5 requests a minute; 10 s polling hit 429 in under a minute. 15 s
- * leaves room for an acknowledge or resolve. The page's copy reads this too,
- * so it can no longer promise a refresh it does not do.
+ * New and changed alerts arrive on the realtime connection (`sos:new`, see
+ * useLiveRefresh); this poll only covers a dropped connection. The backend's
+ * `sos` throttler allows 5 requests a minute — 10 s polling hit 429 in under
+ * a minute — so a minute leaves the bucket for acknowledging and resolving.
  */
-export const SOS_REFRESH_SECONDS = 15;
+export const SOS_FALLBACK_POLL_SECONDS = 60;
+
+const FALLBACK_PERIOD =
+  SOS_FALLBACK_POLL_SECONDS === 60 ? 'minute' : `${SOS_FALLBACK_POLL_SECONDS} seconds`;
+
+/** The page's description, from the same constant, so it cannot over-promise. */
+export const SOS_PAGE_DESCRIPTION =
+  'When someone presses SOS, every admin, building admin and staff member is alerted. ' +
+  `A new alert appears here as soon as it is raised, and the page checks again every ${FALLBACK_PERIOD} in case it missed one.`;
 
 export type SosAlert = {
   id: string;

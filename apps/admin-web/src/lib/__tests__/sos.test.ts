@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  SOS_REFRESH_SECONDS,
+  SOS_FALLBACK_POLL_SECONDS,
+  SOS_PAGE_DESCRIPTION,
   broadcastPreview,
   broadcastSeverityView,
   canAddRecipient,
@@ -31,12 +32,21 @@ const alert = (over: Partial<SosAlert> = {}): SosAlert => ({
   ...over,
 });
 
-describe('SOS_REFRESH_SECONDS', () => {
+describe('SOS_FALLBACK_POLL_SECONDS', () => {
+  // New alerts arrive on the realtime connection (`sos:new`); the poll only
+  // covers a dropped connection. It once ran every 10 s and hit the sos
+  // throttler's 429 in under a minute; a minute leaves the bucket (5/min)
+  // nearly free for acknowledging and resolving.
+  it('is a minute, well inside the sos throttler bucket', () => {
+    expect(SOS_FALLBACK_POLL_SECONDS).toBe(60);
+    expect(60 / SOS_FALLBACK_POLL_SECONDS).toBeLessThan(5);
+  });
+
   // The page told admins "every 10 seconds" while polling every 15; the copy
-  // and the interval now read the same constant.
-  it('is 15 seconds, inside the sos throttler bucket (5/min)', () => {
-    expect(SOS_REFRESH_SECONDS).toBe(15);
-    expect(60 / SOS_REFRESH_SECONDS).toBeLessThan(5);
+  // reads the same constant, so it cannot promise a refresh it does not do.
+  it('is what the page says', () => {
+    expect(SOS_PAGE_DESCRIPTION).toContain('appears here as soon as it is raised');
+    expect(SOS_PAGE_DESCRIPTION).toContain('every minute');
   });
 });
 
