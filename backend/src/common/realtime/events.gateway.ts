@@ -56,8 +56,11 @@ export class EventsGateway implements OnGatewayInit, OnGatewayConnection, OnGate
    * each staff chat group `staff:msg:<groupId>`. Nothing joined those, so
    * every visitor-arrival, task-assigned and chat event went nowhere.
    *
-   * Returns null for anyone who must not have a live connection (unknown,
-   * deactivated or suspended users, or a society that isn't active).
+   * Returns null for anyone who must not have a live connection: unknown,
+   * any account that is not ACTIVE (waiting for approval, turned away,
+   * deactivated or suspended — the API refuses the same people), or a society
+   * that isn't active. The apps retry with backoff, so an approved resident is
+   * connected within a minute of approval.
    */
   async roomsFor(
     userId: string,
@@ -73,7 +76,9 @@ export class EventsGateway implements OnGatewayInit, OnGatewayConnection, OnGate
         staffMember: { select: { id: true, deletedAt: true } },
       },
     });
-    if (!user || user.status === 'SUSPENDED' || user.status === 'INACTIVE') return null;
+    // ACTIVE only. PENDING and REJECTED were let in, into `society:<sid>` and
+    // its announcements, though ActiveUserGuard refuses them every API route.
+    if (!user || user.status !== 'ACTIVE') return null;
     if (user.role !== 'SUPER_ADMIN' && user.society?.status !== 'ACTIVE') return null;
 
     const sid = user.societyId;

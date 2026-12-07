@@ -99,6 +99,11 @@ describe('EventsGateway.roomsFor', () => {
   it.each([
     [null],
     [{ status: 'INACTIVE', role: 'STAFF', societyId: 's1', society: { status: 'ACTIVE' } }],
+    // Not approved yet, or turned away: the API refuses them (ActiveUserGuard),
+    // so must the society's live room — it carries its announcements.
+    [{ status: 'PENDING', role: 'RESIDENT', societyId: 's1', society: { status: 'ACTIVE' } }],
+    [{ status: 'REJECTED', role: 'RESIDENT', societyId: 's1', society: { status: 'ACTIVE' } }],
+    [{ status: 'SUSPENDED', role: 'ADMIN', societyId: 's1', society: { status: 'ACTIVE' } }],
     [{ status: 'ACTIVE', role: 'STAFF', societyId: 's1', society: { status: 'SUSPENDED' } }],
   ])('refuses a connection for %j', async (user) => {
     await expect(gateway(user).roomsFor('u1')).resolves.toBeNull();
