@@ -7,13 +7,17 @@ import { toast } from 'sonner';
 import { Button, Dialog, TextField, useConfirm } from '@marzi/ui-web';
 
 import { api } from '@/lib/api';
-import { societyActions, type SocietyAction } from '@/lib/societies';
+import {
+  restoreOutcome,
+  societyActions,
+  type RestoreResult,
+  type SocietyAction,
+} from '@/lib/societies';
 
 type Society = { id: string; name: string; status: string };
 
-const DONE: Record<SocietyAction, (name: string) => string> = {
+const DONE: Record<Exclude<SocietyAction, 'restore'>, (name: string) => string> = {
   archive: (n) => `${n} is archived.`,
-  restore: (n) => `${n} is restored.`,
   resume: (n) => `${n} is resumed. Sign-in is open again.`,
   suspend: (n) => `${n} is suspended. Nobody there can sign in until it is resumed.`,
 };
@@ -37,13 +41,19 @@ export function SocietyStatusActions({ society }: { society: Society }) {
         return api.patch(`${path}/suspend`, { reason: reason.trim() || undefined });
       return api.patch(`${path}/${action}`, {});
     },
-    onSuccess: (_data, action) => {
+    onSuccess: (data, action) => {
       void qc.invalidateQueries({ queryKey: ['admin-societies'] });
       void qc.invalidateQueries({ queryKey: ['society-detail', society.id] });
       void qc.invalidateQueries({ queryKey: ['platform-stats'] });
       setSuspending(false);
       setReason('');
-      toast.success(DONE[action](society.name));
+      if (action !== 'restore') {
+        toast.success(DONE[action](society.name));
+        return;
+      }
+      const outcome = restoreOutcome(society.name, (data ?? { restored: true }) as RestoreResult);
+      if (outcome.tone === 'warning') toast.warning(outcome.message, { duration: 12_000 });
+      else toast.success(outcome.message);
     },
     onError: (err: Error) => toast.error(err.message || 'Not done. Please try again.'),
   });
@@ -52,7 +62,7 @@ export function SocietyStatusActions({ society }: { society: Society }) {
   const archive = async () => {
     const ok = await confirm({
       title: `Archive ${society.name}?`,
-      body: 'Nobody there can sign in, and it leaves the society list, until it is restored.',
+      body: 'Everyone there is signed out and their accounts are switched off. Restoring it switches back on the people who are active now.',
       confirmLabel: 'Archive',
       destructive: true,
     });

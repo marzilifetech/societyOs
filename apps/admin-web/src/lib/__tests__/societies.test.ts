@@ -16,6 +16,7 @@ import {
   createSocietyPayload,
   csvRowCount,
   firstAdminErrors,
+  restoreOutcome,
   societiesPath,
   societyActions,
   societyErrors,
@@ -213,6 +214,31 @@ describe('firstAdminErrors', () => {
       name: expect.any(String),
       phone: expect.any(String),
       email: expect.any(String),
+    });
+  });
+});
+
+describe('restoreOutcome', () => {
+  it('says how many people can sign in again', () => {
+    expect(
+      restoreOutcome('Sunrise', { restored: true, reactivated: 2, accountsRestored: true }),
+    ).toEqual({
+      tone: 'success',
+      message: 'Sunrise is restored. 2 people can sign in again.',
+    });
+    expect(
+      restoreOutcome('Sunrise', { restored: true, reactivated: 1, accountsRestored: true }).message,
+    ).toBe('Sunrise is restored. 1 person can sign in again.');
+  });
+
+  it('warns when nobody could be switched back on', () => {
+    expect(
+      restoreOutcome('Sunrise', { restored: true, reactivated: 0, accountsRestored: false }),
+    ).toEqual({ tone: 'warning', message: expect.stringContaining('still switched off') });
+    // An API from before the change, with no counts: no claim either way.
+    expect(restoreOutcome('Sunrise', { restored: true })).toEqual({
+      tone: 'success',
+      message: 'Sunrise is restored.',
     });
   });
 });

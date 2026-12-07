@@ -46,6 +46,29 @@ export function societyActions(status: string): SocietyAction[] {
   return ACTIONS[status] ?? [];
 }
 
+/** What PATCH /admin/societies/:id/restore returns. */
+export type RestoreResult = { restored: boolean; reactivated?: number; accountsRestored?: boolean };
+
+/**
+ * Archiving switches every account off; restoring switches back on those who
+ * were active then. For a society archived before that list was kept, nobody
+ * is switched on, and the admin has to be told rather than left guessing.
+ */
+export function restoreOutcome(
+  name: string,
+  r: RestoreResult,
+): { tone: 'success' | 'warning'; message: string } {
+  if (r.accountsRestored === false) {
+    return {
+      tone: 'warning',
+      message: `${name} is restored, but everyone's account is still switched off: there is no record of who was active when it was archived. Switch people back on from Residents and Staff.`,
+    };
+  }
+  if (!r.reactivated) return { tone: 'success', message: `${name} is restored.` };
+  const people = r.reactivated === 1 ? '1 person' : `${r.reactivated} people`;
+  return { tone: 'success', message: `${name} is restored. ${people} can sign in again.` };
+}
+
 export type SocietyForm = {
   name: string;
   shortCode: string;
