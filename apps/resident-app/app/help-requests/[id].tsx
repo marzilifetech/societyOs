@@ -35,6 +35,7 @@ import {
   isConciergeCancelled,
   isConciergeCompleted,
 } from '../../src/utils/concierge';
+import { lastUpdatedLabel } from '../../src/utils/last-updated';
 
 type HelpRequest = {
   id: string;
@@ -44,6 +45,7 @@ type HelpRequest = {
   urgency?: string;
   status: string;
   createdAt: string;
+  updatedAt?: string | null;
   preferredTime?: string;
   staffName?: string;
   /** Prisma Decimal — a string when set. */
@@ -109,6 +111,7 @@ export default function TrackRequestScreen() {
 
   const label = request.category ?? conciergeTypeLabel(request.type);
   const status = conciergeStatus(request.status);
+  const lastUpdated = lastUpdatedLabel(request.createdAt, request.updatedAt);
   const completed = isConciergeCompleted(request.status);
   const cancelled = isConciergeCancelled(request.status);
   const rating = Number(request.rating) || 0;
@@ -159,6 +162,7 @@ export default function TrackRequestScreen() {
           <Text variant="headline">Details</Text>
           <DetailRow label="Status" value={status.label} />
           <DetailRow label="Requested on" value={fmtDate(request.createdAt)} />
+          {lastUpdated ? <DetailRow label="Last updated" value={lastUpdated} /> : null}
           <DetailRow label="Preferred time" value={request.preferredTime ?? 'Not specified'} />
           <DetailRow label="Staff" value={request.staffName ?? 'Not assigned yet'} />
           {request.description ? <DetailRow label="Details" value={request.description} /> : null}
