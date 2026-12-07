@@ -11,7 +11,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView, type WebViewMessageEvent, type WebViewNavigation } from 'react-native-webview';
 
-import { palette } from '@marzi/tokens/native';
+import { Button, ErrorState, useDesignSystem } from '@marzi/ui-native';
 
 import { isCareCloseMessage } from '@/lib/care-portal';
 import { CARE_PORTAL_ENABLED } from '@/lib/features';
@@ -26,15 +26,21 @@ import { CARE_PORTAL_ENABLED } from '@/lib/features';
  */
 export default function PlusScreen() {
   // Gated off on iOS (App Review) — any deep link lands on Home. See src/lib/features.ts.
-  if (!CARE_PORTAL_ENABLED) return <Redirect href={'/(tabs)' as any} />;
+  if (!CARE_PORTAL_ENABLED) return <Redirect href="/(tabs)" />;
   return <PlusWebView />;
 }
 
 function PlusWebView() {
   const { url } = useLocalSearchParams<{ url?: string }>();
   const insets = useSafeAreaInsets();
+  const ds = useDesignSystem();
   const webRef = useRef<WebView>(null);
   const [loading, setLoading] = useState(true);
+  // A page that would not load is said in the app's words, with a way out:
+  // the WebView's own error page has none, and iOS has no back button.
+  const [failed, setFailed] = useState(false);
+  // Bumped by "Try again" so the WebView mounts afresh and loads the page again.
+  const [attempt, setAttempt] = useState(0);
   const canGoBack = useRef(false);
 
   const target =
@@ -46,7 +52,7 @@ function PlusWebView() {
   useEffect(() => {
     const t = setTimeout(() => setLoading(false), 3500);
     return () => clearTimeout(t);
-  }, []);
+  }, [attempt]);
 
   // Android hardware back: navigate within the WebView first, else leave.
   useEffect(() => {
@@ -65,57 +71,99 @@ function PlusWebView() {
     canGoBack.current = navState.canGoBack;
   }, []);
 
-  // The portal's "Home" button (and "Back to the app" on its sign-in screens)
-  // posts a close message. The portal is only opened from the Home tab, so
-  // popping this screen lands there; replace covers a cold deep link.
-  const onMessage = useCallback((event: WebViewMessageEvent) => {
-    const { data, url: fromUrl } = event.nativeEvent;
-    if (!isCareCloseMessage(data, fromUrl)) return;
+  // The portal is only opened from the Home tab, so popping this screen lands
+  // there; replace covers a cold deep link.
+  const leave = useCallback(() => {
     if (router.canGoBack()) router.back();
     else router.replace('/(tabs)');
   }, []);
 
+  // The portal's "Home" button (and "Back to the app" on its sign-in screens)
+  // posts a close message.
+  const onMessage = useCallback(
+    (event: WebViewMessageEvent) => {
+      const { data, url: fromUrl } = event.nativeEvent;
+      if (isCareCloseMessage(data, fromUrl)) leave();
+    },
+    [leave],
+  );
+
+  const retry = () => {
+    setFailed(false);
+    setLoading(true);
+    canGoBack.current = false;
+    setAttempt((n) => n + 1);
+  };
+
   return (
     // Pad by the safe-area insets so the WebView's own sticky header sits BELOW
     // the status bar (the app is edge-to-edge, so without this the web header
-    // renders under the clock/battery and is unreadable). The white padding
-    // strips merge seamlessly with the portal's white header + bottom nav, so it
+    // renders under the clock/battery and is unreadable). The canvas-coloured
+    // padding strips merge with the portal's own header + bottom nav, so it
     // reads as one continuous app surface — matching the native screens.
-    <View style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+    <View
+      style={[
+        styles.container,
+        {
+          backgroundColor: ds.colors.background,
+          paddingTop: insets.top,
+          paddingBottom: insets.bottom,
+        },
+      ]}
+    >
       <Stack.Screen options={{ headerShown: false, animation: 'slide_from_right' }} />
       {/* Dark icons on the white strip, exactly like the app's other screens. */}
       <StatusBar barStyle="dark-content" translucent backgroundColor="transparent" />
-      <WebView
-        ref={webRef}
-        source={{ uri: target }}
-        originWhitelist={['*']}
-        // Session lives in localStorage (care-auth) — must persist.
-        domStorageEnabled
-        javaScriptEnabled
-        // Camera + gallery for records upload. CAMERA permission is declared in
-        // app config; react-native-webview wires the Android file chooser +
-        // camera intent so <input type="file"> can capture a photo in-place.
-        allowsInlineMediaPlayback
-        mediaPlaybackRequiresUserAction={false}
-        allowFileAccess
-        allowsFullscreenVideo
-        setSupportMultipleWindows={false}
-        onNavigationStateChange={onNav}
-        // Also what injects window.ReactNativeWebView, which the portal checks
-        // before it offers a way back to the app.
-        onMessage={onMessage}
-        onLoadEnd={() => setLoading(false)}
-        onLoadProgress={({ nativeEvent }) => {
-          if (nativeEvent.progress >= 0.7) setLoading(false);
-        }}
-        // If the WebView content process dies (memory), reload rather than blank.
-        onContentProcessDidTerminate={() => webRef.current?.reload()}
-        style={styles.web}
-      />
+      {failed ? (
+        <View style={[styles.failed, { padding: ds.sizes.screenPadding }]}>
+          <ErrorState
+            title="Marzi Care did not open"
+            body="Check your internet connection, then try again."
+            onRetry={retry}
+          />
+          <Button tone="outline" icon="home-outline" onPress={leave}>
+            Back to Home
+          </Button>
+        </View>
+      ) : (
+        <WebView
+          key={attempt}
+          ref={webRef}
+          source={{ uri: target }}
+          originWhitelist={['*']}
+          // Session lives in localStorage (care-auth) — must persist.
+          domStorageEnabled
+          javaScriptEnabled
+          // Camera + gallery for records upload. CAMERA permission is declared in
+          // app config; react-native-webview wires the Android file chooser +
+          // camera intent so <input type="file"> can capture a photo in-place.
+          allowsInlineMediaPlayback
+          mediaPlaybackRequiresUserAction={false}
+          allowFileAccess
+          allowsFullscreenVideo
+          setSupportMultipleWindows={false}
+          onNavigationStateChange={onNav}
+          // Also what injects window.ReactNativeWebView, which the portal checks
+          // before it offers a way back to the app.
+          onMessage={onMessage}
+          onLoadEnd={() => setLoading(false)}
+          onLoadProgress={({ nativeEvent }) => {
+            if (nativeEvent.progress >= 0.7) setLoading(false);
+          }}
+          // If the WebView content process dies (memory), reload rather than blank.
+          onContentProcessDidTerminate={() => webRef.current?.reload()}
+          onError={() => setFailed(true)}
+          // The portal's own 4xx pages explain themselves; a 5xx means it is down.
+          onHttpError={({ nativeEvent }) => {
+            if (nativeEvent.statusCode >= 500) setFailed(true);
+          }}
+          style={[styles.web, { backgroundColor: ds.colors.background }]}
+        />
+      )}
 
-      {loading && (
-        <View style={styles.loader} pointerEvents="none">
-          <ActivityIndicator size="large" color={palette['primary-ink']} />
+      {loading && !failed && (
+        <View style={[styles.loader, { backgroundColor: ds.colors.card }]} pointerEvents="none">
+          <ActivityIndicator size="large" color={ds.colors['primary-ink']} />
         </View>
       )}
       {/* No floating close overlay: an overlay button collided with the web
@@ -126,15 +174,16 @@ function PlusWebView() {
   );
 }
 
+// Colours come from the design system at render: the canvas, so the
+// safe-area strips blend into the portal's own header and bottom nav rather
+// than showing a maroon band.
 const styles = StyleSheet.create({
-  // White so the safe-area padding strips blend into the portal's white header
-  // and bottom nav rather than showing a maroon band.
-  container: { flex: 1, backgroundColor: palette.background },
-  web: { flex: 1, backgroundColor: '#F7F7FB' },
+  container: { flex: 1 },
+  web: { flex: 1 },
+  failed: { flex: 1, justifyContent: 'center', gap: 12 },
   loader: {
     ...StyleSheet.absoluteFillObject,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: palette.card,
   },
 });
