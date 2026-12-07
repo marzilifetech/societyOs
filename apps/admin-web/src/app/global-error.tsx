@@ -3,6 +3,15 @@
 import * as Sentry from '@sentry/nextjs';
 import { useEffect } from 'react';
 
+import '@marzi/tokens/css';
+import './globals.css';
+
+import { ErrorScreen } from '@/components/ui/ErrorScreen';
+
+/**
+ * Replaces the root layout when it is what crashed, so it brings its own
+ * <html>, and the token and Tailwind CSS the layout would have loaded.
+ */
 export default function GlobalError({
   error,
   reset,
@@ -17,35 +26,7 @@ export default function GlobalError({
   return (
     <html lang="en">
       <body>
-        <div
-          style={{
-            minHeight: '100vh',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: 24,
-            fontFamily: 'system-ui, sans-serif',
-          }}
-        >
-          <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 8 }}>Application error</h1>
-          <p style={{ color: '#666', marginBottom: 16 }}>
-            A critical error occurred. Please try reloading.
-          </p>
-          <button
-            onClick={() => reset()}
-            style={{
-              background: '#2563EB',
-              color: 'white',
-              borderRadius: 8,
-              padding: '8px 24px',
-              border: 'none',
-              fontWeight: 600,
-            }}
-          >
-            Reload
-          </button>
-        </div>
+        <ErrorScreen error={error} onRetry={reset} />
       </body>
     </html>
   );
