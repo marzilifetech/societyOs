@@ -1,6 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 
 import { requireOwnedById } from '../../common/tenancy/require-owned.util';
+import { istDayBounds } from '../../common/utils/ist-time.util';
 import { PrismaService } from '../../prisma/prisma.service';
 
 @Injectable()
@@ -103,14 +105,10 @@ export class SecurityService {
   }
 
   async getRounds(societyId: string, date?: string) {
-    const where: any = { societyId };
-    if (date) {
-      const d = new Date(date);
-      d.setHours(0, 0, 0, 0);
-      const end = new Date(d);
-      end.setHours(23, 59, 59, 999);
-      where.startedAt = { gte: d, lte: end };
-    }
+    const where: Prisma.SecurityRoundWhereInput = { societyId };
+    // The day in India; setHours() ran on the server's UTC clock.
+    const day = date ? istDayBounds(date) : null;
+    if (day) where.startedAt = day;
     return this.prisma.securityRound.findMany({
       where,
       // The guard's name and role only — not their whole user record.

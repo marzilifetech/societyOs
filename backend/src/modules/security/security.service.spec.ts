@@ -51,3 +51,25 @@ it('rounds carry the guard’s name and designation, not their whole user record
     }),
   );
 });
+
+it('a day of rounds is the day in India, not on the server’s UTC clock', async () => {
+  // setHours() on a UTC server put a round walked at 02:00 IST on the day
+  // before, and dropped the last 5½ hours of the evening.
+  const prisma = { securityRound: { findMany: jest.fn().mockResolvedValue([]) } };
+  await new SecurityService(prisma as any).getRounds('society-1', '2026-12-07');
+
+  expect(prisma.securityRound.findMany.mock.calls[0][0].where).toEqual({
+    societyId: 'society-1',
+    startedAt: {
+      gte: new Date('2026-12-06T18:30:00.000Z'),
+      lt: new Date('2026-12-07T18:30:00.000Z'),
+    },
+  });
+});
+
+it('a date that is not a calendar day filters nothing rather than throwing', async () => {
+  const prisma = { securityRound: { findMany: jest.fn().mockResolvedValue([]) } };
+  await new SecurityService(prisma as any).getRounds('society-1', 'not-a-day');
+
+  expect(prisma.securityRound.findMany.mock.calls[0][0].where).toEqual({ societyId: 'society-1' });
+});
