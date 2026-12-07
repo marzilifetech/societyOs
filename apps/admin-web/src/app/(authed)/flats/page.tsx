@@ -1,15 +1,45 @@
 'use client';
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Upload, Download, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Building2, Download, Plus, Upload } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
-import { ErrorState } from '@/components/ui/ErrorState';
-import { api, downloadAdminFile } from '@/lib/api';
-import { cn } from '@/lib/cn';
-import { plural } from '@/lib/display';
+import { resolveAsyncState } from '@marzi/ui-core';
+import {
+  AsyncState,
+  Button,
+  ChipGroup,
+  DataTable,
+  Dialog,
+  PageHeader,
+  Skeleton,
+  StatusChip,
+  Text,
+  TextField,
+  useConfirm,
+  type DataColumn,
+} from '@marzi/ui-web';
 
+import { ImportCsvDialog } from '@/components/admin/ImportCsvDialog';
+import { api, downloadAdminFile } from '@/lib/api';
+import { plural } from '@/lib/display';
+import {
+  areaLabel,
+  EMPTY_FLAT,
+  flatErrors,
+  flatFormFrom,
+  flatImportOutcome,
+  flatImportSummary,
+  flatPayload,
+  floorLabel,
+  totalFlats,
+  type FlatForm,
+  type FlatImportPreview,
+  type FlatImportResult,
+} from '@/lib/flats';
+
+/** As GET /admin/flats returns it. */
 type FlatRow = {
   id: string;
   block: string;
@@ -22,288 +52,310 @@ type FlatRow = {
 
 type BlockRow = { block: string; flatCount: number; occupiedCount: number };
 
-export default function FlatsPage() {
+const ALL = '__all__';
+
+const flatName = (f: { block: string; number: string }) => `${f.block}-${f.number}`;
+
+/** `flat` set: editing it. Unset: adding one. */
+function FlatDialog({ flat, onClose }: { flat?: FlatRow; onClose: () => void }) {
   const qc = useQueryClient();
-  const [blockFilter, setBlockFilter] = useState('');
-  const [search, setSearch] = useState('');
-  const [showAdd, setShowAdd] = useState(false);
-  const [showImport, setShowImport] = useState(false);
-  const [importCsv, setImportCsv] = useState('');
-  const [preview, setPreview] = useState<any>(null);
-  const [form, setForm] = useState({ block: '', floor: '1', number: '', areaSqft: '' });
+  const [form, setForm] = useState<FlatForm>(flat ? flatFormFrom(flat) : EMPTY_FLAT);
+  const [tried, setTried] = useState(false);
+  const errors = flatErrors(form);
+  const set = (patch: Partial<FlatForm>) => setForm((f) => ({ ...f, ...patch }));
+  const shown = (e?: string) => (tried ? e : undefined);
 
-  const queryParams = new URLSearchParams();
-  if (blockFilter) queryParams.set('block', blockFilter);
-  if (search) queryParams.set('search', search);
-
-  const {
-    data: flats = [],
-    isLoading,
-    isError,
-    refetch,
-  } = useQuery({
-    queryKey: ['admin-flats', blockFilter, search],
-    queryFn: () => api.get<FlatRow[]>(`/admin/flats?${queryParams.toString()}`),
+  const save = useMutation({
+    mutationFn: () =>
+      flat
+        ? api.patch(`/admin/flats/${flat.id}`, flatPayload(form, { editing: true }))
+        : api.post('/admin/flats', flatPayload(form)),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['admin-flats'] });
+      void qc.invalidateQueries({ queryKey: ['admin-blocks'] });
+      toast.success(flat ? 'Flat saved.' : `Flat ${flatName(flatPayload(form))} added.`);
+      onClose();
+    },
+    onError: (err: Error) => toast.error(err.message || 'Not saved. Please try again.'),
   });
 
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      size="md"
+      title={flat ? `Edit flat ${flatName(flat)}` : 'Add a flat'}
+      description={
+        flat?.occupied
+          ? `${plural(flat.residentCount, 'resident')} live here; they move with the flat.`
+          : 'Residents can be added to it once it exists.'
+      }
+      footer={
+        <>
+          <Button tone="ghost" onPress={onClose}>
+            Cancel
+          </Button>
+          <Button
+            loading={save.isPending}
+            onPress={() => {
+              setTried(true);
+              if (Object.keys(errors).length === 0) save.mutate();
+            }}
+          >
+            {flat ? 'Save' : 'Add flat'}
+          </Button>
+        </>
+      }
+    >
+      <div className="grid gap-5 sm:grid-cols-2">
+        <TextField
+          label="Block"
+          value={form.block}
+          onChangeText={(block) => set({ block })}
+          placeholder="A"
+          maxLength={20}
+          error={shown(errors.block)}
+        />
+        <TextField
+          label="Flat number"
+          value={form.number}
+          onChangeText={(number) => set({ number })}
+          placeholder="304"
+          maxLength={20}
+          error={shown(errors.number)}
+        />
+        <TextField
+          label="Floor"
+          keyboardType="number-pad"
+          value={form.floor}
+          onChangeText={(floor) => set({ floor })}
+          placeholder="3"
+          hint="0 for the ground floor, -1 for a basement."
+          error={shown(errors.floor)}
+        />
+        <TextField
+          label="Area in sq ft (optional)"
+          keyboardType="number-pad"
+          value={form.areaSqft}
+          onChangeText={(areaSqft) => set({ areaSqft })}
+          placeholder="1250"
+          error={shown(errors.areaSqft)}
+        />
+      </div>
+    </Dialog>
+  );
+}
+
+export default function FlatsPage() {
+  const qc = useQueryClient();
+  const [confirm, confirmDialog] = useConfirm();
+  const [block, setBlock] = useState(ALL);
+  const [search, setSearch] = useState('');
+  const [query, setQuery] = useState('');
+  const [editing, setEditing] = useState<FlatRow | 'new' | null>(null);
+  const [importing, setImporting] = useState(false);
+
+  // Search when typing pauses, not on every key: each is a request.
+  useEffect(() => {
+    const t = setTimeout(() => setQuery(search.trim()), 300);
+    return () => clearTimeout(t);
+  }, [search]);
+
+  const params = new URLSearchParams();
+  if (block !== ALL) params.set('block', block);
+  if (query) params.set('search', query);
+  const flatsQuery = useQuery({
+    queryKey: ['admin-flats', block, query],
+    queryFn: () => api.get<FlatRow[]>(`/admin/flats?${params.toString()}`),
+  });
+  const flats = flatsQuery.data ?? [];
   const { data: blocks = [] } = useQuery({
     queryKey: ['admin-blocks'],
     queryFn: () => api.get<BlockRow[]>('/admin/blocks'),
   });
+  const filtered = block !== ALL || query !== '';
 
-  const createMutation = useMutation({
-    mutationFn: () =>
-      api.post('/admin/flats', {
-        block: form.block.trim(),
-        floor: parseInt(form.floor, 10),
-        number: form.number.trim(),
-        areaSqft: form.areaSqft ? parseFloat(form.areaSqft) : undefined,
-      }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['admin-flats'] });
-      qc.invalidateQueries({ queryKey: ['admin-blocks'] });
-      setShowAdd(false);
-      setForm({ block: '', floor: '1', number: '', areaSqft: '' });
-      toast.success('Flat added');
-    },
-    onError: (err: Error) => toast.error(err.message),
-  });
-
-  const deleteMutation = useMutation({
-    mutationFn: (id: string) => api.delete(`/admin/flats/${id}`),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['admin-flats'] });
-      qc.invalidateQueries({ queryKey: ['admin-blocks'] });
-      toast.success('Flat deleted');
-    },
-    onError: (err: Error) => toast.error(err.message),
-  });
-
-  const previewMutation = useMutation({
-    mutationFn: (csv: string) => api.post('/admin/flats/import/preview', { csv }),
-    onSuccess: (data) => setPreview(data),
-    onError: (err: Error) => toast.error(err.message),
-  });
-
-  const importMutation = useMutation({
-    mutationFn: (csv: string) =>
-      api.post<{ created: number; skipped: number; errors: { row: number; reason: string }[] }>(
-        '/admin/flats/import',
-        { csv },
-      ),
-    onSuccess: (data) => {
-      qc.invalidateQueries({ queryKey: ['admin-flats'] });
-      qc.invalidateQueries({ queryKey: ['admin-blocks'] });
-      setShowImport(false);
-      setImportCsv('');
-      setPreview(null);
-      toast.success(`Imported ${plural(data.created, 'flat')} (${data.skipped} skipped)`);
-    },
-    onError: (err: Error) => toast.error(err.message),
-  });
-
-  const onFile = (file: File) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const csv = String(reader.result ?? '');
-      setImportCsv(csv);
-      previewMutation.mutate(csv);
-    };
-    reader.readAsText(file);
+  const refresh = () => {
+    void qc.invalidateQueries({ queryKey: ['admin-flats'] });
+    void qc.invalidateQueries({ queryKey: ['admin-blocks'] });
   };
 
-  return (
-    <div className="p-5 lg:px-8 lg:py-6">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Flats & Blocks</h1>
-          <p className="mt-1 text-sm text-gray-500">Manage society structure</p>
-        </div>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={() =>
-              downloadAdminFile('/admin/flats/import/template', 'flats-import-template.csv').catch(
-                (e: Error) => toast.error(e.message),
-              )
-            }
-            className="inline-flex items-center gap-1 rounded-xl border border-gray-200 px-3 py-2 text-sm"
-          >
-            <Download className="h-4 w-4" /> Template
-          </button>
-          <button
-            onClick={() => setShowImport(true)}
-            className="inline-flex items-center gap-1 rounded-xl border border-gray-200 px-3 py-2 text-sm"
-          >
-            <Upload className="h-4 w-4" /> Import CSV
-          </button>
-          <button
-            onClick={() => setShowAdd(true)}
-            className="inline-flex items-center gap-1 rounded-xl bg-primary-500 px-3 py-2 text-sm font-semibold text-white"
-          >
-            <Plus className="h-4 w-4" /> Add Flat
-          </button>
-        </div>
-      </div>
+  const remove = useMutation({
+    mutationFn: (id: string) => api.delete(`/admin/flats/${id}`),
+    onSuccess: () => {
+      refresh();
+      toast.success('Flat deleted.');
+    },
+    onError: (err: Error) => toast.error(err.message || 'Not deleted. Please try again.'),
+  });
 
-      <div className="mb-4 flex flex-wrap gap-2">
-        <button
-          onClick={() => setBlockFilter('')}
-          className={cn(
-            'rounded-full border px-3 py-1 text-xs',
-            !blockFilter ? 'border-primary-200 bg-primary-50 text-primary-700' : 'border-gray-200',
-          )}
-        >
-          All ({flats.length})
-        </button>
-        {blocks.map((b) => (
-          <button
-            key={b.block}
-            onClick={() => setBlockFilter(b.block)}
-            className={cn(
-              'rounded-full border px-3 py-1 text-xs',
-              blockFilter === b.block
-                ? 'border-primary-200 bg-primary-50 text-primary-700'
-                : 'border-gray-200',
-            )}
+  const askRemove = async (f: FlatRow) => {
+    const ok = await confirm({
+      title: `Delete flat ${flatName(f)}?`,
+      body: 'It is removed from the society. This cannot be undone.',
+      confirmLabel: 'Delete flat',
+      destructive: true,
+    });
+    if (ok) remove.mutate(f.id);
+  };
+
+  const columns: DataColumn<FlatRow>[] = [
+    { key: 'block', header: 'Block', cell: (f) => f.block },
+    { key: 'floor', header: 'Floor', cell: (f) => floorLabel(f.floor) },
+    {
+      key: 'number',
+      header: 'Flat',
+      cell: (f) => <Text variant="bodyStrong">{f.number}</Text>,
+    },
+    { key: 'area', header: 'Area', numeric: true, cell: (f) => areaLabel(f.areaSqft) },
+    {
+      key: 'status',
+      header: 'Who lives here',
+      cell: (f) =>
+        f.occupied ? (
+          <StatusChip tone="success">{plural(f.residentCount, 'resident')}</StatusChip>
+        ) : (
+          <StatusChip tone="neutral">Vacant</StatusChip>
+        ),
+    },
+    {
+      key: 'actions',
+      header: 'Actions',
+      hideHeader: true,
+      cell: (f) => (
+        <div className="flex justify-end gap-2">
+          <Button
+            size="sm"
+            tone="outline"
+            accessibilityLabel={`Edit flat ${flatName(f)}`}
+            onPress={() => setEditing(f)}
           >
-            Block {b.block} ({b.flatCount})
-          </button>
-        ))}
-        <input
+            Edit
+          </Button>
+          {/* A flat with residents can't be deleted: the API refuses, so the
+              button isn't offered. */}
+          {f.occupied ? null : (
+            <Button
+              size="sm"
+              tone="ghost"
+              disabled={remove.isPending}
+              accessibilityLabel={`Delete flat ${flatName(f)}`}
+              onPress={() => void askRemove(f)}
+            >
+              Delete
+            </Button>
+          )}
+        </div>
+      ),
+    },
+  ];
+
+  return (
+    <div className="flex flex-col gap-5 p-5 lg:px-8 lg:py-6">
+      {confirmDialog}
+      <PageHeader
+        title="Flats and blocks"
+        description="Every flat in the society, by block."
+        actions={
+          <>
+            <Button icon={<Plus aria-hidden="true" />} onPress={() => setEditing('new')}>
+              Add a flat
+            </Button>
+            <Button
+              tone="outline"
+              icon={<Upload aria-hidden="true" />}
+              onPress={() => setImporting(true)}
+            >
+              Import CSV
+            </Button>
+            <Button
+              tone="outline"
+              icon={<Download aria-hidden="true" />}
+              onPress={() =>
+                void downloadAdminFile('/admin/flats/export', 'flats.csv').catch((e: Error) =>
+                  toast.error(e.message || 'The download failed. Please try again.'),
+                )
+              }
+            >
+              Export
+            </Button>
+          </>
+        }
+      />
+
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div className="flex flex-col gap-2">
+          <Text variant="label">Block</Text>
+          <ChipGroup<string>
+            accessibilityLabel="Block"
+            value={[block]}
+            onChange={(v) => setBlock(v[0] ?? ALL)}
+            options={[
+              { value: ALL, label: `All (${totalFlats(blocks)})` },
+              ...blocks.map((b) => ({ value: b.block, label: `${b.block} (${b.flatCount})` })),
+            ]}
+          />
+        </div>
+        <TextField
+          label="Find a flat"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search unit…"
-          className="ml-auto rounded-xl border border-gray-200 px-3 py-1.5 text-sm"
+          onChangeText={setSearch}
+          placeholder="Flat number or block"
+          className="lg:w-72"
         />
       </div>
 
-      {isError ? (
-        <ErrorState onRetry={() => refetch()} />
-      ) : isLoading ? (
-        <p className="text-sm text-gray-500">Loading…</p>
-      ) : (
-        <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
-          <table className="w-full text-sm">
-            <thead className="bg-gray-50 text-left text-gray-500">
-              <tr>
-                <th className="px-4 py-3">Block</th>
-                <th className="px-4 py-3">Floor</th>
-                <th className="px-4 py-3">Unit</th>
-                <th className="px-4 py-3">Area</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3" />
-              </tr>
-            </thead>
-            <tbody>
-              {flats.map((f) => (
-                <tr key={f.id} className="border-t border-gray-100">
-                  <td className="px-4 py-3">{f.block}</td>
-                  <td className="px-4 py-3">{f.floor}</td>
-                  <td className="px-4 py-3 font-medium">{f.number}</td>
-                  <td className="px-4 py-3">{f.areaSqft ? `${f.areaSqft} sqft` : '—'}</td>
-                  <td className="px-4 py-3">
-                    {f.occupied ? (
-                      <span className="rounded-full bg-green-50 px-2 py-0.5 text-xs text-green-700">
-                        {f.residentCount} resident(s)
-                      </span>
-                    ) : (
-                      <span className="rounded-full bg-gray-50 px-2 py-0.5 text-xs text-gray-500">
-                        Vacant
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    {!f.occupied && (
-                      <button
-                        onClick={() => deleteMutation.mutate(f.id)}
-                        className="text-red-500 hover:text-red-700"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <AsyncState
+        state={resolveAsyncState(flatsQuery, { isEmpty: () => flats.length === 0 })}
+        loading={<Skeleton height={240} />}
+        onRetry={() => void flatsQuery.refetch()}
+        empty={
+          filtered
+            ? {
+                icon: <Building2 aria-hidden="true" />,
+                title: 'No flats match',
+                body: 'Try another block, or clear the search.',
+              }
+            : {
+                icon: <Building2 aria-hidden="true" />,
+                title: 'No flats yet',
+                body: 'Add them one by one, or all at once from a spreadsheet.',
+                action: { label: 'Import CSV', onPress: () => setImporting(true) },
+              }
+        }
+      >
+        <DataTable
+          caption="Flats"
+          columns={columns}
+          rows={flats}
+          rowKey={(f) => f.id}
+          density="compact"
+        />
+      </AsyncState>
 
-      {showAdd && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
-          <div className="w-full max-w-md space-y-3 rounded-2xl bg-white p-5">
-            <h2 className="font-semibold">Add flat</h2>
-            {(['block', 'floor', 'number', 'areaSqft'] as const).map((f) => (
-              <div key={f}>
-                <label className="text-xs capitalize text-gray-500">
-                  {f === 'areaSqft' ? 'Area (sqft)' : f}
-                </label>
-                <input
-                  className="mt-1 w-full rounded-xl border px-3 py-2 text-sm"
-                  value={form[f]}
-                  onChange={(e) => setForm((p) => ({ ...p, [f]: e.target.value }))}
-                />
-              </div>
-            ))}
-            <div className="flex gap-2 pt-2">
-              <button
-                onClick={() => createMutation.mutate()}
-                className="rounded-xl bg-primary-500 px-4 py-2 text-sm text-white"
-              >
-                Save
-              </button>
-              <button onClick={() => setShowAdd(false)} className="px-4 py-2 text-sm text-gray-500">
-                Cancel
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {showImport && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
-          <div className="w-full max-w-lg space-y-3 rounded-2xl bg-white p-5">
-            <h2 className="font-semibold">Import flats CSV</h2>
-            <input
-              type="file"
-              accept=".csv"
-              onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])}
-            />
-            {preview && (
-              <div className="max-h-40 overflow-y-auto rounded-xl bg-gray-50 p-3 text-xs">
-                <p className="mb-1 font-medium">
-                  Preview: {preview.valid?.length ?? 0} valid,{' '}
-                  {plural(preview.errors?.length ?? 0, 'error')}
-                </p>
-                {preview.errors?.map((e: any) => (
-                  <p key={e.row} className="text-red-600">
-                    Row {e.row}: {e.reason}
-                  </p>
-                ))}
-              </div>
-            )}
-            <div className="flex gap-2">
-              <button
-                disabled={!importCsv || importMutation.isPending}
-                onClick={() => importMutation.mutate(importCsv)}
-                className="rounded-xl bg-primary-500 px-4 py-2 text-sm text-white disabled:opacity-50"
-              >
-                Import
-              </button>
-              <button
-                onClick={() => {
-                  setShowImport(false);
-                  setPreview(null);
-                }}
-                className="px-4 py-2 text-sm text-gray-500"
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {editing ? (
+        <FlatDialog
+          flat={editing === 'new' ? undefined : editing}
+          onClose={() => setEditing(null)}
+        />
+      ) : null}
+      <ImportCsvDialog<FlatImportPreview, FlatImportResult>
+        open={importing}
+        onClose={() => setImporting(false)}
+        onPreview={(csv) => api.post<FlatImportPreview>('/admin/flats/import/preview', { csv })}
+        onImport={async (csv) => {
+          const result = await api.post<FlatImportResult>('/admin/flats/import', { csv });
+          refresh();
+          return result;
+        }}
+        title="Import flats"
+        description="Add many flats at once from a spreadsheet saved as CSV."
+        columns="One row per flat, with these columns: block, floor, number, areaSqft (optional)."
+        template={{ path: '/admin/flats/import/template', filename: 'flats-import-template.csv' }}
+        addLabel={(n) => `Add ${plural(n, 'flat')}`}
+        previewSummary={flatImportSummary}
+        outcome={flatImportOutcome}
+      />
     </div>
   );
 }
