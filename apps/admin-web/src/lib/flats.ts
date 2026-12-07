@@ -4,7 +4,7 @@
  * POST and PATCH /admin/flats take an inline body, which the global
  * ValidationPipe does not check, so this form is the only check there is.
  */
-import { plural } from '@/lib/display';
+import { importOutcome, importSummary, type ImportPreview, type ImportResult } from '@/lib/csv';
 
 export type FlatForm = { block: string; floor: string; number: string; areaSqft: string };
 
@@ -75,28 +75,10 @@ export function totalFlats<B extends { flatCount: number }>(blocks: B[]): number
   return blocks.reduce((sum, b) => sum + b.flatCount, 0);
 }
 
-type RowError = { row: number; reason: string };
-
 /** What POST /admin/flats/import/preview found; `skipped` rows already exist. */
-export type FlatImportPreview = { valid: unknown[]; errors: RowError[]; skipped: number };
-export type FlatImportResult = { created: number; skipped: number; errors: RowError[] };
+export type FlatImportPreview = ImportPreview;
+export type FlatImportResult = ImportResult;
 
-export function flatImportSummary(p: FlatImportPreview): string {
-  const ready = p.valid?.length ?? 0;
-  const problems = p.errors?.length ?? 0;
-  const skipped = p.skipped ?? 0;
-  if (!ready && !problems && !skipped) return 'No flats to add in this file.';
-  const parts = [`${plural(ready, 'flat')} ready to add.`];
-  if (problems)
-    parts.push(`${plural(problems, 'row')} ${problems === 1 ? 'has' : 'have'} a problem.`);
-  if (skipped) parts.push(`${skipped} already exist and will be left as they are.`);
-  return parts.join(' ');
-}
+export const flatImportSummary = (p: FlatImportPreview): string => importSummary(p, 'flat');
 
-export function flatImportOutcome(r: FlatImportResult): string {
-  const parts = [`Added ${plural(r.created, 'flat')}.`];
-  if (r.skipped) parts.push(`${r.skipped} already existed.`);
-  const failed = r.errors?.length ?? 0;
-  if (failed) parts.push(`${plural(failed, 'row')} could not be added.`);
-  return parts.join(' ');
-}
+export const flatImportOutcome = (r: FlatImportResult): string => importOutcome(r, 'flat');

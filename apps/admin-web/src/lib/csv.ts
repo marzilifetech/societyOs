@@ -7,6 +7,8 @@
  * leading apostrophe, so a spreadsheet shows it rather than running it.
  * Numbers are written as they are: -3 is an amount, not a formula.
  */
+import { plural } from '@/lib/display';
+
 export type CsvCell = string | number | null | undefined;
 
 const FORMULA_START = /^[=+\-@\t\r]/;
@@ -30,4 +32,32 @@ export function saveCsv(csv: string, filename: string): void {
   anchor.download = filename;
   anchor.click();
   URL.revokeObjectURL(url);
+}
+
+type RowError = { row: number; reason: string };
+
+/** What an import preview found; `skipped` rows already exist. */
+export type ImportPreview = { valid: unknown[]; errors: RowError[]; skipped: number };
+export type ImportResult = { created: number; skipped: number; errors: RowError[] };
+
+/** "2 flats ready to add. 1 row has a problem. …" */
+export function importSummary(p: ImportPreview, noun: string): string {
+  const ready = p.valid?.length ?? 0;
+  const problems = p.errors?.length ?? 0;
+  const skipped = p.skipped ?? 0;
+  if (!ready && !problems && !skipped) return `No ${noun}s to add in this file.`;
+  const parts = [`${plural(ready, noun)} ready to add.`];
+  if (problems)
+    parts.push(`${plural(problems, 'row')} ${problems === 1 ? 'has' : 'have'} a problem.`);
+  if (skipped) parts.push(`${skipped} already exist and will be left as they are.`);
+  return parts.join(' ');
+}
+
+/** "Added 2 flats. 1 already existed." */
+export function importOutcome(r: ImportResult, noun: string): string {
+  const parts = [`Added ${plural(r.created, noun)}.`];
+  if (r.skipped) parts.push(`${r.skipped} already existed.`);
+  const failed = r.errors?.length ?? 0;
+  if (failed) parts.push(`${plural(failed, 'row')} could not be added.`);
+  return parts.join(' ');
 }
