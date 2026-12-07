@@ -169,16 +169,23 @@ export class VisitorService {
    * The decide() endpoint is idempotent — duplicate taps and multi-device fan-
    * out collapse safely. Best-effort: never blocks visitor creation.
    */
-  private notifyResidentPendingApproval(visitor: PendingApprovalVisitor): void {
-    void this.sendPendingApproval(visitor).catch(() => {
+  private notifyResidentPendingApproval(visitor: PendingApprovalVisitor, societyId: string): void {
+    void this.sendPendingApproval(visitor, societyId).catch(() => {
       /* best-effort; the gate flow must not depend on push delivery */
     });
   }
 
-  private async sendPendingApproval(visitor: PendingApprovalVisitor): Promise<void> {
+  private async sendPendingApproval(
+    visitor: PendingApprovalVisitor,
+    societyId: string,
+  ): Promise<void> {
     if (!visitor.resident) return;
     const userIds = await this.householdUserIds(visitor.resident);
     if (userIds.length === 0) return;
+    // Before the push, which may fail: an open app shows the visitor anyway.
+    this.visitorGateway.emitToHousehold(societyId, userIds, 'visitor:pending', {
+      visitorId: visitor.id,
+    });
 
     const isDelivery = visitor.type === VisitorType.DELIVERY;
     const partner = deliveryPartnerLabel(visitor.deliveryPartner);
@@ -227,6 +234,31 @@ export class VisitorService {
    * asked, so when they were out or their phone was off the guard waited with
    * no answer. The first decision wins: decide() is idempotent.
    */
+  /**
+   * The rest of the household's open apps drop the waiting visitor as soon as
+   * one member decides. Best-effort, like every realtime emission.
+   */
+  private announceDecision(
+    societyId: string,
+    visitor: {
+      id: string;
+      approvalStatus: string;
+      resident?: { userId?: string | null; flatId?: string | null } | null;
+    },
+  ): void {
+    if (!visitor.resident) return;
+    void this.householdUserIds(visitor.resident)
+      .then((userIds) =>
+        this.visitorGateway.emitToHousehold(societyId, userIds, 'visitor:decided', {
+          visitorId: visitor.id,
+          approvalStatus: visitor.approvalStatus,
+        }),
+      )
+      .catch((err) =>
+        this.logger.warn(`decision not announced for ${visitor.id}: ${(err as Error).message}`),
+      );
+  }
+
   private async householdUserIds(resident: {
     userId?: string | null;
     flatId?: string | null;
@@ -463,7 +495,7 @@ export class VisitorService {
       include: { resident: RESIDENT_BRIEF },
     });
 
-    this.notifyResidentPendingApproval(created);
+    this.notifyResidentPendingApproval(created, societyId);
 
     return created;
   }
@@ -791,6 +823,7 @@ export class VisitorService {
         type: visitor.type,
         approvalStatus: visitor.approvalStatus,
       });
+      this.announceDecision(societyId, visitor);
     }
 
     // applied=false => a prior decision already won; we return that decision.
