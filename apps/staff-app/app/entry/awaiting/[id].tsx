@@ -21,6 +21,7 @@ import { flatLabel, unwrapApiEnvelope, type ResidentBrief } from '@societyos/api
 
 import { ErrorCard } from '../../../src/components/ErrorCard';
 import { AppHeader } from '../../../src/components/ui/AppHeader';
+import { useLiveRefresh } from '../../../src/hooks/useLiveRefresh';
 import { api } from '../../../src/lib/api';
 
 type VisitorStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'LEFT_AT_SECURITY';
@@ -35,9 +36,13 @@ type VisitorRow = {
   resident?: ResidentBrief | null;
 };
 
-/** Poll fast at first, slower after 2 min, stop after 15 — the guard can call instead. */
-const FAST_POLL_MS = 2000;
-const SLOW_POLL_MS = 5000;
+/**
+ * The fallback for a dropped realtime connection (the server announces the
+ * answer as `visitor:decided`): every 5 s at first, every 15 s after 2 min,
+ * stop after 15 — the guard can call instead.
+ */
+const FAST_POLL_MS = 5000;
+const SLOW_POLL_MS = 15_000;
 const SLOW_AFTER_MS = 2 * 60_000;
 const STOP_AFTER_MS = 15 * 60_000;
 
@@ -46,12 +51,11 @@ const PHOTO_HEIGHT = 280;
 const goHome = () => router.replace('/(tabs)' as never);
 
 /**
- * After staff submits an Add Entry, we land here and POLL until the resident
- * decides. Push-back from backend would arrive too, but polling guarantees a
- * snappy UI even if the push is delayed or the device is in doze.
- *
- * Polling cadence is aggressive (2s) only while the row is PENDING. As soon
- * as it transitions out we stop polling and render the outcome.
+ * After staff submits an Add Entry, we land here and wait for the resident's
+ * answer. The server announces it to this guard's connection the moment it
+ * lands (`visitor:decided`), and the screen refetches then; a push arrives
+ * too. Polling is only the fallback while the row is PENDING — it was every
+ * 2 s, about 60 requests a visitor, when it was the only way to hear.
  */
 export default function AwaitingDecisionScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -89,6 +93,12 @@ export default function AwaitingDecisionScreen() {
       return waited > SLOW_AFTER_MS ? SLOW_POLL_MS : FAST_POLL_MS;
     },
   });
+  // Listen while there is no answer yet.
+  useLiveRefresh(
+    'visitor:decided',
+    ['visitor-awaiting', id],
+    !visitor || visitor.approvalStatus === 'PENDING',
+  );
 
   // Auto-route back to Home after a final decision lands. Gives the guard a
   // brief moment to read the outcome, then clears the screen — they almost
