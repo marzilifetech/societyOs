@@ -46,10 +46,11 @@ export default [
       // OpenAPI types replace in Phase 3c.
       '@typescript-eslint/no-explicit-any': 'warn',
 
-      // 30. `window.confirm` on destructive admin actions. Each one should be a
-      // real dialog that says what is about to be deleted, which is a UI change
-      // rather than a lint fix.
-      'no-alert': 'warn',
+      // Done: every `window.confirm` / `prompt` is a design-system dialog
+      // (`useConfirm`, `Dialog`) that says what is about to happen and which
+      // button is destructive. A new browser dialog is an error. The one left
+      // is on the maintenance page, which is payments; see the block below.
+      'no-alert': 'error',
 
       // 17. A genuine bug class — a missing key makes React reuse the wrong row
       // on reorder, which shows up as a form keeping the previous row's input.
@@ -64,5 +65,11 @@ export default [
       'no-param-reassign': 'warn',
       '@next/next/no-img-element': 'warn',
     },
+  },
+  {
+    // Payments: the last browser confirm. Changing it is a payments-area edit,
+    // which waits for the owner's approval (AGENTS.md, stop-and-ask 2).
+    files: ['src/app/(authed)/maintenance/**'],
+    rules: { 'no-alert': 'warn' },
   },
 ];
