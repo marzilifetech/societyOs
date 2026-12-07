@@ -5,7 +5,9 @@ import * as Location from 'expo-location';
 import { router, useFocusEffect } from 'expo-router';
 import { useState, useRef, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Platform } from 'react-native';
+import { Platform } from 'react-native';
+
+import type { BannerProps } from '@marzi/ui-core';
 
 import { api } from '../lib/api';
 import {
@@ -51,6 +53,16 @@ function attendanceErrorMessage(err: unknown, fallback: string): string {
   }
 }
 
+/**
+ * What stopped (or followed) a check-in or check-out, for the Duty card to
+ * show beside its button. These used to be system alerts, which cover the
+ * screen until dismissed and ignore the design system; a banner stays put
+ * while the guard reads it and walks to a window, and keeps its action (Try
+ * again, Add a reason) next to the problem. Titles and bodies are the same
+ * translated strings.
+ */
+export type AttendanceNotice = Pick<BannerProps, 'tone' | 'title' | 'body' | 'action'>;
+
 export function useAttendance(month: number, year: number, monthCalendarOpen: boolean) {
   const { t } = useTranslation(undefined, { i18n: i18nInstance });
   const qc = useQueryClient();
@@ -58,6 +70,8 @@ export function useAttendance(month: number, year: number, monthCalendarOpen: bo
   const [position, setPosition] = useState<LatLng | null>(null);
   /** Why we have no fix, or null when we do. Drives the attendance UI. */
   const [locationIssue, setLocationIssue] = useState<PositionFailure | null>(null);
+  const [notice, setNotice] = useState<AttendanceNotice | null>(null);
+  const dismissNotice = useCallback(() => setNotice(null), []);
   const submitting = useRef(false);
 
   const { data: todayRecord, isPending: todayPending } = useQuery({
@@ -125,21 +139,31 @@ export function useAttendance(month: number, year: number, monthCalendarOpen: bo
       qc.invalidateQueries({ queryKey: ['today-attendance'] });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       if (data?.isLate) {
-        Alert.alert(t('duty.lateCheckInTitle'), t('duty.lateCheckInBody'), [
-          { text: t('duty.later') },
-          {
-            text: t('duty.addReason'),
-            onPress: () => router.push('/attendance/late-reason' as any),
+        setNotice({
+          tone: 'warning',
+          title: t('duty.lateCheckInTitle'),
+          body: t('duty.lateCheckInBody'),
+          action: {
+            label: t('duty.addReason'),
+            onPress: () => router.push('/attendance/late-reason' as never),
           },
-        ]);
+        });
       }
     },
     onError: (err: any) => {
       if (err?.status === 409 || /already checked in/i.test(err?.message ?? '')) {
-        Alert.alert(t('duty.alreadyCheckedInTitle'), t('duty.alreadyCheckedInBody'));
+        setNotice({
+          tone: 'info',
+          title: t('duty.alreadyCheckedInTitle'),
+          body: t('duty.alreadyCheckedInBody'),
+        });
         return;
       }
-      Alert.alert(t('duty.couldNotCheckIn'), attendanceErrorMessage(err, t('duty.tryAgainShort')));
+      setNotice({
+        tone: 'danger',
+        title: t('duty.couldNotCheckIn'),
+        body: attendanceErrorMessage(err, t('duty.tryAgainShort')),
+      });
     },
   });
 
@@ -150,7 +174,11 @@ export function useAttendance(month: number, year: number, monthCalendarOpen: bo
       qc.invalidateQueries({ queryKey: ['attendance-history', month, year] });
     },
     onError: (err: unknown) =>
-      Alert.alert(t('duty.couldNotCheckOut'), attendanceErrorMessage(err, t('duty.tryAgainShort'))),
+      setNotice({
+        tone: 'danger',
+        title: t('duty.couldNotCheckOut'),
+        body: attendanceErrorMessage(err, t('duty.tryAgainShort')),
+      }),
   });
 
   const checkedIn = !!todayRecord?.checkIn;
@@ -162,6 +190,8 @@ export function useAttendance(month: number, year: number, monthCalendarOpen: bo
     // fingerprint prompt was up stacked prompts and duplicate check-ins.
     if (submitting.current) return;
     submitting.current = true;
+    // A new attempt: the last one's problem no longer applies.
+    setNotice(null);
     try {
       await runCheckIn();
     } catch {
@@ -177,37 +207,40 @@ export function useAttendance(month: number, year: number, monthCalendarOpen: bo
     // here", and needs a different fix. Telling a staff member standing in the
     // lobby that they are outside the society is how you get them to stop
     // trusting the app.
+    //
+    // The Duty card already explains a location problem in its own banner,
+    // with Try again, so pressing check-in here is that retry, not a second
+    // copy of the same warning.
     if (locationIssue) {
-      const retry = { text: t('common.retry') ?? 'Retry', onPress: () => void refreshPosition() };
       if (locationIssue === 'blocked' || locationIssue === 'permission') {
         await ensurePermission('location', {
           withRationale: locationIssue === 'permission',
           blockedMessage:
             'Check-in confirms you are on society premises, so it needs your location.',
         });
-        await refreshPosition();
-        return;
       }
-      Alert.alert(
-        t('duty.locationOffTitle'),
-        locationIssue === 'timeout'
-          ? 'Could not get a GPS fix. Step outside or near a window and try again.'
-          : t('duty.locationOffBody'),
-        [{ text: t('duty.later') ?? 'Later', style: 'cancel' }, retry],
-      );
+      await refreshPosition();
       return;
     }
 
     const servicesOn = await Location.hasServicesEnabledAsync().catch(() => true);
     if (!servicesOn) {
-      Alert.alert(t('duty.locationOffTitle'), t('duty.locationOffBody'));
+      setNotice({
+        tone: 'warning',
+        title: t('duty.locationOffTitle'),
+        body: t('duty.locationOffBody'),
+      });
       return;
     }
     // A fresh, BOUNDED fix for the check-in itself (the mount-time one may be
     // minutes old). The old second fix had no timeout and could hang indoors.
     const fix = await getPosition({ prompt: false });
     if (fix.ok && fix.mocked) {
-      Alert.alert(t('duty.mockLocationTitle'), t('duty.mockLocationBody'));
+      setNotice({
+        tone: 'danger',
+        title: t('duty.mockLocationTitle'),
+        body: t('duty.mockLocationBody'),
+      });
       return;
     }
     const at = fix.ok ? fix.position : position;
@@ -222,13 +255,18 @@ export function useAttendance(month: number, year: number, monthCalendarOpen: bo
       if (!at) {
         // A geofence is configured but no fix exists at all: that is "cannot
         // tell where you are", not "you are outside".
-        Alert.alert(
-          t('duty.locationOffTitle'),
-          'Could not get a GPS fix. Step outside or near a window and try again.',
-        );
+        setNotice({
+          tone: 'warning',
+          title: t('duty.locationOffTitle'),
+          body: 'Could not get a GPS fix. Step outside or near a window and try again.',
+        });
         return;
       }
-      Alert.alert(t('duty.outsideSocietyTitle'), t('duty.outsideSocietyBody'));
+      setNotice({
+        tone: 'warning',
+        title: t('duty.outsideSocietyTitle'),
+        body: t('duty.outsideSocietyBody'),
+      });
       return;
     }
 
@@ -243,7 +281,7 @@ export function useAttendance(month: number, year: number, monthCalendarOpen: bo
           disableDeviceFallback: false,
         });
         if (!res.success) {
-          Alert.alert(t('duty.verificationCancelledTitle'));
+          setNotice({ tone: 'info', title: t('duty.verificationCancelledTitle') });
           return;
         }
         biometricVerified = true;
@@ -264,6 +302,7 @@ export function useAttendance(month: number, year: number, monthCalendarOpen: bo
   const checkOut = () => {
     if (submitting.current) return;
     submitting.current = true;
+    setNotice(null);
     checkOutMutation.mutate(undefined, {
       onSettled: () => {
         submitting.current = false;
@@ -286,6 +325,9 @@ export function useAttendance(month: number, year: number, monthCalendarOpen: bo
     checkedOut,
     checkIn,
     checkOut,
+    /** What stopped (or followed) the last attempt, for the Duty card. */
+    notice,
+    dismissNotice,
     isCheckingIn: checkInMutation.isPending,
     isCheckingOut: checkOutMutation.isPending,
   };

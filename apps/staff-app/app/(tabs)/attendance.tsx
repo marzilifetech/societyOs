@@ -80,6 +80,8 @@ export default function AttendanceScreen() {
     checkOut,
     isCheckingIn,
     isCheckingOut,
+    notice,
+    dismissNotice,
   } = useAttendance(month, year, monthCalendarOpen);
 
   const prevMonth = () => {
@@ -162,6 +164,11 @@ export default function AttendanceScreen() {
                   note={todayRecord?.isEarlyDeparture ? t('duty.earlyDeparture') : undefined}
                 />
               </View>
+
+              {/* What stopped (or followed) the last check-in or check-out,
+                  beside the button that caused it, until dismissed or the
+                  next attempt. */}
+              {notice ? <Banner {...notice} onDismiss={dismissNotice} /> : null}
 
               {!checkedIn ? (
                 <View style={styles.gap}>
