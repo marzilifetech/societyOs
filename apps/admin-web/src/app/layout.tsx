@@ -5,7 +5,7 @@ import { Bricolage_Grotesque } from 'next/font/google';
 // rule: the canvas, ink, ring and @marzi/ui-web all read them.
 import '@marzi/tokens/css';
 import './globals.css';
-import { OfflineBanner } from '@/components/ui/OfflineBanner';
+import { NetworkBanner } from '@/components/ui/NetworkBanner';
 import { ToastProvider } from '@/components/ui/ToastProvider';
 
 import { Providers } from './providers';
@@ -27,7 +27,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={bricolage.variable}>
       <body className={`${bricolage.className} bg-background text-foreground antialiased`}>
-        <OfflineBanner />
+        <NetworkBanner />
         <Providers>{children}</Providers>
         <ToastProvider />
       </body>

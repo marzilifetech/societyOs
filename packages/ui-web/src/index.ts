@@ -24,6 +24,7 @@ export { Skeleton } from './Skeleton';
 export { EmptyState } from './EmptyState';
 export { ErrorState } from './ErrorState';
 export { Banner, type BannerProps } from './Banner';
+export { OfflineBanner, useOnlineStatus } from './OfflineBanner';
 export { AsyncState } from './AsyncState';
 export { ToastHost, showToast, useToast } from './Toast';
 export { TextField, type TextFieldProps } from './TextField';

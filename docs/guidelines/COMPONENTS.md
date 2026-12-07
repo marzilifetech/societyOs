@@ -206,7 +206,7 @@ tone, an optional `action` and a named dismiss. Announced politely. On the web
 **danger interrupts** (`role="alert"`), because it is the one a reader must not
 miss.
 
-### OfflineBanner — native
+### OfflineBanner — web · native
 
 The "No internet connection" strip above the navigator, in the warning tone
 with an icon, padded under the status bar, never animated (a fade never
@@ -214,6 +214,11 @@ reached a view mounted after the first render). It has no state: each app's
 `NetworkBanner` shows it from NetInfo when `isConnected === false` — `null`
 ("not known yet", normal at cold start) counts as online, or the strip flashes
 at everyone on launch.
+
+On the web it is a polite `role="status"`, shown when ui-web's
+`useOnlineStatus()` is false; a server render counts as online for the same
+reason. admin-web mounts it **once**, in the root layout — a second mount in a
+nested layout stacks two strips and announces the change twice.
 
 ### Toast — web · native
 

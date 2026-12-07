@@ -16,9 +16,8 @@ import { useRouter, useParams } from 'next/navigation';
 import { useState, useEffect, useId } from 'react';
 import { toast } from 'sonner';
 
-import { Dialog, useConfirm } from '@marzi/ui-web';
+import { Dialog, ErrorState, useConfirm } from '@marzi/ui-web';
 
-import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { uploadViaMedia } from '@/lib/media-upload';
@@ -404,7 +403,7 @@ export default function StaffDetailPage() {
     return (
       <ErrorState
         onRetry={refetch}
-        message="Staff information couldn't be loaded. Your data is safe — please try again."
+        body="Staff information couldn't be loaded. Your data is safe — please try again."
       />
     );
 
@@ -879,10 +878,7 @@ export default function StaffDetailPage() {
           )}
 
           {documentsFailed ? (
-            <ErrorState
-              onRetry={() => refetchDocuments()}
-              message="Documents couldn't be loaded."
-            />
+            <ErrorState onRetry={() => refetchDocuments()} body="Documents couldn't be loaded." />
           ) : !documents ? (
             <p className="text-sm text-gray-400">Loading…</p>
           ) : documents.length === 0 ? (
@@ -1127,7 +1123,7 @@ export default function StaffDetailPage() {
             ) : salarySlipsFailed ? (
               <ErrorState
                 onRetry={() => refetchSalarySlips()}
-                message="Salary slips couldn't be loaded."
+                body="Salary slips couldn't be loaded."
               />
             ) : !salarySlips ? (
               <p className="text-sm text-gray-400">Loading…</p>
