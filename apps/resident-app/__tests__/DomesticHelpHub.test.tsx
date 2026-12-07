@@ -10,7 +10,7 @@
  * shown as an empty list.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -101,19 +101,31 @@ it('lists each helper with their role, and today’s mark as a choice per helper
   ).toMatchObject({ checked: false });
 });
 
-it('marking shows at once, saves for today, and says so', async () => {
+it('marking shows before the server answers, saves for today, and says so', async () => {
   renderHub();
   await screen.findByText('Ramesh Kumar');
-  await act(async () => {
-    fireEvent.press(today('Ramesh Kumar').getByRole('radio', { name: 'Absent' }));
-  });
+  // Hold the server's answer, so the mark can only come from the screen.
+  const server = mockPost.getMockImplementation()!;
+  let answer!: () => void;
+  mockPost.mockImplementationOnce(
+    (...args: Parameters<typeof server>) =>
+      new Promise((resolve) => {
+        answer = () => resolve(server(...args));
+      }),
+  );
+  const absent = () => today('Ramesh Kumar').getByRole('radio', { name: 'Absent' });
+
+  fireEvent.press(absent());
+  // react-query renders the optimistic mark on its own timer tick, which can
+  // land after act() returns on a loaded machine: wait for it, don't race it.
+  await waitFor(() => expect(absent().props.accessibilityState).toMatchObject({ checked: true }));
   expect(mockPost).toHaveBeenCalledWith('/domestic-help/h2/attendance', {
     date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
     status: 'ABSENT',
   });
-  expect(
-    today('Ramesh Kumar').getByRole('radio', { name: 'Absent' }).props.accessibilityState,
-  ).toMatchObject({ checked: true });
+  expect(screen.queryByText(/Ramesh Kumar marked absent/)).toBeNull();
+
+  await act(async () => answer());
   expect(await screen.findByText(/Ramesh Kumar marked absent/)).toBeTruthy();
 });
 
