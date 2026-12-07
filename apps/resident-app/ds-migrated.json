@@ -78,6 +78,7 @@
     "app/(auth)/profile-setup.tsx",
     "app/(auth)/documents.tsx",
     "src/components/onboarding/**",
-    "app/plus.tsx"
+    "app/plus.tsx",
+    "app/medical/sos-history.tsx"
   ]
 }
