@@ -92,30 +92,50 @@ export class FeedbackService {
       },
       orderBy: { createdAt: 'desc' },
     });
-    // Anonymous feedback leaves the server without its author: no resident, no
-    // residentId — the flat alone says who it was.
-    return rows.map((row) => {
-      if (!row.isAnonymous) return row;
-      const { residentId: _residentId, resident: _resident, ...rest } = row;
-      return { ...rest, resident: null };
-    });
+    return rows.map(withoutAnonymousAuthor);
   }
 
-  async markReviewed(id: string, adminReply?: string) {
-    const fb = await this.prisma.feedback.findUnique({ where: { id } });
-    if (!fb) throw new NotFoundException('Feedback not found');
-    return this.prisma.feedback.update({
-      where: { id },
-      data: { status: 'ACKNOWLEDGED', ...(adminReply ? { adminReply } : {}) },
-    });
+  markReviewed(id: string, societyId: string, adminReply?: string) {
+    return this.setStatus(id, societyId, 'ACKNOWLEDGED', adminReply);
   }
 
-  async resolve(id: string, adminReply?: string) {
-    const fb = await this.prisma.feedback.findUnique({ where: { id } });
-    if (!fb) throw new NotFoundException('Feedback not found');
-    return this.prisma.feedback.update({
-      where: { id },
-      data: { status: 'RESOLVED', ...(adminReply ? { adminReply } : {}) },
-    });
+  resolve(id: string, societyId: string, adminReply?: string) {
+    return this.setStatus(id, societyId, 'RESOLVED', adminReply);
   }
+
+  /**
+   * Looked up by id and society together: the tenant extension does not scope
+   * a lookup by id, so the id alone would let an admin mark, and reply on,
+   * another society's feedback.
+   */
+  private async setStatus(
+    id: string,
+    societyId: string,
+    status: 'ACKNOWLEDGED' | 'RESOLVED',
+    adminReply?: string,
+  ) {
+    const fb = await this.prisma.feedback.findFirst({ where: { id, societyId } });
+    if (!fb) throw new NotFoundException('Feedback not found');
+    const updated = await this.prisma.feedback.update({
+      where: { id },
+      data: { status, ...(adminReply ? { adminReply } : {}) },
+    });
+    return withoutAnonymousAuthor(updated);
+  }
+}
+
+/**
+ * Anonymous feedback leaves the server without its author: no resident, no
+ * residentId.
+ */
+function withoutAnonymousAuthor<T extends { isAnonymous: boolean; residentId: string }>(row: T) {
+  if (!row.isAnonymous) return row;
+  const {
+    residentId: _residentId,
+    resident: _resident,
+    ...rest
+  } = row as T & {
+    resident?: unknown;
+  };
+  return { ...rest, resident: null };
 }

@@ -42,13 +42,21 @@ export class FeedbackController {
 
   @Patch('/admin/feedback/:id/review')
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
-  markReviewed(@Param('id') id: string, @Body('adminReply') adminReply?: string) {
-    return this.feedbackService.markReviewed(id, adminReply);
+  markReviewed(
+    @Param('id') id: string,
+    @SocietyId() societyId: string,
+    @Body('adminReply') adminReply?: string,
+  ) {
+    return this.feedbackService.markReviewed(id, societyId, adminReply);
   }
 
   @Patch('/admin/feedback/:id/resolve')
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
-  resolve(@Param('id') id: string, @Body('adminReply') adminReply?: string) {
-    return this.feedbackService.resolve(id, adminReply);
+  resolve(
+    @Param('id') id: string,
+    @SocietyId() societyId: string,
+    @Body('adminReply') adminReply?: string,
+  ) {
+    return this.feedbackService.resolve(id, societyId, adminReply);
   }
 }
