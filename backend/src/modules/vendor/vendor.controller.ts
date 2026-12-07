@@ -36,11 +36,16 @@ export class VendorController {
   @Roles(UserRole.RESIDENT, UserRole.ADMIN, UserRole.SUPER_ADMIN)
   listVendors(
     @SocietyId() societyId: string,
+    @CurrentUser() user: JwtPayload,
     @Query('category') category?: string,
     @Query('page') page = 1,
     @Query('limit') limit = 20,
   ) {
-    return this.vendorService.listVendors(societyId, category, +page, +limit);
+    // The office sees switched-off vendors too, to switch them back on.
+    const includeInactive = user.role === UserRole.ADMIN || user.role === UserRole.SUPER_ADMIN;
+    return this.vendorService.listVendors(societyId, category, +page, +limit, {
+      includeInactive,
+    });
   }
 
   @Get('orders/mine')
@@ -70,15 +75,16 @@ export class VendorController {
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
   updateOrderStatus(
     @Param('id', ParseEntityIdPipe) id: string,
+    @SocietyId() societyId: string,
     @Body() dto: UpdateVendorOrderStatusDto,
   ) {
-    return this.vendorService.updateOrderStatus(id, dto);
+    return this.vendorService.updateOrderStatus(id, societyId, dto);
   }
 
   @Get(':id')
   @Roles(UserRole.RESIDENT, UserRole.ADMIN, UserRole.SUPER_ADMIN)
-  getVendor(@Param('id', ParseEntityIdPipe) id: string) {
-    return this.vendorService.getVendor(id);
+  getVendor(@Param('id', ParseEntityIdPipe) id: string, @SocietyId() societyId: string) {
+    return this.vendorService.getVendor(id, societyId);
   }
 
   @Post()
@@ -89,14 +95,18 @@ export class VendorController {
 
   @Patch(':id')
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
-  updateVendor(@Param('id', ParseEntityIdPipe) id: string, @Body() dto: UpdateVendorDto) {
-    return this.vendorService.updateVendor(id, dto);
+  updateVendor(
+    @Param('id', ParseEntityIdPipe) id: string,
+    @SocietyId() societyId: string,
+    @Body() dto: UpdateVendorDto,
+  ) {
+    return this.vendorService.updateVendor(id, societyId, dto);
   }
 
   @Delete(':id')
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
-  deleteVendor(@Param('id', ParseEntityIdPipe) id: string) {
-    return this.vendorService.softDeleteVendor(id);
+  deleteVendor(@Param('id', ParseEntityIdPipe) id: string, @SocietyId() societyId: string) {
+    return this.vendorService.softDeleteVendor(id, societyId);
   }
 
   // ── Orders ────────────────────────────────────────────────────────────────────
