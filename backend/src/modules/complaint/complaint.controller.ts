@@ -56,8 +56,12 @@ export class ComplaintController {
 
   @Patch(':id/status')
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
-  updateStatus(@Param('id') id: string, @Body() dto: UpdateComplaintStatusDto) {
-    return this.complaintService.update(id, dto);
+  updateStatus(
+    @Param('id') id: string,
+    @Body() dto: UpdateComplaintStatusDto,
+    @SocietyId() societyId: string,
+  ) {
+    return this.complaintService.update(id, dto, societyId);
   }
 
   @Post(':id/rate')

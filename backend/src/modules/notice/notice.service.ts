@@ -11,6 +11,7 @@ import { Prisma } from '@prisma/client';
 import { BroadcastDto, UpdateNoticeDto } from './dto/notice.dto';
 import { PushService } from '../../common/notification/push.service';
 import { WhatsAppService } from '../../common/notification/whatsapp.service';
+import { RESIDENT_BRIEF } from '../../common/prisma-selects';
 import { RealtimeGateway } from '../../common/realtime/realtime.gateway';
 import { requireOwnedById } from '../../common/tenancy/require-owned.util';
 import { requireResidentByUserId } from '../../common/utils/resident-context';
@@ -408,7 +409,7 @@ export class NoticeService {
   async getPropertyListings(societyId: string, status?: string) {
     return this.prisma.propertyListing.findMany({
       where: { societyId, ...(status ? { status: status as any } : {}) },
-      include: { resident: { include: { user: true, flat: true } } },
+      include: { resident: RESIDENT_BRIEF },
       orderBy: { createdAt: 'desc' },
     });
   }
@@ -442,7 +443,7 @@ export class NoticeService {
         resident: { user: { societyId } },
         ...(status ? { status: status as any } : {}),
       },
-      include: { resident: { include: { user: true, flat: true } } },
+      include: { resident: RESIDENT_BRIEF },
       orderBy: { createdAt: 'desc' },
     });
   }
@@ -508,7 +509,7 @@ export class NoticeService {
         servicesPaused: Array.isArray(dto.servicesPaused) ? dto.servicesPaused : [],
         ...(dto.reason ? { reason: dto.reason.slice(0, 500) } : {}),
       },
-      include: { resident: { include: { user: true, flat: true } } },
+      include: { resident: RESIDENT_BRIEF },
     });
   }
 
@@ -554,7 +555,7 @@ export class NoticeService {
         furnished: dto.furnished,
         description: dto.description,
       },
-      include: { resident: { include: { user: true, flat: true } } },
+      include: { resident: RESIDENT_BRIEF },
     });
   }
 
@@ -562,7 +563,7 @@ export class NoticeService {
     const resident = await requireResidentByUserId(this.prisma, userId);
     return this.prisma.propertyListing.findMany({
       where: { residentId: resident.id },
-      include: { resident: { include: { user: true, flat: true } } },
+      include: { resident: RESIDENT_BRIEF },
       orderBy: { createdAt: 'desc' },
     });
   }
@@ -570,7 +571,7 @@ export class NoticeService {
   async getAllListingsForSociety(societyId: string) {
     return this.prisma.propertyListing.findMany({
       where: { status: 'ACTIVE', societyId },
-      include: { resident: { include: { user: true, flat: true } } },
+      include: { resident: RESIDENT_BRIEF },
       orderBy: { createdAt: 'desc' },
     });
   }
@@ -610,7 +611,7 @@ export class NoticeService {
       where: { listingId_residentId: { listingId, residentId: resident.id } },
       create: { listingId, residentId: resident.id },
       update: {},
-      include: { resident: { include: { user: true, flat: true } } },
+      include: { resident: RESIDENT_BRIEF },
     });
   }
 }

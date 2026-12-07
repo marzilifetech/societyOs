@@ -66,8 +66,15 @@ export class LaundryController {
 
   @Get(':id')
   @Roles(UserRole.RESIDENT, UserRole.STAFF, UserRole.ADMIN, UserRole.SUPER_ADMIN)
-  getBookingById(@Param('id') id: string, @SocietyId() societyId: string) {
-    return this.laundryService.getBookingById(id, societyId);
+  getBookingById(
+    @Param('id') id: string,
+    @SocietyId() societyId: string,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.laundryService.getBookingById(id, societyId, {
+      userId: user.sub,
+      role: user.role,
+    });
   }
 
   @Patch(':id/pickup')

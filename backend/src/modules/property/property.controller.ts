@@ -50,8 +50,8 @@ export class PropertyController {
 
   @Get(':id')
   @Roles(UserRole.RESIDENT)
-  getListing(@Param('id') id: string) {
-    return this.propertyService.getListing(id);
+  getListing(@Param('id') id: string, @SocietyId() societyId: string) {
+    return this.propertyService.getListing(id, societyId);
   }
 
   @Post()
@@ -69,9 +69,10 @@ export class PropertyController {
   contactSeller(
     @Param('id') id: string,
     @CurrentUser() user: JwtPayload,
+    @SocietyId() societyId: string,
     @Body() dto: ContactSellerDto,
   ) {
-    return this.propertyService.contactSeller(id, user.sub, dto.message);
+    return this.propertyService.contactSeller(id, user.sub, societyId, dto.message);
   }
 
   @Patch(':id/close')

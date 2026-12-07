@@ -1,5 +1,7 @@
 import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 
+import { RESIDENT_BRIEF } from '../../common/prisma-selects';
 import { requireResidentByUserId } from '../../common/utils/resident-context';
 import { PrismaService } from '../../prisma/prisma.service';
 
@@ -10,17 +12,21 @@ export class PropertyService {
   async getListings(societyId: string) {
     return this.prisma.propertyListing.findMany({
       where: { societyId, status: 'ACTIVE' },
-      include: { resident: { include: { user: true, flat: true } } },
+      // Other residents see the lister's name, phone and flat — not the
+      // whole User and Resident rows, which carry PAN, Aadhaar and ID-proof
+      // URLs, emergency contact, date of birth and wallet balance.
+      include: { resident: RESIDENT_BRIEF },
       orderBy: { createdAt: 'desc' },
     });
   }
 
-  async getListing(id: string) {
-    const listing = await this.prisma.propertyListing.findUnique({
-      where: { id },
+  async getListing(id: string, societyId: string) {
+    // By id AND society: the tenant extension does not scope a lookup by id.
+    const listing = await this.prisma.propertyListing.findFirst({
+      where: { id, societyId },
       include: {
-        resident: { include: { user: true, flat: true } },
-        interests: { include: { resident: { include: { user: true } } } },
+        resident: RESIDENT_BRIEF,
+        interests: { include: { resident: RESIDENT_BRIEF } },
       },
     });
     if (!listing) throw new NotFoundException('Listing not found');
@@ -43,8 +49,10 @@ export class PropertyService {
     });
   }
 
-  async contactSeller(listingId: string, userId: string, message?: string) {
-    const listing = await this.prisma.propertyListing.findUnique({ where: { id: listingId } });
+  async contactSeller(listingId: string, userId: string, societyId: string, message?: string) {
+    const listing = await this.prisma.propertyListing.findFirst({
+      where: { id: listingId, societyId },
+    });
     if (!listing || listing.status !== 'ACTIVE') throw new NotFoundException('Listing not found');
 
     const buyer = await requireResidentByUserId(this.prisma, userId);
@@ -55,10 +63,15 @@ export class PropertyService {
     try {
       return await this.prisma.propertyInterest.create({
         data: { listingId, residentId: buyer.id, message },
-        include: { listing: { include: { resident: { include: { user: true } } } } },
+        include: { listing: { include: { resident: RESIDENT_BRIEF } } },
       });
-    } catch {
-      throw new ConflictException('Already expressed interest in this listing');
+    } catch (err) {
+      // Only the unique (listing, resident) pair means "already interested";
+      // anything else is a real failure and must not be reported as that.
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+        throw new ConflictException('Already expressed interest in this listing');
+      }
+      throw err;
     }
   }
 
@@ -84,7 +97,7 @@ export class PropertyService {
     const resident = await requireResidentByUserId(this.prisma, userId);
     return this.prisma.propertyListing.findMany({
       where: { residentId: resident.id },
-      include: { interests: { include: { resident: { include: { user: true } } } } },
+      include: { interests: { include: { resident: RESIDENT_BRIEF } } },
       orderBy: { createdAt: 'desc' },
     });
   }
