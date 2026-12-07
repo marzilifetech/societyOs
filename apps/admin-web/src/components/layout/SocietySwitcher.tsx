@@ -1,12 +1,14 @@
 'use client';
 
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
-import { Building2, ChevronDown, Check, ShieldCheck } from 'lucide-react';
+import { Building2, Check, ChevronDown, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
-import { StatusPill, Modal, Button, Input, Field } from '@/components/primitives';
+import { Button, Dialog, Popover, StatusChip, Text, TextField, cn } from '@marzi/ui-web';
+
 import { api } from '@/lib/api';
+import { societyStatusView } from '@/lib/societies';
 import { useAuthStore } from '@/store/auth.store';
 
 type SocietyRow = {
@@ -65,7 +67,6 @@ export function SocietySwitcher() {
   const qc = useQueryClient();
   const isSuperAdmin = user?.role === 'SUPER_ADMIN';
   const [selectedId, setSelectedId] = useState(user?.societyId ?? '');
-  const [open, setOpen] = useState(false);
   // C1 reauth modal state
   const [pendingTarget, setPendingTarget] = useState<SocietyRow | null>(null);
   const [totpCode, setTotpCode] = useState('');
@@ -171,134 +172,132 @@ export function SocietySwitcher() {
     reauthMutation.mutate(creds);
   };
 
-  return (
-    <div className="relative px-3 pb-3">
-      <p className="mb-1.5 block px-1 text-[10px] font-semibold uppercase tracking-widest text-gray-400">
-        Active society
-      </p>
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className={`flex w-full items-center gap-2 rounded-lg border py-2 pl-2.5 pr-2 text-left transition-colors ${
-          isOverriding
-            ? 'border-amber-200 bg-amber-50/60 hover:bg-amber-50'
-            : 'border-gray-200 bg-gray-50 hover:bg-gray-100'
-        }`}
-      >
-        <Building2 className="h-4 w-4 shrink-0 text-gray-500" />
-        <span className="flex-1 truncate text-[13px] font-medium text-gray-900">
-          {selected ? selected.name : 'Loading…'}
-        </span>
-        <ChevronDown className="h-3.5 w-3.5 shrink-0 text-gray-400" />
-      </button>
-      {isOverriding && (
-        <p className="mt-1 px-1 text-[10px] text-amber-700">
-          Viewing as super-admin · re-auth confirmed
-        </p>
-      )}
+  const closeReauth = () => {
+    setPendingTarget(null);
+    setTotpCode('');
+    setOtpCode('');
+  };
 
-      {/* C1: reauth modal — only opens when switching to a different society. */}
-      <Modal
+  return (
+    <div className="flex flex-col gap-1.5 px-3 pb-3">
+      <Text as="span" variant="overline" tone="muted" className="px-1">
+        Active society
+      </Text>
+      <Popover
+        title="Switch society"
+        trigger={
+          <button
+            type="button"
+            className={cn(
+              'flex min-h-12 w-full items-center gap-2 rounded-control border px-3 text-left',
+              'focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring',
+              isOverriding
+                ? 'border-tone-warning-border bg-tone-warning'
+                : 'border-border bg-card hover:bg-muted',
+            )}
+          >
+            <Building2 aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+            <Text as="span" variant="label" className="min-w-0 flex-1 truncate">
+              {selected ? selected.name : 'Loading…'}
+            </Text>
+            <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+          </button>
+        }
+      >
+        {societies.length === 0 ? (
+          <Text tone="muted">No societies.</Text>
+        ) : (
+          <ul className="m-0 flex max-h-72 list-none flex-col overflow-auto p-0">
+            {societies.map((s) => {
+              const isSelected = s.id === selectedId;
+              const status = s.status ?? 'ACTIVE';
+              const view = societyStatusView(status);
+              return (
+                <li key={s.id}>
+                  <button
+                    type="button"
+                    aria-current={isSelected ? 'true' : undefined}
+                    onClick={() => onSwitch(s.id)}
+                    className={cn(
+                      'flex min-h-12 w-full items-center gap-2 rounded-control px-2 py-1.5 text-left',
+                      'focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring',
+                      isSelected ? 'bg-muted' : 'hover:bg-muted',
+                    )}
+                  >
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <Text as="span" variant="label" className="break-words">
+                        {s.name}
+                      </Text>
+                      <Text as="span" variant="caption" tone="muted">
+                        {s.city}
+                      </Text>
+                    </span>
+                    {status !== 'ACTIVE' ? (
+                      <StatusChip tone={view.tone}>{view.label}</StatusChip>
+                    ) : null}
+                    {isSelected ? (
+                      <Check aria-label="Current" className="size-4 shrink-0 text-primary-ink" />
+                    ) : null}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Popover>
+      {isOverriding ? (
+        <Text as="span" variant="caption" tone="muted" className="px-1">
+          Viewing another society as super admin.
+        </Text>
+      ) : null}
+
+      {/* C1: reauth dialog — only opens when switching to a different society. */}
+      <Dialog
         open={!!pendingTarget}
-        onClose={() => {
-          setPendingTarget(null);
-          setTotpCode('');
-          setOtpCode('');
-        }}
-        title="Re-authenticate to switch society"
+        onClose={closeReauth}
+        size="sm"
+        title="Confirm it’s you"
         description={
           pendingTarget
-            ? `Confirm your identity to view ${pendingTarget.name}. This is a privileged action.`
+            ? `Switching to ${pendingTarget.name} shows its residents’ data, so confirm your identity first.`
             : undefined
         }
-        size="sm"
         footer={
           <>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setPendingTarget(null);
-                setTotpCode('');
-                setOtpCode('');
-              }}
-            >
+            <Button tone="ghost" onPress={closeReauth}>
               Cancel
             </Button>
             <Button
-              variant="primary"
               loading={reauthMutation.isPending}
-              onClick={submitReauth}
-              leadingIcon={<ShieldCheck className="h-4 w-4" />}
+              onPress={submitReauth}
+              icon={<ShieldCheck aria-hidden="true" />}
               disabled={me?.totpEnabled ? totpCode.length !== 6 : otpCode.length < 4}
             >
-              Confirm & switch
+              Confirm and switch
             </Button>
           </>
         }
       >
         {me?.totpEnabled ? (
-          <Field label="Authenticator code" hint="6-digit code from your authenticator app">
-            <Input
-              autoFocus
-              inputMode="numeric"
-              maxLength={6}
-              value={totpCode}
-              onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, ''))}
-              placeholder="123456"
-            />
-          </Field>
+          <TextField
+            label="Authenticator code"
+            hint="The 6-digit code in your authenticator app."
+            keyboardType="number-pad"
+            maxLength={6}
+            value={totpCode}
+            onChangeText={(v) => setTotpCode(v.replace(/\D/g, ''))}
+          />
         ) : (
-          <Field label="OTP" hint="Enter the OTP sent to your registered phone">
-            <Input
-              autoFocus
-              inputMode="numeric"
-              value={otpCode}
-              onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
-              placeholder="1234"
-            />
-          </Field>
+          <TextField
+            label="One-time code"
+            hint="The code sent to your registered phone."
+            keyboardType="number-pad"
+            maxLength={6}
+            value={otpCode}
+            onChangeText={(v) => setOtpCode(v.replace(/\D/g, ''))}
+          />
         )}
-      </Modal>
-
-      {open && (
-        <>
-          <button aria-hidden className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
-          <div className="absolute left-3 right-3 z-40 mt-1 max-h-72 overflow-auto rounded-lg border border-gray-200 bg-white py-1 shadow-lg">
-            {societies.length === 0 ? (
-              <p className="px-3 py-2 text-[12px] text-gray-500">No societies.</p>
-            ) : (
-              societies.map((s) => {
-                const isSelected = s.id === selectedId;
-                const status = s.status ?? 'ACTIVE';
-                return (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() => {
-                      setOpen(false);
-                      onSwitch(s.id);
-                    }}
-                    className={`flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] ${
-                      isSelected ? 'bg-gray-50 text-gray-950' : 'text-gray-700 hover:bg-gray-50'
-                    }`}
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium">{s.name}</span>
-                      <span className="text-[11px] text-gray-500">{s.city}</span>
-                    </span>
-                    {status !== 'ACTIVE' && (
-                      <StatusPill tone={status === 'SUSPENDED' ? 'warning' : 'neutral'}>
-                        {status.toLowerCase()}
-                      </StatusPill>
-                    )}
-                    {isSelected && <Check className="h-3.5 w-3.5 text-gray-600" />}
-                  </button>
-                );
-              })
-            )}
-          </div>
-        </>
-      )}
+      </Dialog>
     </div>
   );
 }
