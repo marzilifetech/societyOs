@@ -24,6 +24,7 @@ import {
 } from '@marzi/ui-native';
 
 import { ErrorCard } from '../../src/components/ErrorCard';
+import { SeniorModePrompt } from '../../src/components/home/SeniorModePrompt';
 import { useCancelServiceRequest } from '../../src/hooks/useServiceRequest';
 import { api } from '../../src/lib/api';
 import { openCarePortal } from '../../src/lib/care-portal';
@@ -458,6 +459,9 @@ export default function HomeScreen() {
               </View>
             </Card>
           </View>
+
+          {/* Asked once: bigger text and buttons? Nothing once answered. */}
+          <SeniorModePrompt style={[styles.sos, { paddingHorizontal: ds.sizes.screenPadding }]} />
 
           {/* Your requests — what needs the resident comes first */}
           <HomeSection
