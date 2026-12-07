@@ -3401,9 +3401,31 @@
         "operationId": "AdminController_getComplaints_v1",
         "parameters": [
           {
+            "description": "Rows per page, 1–200. Leave out for the whole list, as before.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "maximum": 200,
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "description": "The previous page's meta.nextCursor.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "description": "ComplaintStatus; leave out for all.",
             "in": "query",
             "name": "status",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -4643,9 +4665,31 @@
         "operationId": "AdminController_getResidents_v1",
         "parameters": [
           {
+            "description": "Rows per page, 1–200. Leave out for the whole list, as before.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "maximum": 200,
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "description": "The previous page's meta.nextCursor.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "description": "UserStatus; leave out for everyone not rejected.",
             "in": "query",
             "name": "status",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -14298,7 +14342,38 @@
     "/v1/service-requests": {
       "get": {
         "operationId": "ServiceRequestController_allRequests_v1",
-        "parameters": [],
+        "parameters": [
+          {
+            "description": "Rows per page, 1–200. Leave out for the whole list, as before.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "maximum": 200,
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "description": "The previous page's meta.nextCursor.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "description": "ServiceRequestStatus; leave out for all.",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": ""
