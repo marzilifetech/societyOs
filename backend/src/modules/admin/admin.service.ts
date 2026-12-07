@@ -3407,7 +3407,19 @@ export class AdminService {
     }
     await this.assertNotPlatformSociety(societyId, 'archive');
 
-    const before = { status: (society as any).status, archivedAt: society.archivedAt };
+    // Archiving switches every account off. Note who was on, and whether the
+    // society was listed, so restoreSociety can put back exactly that — not
+    // everyone who is off, which would include people deliberately removed.
+    const active = await this.prisma.user.findMany({
+      where: { societyId, status: UserStatus.ACTIVE },
+      select: { id: true },
+    });
+    const before = {
+      status: (society as any).status,
+      archivedAt: society.archivedAt,
+      showInDirectory: society.showInDirectory,
+      activeUserIds: (active ?? []).map((u) => u.id),
+    };
     await this.prisma.$transaction([
       this.prisma.society.update({
         where: { id: societyId },
@@ -3444,10 +3456,42 @@ export class AdminService {
       throw new BadRequestException('Society is not archived');
     }
 
+    // What archiveSociety recorded. Without it (archived before it kept a
+    // list, or its audit write failed) nobody is switched back on: turning on
+    // every inactive account would let back in people removed on purpose.
+    const archived = await this.prisma.auditLog.findFirst({
+      where: { entityType: 'Society', entityId: societyId, action: 'SOCIETY_ARCHIVED' },
+      orderBy: { createdAt: 'desc' },
+      select: { before: true },
+    });
+    const record = (archived?.before ?? {}) as {
+      activeUserIds?: unknown;
+      showInDirectory?: unknown;
+    };
+    const ids = Array.isArray(record.activeUserIds)
+      ? record.activeUserIds.filter((id): id is string => typeof id === 'string')
+      : null;
+
     await this.prisma.society.update({
       where: { id: societyId },
-      data: { status: 'ACTIVE', archivedAt: null } as any,
+      data: {
+        status: 'ACTIVE',
+        archivedAt: null,
+        ...(typeof record.showInDirectory === 'boolean'
+          ? { showInDirectory: record.showInDirectory }
+          : {}),
+      } as any,
     });
+
+    // Only those still off: anyone changed since archiving is left as they are.
+    const reactivated = ids?.length
+      ? (
+          await this.prisma.user.updateMany({
+            where: { id: { in: ids }, societyId, status: UserStatus.INACTIVE },
+            data: { status: UserStatus.ACTIVE },
+          })
+        ).count
+      : 0;
 
     await this.audit.write({
       entityType: 'Society',
@@ -3457,11 +3501,11 @@ export class AdminService {
       actorId: actorId ?? null,
       actorRole: 'SUPER_ADMIN',
       before: { status: 'ARCHIVED' },
-      after: { status: 'ACTIVE' },
+      after: { status: 'ACTIVE', reactivated },
       societyId,
     });
 
-    return { restored: true };
+    return { restored: true, reactivated, accountsRestored: ids !== null };
   }
 
   /**

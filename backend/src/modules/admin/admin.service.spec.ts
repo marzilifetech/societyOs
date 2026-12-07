@@ -87,6 +87,7 @@ const mockPush = {
   sendToSociety: jest.fn().mockResolvedValue({ sent: 0, failed: 0, cleaned: 0 }),
   scheduleAt: jest.fn().mockResolvedValue({ jobId: 'job-1' }),
 };
+mockPrisma.auditLog = { findFirst: jest.fn() };
 mockPrisma.$transaction = jest.fn((arg: unknown) => {
   if (typeof arg === 'function') return (arg as (tx: typeof mockPrisma) => unknown)(mockPrisma);
   if (Array.isArray(arg)) return Promise.all(arg);
@@ -1566,6 +1567,26 @@ describe('AdminService', () => {
         });
       });
 
+      it('records who was active, and the directory listing, so restore can bring them back', async () => {
+        mockPrisma.society.findUnique.mockResolvedValue({
+          id: 'soc-1',
+          status: 'ACTIVE',
+          showInDirectory: true,
+        });
+        mockPrisma.user.findMany.mockResolvedValue([{ id: 'u1' }, { id: 'u2' }]);
+
+        await service.archiveSociety('soc-1', 'super-1');
+
+        expect(mockPrisma.user.findMany).toHaveBeenCalledWith({
+          where: { societyId: 'soc-1', status: 'ACTIVE' },
+          select: { id: true },
+        });
+        const entry = auditWriteSpy.mock.calls.find((c) => c[0].action === 'SOCIETY_ARCHIVED')?.[0];
+        expect(entry.before).toEqual(
+          expect.objectContaining({ activeUserIds: ['u1', 'u2'], showInDirectory: true }),
+        );
+      });
+
       it('rejects double-archive', async () => {
         mockPrisma.society.findUnique.mockResolvedValue({ id: 'soc-1', status: 'ARCHIVED' });
         await expect(service.archiveSociety('soc-1', 'super-1')).rejects.toThrow(
@@ -1593,6 +1614,43 @@ describe('AdminService', () => {
           where: { id: 'soc-1' },
           data: expect.objectContaining({ status: 'ACTIVE', archivedAt: null }),
         });
+      });
+
+      it('switches back on exactly the people who were active when it was archived', async () => {
+        mockPrisma.society.findUnique.mockResolvedValue({ id: 'soc-1', status: 'ARCHIVED' });
+        mockPrisma.auditLog.findFirst.mockResolvedValue({
+          before: { status: 'ACTIVE', activeUserIds: ['u1', 'u2'], showInDirectory: true },
+        });
+        mockPrisma.user.updateMany.mockResolvedValue({ count: 2 });
+
+        const result = await service.restoreSociety('soc-1', 'super-1');
+
+        expect(mockPrisma.auditLog.findFirst).toHaveBeenCalledWith(
+          expect.objectContaining({
+            where: { entityType: 'Society', entityId: 'soc-1', action: 'SOCIETY_ARCHIVED' },
+            orderBy: { createdAt: 'desc' },
+          }),
+        );
+        // Only those still switched off: anyone changed since is left alone.
+        expect(mockPrisma.user.updateMany).toHaveBeenCalledWith({
+          where: { id: { in: ['u1', 'u2'] }, societyId: 'soc-1', status: 'INACTIVE' },
+          data: { status: 'ACTIVE' },
+        });
+        expect(mockPrisma.society.update).toHaveBeenCalledWith({
+          where: { id: 'soc-1' },
+          data: expect.objectContaining({ status: 'ACTIVE', showInDirectory: true }),
+        });
+        expect(result).toEqual({ restored: true, reactivated: 2, accountsRestored: true });
+      });
+
+      it('switches nobody on when it has no record of who was active', async () => {
+        mockPrisma.society.findUnique.mockResolvedValue({ id: 'soc-1', status: 'ARCHIVED' });
+        mockPrisma.auditLog.findFirst.mockResolvedValue({ before: { status: 'ACTIVE' } });
+
+        const result = await service.restoreSociety('soc-1', 'super-1');
+
+        expect(mockPrisma.user.updateMany).not.toHaveBeenCalled();
+        expect(result).toEqual({ restored: true, reactivated: 0, accountsRestored: false });
       });
 
       it('rejects restore on non-archived societies', async () => {
