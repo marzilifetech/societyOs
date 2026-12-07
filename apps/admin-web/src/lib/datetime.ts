@@ -135,8 +135,16 @@ export function formatTime(
   return d.toLocaleTimeString('en-IN', { timeZone, hour: '2-digit', minute: '2-digit' });
 }
 
-/** Formats a rupee amount, tolerating null/undefined instead of throwing. */
+/**
+ * Formats a rupee amount, tolerating null/undefined instead of throwing.
+ * Whole rupees bare; paise always to two places ("₹1,240.50", not ".5").
+ */
 export function formatCurrency(amount: number | null | undefined): string {
-  const n = Number(amount);
-  return `₹${(Number.isFinite(n) ? n : 0).toLocaleString('en-IN')}`;
+  const raw = Number(amount);
+  const n = Number.isFinite(raw) ? raw : 0;
+  const paise = !Number.isInteger(n);
+  return `₹${n.toLocaleString('en-IN', {
+    minimumFractionDigits: paise ? 2 : 0,
+    maximumFractionDigits: 2,
+  })}`;
 }

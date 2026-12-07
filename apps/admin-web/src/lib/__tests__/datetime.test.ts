@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { formatTime, societyDay } from '@/lib/datetime';
+import { formatCurrency, formatTime, societyDay } from '@/lib/datetime';
 
 describe('societyDay', () => {
   it('is the calendar day in India, not in UTC', () => {
@@ -26,5 +26,18 @@ describe('formatTime', () => {
   it('is blank for a missing or broken value', () => {
     expect(formatTime(null)).toBe('');
     expect(formatTime('not a date')).toBe('');
+  });
+});
+
+/**
+ * What would make this fail: paise shown to one place ("₹1,240.5") — a
+ * vendor order or canteen bill with paise read as a different amount.
+ */
+describe('formatCurrency', () => {
+  it('shows whole rupees bare, and paise to two places', () => {
+    expect(formatCurrency(8500000)).toBe('₹85,00,000');
+    expect(formatCurrency(1240.5)).toBe('₹1,240.50');
+    expect(formatCurrency(99.999)).toBe('₹100.00');
+    expect(formatCurrency(null)).toBe('₹0');
   });
 });

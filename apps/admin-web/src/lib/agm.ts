@@ -3,6 +3,7 @@ import type { StatusTone } from '@marzi/ui-core';
 
 import { fromDateTimeLocalValue, toDateTimeLocalValue } from '@/lib/datetime';
 import { humanizeEnum } from '@/lib/display';
+import { webLinkError } from '@/lib/links';
 
 /** The API's AgmMeetingStatus. The page used to look for "ONGOING", which never comes. */
 const STATUS: Record<string, { label: string; tone: StatusTone }> = {
@@ -29,18 +30,6 @@ export function agendaItems(agenda: unknown): string[] {
     .filter((item): item is string => typeof item === 'string')
     .map((item) => item.trim())
     .filter(Boolean);
-}
-
-function webLinkError(value: string): string | undefined {
-  const link = value.trim();
-  if (!link) return undefined;
-  try {
-    const url = new URL(link);
-    if (url.protocol === 'https:' || url.protocol === 'http:') return undefined;
-  } catch {
-    // Not a URL at all: fall through to the message.
-  }
-  return 'Paste a web link starting with https://, or leave it blank.';
 }
 
 export type MeetingForm = { title: string; date: string; agenda: string; minutesUrl: string };
