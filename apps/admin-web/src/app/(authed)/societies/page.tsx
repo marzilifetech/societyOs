@@ -17,6 +17,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useMemo, useState, useEffect } from 'react';
 import { toast } from 'sonner';
 
+import { useConfirm } from '@marzi/ui-web';
+
 import {
   Card,
   Button,
@@ -61,6 +63,7 @@ const STATUS_TABS: { label: string; value: SocietyStatus | 'ALL' }[] = [
 ];
 
 export default function SocietiesPage() {
+  const [confirm, confirmDialog] = useConfirm();
   const router = useRouter();
   const params = useSearchParams();
   const qc = useQueryClient();
@@ -170,6 +173,7 @@ export default function SocietiesPage() {
 
   return (
     <div className="max-w-[1200px] p-6 lg:p-8">
+      {confirmDialog}
       <header className="mb-5 flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-[12px] font-medium uppercase tracking-wide text-gray-500">Platform</p>
@@ -324,8 +328,15 @@ export default function SocietiesPage() {
                         variant="ghost"
                         size="sm"
                         leadingIcon={<Archive className="h-3.5 w-3.5" />}
-                        onClick={() => {
-                          if (confirm(`Archive "${s.name}"? Logins will be blocked.`)) {
+                        onClick={async () => {
+                          if (
+                            await confirm({
+                              title: `Archive ${s.name}?`,
+                              body: 'Nobody in this society will be able to sign in until it is restored.',
+                              confirmLabel: 'Archive',
+                              destructive: true,
+                            })
+                          ) {
                             archiveMutation.mutate(s.id);
                           }
                         }}

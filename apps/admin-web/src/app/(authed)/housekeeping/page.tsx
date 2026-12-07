@@ -5,6 +5,8 @@ import { Sparkles } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
+import { useConfirm } from '@marzi/ui-web';
+
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -128,6 +130,7 @@ function AssignModal({ booking, onClose }: { booking: HousekeepingBooking; onClo
 }
 
 export default function HousekeepingPage() {
+  const [confirm, confirmDialog] = useConfirm();
   const qc = useQueryClient();
   const [statusFilter, setStatusFilter] = useState<HKStatus>('ALL');
   const [page, setPage] = useState(1);
@@ -182,6 +185,7 @@ export default function HousekeepingPage() {
 
   return (
     <div className="p-6 lg:p-8">
+      {confirmDialog}
       {assignTarget && <AssignModal booking={assignTarget} onClose={() => setAssignTarget(null)} />}
 
       <div className="mb-6">
@@ -309,8 +313,13 @@ export default function HousekeepingPage() {
                         )}
                         {(b.status === 'CONFIRMED' || b.status === 'IN_PROGRESS') && (
                           <button
-                            onClick={() => {
-                              if (window.confirm('Mark this booking as completed?'))
+                            onClick={async () => {
+                              if (
+                                await confirm({
+                                  title: 'Mark this booking as completed?',
+                                  confirmLabel: 'Mark complete',
+                                })
+                              )
                                 completeMutation.mutate(b.id);
                             }}
                             disabled={completeMutation.isPending}

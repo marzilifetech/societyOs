@@ -5,6 +5,8 @@ import { Plus, Stethoscope, Calendar, Siren } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
+import { useConfirm } from '@marzi/ui-web';
+
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -64,6 +66,7 @@ const APPT_STATUS_BADGE: Record<string, string> = {
 };
 
 export default function MedicalPage() {
+  const [confirm, confirmDialog] = useConfirm();
   const qc = useQueryClient();
   const [activeTab, setActiveTab] = useState<ActiveTab>('doctors');
   const [showDoctorModal, setShowDoctorModal] = useState(false);
@@ -209,6 +212,7 @@ export default function MedicalPage() {
 
   return (
     <div className="p-6 lg:p-8">
+      {confirmDialog}
       {/* An active medical SOS is the most urgent thing on this screen; it must
           not be hidden behind a tab the operator has to know to open. */}
       {activeSos.length > 0 && (
@@ -328,8 +332,14 @@ export default function MedicalPage() {
                         Edit
                       </button>
                       <button
-                        onClick={() => {
-                          if (window.confirm('Deactivate this doctor?'))
+                        onClick={async () => {
+                          if (
+                            await confirm({
+                              title: 'Deactivate this doctor?',
+                              confirmLabel: 'Deactivate',
+                              destructive: true,
+                            })
+                          )
                             toggleAvailabilityMutation.mutate(doc.id);
                         }}
                         disabled={toggleAvailabilityMutation.isPending}

@@ -5,6 +5,8 @@ import { Plus, X, UtensilsCrossed } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
+import { useConfirm } from '@marzi/ui-web';
+
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -47,6 +49,7 @@ function pickMenu(res: Menu[] | Menu | null | undefined, mealType: string): Menu
 }
 
 export default function MenuEditorPage() {
+  const [confirm, confirmDialog] = useConfirm();
   const qc = useQueryClient();
   const [date, setDate] = useState(toISODate(new Date()));
   const [meal, setMeal] = useState<MealType>('BREAKFAST');
@@ -107,6 +110,7 @@ export default function MenuEditorPage() {
 
   return (
     <div className="p-6 lg:p-8">
+      {confirmDialog}
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-gray-900">Menu Editor</h1>
         <p className="mt-1 text-sm text-gray-500">Configure meals by date</p>
@@ -195,8 +199,16 @@ export default function MenuEditorPage() {
                   </td>
                   <td className="px-5 py-3">
                     <button
-                      onClick={() => {
-                        if (window.confirm('Delete this dish?')) deleteMutation.mutate(dish.id);
+                      onClick={async () => {
+                        if (
+                          await confirm({
+                            title: 'Delete this dish?',
+                            body: 'This cannot be undone.',
+                            confirmLabel: 'Delete',
+                            destructive: true,
+                          })
+                        )
+                          deleteMutation.mutate(dish.id);
                       }}
                       disabled={deleteMutation.isPending}
                       className="rounded-lg border border-red-200 px-3 py-1 text-xs text-red-500 hover:bg-red-50 disabled:opacity-40"

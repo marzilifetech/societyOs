@@ -5,6 +5,8 @@ import { Dumbbell, Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
+import { useConfirm } from '@marzi/ui-web';
+
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { plural } from '@/lib/display';
@@ -38,6 +40,7 @@ const EMPTY_FORM = {
 };
 
 export default function AmenitiesPage() {
+  const [confirm, confirmDialog] = useConfirm();
   const qc = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
@@ -84,6 +87,7 @@ export default function AmenitiesPage() {
 
   return (
     <div className="p-6 lg:p-8">
+      {confirmDialog}
       <div className="mb-6 flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Amenities</h1>
@@ -284,13 +288,16 @@ export default function AmenitiesPage() {
                   </td>
                   <td className="px-6 py-4">
                     <button
-                      onClick={() => {
+                      onClick={async () => {
                         const next = !amenity.isActive;
                         if (
                           !next &&
-                          !window.confirm(
-                            `Disable ${amenity.name}? Residents won't be able to book this amenity.`,
-                          )
+                          !(await confirm({
+                            title: `Disable ${amenity.name}?`,
+                            body: 'Residents won’t be able to book it until you turn it back on.',
+                            confirmLabel: 'Disable',
+                            destructive: true,
+                          }))
                         )
                           return;
                         toggleMutation.mutate({ id: amenity.id, isActive: next });

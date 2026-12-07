@@ -5,6 +5,8 @@ import { CalendarDays } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
+import { useConfirm } from '@marzi/ui-web';
+
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -48,6 +50,7 @@ function formatDate(iso: string) {
 }
 
 export default function StaffLeavesPage() {
+  const [confirm, confirmDialog] = useConfirm();
   const qc = useQueryClient();
   const [tab, setTab] = useState<TabFilter>('ALL');
 
@@ -88,21 +91,32 @@ export default function StaffLeavesPage() {
     onError: (err: any) => toast.error(err?.message ?? 'Failed to dismiss staff'),
   });
 
-  const handleApprove = (id: string, staffName: string) => {
-    if (!window.confirm(`Approve leave request for ${staffName}?`)) return;
+  const handleApprove = async (id: string, staffName: string) => {
+    if (!(await confirm({ title: `Approve leave for ${staffName}?`, confirmLabel: 'Approve' })))
+      return;
     approveMutation.mutate(id);
   };
 
-  const handleReject = (id: string, staffName: string) => {
-    if (!window.confirm(`Reject leave request for ${staffName}?`)) return;
+  const handleReject = async (id: string, staffName: string) => {
+    if (
+      !(await confirm({
+        title: `Reject leave for ${staffName}?`,
+        confirmLabel: 'Reject',
+        destructive: true,
+      }))
+    )
+      return;
     rejectMutation.mutate(id);
   };
 
-  const handleDismiss = (staffId: string, staffName: string) => {
+  const handleDismiss = async (staffId: string, staffName: string) => {
     if (
-      !window.confirm(
-        `Mark ${staffName} as left society? This will set today as their leaving date and suspend their account.`,
-      )
+      !(await confirm({
+        title: `Mark ${staffName} as having left the society?`,
+        body: 'Today becomes their leaving date, and their account is suspended.',
+        confirmLabel: 'Mark as left',
+        destructive: true,
+      }))
     )
       return;
     dismissMutation.mutate(staffId);
@@ -123,6 +137,7 @@ export default function StaffLeavesPage() {
 
   return (
     <div className="p-6 lg:p-8">
+      {confirmDialog}
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-gray-900">Staff Leave Requests</h1>
         <p className="mt-1 text-sm text-gray-500">{leaves?.length ?? 0} total</p>
