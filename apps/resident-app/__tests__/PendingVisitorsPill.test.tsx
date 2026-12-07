@@ -8,7 +8,7 @@
  * delivery without the "leave it at security" option, or a guest with it;
  * the outcome never confirmed, or a failure shown as a pop-up; "+N more"
  * too small to hear or hit; the arrival pulse ignoring Reduce Motion; the
- * card drawn when nobody is waiting.
+ * card drawn when nobody is waiting; no word of when they arrived.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
@@ -100,9 +100,27 @@ it('says who is waiting in words, and the details are one labelled tap away', as
   expect(await screen.findByText('Guest at the gate')).toBeTruthy();
   expect(screen.queryByText('Old visitor')).toBeNull();
   fireEvent.press(
-    screen.getByRole('button', { name: 'Ravi Kumar, 98765 43210. Opens full details.' }),
+    screen.getByRole('button', {
+      name: /^Ravi Kumar, 98765 43210\. Arrived .+\. Opens full details\.$/,
+    }),
   );
   expect(router.push).toHaveBeenCalledWith('/visitor/review/v1');
+});
+
+/*
+ * A prompt can sit unanswered for a long time; answering one from two hours
+ * ago lets in someone who may have gone. The card says when they came.
+ */
+it('says when they arrived and how long they have waited, to the eye and to a reader', async () => {
+  const threeMinutesAgo = new Date(Date.now() - 3 * 60_000).toISOString();
+  mockGet.mockResolvedValue([{ ...guest, createdAt: threeMinutesAgo }]);
+  renderCard();
+  expect(await screen.findByText(/^Arrived .+ · 3 min ago$/)).toBeTruthy();
+  expect(
+    screen.getByRole('button', {
+      name: /^Ravi Kumar, 98765 43210\. Arrived .+, 3 min ago\. Opens full details\.$/,
+    }),
+  ).toBeTruthy();
 });
 
 it('approving says what happened in a toast, never a pop-up', async () => {
