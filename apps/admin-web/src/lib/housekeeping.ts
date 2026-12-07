@@ -1,7 +1,7 @@
 /**
  * The admin Housekeeping page's rules. `GET /housekeeping` pages 20 at a time
  * (100 at most) and the client drops the page totals, so counts come from a
- * capped fetch per status and Next shows only after a full page.
+ * capped fetch per status.
  */
 import type { StatusTone } from '@marzi/ui-core';
 
@@ -22,10 +22,6 @@ export function housekeepingStatusView(status: string): { label: string; tone: S
 /** "7", or "100+" when the fetch came back full and there may be more. */
 export function countLabel(count: number, cap: number): string {
   return count >= cap ? `${cap}+` : String(count);
-}
-
-export function hasNextPage(rowsOnPage: number, pageSize: number): boolean {
-  return rowsOnPage > 0 && rowsOnPage >= pageSize;
 }
 
 export function canAssign(status: string): boolean {

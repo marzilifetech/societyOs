@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
@@ -21,6 +21,7 @@ import {
   type DataColumn,
 } from '@marzi/ui-web';
 
+import { PageStepper } from '@/components/ui/PageStepper';
 import { api } from '@/lib/api';
 import { dayLabel, humanizeEnum } from '@/lib/display';
 import {
@@ -28,7 +29,6 @@ import {
   canAssign,
   canComplete,
   countLabel,
-  hasNextPage,
   housekeepingStatusView,
 } from '@/lib/housekeeping';
 
@@ -289,29 +289,12 @@ export default function HousekeepingPage() {
             rowKey={(b) => b.id}
             empty={<Text tone="muted">No more bookings.</Text>}
           />
-          {page > 1 || hasNextPage(rows.length, PAGE_SIZE) ? (
-            <nav aria-label="Pages" className="flex items-center justify-between gap-4">
-              <Button
-                tone="outline"
-                icon={<ChevronLeft />}
-                disabled={page <= 1}
-                onPress={() => setPage((p) => p - 1)}
-              >
-                Previous
-              </Button>
-              <Text tone="muted" aria-live="polite">
-                Page {page}
-              </Text>
-              <Button
-                tone="outline"
-                icon={<ChevronRight />}
-                disabled={!hasNextPage(rows.length, PAGE_SIZE)}
-                onPress={() => setPage((p) => p + 1)}
-              >
-                Next
-              </Button>
-            </nav>
-          ) : null}
+          <PageStepper
+            page={page}
+            rowsOnPage={rows.length}
+            pageSize={PAGE_SIZE}
+            onPageChange={setPage}
+          />
         </div>
       </AsyncState>
 

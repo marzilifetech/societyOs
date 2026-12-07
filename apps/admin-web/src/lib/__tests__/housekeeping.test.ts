@@ -3,8 +3,7 @@
  * and paging.
  *
  * What would make these fail: counts taken from the first page of 20 (every
- * figure topped out at 20); a Next button that leads to an empty page and
- * calls it "no bookings"; Assign offered on a finished booking, or Complete
+ * figure topped out at 20); Assign offered on a finished booking, or Complete
  * on one nobody has confirmed; re-assigning a booking under way setting it
  * back to Confirmed (the API writes whatever status it is sent).
  */
@@ -15,7 +14,6 @@ import {
   canAssign,
   canComplete,
   countLabel,
-  hasNextPage,
   housekeepingStatusView,
 } from '@/lib/housekeeping';
 
@@ -37,14 +35,6 @@ describe('countLabel', () => {
   it('says "100+" when the count reached the fetch cap', () => {
     expect(countLabel(7, 100)).toBe('7');
     expect(countLabel(100, 100)).toBe('100+');
-  });
-});
-
-describe('hasNextPage', () => {
-  it('only when the page came back full', () => {
-    expect(hasNextPage(20, 20)).toBe(true);
-    expect(hasNextPage(19, 20)).toBe(false);
-    expect(hasNextPage(0, 20)).toBe(false);
   });
 });
 
