@@ -102,3 +102,7 @@ apps/*/fastlane/keys/
 
 # Keystore credential notes (Expo export) — keep out of git
 *keystore-credentials*.md
+
+# Load-test tokens minted by backend/scripts/perf/seed-load.ts, and its server log
+backend/scripts/perf/.load-tokens.local.json
+backend/scripts/perf/load-server.log

@@ -15,7 +15,7 @@
     "prepare": "husky",
     "docs:check": "node scripts/check-docs.mjs",
     "snapshots:check": "node scripts/check-snapshot-commits.mjs",
-    "test:scripts": "node --test scripts/check-snapshot-commits.test.mjs scripts/codemods/text-import.test.mjs scripts/codemods/palette-classes.test.mjs scripts/codemods/hex-to-token.test.mjs"
+    "test:scripts": "node --test scripts/check-snapshot-commits.test.mjs scripts/codemods/text-import.test.mjs scripts/codemods/palette-classes.test.mjs scripts/codemods/hex-to-token.test.mjs backend/scripts/perf/k6/target.test.mjs backend/scripts/perf/load-env.test.mjs"
   },
   "devDependencies": {
     "@sentry/cli": "^2.39.0",
