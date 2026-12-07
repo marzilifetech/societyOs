@@ -24,6 +24,7 @@ import {
 
 import { api } from '@/lib/api';
 import { dateRange, flatLabel } from '@/lib/display';
+import { useUrlState } from '@/lib/url-state';
 import {
   STATUS_FILTERS,
   filterVisitors,
@@ -44,6 +45,8 @@ const DATE_OPTIONS: { value: DateFilter; label: string }[] = [
   { value: 'WEEK', label: 'This week' },
   { value: 'ALL', label: 'All' },
 ];
+const DATE_VALUES = DATE_OPTIONS.map((o) => o.value);
+const APPROVAL_FILTERS: readonly ApprovalFilter[] = ['ALL', 'NEEDS_APPROVAL'];
 
 const failed = (fallback: string) => (err: unknown) =>
   showToast({ tone: 'danger', message: (err as Error)?.message || fallback });
@@ -60,9 +63,17 @@ function LoadingRows() {
 
 export default function VisitorsPage() {
   const qc = useQueryClient();
-  const [dateFilter, setDateFilter] = useState<DateFilter>('TODAY');
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
-  const [approvalFilter, setApprovalFilter] = useState<ApprovalFilter>('ALL');
+  const [dateFilter, setDateFilter] = useUrlState<DateFilter>('date', 'TODAY', DATE_VALUES);
+  const [statusFilter, setStatusFilter] = useUrlState<StatusFilter>(
+    'status',
+    'ALL',
+    STATUS_FILTERS,
+  );
+  const [approvalFilter, setApprovalFilter] = useUrlState<ApprovalFilter>(
+    'approval',
+    'ALL',
+    APPROVAL_FILTERS,
+  );
   const [search, setSearch] = useState('');
   const [rejecting, setRejecting] = useState<AdminVisitor | null>(null);
 

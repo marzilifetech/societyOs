@@ -36,6 +36,7 @@ import {
   pestStatusView,
   type PestJobForm,
 } from '@/lib/pest-control';
+import { useUrlState } from '@/lib/url-state';
 
 // The backend PestControlSchedule.
 type PestControl = {
@@ -132,7 +133,7 @@ function ScheduleDialog({ onClose }: { onClose: () => void }) {
 export default function PestControlPage() {
   const [confirm, confirmDialog] = useConfirm();
   const qc = useQueryClient();
-  const [filter, setFilter] = useState<Filter>('ALL');
+  const [filter, setFilter] = useUrlState<Filter>('status', 'ALL', FILTERS);
   const [scheduling, setScheduling] = useState(false);
 
   const query = useQuery({

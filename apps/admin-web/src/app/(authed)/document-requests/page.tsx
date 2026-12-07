@@ -31,6 +31,7 @@ import {
   isOpenRequest,
   neededByView,
 } from '@/lib/document-requests';
+import { useUrlState } from '@/lib/url-state';
 
 /** As GET /document-requests returns it (the row with its resident). */
 type DocumentRequest = {
@@ -49,6 +50,7 @@ type DocumentRequest = {
 };
 
 type Filter = 'OPEN' | 'ALL' | (typeof DOC_REQUEST_STATUSES)[number];
+const FILTERS: readonly Filter[] = ['OPEN', 'ALL', ...DOC_REQUEST_STATUSES];
 const FILTER_LABEL: Partial<Record<Filter, string>> = { OPEN: 'Waiting on you', ALL: 'All' };
 
 const TYPE_LABEL: Record<string, string> = {
@@ -245,7 +247,7 @@ function RequestCard({
 }
 
 export default function DocumentRequestsPage() {
-  const [filter, setFilter] = useState<Filter>('OPEN');
+  const [filter, setFilter] = useUrlState<Filter>('status', 'OPEN', FILTERS);
   const [acting, setActing] = useState<{
     request: DocumentRequest;
     action: 'deliver' | 'reject';

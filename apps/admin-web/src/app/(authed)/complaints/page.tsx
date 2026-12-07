@@ -28,6 +28,7 @@ import type { Complaint, ComplaintStatus } from '@societyos/api-client';
 
 import { api } from '@/lib/api';
 import { flatLabel, humanizeEnum, personName, plural } from '@/lib/display';
+import { useUrlState } from '@/lib/url-state';
 
 /** A complaint's status in words, with the tone its chip takes. */
 const STATUS_META: Record<ComplaintStatus, { label: string; tone: StatusTone }> = {
@@ -262,7 +263,7 @@ function ComplaintCard({
 
 export default function ComplaintsPage() {
   const qc = useQueryClient();
-  const [filter, setFilter] = useState<FilterOption>('ALL');
+  const [filter, setFilter] = useUrlState<FilterOption>('status', 'ALL', FILTER_OPTIONS);
 
   const query = useQuery({
     queryKey: ['admin-complaints', filter],

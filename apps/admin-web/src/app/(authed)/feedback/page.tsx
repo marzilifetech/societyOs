@@ -25,6 +25,7 @@ import { cn } from '@/lib/cn';
 import { formatDate } from '@/lib/datetime';
 import { flatLabel, personName } from '@/lib/display';
 import { feedbackStatusView, feedbackSteps, feedbackTopic, ratingStars } from '@/lib/feedback';
+import { useUrlState } from '@/lib/url-state';
 
 type Feedback = {
   id: string;
@@ -171,7 +172,7 @@ function FeedbackCard({ feedback, onRespond }: { feedback: Feedback; onRespond: 
 }
 
 export default function FeedbackPage() {
-  const [filter, setFilter] = useState<Filter>('ALL');
+  const [filter, setFilter] = useUrlState<Filter>('status', 'ALL', FILTERS);
   const [responding, setResponding] = useState<Feedback | null>(null);
 
   const query = useQuery({

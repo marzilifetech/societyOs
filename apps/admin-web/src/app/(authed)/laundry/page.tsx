@@ -30,6 +30,7 @@ import {
   personName,
   plural,
 } from '@/lib/display';
+import { useUrlState } from '@/lib/url-state';
 
 type LaundryBooking = {
   id: string;
@@ -60,7 +61,7 @@ type StatusFilter = (typeof STATUSES)[number];
 
 export default function LaundryBookingsPage() {
   const qc = useQueryClient();
-  const [status, setStatus] = useState<StatusFilter>('ALL');
+  const [status, setStatus] = useUrlState<StatusFilter>('status', 'ALL', STATUSES);
   const [day, setDay] = useState('');
 
   // One request. The list is uncapped, so the counts and every filter come
