@@ -140,3 +140,32 @@ export function newStaffPayload(form: NewStaffForm): Record<string, unknown> {
     ...(form.dateOfBirth && { dateOfBirth: form.dateOfBirth }),
   };
 }
+
+/**
+ * Whom "Mark as left" would act on: the person, for a resignation or a
+ * termination; nobody for an ordinary leave — an emergency leave is a leave.
+ */
+export function leaverToMarkAsLeft(leave: {
+  leaveType?: string | null;
+  staff?: { id?: string | null } | null;
+  staffId?: string | null;
+}): string | null {
+  const type = (leave.leaveType ?? '').toUpperCase();
+  if (type !== 'RESIGNATION' && type !== 'TERMINATION') return null;
+  return leave.staff?.id || leave.staffId || null;
+}
+
+/**
+ * A rate from the leaderboard (a fraction, 0–1) as a percentage, toned
+ * against its bar. No figure is a dash — the old page drew it as 0% in red.
+ */
+export function rateView(
+  rate: number | null | undefined,
+  bar: { good: number; fair: number },
+): View {
+  if (rate == null) return { label: '—', tone: 'neutral' };
+  const label = `${Math.round(rate * 100)}%`;
+  if (rate >= bar.good) return { label, tone: 'success' };
+  if (rate >= bar.fair) return { label, tone: 'progress' };
+  return { label, tone: 'danger' };
+}

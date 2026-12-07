@@ -16,10 +16,12 @@ import {
   filterLeaves,
   initials,
   leaveCounts,
+  leaverToMarkAsLeft,
   leaveStatusView,
   loanStatusView,
   newStaffErrors,
   newStaffPayload,
+  rateView,
   staffStanding,
 } from '@/lib/staff';
 
@@ -167,5 +169,38 @@ describe('the add-staff form', () => {
       gender: 'MALE',
       dateOfBirth: '1980-04-12',
     });
+  });
+});
+
+describe('leaverToMarkAsLeft', () => {
+  const staff = { id: 's1', name: 'Asha Rao', role: 'GUARD' };
+
+  it('is the person, for a resignation or a termination', () => {
+    expect(leaverToMarkAsLeft({ leaveType: 'RESIGNATION', staff })).toBe('s1');
+    expect(leaverToMarkAsLeft({ leaveType: 'termination', staff })).toBe('s1');
+  });
+
+  it('falls back to staffId when the staff record carries no id', () => {
+    expect(
+      leaverToMarkAsLeft({ leaveType: 'RESIGNATION', staff: { ...staff, id: '' }, staffId: 's2' }),
+    ).toBe('s2');
+  });
+
+  it('is nobody for an ordinary leave — an emergency leave is a leave', () => {
+    expect(leaverToMarkAsLeft({ leaveType: 'EMERGENCY', staff })).toBeNull();
+    expect(leaverToMarkAsLeft({ leaveType: 'SICK', staff })).toBeNull();
+  });
+});
+
+describe('rateView', () => {
+  it('reads a fraction as a whole percentage, toned against its bar', () => {
+    expect(rateView(0.85, { good: 0.8, fair: 0.6 })).toEqual({ label: '85%', tone: 'success' });
+    expect(rateView(0.8, { good: 0.8, fair: 0.6 })).toEqual({ label: '80%', tone: 'success' });
+    expect(rateView(0.7, { good: 0.8, fair: 0.6 })).toEqual({ label: '70%', tone: 'progress' });
+    expect(rateView(0.59, { good: 0.8, fair: 0.6 })).toEqual({ label: '59%', tone: 'danger' });
+  });
+
+  it('is a dash, not 0% in red, when there is no figure', () => {
+    expect(rateView(undefined, { good: 0.9, fair: 0.75 })).toEqual({ label: '—', tone: 'neutral' });
   });
 });

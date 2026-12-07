@@ -1,11 +1,21 @@
 'use client';
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Clock, Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
-import { Button, Input, Field, Card } from '@/components/primitives';
+import {
+  Button,
+  Card,
+  DateField,
+  IconButton,
+  PageHeader,
+  Skeleton,
+  Text,
+  TextField,
+} from '@marzi/ui-web';
+
 import { api } from '@/lib/api';
 
 /**
@@ -145,85 +155,82 @@ export default function ShiftTimingsPage() {
   };
 
   return (
-    <div className="max-w-3xl px-6 py-6">
-      <div className="mb-1 flex items-center gap-2">
-        <Clock className="h-5 w-5 text-primary-600" />
-        <h1 className="text-xl font-bold text-gray-900">Shift Timings</h1>
-      </div>
-      <p className="mb-6 text-sm text-gray-600">
-        Define the shift windows used across staff attendance and rostering. Times are in 24-hour
-        format.
-      </p>
+    <div className="flex max-w-3xl flex-col gap-6 p-6 lg:p-8">
+      <PageHeader
+        title="Shift timings"
+        description="The shift windows used for staff attendance and rosters, in 24-hour time."
+      />
 
       {isLoading ? (
-        <Card className="p-6 text-sm text-gray-500">Loading shift timings…</Card>
+        <Skeleton height={120} />
       ) : (
-        <>
+        <div className="flex flex-col gap-4">
           {rows.length === 0 ? (
-            <Card className="mb-3 p-6 text-sm text-gray-600">
-              No shift timings yet. Pick a preset below or add a custom one.
+            <Card variant="flat">
+              <Text tone="muted">No shift timings yet. Add a common one below, or your own.</Text>
             </Card>
           ) : (
-            <div className="mb-3 space-y-3">
-              {rows.map((row) => (
-                <ShiftRow
-                  key={row.id}
-                  row={row}
-                  onChange={(patch) => updateRow(row.id, patch)}
-                  onRemove={() => removeRow(row.id)}
-                />
+            <ul className="flex flex-col gap-3" aria-label="Shifts">
+              {rows.map((row, i) => (
+                <li key={row.id}>
+                  <ShiftRow
+                    row={row}
+                    position={i + 1}
+                    onChange={(patch) => updateRow(row.id, patch)}
+                    onRemove={() => removeRow(row.id)}
+                  />
+                </li>
               ))}
-            </div>
+            </ul>
           )}
 
-          {/* Preset chips — one-tap add for the common shift names. Hidden
-              once the admin has all three presets in the list. */}
-          {presetsAvailable.length > 0 && rows.length < MAX_TEMPLATES && (
-            <div className="mb-3 flex flex-wrap items-center gap-2">
-              <span className="mr-1 text-[12px] font-medium text-gray-500">Quick add:</span>
+          {/* One-tap add for the common shifts; hidden once all three are in. */}
+          {presetsAvailable.length > 0 && rows.length < MAX_TEMPLATES ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <Text variant="label" tone="muted">
+                Add a common shift:
+              </Text>
               {presetsAvailable.map((p) => (
-                <button
+                <Button
                   key={p.name}
-                  type="button"
-                  onClick={() => addPreset(p)}
-                  className="flex items-center gap-1.5 rounded-full border border-primary-100 bg-primary-50 px-3 py-1.5 text-[12px] font-medium text-primary-700 hover:bg-primary-100"
+                  size="sm"
+                  tone="outline"
+                  icon={<Plus />}
+                  accessibilityLabel={`Add the ${p.name} shift, ${p.startTime} to ${p.endTime}`}
+                  onPress={() => addPreset(p)}
                 >
-                  <Plus className="h-3 w-3" />
                   {p.name} ({p.startTime}–{p.endTime})
-                </button>
+                </Button>
               ))}
             </div>
-          )}
+          ) : null}
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-3">
             <Button
-              variant="secondary"
+              tone="secondary"
               size="sm"
-              onClick={addEmpty}
+              icon={<Plus />}
               disabled={rows.length >= MAX_TEMPLATES}
-              leadingIcon={<Plus className="h-4 w-4" />}
+              onPress={addEmpty}
             >
-              Add custom shift
+              Add your own shift
             </Button>
-            {rows.length >= MAX_TEMPLATES && (
-              <span className="text-[11px] text-gray-500">Maximum {MAX_TEMPLATES} shifts.</span>
-            )}
+            {rows.length >= MAX_TEMPLATES ? (
+              <Text variant="caption" tone="muted">
+                At most {MAX_TEMPLATES} shifts.
+              </Text>
+            ) : null}
           </div>
 
-          <div className="mt-6 flex items-center justify-between border-t border-gray-200 pt-4">
-            <span className="text-[12px] text-gray-500">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+            <Text variant="caption" tone="muted" aria-live="polite">
               {dirty ? 'You have unsaved changes.' : 'All changes saved.'}
-            </span>
-            <Button
-              variant="primary"
-              onClick={handleSave}
-              loading={save.isPending}
-              disabled={!dirty || save.isPending}
-            >
+            </Text>
+            <Button loading={save.isPending} disabled={!dirty} onPress={handleSave}>
               Save shift timings
             </Button>
           </div>
-        </>
+        </div>
       )}
     </div>
   );
@@ -231,54 +238,46 @@ export default function ShiftTimingsPage() {
 
 function ShiftRow({
   row,
+  position,
   onChange,
   onRemove,
 }: {
   row: ShiftTemplate;
+  position: number;
   onChange: (patch: Partial<ShiftTemplate>) => void;
   onRemove: () => void;
 }) {
   return (
-    <Card className="p-4">
-      <div className="grid grid-cols-12 items-end gap-3">
-        <div className="col-span-12 md:col-span-5">
-          <Field label="Shift name">
-            <Input
-              value={row.name}
-              onChange={(e) => onChange({ name: e.target.value })}
-              placeholder="e.g. Morning"
-              maxLength={40}
-            />
-          </Field>
-        </div>
-        <div className="col-span-5 md:col-span-3">
-          <Field label="Start time">
-            <Input
-              type="time"
-              value={row.startTime}
-              onChange={(e) => onChange({ startTime: e.target.value })}
-            />
-          </Field>
-        </div>
-        <div className="col-span-5 md:col-span-3">
-          <Field label="End time">
-            <Input
-              type="time"
-              value={row.endTime}
-              onChange={(e) => onChange({ endTime: e.target.value })}
-            />
-          </Field>
-        </div>
-        <div className="col-span-2 flex md:col-span-1 md:justify-end">
-          <button
-            type="button"
-            onClick={onRemove}
-            aria-label="Remove shift"
-            className="rounded-lg p-2 text-gray-400 hover:bg-red-50 hover:text-red-600"
-          >
-            <Trash2 className="h-4 w-4" />
-          </button>
-        </div>
+    <Card padding="sm">
+      <div className="flex flex-wrap items-end gap-4">
+        <TextField
+          className="min-w-48 flex-[2]"
+          label="Shift name"
+          value={row.name}
+          onChangeText={(name) => onChange({ name })}
+          placeholder="Morning"
+          maxLength={40}
+        />
+        <DateField
+          className="min-w-36 flex-1"
+          label="Starts"
+          mode="time"
+          value={row.startTime}
+          onChangeText={(startTime) => onChange({ startTime })}
+        />
+        <DateField
+          className="min-w-36 flex-1"
+          label="Ends"
+          mode="time"
+          value={row.endTime}
+          onChangeText={(endTime) => onChange({ endTime })}
+        />
+        <IconButton
+          icon={<Trash2 />}
+          tone="destructive"
+          accessibilityLabel={`Remove ${row.name.trim() || `shift ${position}`}`}
+          onPress={onRemove}
+        />
       </div>
     </Card>
   );
