@@ -26,6 +26,7 @@ import { RatingSheet } from '../../src/components/requests/RatingSheet';
 import type { ServiceRequestSummary } from '../../src/components/services/ServiceCard';
 import { useRefreshOnFocus } from '../../src/hooks/useRefreshOnFocus';
 import { api } from '../../src/lib/api';
+import { lastUpdatedLabel } from '../../src/utils/last-updated';
 import {
   SERVICE_STEPS,
   findServiceCategory,
@@ -36,6 +37,7 @@ import {
 } from '../../src/utils/service-request';
 
 type ServiceRequest = ServiceRequestSummary & {
+  updatedAt?: string | null;
   adminNote?: string | null;
   rejectedReason?: string | null;
   /** Prisma Decimal — a string when set. */
@@ -104,6 +106,7 @@ export default function ServiceDetailScreen() {
 
   const key = String(request.status ?? '').toUpperCase();
   const status = serviceStatus(key);
+  const lastUpdated = lastUpdatedLabel(request.createdAt, request.updatedAt);
   const active = isServiceActive(key);
   const cancelled = key === 'CANCELLED';
   const rejected = key === 'REJECTED';
@@ -181,6 +184,7 @@ export default function ServiceDetailScreen() {
           <DetailRow label="Service" value={request.category} />
           <DetailRow label="Who is coming" value={provider ?? 'Not assigned yet'} />
           <DetailRow label="Requested on" value={fmtDateTime(request.createdAt)} />
+          {lastUpdated ? <DetailRow label="Last updated" value={lastUpdated} /> : null}
           {request.description ? (
             <>
               <Text variant="label" style={styles.topGap}>

@@ -30,6 +30,7 @@ import {
   complaintStepIndex,
   isComplaintResolved,
 } from '../../src/utils/complaint';
+import { lastUpdatedLabel } from '../../src/utils/last-updated';
 
 type Complaint = {
   id: string;
@@ -38,6 +39,7 @@ type Complaint = {
   description?: string | null;
   status: string;
   createdAt: string;
+  updatedAt?: string | null;
   isAnonymous?: boolean;
   photoUrl?: string | null;
   /** The society's note: why it was rejected, or what was done. */
@@ -96,6 +98,7 @@ export default function ComplaintDetailScreen() {
   }
 
   const status = complaintStatus(complaint.status);
+  const lastUpdated = lastUpdatedLabel(complaint.createdAt, complaint.updatedAt);
   const resolved = isComplaintResolved(complaint.status);
   const rejected = String(complaint.status).toUpperCase() === 'REJECTED';
   const given = Math.round(Number(complaint.rating) || 0);
@@ -148,6 +151,7 @@ export default function ComplaintDetailScreen() {
           <Text variant="headline">Details</Text>
           <DetailRow label="Status" value={status.label} />
           <DetailRow label="Raised on" value={fmtDate(complaint.createdAt)} />
+          {lastUpdated ? <DetailRow label="Last updated" value={lastUpdated} /> : null}
           <DetailRow label="About" value={complaintTitle(complaint)} />
           <DetailRow
             label="Looked after by"
