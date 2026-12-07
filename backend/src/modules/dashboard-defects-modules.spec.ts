@@ -487,14 +487,14 @@ describe('resolveLeaveFields', () => {
 describe('InfrastructureService', () => {
   const makePrisma = (item: any = { id: 'i1', status: 'OPERATIONAL', incidents: [] }) => ({
     infrastructureItem: {
-      findUnique: jest.fn().mockResolvedValue(item),
+      findFirst: jest.fn().mockResolvedValue(item),
       update: jest.fn().mockResolvedValue({}),
     },
     infraIncident: {
       create: jest
         .fn()
         .mockImplementation(({ data }: any) => Promise.resolve({ id: 'inc1', ...data })),
-      findUnique: jest.fn(),
+      findFirst: jest.fn(),
       update: jest
         .fn()
         .mockImplementation(({ data }: any) => Promise.resolve({ id: 'inc1', ...data })),
@@ -504,7 +504,7 @@ describe('InfrastructureService', () => {
 
   it('persists the title and severity the form has always collected', async () => {
     const prisma: any = makePrisma();
-    await new InfrastructureService(prisma).reportIncident('u1', {
+    await new InfrastructureService(prisma).reportIncident('u1', 's1', {
       itemId: 'i1',
       title: '  Lift stuck  ',
       description: 'Between floors 3 and 4',
@@ -516,7 +516,7 @@ describe('InfrastructureService', () => {
 
   it('flips the asset to FAULT on a critical report', async () => {
     const prisma: any = makePrisma();
-    await new InfrastructureService(prisma).reportIncident('u1', {
+    await new InfrastructureService(prisma).reportIncident('u1', 's1', {
       itemId: 'i1',
       description: 'Dead',
       severity: 'HIGH' as any,
@@ -528,7 +528,7 @@ describe('InfrastructureService', () => {
 
   it('defaults severity to MEDIUM and leaves an operational asset alone', async () => {
     const prisma: any = makePrisma();
-    await new InfrastructureService(prisma).reportIncident('u1', {
+    await new InfrastructureService(prisma).reportIncident('u1', 's1', {
       itemId: 'i1',
       description: 'Squeaky',
     });
@@ -538,13 +538,18 @@ describe('InfrastructureService', () => {
 
   it('resolves with an empty body and restores the asset', async () => {
     const prisma: any = makePrisma();
-    prisma.infraIncident.findUnique.mockResolvedValue({
+    prisma.infraIncident.findFirst.mockResolvedValue({
       id: 'inc1',
       itemId: 'i1',
       resolvedAt: null,
     });
     // The Resolve button PATCHes {} — requiring a note made every click 400.
-    const resolved: any = await new InfrastructureService(prisma).resolveIncident('inc1', {}, 'u9');
+    const resolved: any = await new InfrastructureService(prisma).resolveIncident(
+      'inc1',
+      's1',
+      {},
+      'u9',
+    );
     expect(resolved.resolution).toBe('Resolved by admin');
     expect(prisma.infrastructureItem.update).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ status: 'OPERATIONAL' }) }),

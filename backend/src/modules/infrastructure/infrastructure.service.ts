@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { IncidentSeverity, InfrastructureStatus } from '@prisma/client';
 
 import { ReportIncidentDto, UpdateStatusDto, ResolveIncidentDto } from './dto/infrastructure.dto';
@@ -6,29 +6,36 @@ import { PrismaService } from '../../prisma/prisma.service';
 
 @Injectable()
 export class InfrastructureService {
+  private readonly logger = new Logger(InfrastructureService.name);
   constructor(private prisma: PrismaService) {}
 
   async getStatus(societyId: string) {
     return this.prisma.infrastructureItem.findMany({
       where: { societyId },
       include: {
-        incidents: { where: { resolvedAt: null }, orderBy: { createdAt: 'desc' }, take: 3 },
+        // Every open incident an item is likely to have: at three, a fourth
+        // could never be seen, or resolved, from the admin console.
+        incidents: { where: { resolvedAt: null }, orderBy: { createdAt: 'desc' }, take: 20 },
       },
       orderBy: { name: 'asc' },
     });
   }
 
-  async findOne(id: string) {
-    const item = await this.prisma.infrastructureItem.findUnique({
-      where: { id },
+  /**
+   * By id within the caller's society. The tenant extension does not scope a
+   * lookup by id, so `findUnique({ where: { id } })` reached any society's.
+   */
+  async findOne(id: string, societyId: string) {
+    const item = await this.prisma.infrastructureItem.findFirst({
+      where: { id, societyId },
       include: { incidents: { orderBy: { createdAt: 'desc' } } },
     });
     if (!item) throw new NotFoundException('Infrastructure item not found');
     return item;
   }
 
-  async reportIncident(userId: string, dto: ReportIncidentDto) {
-    const item = await this.findOne(dto.itemId);
+  async reportIncident(userId: string, societyId: string, dto: ReportIncidentDto) {
+    const item = await this.findOne(dto.itemId, societyId);
     const incident = await this.prisma.infraIncident.create({
       data: {
         itemId: dto.itemId,
@@ -56,16 +63,18 @@ export class InfrastructureService {
     return incident;
   }
 
-  async updateStatus(id: string, userId: string, dto: UpdateStatusDto) {
-    await this.findOne(id);
+  async updateStatus(id: string, societyId: string, userId: string, dto: UpdateStatusDto) {
+    await this.findOne(id, societyId);
     return this.prisma.infrastructureItem.update({
       where: { id },
       data: { status: dto.status, lastUpdatedBy: userId },
     });
   }
 
-  async resolveIncident(id: string, dto: ResolveIncidentDto, userId?: string) {
-    const incident = await this.prisma.infraIncident.findUnique({ where: { id } });
+  async resolveIncident(id: string, societyId: string, dto: ResolveIncidentDto, userId?: string) {
+    const incident = await this.prisma.infraIncident.findFirst({
+      where: { id, item: { societyId } },
+    });
     if (!incident) throw new NotFoundException('Incident not found');
     if (incident.resolvedAt) return incident; // idempotent
     const resolved = await this.prisma.infraIncident.update({
@@ -90,7 +99,10 @@ export class InfrastructureService {
             ...(userId ? { lastUpdatedBy: userId } : {}),
           },
         })
-        .catch(() => undefined);
+        .catch((err: Error) =>
+          // The incident is resolved either way; only the board lags.
+          this.logger.warn(`Item ${incident.itemId} not set operational: ${err.message}`),
+        );
     }
 
     return resolved;

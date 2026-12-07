@@ -23,8 +23,12 @@ export class InfrastructureController {
   }
 
   @Post('report')
-  reportIncident(@CurrentUser() user: JwtPayload, @Body() dto: ReportIncidentDto) {
-    return this.infrastructureService.reportIncident(user.sub, dto);
+  reportIncident(
+    @CurrentUser() user: JwtPayload,
+    @SocietyId() societyId: string,
+    @Body() dto: ReportIncidentDto,
+  ) {
+    return this.infrastructureService.reportIncident(user.sub, societyId, dto);
   }
 
   @Patch('incidents/:id/resolve')
@@ -32,9 +36,10 @@ export class InfrastructureController {
   resolveIncident(
     @Param('id') id: string,
     @CurrentUser() user: JwtPayload,
+    @SocietyId() societyId: string,
     @Body() dto: ResolveIncidentDto,
   ) {
-    return this.infrastructureService.resolveIncident(id, dto, user.sub);
+    return this.infrastructureService.resolveIncident(id, societyId, dto, user.sub);
   }
 
   @Patch(':id/status')
@@ -42,13 +47,14 @@ export class InfrastructureController {
   updateStatus(
     @Param('id') id: string,
     @CurrentUser() user: JwtPayload,
+    @SocietyId() societyId: string,
     @Body() dto: UpdateStatusDto,
   ) {
-    return this.infrastructureService.updateStatus(id, user.sub, dto);
+    return this.infrastructureService.updateStatus(id, societyId, user.sub, dto);
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.infrastructureService.findOne(id);
+  findOne(@Param('id') id: string, @SocietyId() societyId: string) {
+    return this.infrastructureService.findOne(id, societyId);
   }
 }
