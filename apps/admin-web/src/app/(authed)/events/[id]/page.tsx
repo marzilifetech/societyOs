@@ -1,388 +1,324 @@
 'use client';
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Users } from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowLeft, Calendar, MessageSquare, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 
-import { Dialog } from '@marzi/ui-web';
+import { resolveAsyncState } from '@marzi/ui-core';
+import {
+  AsyncState,
+  Button,
+  Card,
+  DataTable,
+  EmptyState,
+  Heading,
+  PageHeader,
+  Skeleton,
+  Stat,
+  StatusChip,
+  Text,
+  TextLink,
+  useConfirm,
+  type DataColumn,
+} from '@marzi/ui-web';
 
-import { ErrorState } from '@/components/ui/ErrorState';
+import { EventDialog, NotifyDialog, type EventRecord } from '@/components/events/EventDialogs';
 import { api } from '@/lib/api';
-import { plural } from '@/lib/display';
+import { formatDate, formatDateTime } from '@/lib/datetime';
+import { humanizeEnum, plural } from '@/lib/display';
+import { eventStatusView, seatsView } from '@/lib/events';
 
+/**
+ * As GET /events/:id returns it: the event row with `registrationCount`
+ * (confirmed places). The page read `startAt`, `maxAttendees` and
+ * `registeredCount`, which this route does not send, so it showed "Invalid
+ * Date" and no places.
+ */
 interface EventDetail {
   id: string;
   title: string;
-  description: string;
+  description: string | null;
+  category: string | null;
+  date: string;
   venue: string;
-  startAt: string;
-  endAt: string;
-  maxAttendees: number | null;
-  registeredCount: number;
+  capacity: number | null;
   status: string;
-}
-
-interface EventForm {
-  title: string;
-  description: string;
-  venue: string;
-  maxAttendees: string;
+  registrationCount: number;
 }
 
 interface Attendee {
-  flatNumber?: string;
-  name?: string;
-  registeredAt?: string;
+  id: string;
+  name: string | null;
+  flatNumber: string | null;
+  phone: string | null;
+  registeredAt: string;
+  waitlisted: boolean;
 }
 
 interface Feedback {
-  avgRating?: number;
   reviewCount: number;
-  reviews?: Array<{ comment?: string; rating: number; residentName?: string }>;
+  avgRating: number | null;
+  reviews: { rating: number; comment: string | null; residentName: string; createdAt: string }[];
+}
+
+const ATTENDEE_COLUMNS: DataColumn<Attendee>[] = [
+  { key: 'name', header: 'Resident', cell: (a) => a.name ?? '—' },
+  { key: 'flat', header: 'Flat', cell: (a) => a.flatNumber ?? '—' },
+  { key: 'phone', header: 'Phone', cell: (a) => a.phone ?? '—' },
+  { key: 'when', header: 'Registered', cell: (a) => formatDate(a.registeredAt) || '—' },
+  {
+    key: 'place',
+    header: 'Place',
+    cell: (a) =>
+      a.waitlisted ? (
+        <StatusChip tone="warning">Waitlist</StatusChip>
+      ) : (
+        <StatusChip tone="success">Confirmed</StatusChip>
+      ),
+  },
+];
+
+function FeedbackCard({ eventId }: { eventId: string }) {
+  const query = useQuery({
+    queryKey: ['event-feedback', eventId],
+    queryFn: () => api.get<Feedback>(`/admin/events/${eventId}/feedback`),
+  });
+  const { data } = query;
+  return (
+    <Card padding="lg" className="flex flex-col gap-4">
+      <Heading level={2}>What people thought</Heading>
+      <AsyncState
+        state={resolveAsyncState(query, { isEmpty: () => !data?.reviewCount })}
+        loading={<Skeleton height={96} />}
+        onRetry={() => void query.refetch()}
+        empty={{
+          icon: <MessageSquare aria-hidden="true" />,
+          title: 'No feedback yet',
+          body: 'Residents who came can rate it in the app.',
+        }}
+      >
+        {data ? (
+          <div className="flex flex-col gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Stat
+                label="Average rating"
+                value={data.avgRating === null ? '—' : `${data.avgRating.toFixed(1)} of 5`}
+              />
+              <Stat label="Ratings" value={data.reviewCount} />
+            </div>
+            <ul className="flex flex-col divide-y divide-border">
+              {data.reviews.map((r) => (
+                <li key={`${r.residentName}-${r.createdAt}`} className="flex flex-col gap-1 py-3">
+                  {r.comment ? <Text>{r.comment}</Text> : null}
+                  <Text variant="caption" tone="muted">
+                    {r.rating} of 5 · {r.residentName} · {formatDate(r.createdAt)}
+                  </Text>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </AsyncState>
+    </Card>
+  );
 }
 
 export default function EventDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const [confirm, confirmDialog] = useConfirm();
   const qc = useQueryClient();
   const [editing, setEditing] = useState(false);
-  const [form, setForm] = useState<EventForm | null>(null);
-  const [notifyMsg, setNotifyMsg] = useState('');
-  const [showNotify, setShowNotify] = useState(false);
+  const [notifying, setNotifying] = useState(false);
 
-  const {
-    data: event,
-    isLoading,
-    isError,
-    refetch,
-    error,
-  } = useQuery<EventDetail>({
+  const query = useQuery({
     queryKey: ['event', id],
     queryFn: () => api.get<EventDetail>(`/events/${id}`),
     retry: (count, err: Error) => !/not found/i.test(err.message) && count < 2,
   });
+  const event = query.data;
+  const notFound = query.isError && /not found/i.test(query.error.message);
 
-  useEffect(() => {
-    if (event) {
-      setForm({
-        title: event.title,
-        description: event.description,
-        venue: event.venue,
-        maxAttendees: event.maxAttendees != null ? String(event.maxAttendees) : '',
-      });
-    }
-  }, [event]);
-
-  const { data: attendees } = useQuery<Attendee[]>({
+  const attendees = useQuery({
     queryKey: ['event-attendees', id],
     queryFn: () => api.get<Attendee[]>(`/admin/events/${id}/attendees`),
-    enabled: !!event,
+    enabled: Boolean(event),
   });
+  const waitlist = attendees.data?.filter((a) => a.waitlisted).length ?? 0;
 
-  const { data: feedback } = useQuery<Feedback>({
-    queryKey: ['event-feedback', id],
-    queryFn: () => api.get<Feedback>(`/admin/events/${id}/feedback`),
-    enabled: event?.status === 'COMPLETED',
-  });
-
-  const updateMutation = useMutation({
-    mutationFn: () => {
-      if (!form) throw new Error('Form not ready');
-      return api.patch(`/admin/events/${id}`, {
-        title: form.title.trim(),
-        description: form.description.trim(),
-        venue: form.venue.trim(),
-        maxAttendees: form.maxAttendees ? Number(form.maxAttendees) : null,
-      });
-    },
+  const cancel = useMutation({
+    mutationFn: () => api.patch(`/events/${id}/cancel`, {}),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['event', id] });
-      qc.invalidateQueries({ queryKey: ['admin-events'] });
-      setEditing(false);
-      toast.success('Event updated');
+      void qc.invalidateQueries({ queryKey: ['event', id] });
+      void qc.invalidateQueries({ queryKey: ['admin-events'] });
+      toast.success('Event cancelled. The people registered have been told.');
     },
-    onError: (err: Error) => toast.error(err.message),
+    onError: (err: Error) => toast.error(err.message || 'Not cancelled. Please try again.'),
   });
 
-  const cancelMutation = useMutation({
-    mutationFn: () => api.patch(`/admin/events/${id}/cancel`, {}),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['event', id] });
-      qc.invalidateQueries({ queryKey: ['admin-events'] });
-      toast.success('Event cancelled');
-    },
-    onError: (err: Error) => toast.error(err.message),
-  });
-
-  const notifyMutation = useMutation({
-    mutationFn: () => api.post(`/admin/events/${id}/notify`, { message: notifyMsg.trim() }),
-    onSuccess: () => {
-      setShowNotify(false);
-      setNotifyMsg('');
-      toast.success('Notification sent');
-    },
-    onError: (err: Error) => toast.error(err.message),
-  });
-
-  if (isLoading) return <div className="p-6 text-gray-400 lg:p-8">Loading…</div>;
-  const notFound = isError && /not found/i.test((error as Error)?.message ?? '');
-  if (notFound || (!isLoading && !isError && !event)) {
-    return (
-      <div className="p-6 lg:p-8">
-        <Link
-          href="/events"
-          className="mb-4 inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Back to Events
-        </Link>
-        <div className="flex flex-col items-center rounded-2xl border border-gray-100 bg-white py-16 text-center shadow-sm">
-          <p className="text-lg font-semibold text-gray-700">Event not found</p>
-          <p className="mt-1 text-sm text-gray-400">
-            It may have been deleted or the link is incorrect.
-          </p>
-        </div>
-      </div>
-    );
+  async function confirmCancel(e: EventDetail) {
+    const ok = await confirm({
+      title: `Cancel ${e.title}?`,
+      body: 'The people registered are told. It stays listed, marked cancelled.',
+      confirmLabel: 'Cancel event',
+      destructive: true,
+    });
+    if (ok) cancel.mutate();
   }
-  if (isError)
-    return (
-      <div className="p-6 lg:p-8">
-        <ErrorState
-          onRetry={refetch}
-          message="Event details couldn't be loaded. Your data is safe — please try again."
-        />
-      </div>
-    );
-  if (!event) return null;
+
+  const state = event ? eventStatusView(event) : null;
+  const record: EventRecord | null = event
+    ? {
+        id: event.id,
+        title: event.title,
+        description: event.description,
+        category: event.category,
+        date: event.date,
+        venue: event.venue,
+        capacity: event.capacity,
+        registered: event.registrationCount,
+      }
+    : null;
 
   return (
-    <div className="p-6 lg:p-8">
-      <div className="mb-6">
-        <Link
-          href="/events"
-          className="mb-2 inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Back to Events
-        </Link>
-        <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-bold text-gray-900">{event.title}</h1>
-          <div className="flex gap-2">
-            {!editing ? (
-              <button
-                onClick={() => setEditing(true)}
-                className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-              >
+    <div className="flex flex-col gap-6 p-6 lg:p-8">
+      {confirmDialog}
+      <PageHeader
+        title={event?.title ?? 'Event'}
+        description={event ? `${formatDateTime(event.date)} · ${event.venue}` : undefined}
+        back={
+          <TextLink asChild>
+            <Link href="/events">
+              <ArrowLeft aria-hidden="true" className="size-5" />
+              Events
+            </Link>
+          </TextLink>
+        }
+        actions={
+          event && state ? (
+            <div className="flex flex-wrap gap-2">
+              <Button tone="outline" onPress={() => setEditing(true)}>
                 Edit
-              </button>
-            ) : (
-              <>
-                <button
-                  onClick={() => updateMutation.mutate()}
-                  disabled={
-                    updateMutation.isPending ||
-                    !form?.title.trim() ||
-                    !form?.description.trim() ||
-                    !form?.venue.trim()
-                  }
-                  className="rounded-xl bg-primary-500 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"
+              </Button>
+              {!state.past && event.registrationCount > 0 ? (
+                <Button tone="outline" onPress={() => setNotifying(true)}>
+                  Message the people coming
+                </Button>
+              ) : null}
+              {event.status === 'PUBLISHED' && !state.past ? (
+                <Button
+                  tone="destructive"
+                  loading={cancel.isPending}
+                  onPress={() => void confirmCancel(event)}
                 >
-                  {updateMutation.isPending ? 'Saving…' : 'Save'}
-                </button>
-                <button
-                  onClick={() => setEditing(false)}
-                  className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm text-gray-600"
-                >
-                  Cancel
-                </button>
-              </>
-            )}
-            <button
-              onClick={() => setShowNotify(true)}
-              className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-            >
-              Notify Registrants
-            </button>
-            {event.status === 'PUBLISHED' && (
-              <button
-                onClick={() => cancelMutation.mutate()}
-                disabled={cancelMutation.isPending}
-                className="rounded-xl border border-red-200 px-4 py-2 text-sm font-medium text-red-500 hover:bg-red-50 disabled:opacity-40"
-              >
-                Cancel Event
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-
-      <div className="mb-6 grid grid-cols-3 gap-4">
-        {[
-          {
-            label: 'Date',
-            value: new Date(event.startAt).toLocaleDateString('en-IN', {
-              day: 'numeric',
-              month: 'long',
-              year: 'numeric',
-            }),
-          },
-          { label: 'Venue', value: event.venue },
-          {
-            label: 'Registrations',
-            value: `${event.registeredCount}${event.maxAttendees ? ` / ${event.maxAttendees}` : ''}`,
-          },
-        ].map((s) => (
-          <div key={s.label} className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
-            <p className="mb-1 text-xs uppercase tracking-wide text-gray-500">{s.label}</p>
-            <p className="font-semibold text-gray-900">{s.value}</p>
-          </div>
-        ))}
-      </div>
-
-      {editing && form && (
-        <div className="mb-6 rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-          <h2 className="mb-4 font-semibold text-gray-900">Edit Event</h2>
-          <div className="space-y-3">
-            <label className="block">
-              <span className="mb-1 block text-xs text-gray-500">Title *</span>
-              <input
-                className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-primary-400"
-                placeholder="Title"
-                value={form.title}
-                onChange={(e) => setForm((f) => f && { ...f, title: e.target.value })}
-              />
-            </label>
-            <label className="block">
-              <span className="mb-1 block text-xs text-gray-500">Description *</span>
-              <textarea
-                className="min-h-[80px] w-full resize-none rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-primary-400"
-                placeholder="Description"
-                value={form.description}
-                onChange={(e) => setForm((f) => f && { ...f, description: e.target.value })}
-              />
-            </label>
-            <label className="block">
-              <span className="mb-1 block text-xs text-gray-500">Venue *</span>
-              <input
-                className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-primary-400"
-                placeholder="Venue"
-                value={form.venue}
-                onChange={(e) => setForm((f) => f && { ...f, venue: e.target.value })}
-              />
-            </label>
-            <label className="block">
-              <span className="mb-1 block text-xs text-gray-500">Max attendees</span>
-              <input
-                type="number"
-                min={1}
-                className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-primary-400"
-                placeholder="Optional"
-                value={form.maxAttendees}
-                onChange={(e) => setForm((f) => f && { ...f, maxAttendees: e.target.value })}
-              />
-            </label>
-          </div>
-        </div>
-      )}
-
-      <div className="mb-4 overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
-        <div className="border-b border-gray-100 px-5 py-4">
-          <h2 className="font-semibold text-gray-900">Attendee List ({attendees?.length ?? 0})</h2>
-        </div>
-        {!attendees?.length ? (
-          <div className="flex flex-col items-center justify-center py-12 text-center">
-            <Users className="mb-3 h-10 w-10 text-gray-300" />
-            <p className="font-medium text-gray-700">No registrations yet</p>
-            <p className="mt-1 text-sm text-gray-400">
-              Residents who register will be listed here.
-            </p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-gray-100">
-                  {['Flat No', 'Resident Name', 'Registered On'].map((h) => (
-                    <th
-                      key={h}
-                      className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500"
-                    >
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-50">
-                {attendees.map((a, i) => (
-                  <tr key={i} className="hover:bg-gray-50">
-                    <td className="px-5 py-3 text-gray-700">{a.flatNumber ?? '—'}</td>
-                    <td className="px-5 py-3 font-medium text-gray-900">{a.name ?? '—'}</td>
-                    <td className="px-5 py-3 text-xs text-gray-400">
-                      {a.registeredAt
-                        ? new Date(a.registeredAt).toLocaleDateString('en-IN', {
-                            day: 'numeric',
-                            month: 'short',
-                            year: 'numeric',
-                          })
-                        : '—'}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
-      {feedback && (
-        <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-          <h2 className="mb-3 font-semibold text-gray-900">Post-Event Feedback</h2>
-          <div className="mb-3 flex items-center gap-4">
-            <p className="text-3xl font-bold text-gray-900">
-              {feedback.avgRating?.toFixed(1) ?? '—'}
-              <span className="text-lg font-normal text-gray-500">/5</span>
-            </p>
-            <p className="text-sm text-gray-500">{plural(feedback.reviewCount, 'response')}</p>
-          </div>
-          {feedback.reviews?.map((r, i) => (
-            <div key={i} className="border-t border-gray-100 py-3">
-              <p className="text-sm text-gray-600">{r.comment}</p>
-              <p className="mt-1 text-xs text-gray-400">
-                {r.rating}/5 · {r.residentName}
-              </p>
+                  Cancel event
+                </Button>
+              ) : null}
             </div>
-          ))}
-        </div>
+          ) : null
+        }
+      />
+
+      {notFound ? (
+        <Card padding="lg">
+          <EmptyState
+            icon={<Calendar aria-hidden="true" />}
+            title="Event not found"
+            body="It may have been deleted, or the link is wrong."
+          />
+        </Card>
+      ) : (
+        <AsyncState
+          state={resolveAsyncState(query, { isEmpty: () => false })}
+          loading={
+            <div className="flex flex-col gap-4">
+              <Skeleton height={96} />
+              <Skeleton height={240} />
+            </div>
+          }
+          onRetry={() => void query.refetch()}
+          empty={{ title: 'Event not found' }}
+        >
+          {event && state ? (
+            <div className="flex flex-col gap-6">
+              <div className="grid gap-4 sm:grid-cols-3">
+                <Card padding="md" className="flex flex-col gap-2">
+                  <Text variant="caption" tone="muted">
+                    {humanizeEnum(event.category ?? 'OTHER')}
+                  </Text>
+                  <div>
+                    <StatusChip tone={state.tone}>{state.label}</StatusChip>
+                  </div>
+                </Card>
+                <Stat
+                  label="Confirmed places"
+                  value={
+                    event.capacity
+                      ? `${event.registrationCount} of ${event.capacity}`
+                      : event.registrationCount
+                  }
+                  hint={
+                    seatsView(event.registrationCount, event.capacity).full ? 'Full' : undefined
+                  }
+                />
+                <Stat label="On the waitlist" value={attendees.data ? waitlist : '—'} />
+              </div>
+
+              {event.description ? (
+                <Card padding="lg" className="flex flex-col gap-2">
+                  <Heading level={2}>About</Heading>
+                  <Text className="whitespace-pre-line">{event.description}</Text>
+                </Card>
+              ) : null}
+
+              <Card padding="lg" className="flex flex-col gap-4">
+                <Heading level={2}>
+                  People registered
+                  {attendees.data ? ` (${attendees.data.length})` : ''}
+                </Heading>
+                <AsyncState
+                  state={resolveAsyncState(attendees, {
+                    isEmpty: () => !attendees.data?.length,
+                  })}
+                  loading={<Skeleton height={160} />}
+                  onRetry={() => void attendees.refetch()}
+                  empty={{
+                    icon: <Users aria-hidden="true" />,
+                    title: 'Nobody yet',
+                    body: 'Residents who register in the app are listed here.',
+                  }}
+                >
+                  <DataTable
+                    caption={`People registered for ${event.title}`}
+                    density="compact"
+                    columns={ATTENDEE_COLUMNS}
+                    rows={attendees.data ?? []}
+                    rowKey={(a) => a.id}
+                  />
+                </AsyncState>
+                {waitlist ? (
+                  <Text variant="caption" tone="muted">
+                    {plural(waitlist, 'person', 'people')} on the waitlist get a place if someone
+                    drops out.
+                  </Text>
+                ) : null}
+              </Card>
+
+              {/* Nothing sets COMPLETED: feedback opens once the event's time has passed. */}
+              {state.past && event.status !== 'CANCELLED' ? (
+                <FeedbackCard eventId={event.id} />
+              ) : null}
+            </div>
+          ) : null}
+        </AsyncState>
       )}
 
-      {showNotify && (
-        <Dialog open onClose={() => setShowNotify(false)} title="Notify Registrants">
-          <textarea
-            className="mb-4 min-h-[100px] w-full resize-none rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none"
-            placeholder="Message to send to all registrants…"
-            value={notifyMsg}
-            onChange={(e) => setNotifyMsg(e.target.value)}
-          />
-          <div className="flex gap-3">
-            <button
-              onClick={() => notifyMutation.mutate()}
-              disabled={!notifyMsg || notifyMutation.isPending}
-              className="flex-1 rounded-xl bg-primary-500 py-2.5 text-sm font-semibold text-white disabled:opacity-40"
-            >
-              {notifyMutation.isPending ? 'Sending…' : 'Send Notification'}
-            </button>
-            <button
-              onClick={() => setShowNotify(false)}
-              className="flex-1 rounded-xl border border-gray-200 py-2.5 text-sm text-gray-600"
-            >
-              Cancel
-            </button>
-          </div>
-        </Dialog>
-      )}
+      {editing && record ? <EventDialog event={record} onClose={() => setEditing(false)} /> : null}
+      {notifying && record ? (
+        <NotifyDialog event={record} onClose={() => setNotifying(false)} />
+      ) : null}
     </div>
   );
 }

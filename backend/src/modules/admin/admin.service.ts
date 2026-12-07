@@ -1189,10 +1189,30 @@ export class AdminService {
     return this.prisma.event.delete({ where: { id } });
   }
 
-  async getEventAttendees(eventId: string) {
+  /**
+   * Who registered for one of the caller's society's events. It answered any
+   * event id, from any society, with names and phone numbers.
+   */
+  async getEventAttendees(societyId: string, eventId: string) {
+    const event = await this.prisma.event.findFirst({
+      where: { id: eventId, societyId },
+      select: { id: true },
+    });
+    if (!event) throw new NotFoundException('Event not found');
+
     const registrations = await this.prisma.eventRegistration.findMany({
       where: { eventId },
-      include: { resident: { include: { user: true, flat: true } } },
+      select: {
+        id: true,
+        registeredAt: true,
+        waitlisted: true,
+        resident: {
+          select: {
+            user: { select: { name: true, phone: true } },
+            flat: { select: { block: true, number: true } },
+          },
+        },
+      },
       orderBy: { registeredAt: 'asc' },
     });
 

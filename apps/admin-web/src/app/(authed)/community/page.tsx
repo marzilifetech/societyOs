@@ -1,205 +1,217 @@
 'use client';
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { MessageSquare, Pin, Trash2 } from 'lucide-react';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { MessageSquare, Pin, PinOff, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
-import { ErrorState } from '@/components/ui/ErrorState';
+import { resolveAsyncState } from '@marzi/ui-core';
+import {
+  AsyncState,
+  Badge,
+  Button,
+  Card,
+  PageHeader,
+  Pagination,
+  Skeleton,
+  Text,
+  useConfirm,
+} from '@marzi/ui-web';
+
 import { api } from '@/lib/api';
-import { cn } from '@/lib/cn';
+import { pageCount, postAuthor, postPhotos } from '@/lib/community';
+import { formatDateTime } from '@/lib/datetime';
 import { plural } from '@/lib/display';
 
 type Post = {
   id: string;
-  title?: string;
   content: string;
-  authorName?: string;
+  photoUrls: unknown;
+  isAnonymous: boolean;
   isPinned: boolean;
   createdAt: string;
-  category?: string;
+  likeCount: number;
+  commentCount: number;
+  resident: {
+    user: { name: string | null } | null;
+    flat: { block: string; number: string } | null;
+  } | null;
 };
 
-const FILTER_OPTIONS = ['ALL', 'PINNED'] as const;
-type Filter = (typeof FILTER_OPTIONS)[number];
+// GET /community/posts returns its own page envelope (not `{ data, meta }`),
+// so the total survives the API client's unwrap.
+type PostPage = { posts: Post[]; total: number; page: number; limit: number };
+
+const PAGE_SIZE = 20;
+
+function PostCard({
+  post,
+  busy,
+  onPin,
+  onRemove,
+}: {
+  post: Post;
+  busy: boolean;
+  onPin: () => void;
+  onRemove: () => void;
+}) {
+  const by = postAuthor(post);
+  const photos = postPhotos(post.photoUrls);
+  return (
+    <Card padding="md" className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-col">
+          <Text variant="bodyStrong">{by.name}</Text>
+          <Text variant="caption" tone="muted">
+            {[by.flat, formatDateTime(post.createdAt)].filter(Boolean).join(' · ')}
+          </Text>
+        </div>
+        {post.isPinned ? (
+          <Badge tone="warning">
+            <span className="inline-flex items-center gap-1">
+              <Pin aria-hidden="true" className="size-3.5" /> Pinned
+            </span>
+          </Badge>
+        ) : null}
+      </div>
+
+      <Text className="whitespace-pre-line">{post.content}</Text>
+
+      {photos.length ? (
+        <ul className="flex flex-wrap gap-2" aria-label={plural(photos.length, 'photo')}>
+          {photos.map((url, i) => (
+            <li key={url}>
+              <a href={url} target="_blank" rel="noopener noreferrer">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={url}
+                  alt={`Photo ${i + 1} of ${photos.length}, opens in a new tab`}
+                  className="size-24 rounded-control bg-muted object-cover"
+                />
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Text variant="caption" tone="muted">
+          {plural(post.likeCount, 'reaction')} · {plural(post.commentCount, 'comment')}
+        </Text>
+        <div className="flex gap-2">
+          <Button
+            size="sm"
+            tone="outline"
+            icon={post.isPinned ? <PinOff /> : <Pin />}
+            disabled={busy}
+            onPress={onPin}
+          >
+            {post.isPinned ? 'Unpin' : 'Pin'}
+          </Button>
+          <Button size="sm" tone="destructive" icon={<Trash2 />} disabled={busy} onPress={onRemove}>
+            Remove
+          </Button>
+        </div>
+      </div>
+    </Card>
+  );
+}
 
 export default function CommunityPage() {
+  const [confirm, confirmDialog] = useConfirm();
   const qc = useQueryClient();
-  const [filter, setFilter] = useState<Filter>('ALL');
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
 
-  const {
-    data: posts,
-    isLoading,
-    isError,
-    refetch,
-  } = useQuery<Post[]>({
-    queryKey: ['admin-community-posts'],
-    queryFn: async () => {
-      const res = await api.get<any>('/community/posts');
-      // API returns { posts: [...], total, page, limit }
-      const raw: any[] = Array.isArray(res) ? res : (res?.posts ?? []);
-      return raw.map((p) => ({
-        id: p.id,
-        content: p.content,
-        isPinned: p.isPinned ?? false,
-        isAnonymous: p.isAnonymous ?? false,
-        authorName: p.isAnonymous ? 'Anonymous' : (p.resident?.user?.name ?? null),
-        createdAt: p.createdAt,
-        title: p.title ?? null,
-        category: p.category ?? null,
-      })) as Post[];
-    },
+  // The page used to load the first 20 posts and nothing more.
+  const query = useQuery({
+    queryKey: ['admin-community-posts', page],
+    queryFn: () => api.get<PostPage>(`/community/posts?page=${page}&limit=${PAGE_SIZE}`),
+    placeholderData: keepPreviousData,
   });
+  const posts = query.data?.posts ?? [];
+  const total = query.data?.total ?? 0;
 
-  const deleteMutation = useMutation({
-    mutationFn: (id: string) => api.delete(`/community/posts/${id}`),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['admin-community-posts'] });
-      toast.success('Post deleted');
-      setDeletingId(null);
-    },
-    onError: (err: Error) => toast.error(err.message),
-  });
-
-  const pinMutation = useMutation({
+  const pin = useMutation({
     mutationFn: ({ id, isPinned }: { id: string; isPinned: boolean }) =>
       api.patch(`/community/posts/${id}/pin`, { isPinned }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-community-posts'] }),
-    onError: (err: Error) => toast.error(err.message),
+    onSuccess: (_, { isPinned }) => {
+      void qc.invalidateQueries({ queryKey: ['admin-community-posts'] });
+      toast.success(isPinned ? 'Post pinned' : 'Post unpinned');
+    },
+    onError: (err: Error) => toast.error(err.message || 'Not saved. Please try again.'),
   });
 
-  const filtered =
-    posts?.filter((p) => filter === 'ALL' || (filter === 'PINNED' && p.isPinned)) ?? [];
+  const remove = useMutation({
+    mutationFn: (id: string) => api.delete(`/community/posts/${id}`),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['admin-community-posts'] });
+      toast.success('Post removed');
+    },
+    onError: (err: Error) => toast.error(err.message || 'Not removed. Please try again.'),
+  });
+
+  async function confirmRemove(post: Post) {
+    const ok = await confirm({
+      title: 'Remove this post?',
+      body: `Residents stop seeing ${
+        post.isAnonymous ? 'this anonymous post' : `${postAuthor(post).name}’s post`
+      } and its comments.`,
+      confirmLabel: 'Remove post',
+      destructive: true,
+    });
+    if (ok) remove.mutate(post.id);
+  }
 
   return (
-    <div className="p-6 lg:p-8">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Community Board</h1>
-        <p className="mt-1 text-sm text-gray-500">
-          {plural(posts?.length ?? 0, 'post')} · Moderate and pin community posts
-        </p>
-      </div>
+    <div className="flex flex-col gap-6 p-6 lg:p-8">
+      {confirmDialog}
+      <PageHeader
+        title="Community board"
+        description={
+          query.data
+            ? `${plural(total, 'post')} from residents. Pin what everyone should see; remove what breaks the rules.`
+            : 'Posts from residents. Pin what everyone should see; remove what breaks the rules.'
+        }
+      />
 
-      <div className="mb-6 flex gap-2">
-        {FILTER_OPTIONS.map((f) => (
-          <button
-            key={f}
-            onClick={() => setFilter(f)}
-            className={cn(
-              'rounded-full border px-4 py-1.5 text-sm font-medium transition-colors',
-              filter === f
-                ? 'border-primary-500 bg-primary-500 text-white'
-                : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300',
-            )}
-          >
-            {f === 'ALL'
-              ? `All (${posts?.length ?? 0})`
-              : `Pinned (${posts?.filter((p) => p.isPinned).length ?? 0})`}
-          </button>
-        ))}
-      </div>
-
-      {isLoading && <div className="py-16 text-center text-gray-400">Loading…</div>}
-      {isError && (
-        <ErrorState
-          onRetry={refetch}
-          message="Community posts couldn't be loaded. Your data is safe — please try again."
-        />
-      )}
-
-      {!isLoading && !isError && filtered.length === 0 && (
-        <div className="flex flex-col items-center rounded-2xl border border-gray-200 bg-white py-16 text-center shadow-sm">
-          <MessageSquare className="mb-3 h-10 w-10 text-gray-300" />
-          <p className="text-sm font-medium text-gray-700">
-            {filter === 'PINNED' ? 'No pinned posts' : 'No community posts yet'}
-          </p>
-          <p className="mt-1 text-xs text-gray-400">
-            {filter === 'PINNED'
-              ? 'Pin a post to highlight it for residents'
-              : 'Posts shared by residents will appear here'}
-          </p>
-        </div>
-      )}
-
-      <div className="space-y-3">
-        {filtered.map((post) => (
-          <div key={post.id} className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-            <div className="flex items-start justify-between gap-4">
-              <div className="min-w-0 flex-1">
-                <div className="mb-1 flex flex-wrap items-center gap-2">
-                  {post.isPinned && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">
-                      <Pin className="h-3 w-3" /> Pinned
-                    </span>
-                  )}
-                  {post.category && (
-                    <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600">
-                      {post.category}
-                    </span>
-                  )}
-                </div>
-                {post.title && <h3 className="mb-1 font-semibold text-gray-900">{post.title}</h3>}
-                <p className="line-clamp-3 text-sm text-gray-600">{post.content}</p>
-                <div className="mt-2 flex items-center gap-3">
-                  {post.authorName && (
-                    <span className="text-xs text-gray-500">{post.authorName}</span>
-                  )}
-                  <span className="text-xs text-gray-400">
-                    {new Date(post.createdAt).toLocaleDateString('en-IN', {
-                      day: 'numeric',
-                      month: 'short',
-                      year: 'numeric',
-                    })}
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex shrink-0 items-center gap-2">
-                <button
-                  onClick={() => pinMutation.mutate({ id: post.id, isPinned: !post.isPinned })}
-                  className={cn(
-                    'inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors',
-                    post.isPinned
-                      ? 'border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100'
-                      : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300',
-                  )}
-                >
-                  <Pin className="h-3.5 w-3.5" />
-                  {post.isPinned ? 'Unpin' : 'Pin'}
-                </button>
-
-                {deletingId === post.id ? (
-                  <div className="flex items-center gap-1">
-                    <span className="text-xs text-gray-500">Confirm?</span>
-                    <button
-                      onClick={() => deleteMutation.mutate(post.id)}
-                      disabled={deleteMutation.isPending}
-                      className="rounded-lg bg-red-500 px-2 py-1 text-xs text-white hover:bg-red-600 disabled:opacity-50"
-                    >
-                      {deleteMutation.isPending ? 'Deleting…' : 'Delete'}
-                    </button>
-                    <button
-                      onClick={() => setDeletingId(null)}
-                      className="px-2 py-1 text-xs text-gray-500 hover:text-gray-700"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    onClick={() => setDeletingId(post.id)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 transition-colors hover:bg-red-50"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    Delete
-                  </button>
-                )}
-              </div>
-            </div>
+      <AsyncState
+        state={resolveAsyncState(query, { isEmpty: () => posts.length === 0 })}
+        loading={
+          <div className="flex flex-col gap-3">
+            {[1, 2, 3].map((i) => (
+              <Skeleton key={i} height={140} />
+            ))}
           </div>
-        ))}
-      </div>
+        }
+        onRetry={() => void query.refetch()}
+        empty={{
+          icon: <MessageSquare aria-hidden="true" />,
+          title: 'No posts yet',
+          body: 'What residents share on the community board will appear here.',
+        }}
+      >
+        <ul className="flex flex-col gap-3">
+          {posts.map((post) => (
+            <li key={post.id}>
+              <PostCard
+                post={post}
+                busy={pin.isPending || remove.isPending}
+                onPin={() => pin.mutate({ id: post.id, isPinned: !post.isPinned })}
+                onRemove={() => void confirmRemove(post)}
+              />
+            </li>
+          ))}
+        </ul>
+      </AsyncState>
+
+      {total > PAGE_SIZE ? (
+        <Pagination
+          page={page}
+          pageCount={pageCount(total, PAGE_SIZE)}
+          onPageChange={setPage}
+          accessibilityLabel="Pages of posts"
+        />
+      ) : null}
     </div>
   );
 }

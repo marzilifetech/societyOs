@@ -22,7 +22,8 @@ const prisma: Record<string, any> = {
   staffAttendance: { findMany: jest.fn() },
   leaveRequest: { findMany: jest.fn() },
   user: { update: jest.fn() },
-  event: { findMany: jest.fn() },
+  event: { findMany: jest.fn(), findFirst: jest.fn() },
+  eventRegistration: { findMany: jest.fn() },
   flat: { findMany: jest.fn() },
   travelPause: { findMany: jest.fn() },
   maintenanceBill: { findMany: jest.fn(), findUnique: jest.fn(), createMany: jest.fn() },
@@ -161,6 +162,46 @@ describe('AdminService — dashboard defect sweep', () => {
       expect(rows.find((r) => r.id === 'e2')!.isCancelled).toBe(true);
       // DRAFT is not published, so it is not "upcoming" either.
       expect(rows.find((r) => r.id === 'e3')!.isUpcoming).toBe(false);
+    });
+  });
+
+  // The attendee list (names and phone numbers) answered any event id, from
+  // any society.
+  describe('getEventAttendees', () => {
+    it('refuses an event of another society', async () => {
+      prisma.event.findFirst.mockResolvedValue(null);
+
+      await expect(service.getEventAttendees('soc-2', 'e1')).rejects.toThrow('Event not found');
+      expect(prisma.event.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 'e1', societyId: 'soc-2' } }),
+      );
+      expect(prisma.eventRegistration.findMany).not.toHaveBeenCalled();
+    });
+
+    it('lists its own society attendees', async () => {
+      prisma.event.findFirst.mockResolvedValue({ id: 'e1' });
+      prisma.eventRegistration.findMany.mockResolvedValue([
+        {
+          id: 'r1',
+          registeredAt: new Date('2026-12-01T00:00:00Z'),
+          waitlisted: false,
+          resident: {
+            user: { name: 'Asha Rao', phone: '9000000001' },
+            flat: { block: 'B', number: '204' },
+          },
+        },
+      ]);
+
+      await expect(service.getEventAttendees('soc-1', 'e1')).resolves.toEqual([
+        {
+          id: 'r1',
+          flatNumber: 'B-204',
+          name: 'Asha Rao',
+          phone: '9000000001',
+          registeredAt: new Date('2026-12-01T00:00:00Z'),
+          waitlisted: false,
+        },
+      ]);
     });
   });
 
