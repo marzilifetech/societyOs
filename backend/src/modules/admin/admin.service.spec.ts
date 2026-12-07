@@ -1931,23 +1931,62 @@ describe('AdminService', () => {
   });
 
   describe('removeBuildingAdmin', () => {
-    it('removes a society ADMIN', async () => {
-      mockPrisma.user.findUnique.mockResolvedValue({ id: 'u1', role: UserRole.ADMIN });
+    it('removes a society ADMIN of the active society', async () => {
+      mockPrisma.user.findFirst.mockResolvedValue({ id: 'u1', role: UserRole.ADMIN });
       mockPrisma.user.delete.mockResolvedValue({});
-      await expect(service.removeBuildingAdmin('u1')).resolves.toEqual({ success: true });
+      await expect(service.removeBuildingAdmin('soc-1', 'u1')).resolves.toEqual({ success: true });
+      expect(mockPrisma.user.findFirst).toHaveBeenCalledWith({
+        where: { id: 'u1', societyId: 'soc-1' },
+      });
       expect(mockPrisma.user.delete).toHaveBeenCalledWith({ where: { id: 'u1' } });
     });
 
     it('removes a BUILDING_ADMIN', async () => {
-      mockPrisma.user.findUnique.mockResolvedValue({ id: 'u2', role: UserRole.BUILDING_ADMIN });
+      mockPrisma.user.findFirst.mockResolvedValue({ id: 'u2', role: UserRole.BUILDING_ADMIN });
       mockPrisma.user.delete.mockResolvedValue({});
-      await expect(service.removeBuildingAdmin('u2')).resolves.toEqual({ success: true });
+      await expect(service.removeBuildingAdmin('soc-1', 'u2')).resolves.toEqual({
+        success: true,
+      });
     });
 
     it('refuses to remove a SUPER_ADMIN', async () => {
-      mockPrisma.user.findUnique.mockResolvedValue({ id: 'u3', role: UserRole.SUPER_ADMIN });
-      await expect(service.removeBuildingAdmin('u3')).rejects.toThrow(NotFoundException);
+      mockPrisma.user.findFirst.mockResolvedValue({ id: 'u3', role: UserRole.SUPER_ADMIN });
+      await expect(service.removeBuildingAdmin('soc-1', 'u3')).rejects.toThrow(NotFoundException);
       expect(mockPrisma.user.delete).not.toHaveBeenCalled();
+    });
+
+    // Found by id alone: the tenant extension does not scope findUnique or
+    // delete by id, so removing an admin from the society on screen could
+    // delete an admin of another society.
+    it('refuses an admin of another society', async () => {
+      mockPrisma.user.findFirst.mockResolvedValue(null);
+      await expect(service.removeBuildingAdmin('soc-2', 'u1')).rejects.toThrow(NotFoundException);
+      expect(mockPrisma.user.findFirst).toHaveBeenCalledWith({
+        where: { id: 'u1', societyId: 'soc-2' },
+      });
+      expect(mockPrisma.user.delete).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('updateManagedBlocks', () => {
+    it('sets the blocks of a building admin of the active society', async () => {
+      mockPrisma.user.findFirst.mockResolvedValue({ id: 'u2', role: UserRole.BUILDING_ADMIN });
+      mockPrisma.user.update.mockResolvedValue({ id: 'u2', managedBlocks: ['A'] });
+      await service.updateManagedBlocks('soc-1', 'u2', ['A']);
+      expect(mockPrisma.user.findFirst).toHaveBeenCalledWith({
+        where: { id: 'u2', societyId: 'soc-1' },
+      });
+      expect(mockPrisma.user.update).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 'u2' }, data: { managedBlocks: ['A'] } }),
+      );
+    });
+
+    it('refuses a building admin of another society', async () => {
+      mockPrisma.user.findFirst.mockResolvedValue(null);
+      await expect(service.updateManagedBlocks('soc-2', 'u2', ['A'])).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(mockPrisma.user.update).not.toHaveBeenCalled();
     });
   });
 

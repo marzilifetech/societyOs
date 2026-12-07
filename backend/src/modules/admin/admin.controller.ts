@@ -984,14 +984,18 @@ export class AdminController {
 
   @Patch('building-admins/:id/blocks')
   @Roles(UserRole.SUPER_ADMIN)
-  updateManagedBlocks(@Param('id') id: string, @Body() dto: { managedBlocks: string[] }) {
-    return this.adminService.updateManagedBlocks(id, dto.managedBlocks);
+  updateManagedBlocks(
+    @SocietyId() societyId: string,
+    @Param('id') id: string,
+    @Body() dto: { managedBlocks: string[] },
+  ) {
+    return this.adminService.updateManagedBlocks(societyId, id, dto.managedBlocks);
   }
 
   @Delete('building-admins/:id')
   @Roles(UserRole.SUPER_ADMIN)
-  removeBuildingAdmin(@Param('id') id: string) {
-    return this.adminService.removeBuildingAdmin(id);
+  removeBuildingAdmin(@SocietyId() societyId: string, @Param('id') id: string) {
+    return this.adminService.removeBuildingAdmin(societyId, id);
   }
 
   // ─── Service Requests (admin) ─────────────────────────────────────────────

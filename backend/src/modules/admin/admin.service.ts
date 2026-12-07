@@ -2853,8 +2853,10 @@ export class AdminService {
     });
   }
 
-  async updateManagedBlocks(userId: string, managedBlocks: string[]) {
-    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+  // By id within the society: the tenant extension does not scope a lookup or
+  // write by id, so a bare id reached another society's admin.
+  async updateManagedBlocks(societyId: string, userId: string, managedBlocks: string[]) {
+    const user = await this.prisma.user.findFirst({ where: { id: userId, societyId } });
     if (!user || user.role !== UserRole.BUILDING_ADMIN) {
       throw new NotFoundException('Building admin not found');
     }
@@ -2870,8 +2872,8 @@ export class AdminService {
     });
   }
 
-  async removeBuildingAdmin(userId: string) {
-    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+  async removeBuildingAdmin(societyId: string, userId: string) {
+    const user = await this.prisma.user.findFirst({ where: { id: userId, societyId } });
     if (!user || (user.role !== UserRole.ADMIN && user.role !== UserRole.BUILDING_ADMIN)) {
       throw new NotFoundException('Admin not found');
     }
