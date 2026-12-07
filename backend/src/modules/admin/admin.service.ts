@@ -20,6 +20,7 @@ import {
 } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 
+import { withoutAnonymousAuthor } from '../../common/anonymous-author';
 import { AuditService } from '../../common/audit/audit.service';
 import {
   MAX_SCHEDULE_AHEAD_MS,
@@ -581,13 +582,13 @@ export class AdminService {
     const rows = await this.prisma.complaint.findMany({
       where: { societyId, ...(status ? { status: status as any } : {}) },
       include: {
-        resident: { include: { user: true, flat: true } },
+        resident: RESIDENT_BRIEF,
         assignedTo: { include: { user: { select: { id: true, name: true } } } },
       },
       orderBy: { createdAt: 'desc' },
     });
-    return rows.map((c: any) => ({
-      ...c,
+    return rows.map((c) => ({
+      ...withoutAnonymousAuthor(c),
       assignedTo: c.assignedTo
         ? { id: c.assignedTo.id, name: c.assignedTo.user?.name ?? null }
         : null,

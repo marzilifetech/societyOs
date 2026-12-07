@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { FeedbackCategory } from '@prisma/client';
 
 import { SubmitFeedbackDto } from './dto/feedback.dto';
+import { withoutAnonymousAuthor } from '../../common/anonymous-author';
 import { toEnumKey } from '../../common/utils/dto-transforms';
 import { PrismaService } from '../../prisma/prisma.service';
 
@@ -122,20 +123,4 @@ export class FeedbackService {
     });
     return withoutAnonymousAuthor(updated);
   }
-}
-
-/**
- * Anonymous feedback leaves the server without its author: no resident, no
- * residentId.
- */
-function withoutAnonymousAuthor<T extends { isAnonymous: boolean; residentId: string }>(row: T) {
-  if (!row.isAnonymous) return row;
-  const {
-    residentId: _residentId,
-    resident: _resident,
-    ...rest
-  } = row as T & {
-    resident?: unknown;
-  };
-  return { ...rest, resident: null };
 }

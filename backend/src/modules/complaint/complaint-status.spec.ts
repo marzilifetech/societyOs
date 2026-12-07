@@ -64,3 +64,34 @@ it('still tells the resident when the status changes', async () => {
 
   expect(push.send).toHaveBeenCalledWith('u-1', expect.anything(), expect.anything());
 });
+
+/*
+ * GET /complaints (admins). Same rules as the admin console's list: a brief
+ * of the resident, and no author at all on an anonymous complaint.
+ */
+describe('findBySociety', () => {
+  const resident = { id: 'res-1', userId: 'u-1', user: { name: 'Asha Rao' }, flat: null };
+
+  it('asks for the resident by name, phone and flat only', async () => {
+    const { prisma, service } = setup(null);
+    (prisma.complaint as any).findMany = jest.fn().mockResolvedValue([]);
+    await service.findBySociety('soc-1');
+
+    const args = (prisma.complaint as any).findMany.mock.calls[0][0];
+    expect(args.include.resident).toEqual(RESIDENT_BRIEF);
+    expect(JSON.stringify(args)).not.toContain('"user":true');
+  });
+
+  it('sends an anonymous complaint without its author', async () => {
+    const { prisma, service } = setup(null);
+    (prisma.complaint as any).findMany = jest.fn().mockResolvedValue([
+      { id: 'c-1', isAnonymous: true, residentId: 'res-1', resident },
+      { id: 'c-2', isAnonymous: false, residentId: 'res-1', resident },
+    ]);
+
+    const [anon, named] = (await service.findBySociety('soc-1')) as Array<Record<string, unknown>>;
+
+    expect(anon).toEqual({ id: 'c-1', isAnonymous: true, resident: null });
+    expect(named.resident).toEqual(resident);
+  });
+});
