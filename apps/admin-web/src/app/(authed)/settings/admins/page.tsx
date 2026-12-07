@@ -1,17 +1,40 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ShieldCheck, Plus, Trash2, Layers, AlertCircle, Check } from 'lucide-react';
+import { Plus, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
+import { toast } from 'sonner';
 
+import { resolveAsyncState } from '@marzi/ui-core';
+import {
+  AsyncState,
+  Banner,
+  Button,
+  Card,
+  DataTable,
+  Dialog,
+  EmptyState,
+  PageHeader,
+  Select,
+  Skeleton,
+  StatusChip,
+  Tabs,
+  Text,
+  TextField,
+  useConfirm,
+  type DataColumn,
+} from '@marzi/ui-web';
+
+import { adminErrors, adminPhone, parseBlocks } from '@/lib/admins';
 import { api } from '@/lib/api';
-import { cn } from '@/lib/cn';
 import { plural } from '@/lib/display';
 import { PERMISSIONS } from '@/lib/permissions';
-import { useAccess, Can } from '@/lib/useAccess';
+import { nationalNumber, spacedNumber } from '@/lib/phone-input';
+import { useAccess } from '@/lib/useAccess';
 
 import { RolesTab } from './RolesTab';
 
+/** As GET /admin/admins returns it: one grant of a role to a person. */
 type AdminRow = {
   id: string;
   user: { id: string; name: string | null; phone: string; status: string };
@@ -31,304 +54,377 @@ type Role = {
   isSystem: boolean;
 };
 
-export default function ManageAdminsPage() {
-  const qc = useQueryClient();
-  const { can, isBlockScoped, blocks: myBlocks } = useAccess();
-  const [form, setForm] = useState({ phone: '', name: '', roleKey: '', blocks: '' });
-  const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<'admins' | 'roles'>('admins');
+const phoneLabel = (phone: string) => {
+  const national = nationalNumber(phone);
+  return national.length === 10 ? spacedNumber(national) : phone;
+};
 
-  const { data: admins = [], isLoading } = useQuery<AdminRow[]>({
-    queryKey: ['admin', 'admins'],
-    queryFn: () => api.get<AdminRow[]>('/admin/admins'),
-    enabled: can(PERMISSIONS.ADMINS_MANAGE),
+const roleOptions = (roles: Role[]) =>
+  roles.map((r) => ({ value: r.key, label: r.isSystem ? r.name : `${r.name} (custom)` }));
+
+const roleHint = (roles: Role[], key: string) => {
+  const role = roles.find((r) => r.key === key);
+  if (!role) return undefined;
+  const count = plural(role.permissions.length, 'permission');
+  return role.description ? `${role.description} — ${count}` : count;
+};
+
+/** The block-scope field, shared by add and change. */
+function BlocksField({
+  value,
+  onChangeText,
+  myBlocks,
+}: {
+  value: string;
+  onChangeText: (v: string) => void;
+  myBlocks: string[] | null;
+}) {
+  return (
+    <TextField
+      label={myBlocks ? 'Blocks they look after' : 'Blocks they look after (optional)'}
+      value={value}
+      onChangeText={onChangeText}
+      placeholder={myBlocks ? `${myBlocks[0] ?? 'A'}` : 'A, B, Tower 2'}
+      hint={
+        myBlocks
+          ? `Separate blocks with commas. You can only give access within ${myBlocks.join(', ')}.`
+          : 'Separate blocks with commas. Leave it blank for the whole society.'
+      }
+    />
+  );
+}
+
+function AddAdminDialog({
+  roles,
+  myBlocks,
+  onClose,
+}: {
+  roles: Role[];
+  myBlocks: string[] | null;
+  onClose: () => void;
+}) {
+  const qc = useQueryClient();
+  const [form, setForm] = useState({ phone: '', name: '', roleKey: '', blocks: '' });
+  const [tried, setTried] = useState(false);
+  const errors = adminErrors(form);
+  const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
+
+  const add = useMutation({
+    mutationFn: () =>
+      api.post('/admin/admins', {
+        phone: adminPhone(form.phone),
+        name: form.name.trim() || undefined,
+        roleKey: form.roleKey,
+        blocks: parseBlocks(form.blocks),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['admin'] });
+      toast.success('Added. Their access starts when they first sign in.');
+      onClose();
+    },
+    // The server's reason, word for word: these are the escalation guards
+    // ("you cannot grant permissions you do not have"), and paraphrasing them
+    // would hide exactly why the action was refused.
+    onError: (err: Error) => toast.error(err.message || 'Not added. Please try again.'),
   });
 
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      size="md"
+      title="Add an admin"
+      description="They don't need an account yet: one is made for them, and it starts when they first sign in."
+      footer={
+        <>
+          <Button tone="ghost" onPress={onClose}>
+            Cancel
+          </Button>
+          <Button
+            loading={add.isPending}
+            onPress={() => {
+              setTried(true);
+              if (Object.keys(errors).length === 0) add.mutate();
+            }}
+          >
+            Add admin
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-5">
+        <TextField
+          label="Mobile number"
+          prefix="+91"
+          keyboardType="phone-pad"
+          value={form.phone}
+          onChangeText={(t) => {
+            const national = nationalNumber(t);
+            set({ phone: national.length === 10 ? spacedNumber(national).slice(4) : t });
+          }}
+          placeholder="98765 43210"
+          error={tried ? errors.phone : undefined}
+        />
+        <TextField
+          label="Name (optional)"
+          value={form.name}
+          onChangeText={(name) => set({ name })}
+          placeholder="Anita Rao"
+          error={tried ? errors.name : undefined}
+        />
+        <Select
+          label="Role"
+          value={form.roleKey || null}
+          onChange={(roleKey) => set({ roleKey })}
+          options={roleOptions(roles)}
+          placeholder="Choose a role"
+          hint={roleHint(roles, form.roleKey)}
+          error={tried ? errors.roleKey : undefined}
+        />
+        <BlocksField
+          value={form.blocks}
+          onChangeText={(blocks) => set({ blocks })}
+          myBlocks={myBlocks}
+        />
+      </div>
+    </Dialog>
+  );
+}
+
+/**
+ * Change a person's role or blocks in place: by grant id, not by re-adding
+ * their number, where a typo would invite a second person instead.
+ */
+function ChangeAdminDialog({
+  admin,
+  roles,
+  myBlocks,
+  onClose,
+}: {
+  admin: AdminRow;
+  roles: Role[];
+  myBlocks: string[] | null;
+  onClose: () => void;
+}) {
+  const qc = useQueryClient();
+  const [roleKey, setRoleKey] = useState(admin.roleKey);
+  const [blocks, setBlocks] = useState(admin.blocks.join(', '));
+
+  const save = useMutation({
+    mutationFn: () =>
+      api.patch(`/admin/admins/${admin.id}`, { roleKey, blocks: parseBlocks(blocks) }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['admin'] });
+      toast.success('Saved.');
+      onClose();
+    },
+    onError: (err: Error) => toast.error(err.message || 'Not saved. Please try again.'),
+  });
+
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      size="md"
+      title={`Change ${admin.user.name ?? phoneLabel(admin.user.phone)}`}
+      description="What they can do, and which blocks they see."
+      footer={
+        <>
+          <Button tone="ghost" onPress={onClose}>
+            Cancel
+          </Button>
+          <Button loading={save.isPending} onPress={() => save.mutate()}>
+            Save
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-5">
+        <Select
+          label="Role"
+          value={roleKey}
+          onChange={setRoleKey}
+          options={roleOptions(roles)}
+          hint={roleHint(roles, roleKey)}
+        />
+        <BlocksField value={blocks} onChangeText={setBlocks} myBlocks={myBlocks} />
+      </div>
+    </Dialog>
+  );
+}
+
+function statusChip(a: AdminRow) {
+  if (!a.isActive) return <StatusChip tone="neutral">Turned off</StatusChip>;
+  if (a.user.status === 'PENDING') {
+    return <StatusChip tone="warning">Invited — not signed in yet</StatusChip>;
+  }
+  return <StatusChip tone="success">Active</StatusChip>;
+}
+
+function AdminsTab() {
+  const qc = useQueryClient();
+  const { isBlockScoped, blocks } = useAccess();
+  const myBlocks = isBlockScoped ? blocks : null;
+  const [confirm, confirmDialog] = useConfirm();
+  const [adding, setAdding] = useState(false);
+  const [changing, setChanging] = useState<AdminRow | null>(null);
+
+  const query = useQuery<AdminRow[]>({
+    queryKey: ['admin', 'admins'],
+    queryFn: () => api.get<AdminRow[]>('/admin/admins'),
+  });
+  const admins = query.data ?? [];
   const { data: roles = [] } = useQuery<Role[]>({
     queryKey: ['admin', 'roles'],
     queryFn: () => api.get<Role[]>('/admin/roles'),
-    enabled: can(PERMISSIONS.ADMINS_MANAGE),
   });
 
-  const invalidate = () => qc.invalidateQueries({ queryKey: ['admin'] });
-
-  const addAdmin = useMutation({
-    mutationFn: () =>
-      api.post('/admin/admins', {
-        phone: form.phone.trim(),
-        name: form.name.trim() || undefined,
-        roleKey: form.roleKey,
-        blocks: form.blocks
-          .split(',')
-          .map((b) => b.trim())
-          .filter(Boolean),
-      }),
-    onSuccess: () => {
-      setForm({ phone: '', name: '', roleKey: '', blocks: '' });
-      setError(null);
-      invalidate();
-    },
-    // Surface the server's reason verbatim — these are the escalation guards
-    // ("you cannot grant permissions you do not have"), and paraphrasing them
-    // would hide exactly why the action was refused.
-    onError: (e: any) => setError(e?.message ?? 'Could not add this admin.'),
-  });
-
-  /**
-   * Change an existing admin's role or scope in place.
-   *
-   * PATCH by grant id rather than re-POSTing by phone: editing someone already
-   * in the list should not require re-typing their number, and a typo there
-   * would silently invite a second person instead of editing this one.
-   */
-  const updateAdmin = useMutation({
-    mutationFn: (vars: { grantId: string; roleKey?: string; blocks?: string[] }) =>
-      api.patch(`/admin/admins/${vars.grantId}`, {
-        roleKey: vars.roleKey,
-        blocks: vars.blocks,
-      }),
-    onSuccess: () => {
-      setError(null);
-      invalidate();
-    },
-    onError: (e: any) => setError(e?.message ?? 'Could not update this admin.'),
-  });
-
-  const removeAdmin = useMutation({
+  const remove = useMutation({
     mutationFn: (grantId: string) => api.delete(`/admin/admins/${grantId}`),
-    onSuccess: invalidate,
-    onError: (e: any) => setError(e?.message ?? 'Could not remove this admin.'),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['admin'] });
+      toast.success('Removed. They no longer have access to this console.');
+    },
+    onError: (err: Error) => toast.error(err.message || 'Not removed. Please try again.'),
   });
+
+  const askRemove = async (a: AdminRow) => {
+    const ok = await confirm({
+      title: `Remove ${a.user.name ?? phoneLabel(a.user.phone)}?`,
+      body: `They lose the ${a.roleName} role and their access to this console.`,
+      confirmLabel: 'Remove',
+      destructive: true,
+    });
+    if (ok) remove.mutate(a.id);
+  };
+
+  const columns: DataColumn<AdminRow>[] = [
+    {
+      key: 'person',
+      header: 'Person',
+      cell: (a) => (
+        <div className="flex flex-col">
+          <Text variant="bodyStrong">{a.user.name ?? 'No name yet'}</Text>
+          <Text variant="caption" tone="muted">
+            {phoneLabel(a.user.phone)}
+          </Text>
+        </div>
+      ),
+    },
+    { key: 'role', header: 'Role', cell: (a) => a.roleName },
+    {
+      key: 'blocks',
+      header: 'Blocks',
+      cell: (a) => (a.blocks.length ? a.blocks.join(', ') : 'Whole society'),
+    },
+    { key: 'status', header: 'Status', cell: statusChip },
+    {
+      key: 'actions',
+      header: 'Actions',
+      hideHeader: true,
+      cell: (a) => (
+        <div className="flex justify-end gap-2">
+          <Button
+            size="sm"
+            tone="outline"
+            accessibilityLabel={`Change ${a.user.name ?? phoneLabel(a.user.phone)}`}
+            onPress={() => setChanging(a)}
+          >
+            Change
+          </Button>
+          <Button
+            size="sm"
+            tone="ghost"
+            disabled={remove.isPending}
+            accessibilityLabel={`Remove ${a.user.name ?? phoneLabel(a.user.phone)}`}
+            onPress={() => void askRemove(a)}
+          >
+            Remove
+          </Button>
+        </div>
+      ),
+    },
+  ];
+
+  return (
+    <div className="flex flex-col gap-4">
+      {confirmDialog}
+      {myBlocks ? (
+        <Banner
+          tone="info"
+          title={`You look after ${myBlocks.join(', ')}, so you can only give access within those blocks.`}
+          announce={false}
+        />
+      ) : null}
+      <div>
+        <Button icon={<Plus aria-hidden="true" />} onPress={() => setAdding(true)}>
+          Add an admin
+        </Button>
+      </div>
+      <AsyncState
+        state={resolveAsyncState(query, { isEmpty: () => admins.length === 0 })}
+        loading={<Skeleton height={160} />}
+        onRetry={() => void query.refetch()}
+        empty={{
+          icon: <ShieldCheck aria-hidden="true" />,
+          title: 'No admins yet',
+          body: 'Add someone from the office and give them a role.',
+        }}
+      >
+        <DataTable
+          caption="Admins and their roles"
+          columns={columns}
+          rows={admins}
+          rowKey={(a) => a.id}
+          density="compact"
+        />
+      </AsyncState>
+
+      {adding ? (
+        <AddAdminDialog roles={roles} myBlocks={myBlocks} onClose={() => setAdding(false)} />
+      ) : null}
+      {changing ? (
+        <ChangeAdminDialog
+          admin={changing}
+          roles={roles}
+          myBlocks={myBlocks}
+          onClose={() => setChanging(null)}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+export default function ManageAdminsPage() {
+  const { can } = useAccess();
 
   if (!can(PERMISSIONS.ADMINS_MANAGE)) {
     return (
-      <div className="p-8">
-        <div className="max-w-md rounded-xl border border-gray-200 bg-white p-6 text-center">
-          <ShieldCheck className="mx-auto h-8 w-8 text-gray-300" />
-          <h1 className="mt-3 text-base font-semibold text-gray-900">Not available to you</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Managing admins needs the <code className="text-xs">admins:manage</code> permission. Ask
-            an Owner to grant it.
-          </p>
-        </div>
+      <div className="flex max-w-xl flex-col gap-5 p-5 lg:px-8 lg:py-6">
+        <Card padding="md">
+          <EmptyState
+            icon={<ShieldCheck aria-hidden="true" />}
+            title="Not available to you"
+            body="Managing admins needs the “Manage admins” permission. Ask the society’s owner to give it to you."
+          />
+        </Card>
       </div>
     );
   }
 
-  const selectedRole = roles.find((r) => r.key === form.roleKey);
-
   return (
-    <div className="space-y-6 p-8">
-      <header>
-        <h1 className="text-xl font-bold text-gray-900">Admins</h1>
-        <p className="mt-1 text-sm text-gray-500">
-          A society can have as many admins as it needs. Each one gets a role, and optionally a
-          block scope that limits everything they see.
-        </p>
-      </header>
-
-      <div className="flex gap-1 border-b border-gray-200">
-        {(['admins', 'roles'] as const).map((t) => (
-          <button
-            key={t}
-            onClick={() => setTab(t)}
-            className={cn(
-              '-mb-px border-b-2 px-4 py-2 text-sm font-medium capitalize',
-              tab === t
-                ? 'border-primary-500 text-primary-700'
-                : 'border-transparent text-gray-500 hover:text-gray-800',
-            )}
-          >
-            {t === 'admins' ? 'Admins' : 'Roles & permissions'}
-          </button>
-        ))}
-      </div>
-
-      {tab === 'roles' && <RolesTab onError={setError} />}
-
-      {tab === 'admins' && isBlockScoped && (
-        <div className="flex gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3">
-          <Layers className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-          <p className="text-sm text-amber-900">
-            You manage {myBlocks.join(', ')}, so you can only grant access within those blocks.
-          </p>
-        </div>
-      )}
-
-      {error && (
-        <div className="flex gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
-          <p className="text-sm text-red-800">{error}</p>
-        </div>
-      )}
-
-      {/* ── Add ─────────────────────────────────────────────────────────── */}
-      {tab === 'admins' && (
-        <section className="rounded-xl border border-gray-200 bg-white p-5">
-          <h2 className="text-sm font-semibold text-gray-900">Add an admin</h2>
-          <p className="mt-0.5 text-xs text-gray-500">
-            They do not need an account yet — we will create one, and it activates when they first
-            sign in.
-          </p>
-
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <input
-              value={form.phone}
-              onChange={(e) => setForm({ ...form, phone: e.target.value })}
-              placeholder="Mobile number"
-              inputMode="numeric"
-              className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
-            />
-            <input
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-              placeholder="Name (optional)"
-              className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
-            />
-            <select
-              value={form.roleKey}
-              onChange={(e) => setForm({ ...form, roleKey: e.target.value })}
-              className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
-            >
-              <option value="">Choose a role…</option>
-              {roles.map((r) => (
-                <option key={r.id} value={r.key}>
-                  {r.name}
-                  {r.isSystem ? '' : ' (custom)'}
-                </option>
-              ))}
-            </select>
-            <input
-              value={form.blocks}
-              onChange={(e) => setForm({ ...form, blocks: e.target.value })}
-              placeholder={isBlockScoped ? `e.g. ${myBlocks[0] ?? 'A'}` : 'Blocks (blank = all)'}
-              className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
-            />
-          </div>
-
-          {selectedRole && (
-            <div className="mt-3 rounded-lg bg-gray-50 px-3 py-2">
-              <p className="text-xs text-gray-500">
-                {selectedRole.description} — {plural(selectedRole.permissions.length, 'permission')}
-              </p>
-            </div>
-          )}
-
-          <button
-            onClick={() => addAdmin.mutate()}
-            disabled={!form.phone || !form.roleKey || addAdmin.isPending}
-            className={cn(
-              'mt-4 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-white',
-              !form.phone || !form.roleKey || addAdmin.isPending
-                ? 'bg-gray-300'
-                : 'bg-primary-500 hover:bg-primary-600',
-            )}
-          >
-            <Plus className="h-4 w-4" />
-            {addAdmin.isPending ? 'Adding…' : 'Add admin'}
-          </button>
-        </section>
-      )}
-
-      {/* ── List ────────────────────────────────────────────────────────── */}
-      {tab === 'admins' && (
-        <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">
-          <table className="w-full text-sm">
-            <thead className="bg-gray-50 text-left text-xs uppercase tracking-wide text-gray-500">
-              <tr>
-                <th className="px-5 py-3 font-semibold">Person</th>
-                <th className="px-5 py-3 font-semibold">Role</th>
-                <th className="px-5 py-3 font-semibold">Scope</th>
-                <th className="px-5 py-3 font-semibold">Status</th>
-                <th className="px-5 py-3" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {isLoading ? (
-                <tr>
-                  <td colSpan={5} className="px-5 py-8 text-center text-gray-400">
-                    Loading…
-                  </td>
-                </tr>
-              ) : admins.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="px-5 py-8 text-center text-gray-400">
-                    No admins yet.
-                  </td>
-                </tr>
-              ) : (
-                admins.map((a) => (
-                  <tr key={a.id} className={cn(!a.isActive && 'opacity-50')}>
-                    <td className="px-5 py-3">
-                      <p className="font-medium text-gray-900">{a.user.name ?? '—'}</p>
-                      <p className="text-xs text-gray-500">{a.user.phone}</p>
-                    </td>
-                    <td className="px-5 py-3">
-                      <select
-                        value={a.roleKey}
-                        disabled={updateAdmin.isPending}
-                        onChange={(e) =>
-                          updateAdmin.mutate({ grantId: a.id, roleKey: e.target.value })
-                        }
-                        className="rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs font-medium text-gray-800"
-                      >
-                        {roles.map((r) => (
-                          <option key={r.id} value={r.key}>
-                            {r.name}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
-                    <td className="px-5 py-3">
-                      <input
-                        defaultValue={a.blocks.join(', ')}
-                        placeholder="Whole society"
-                        disabled={updateAdmin.isPending}
-                        // Commit on blur/Enter rather than per keystroke — each
-                        // change is a privileged write, and firing one per
-                        // character would both hammer the API and let a
-                        // half-typed block name land as a real scope.
-                        onBlur={(e) => {
-                          const next = e.target.value
-                            .split(',')
-                            .map((b) => b.trim())
-                            .filter(Boolean);
-                          if (next.join(',') !== a.blocks.join(',')) {
-                            updateAdmin.mutate({ grantId: a.id, blocks: next });
-                          }
-                        }}
-                        onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-                        className="w-32 rounded-lg border border-gray-300 px-2 py-1 text-xs text-gray-700"
-                      />
-                    </td>
-                    <td className="px-5 py-3">
-                      {a.user.status === 'PENDING' ? (
-                        <span className="text-xs text-amber-700">Invited — not signed in yet</span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 text-xs text-green-700">
-                          <Check className="h-3 w-3" /> Active
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-5 py-3 text-right">
-                      <Can permission={PERMISSIONS.ADMINS_MANAGE}>
-                        <button
-                          onClick={() => removeAdmin.mutate(a.id)}
-                          disabled={removeAdmin.isPending}
-                          className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                          Remove
-                        </button>
-                      </Can>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </section>
-      )}
+    <div className="flex flex-col gap-5 p-5 lg:px-8 lg:py-6">
+      <PageHeader
+        title="Admins"
+        description="A society can have as many admins as it needs. Each one has a role, and can be limited to some blocks."
+      />
+      <Tabs
+        accessibilityLabel="Admins and roles"
+        items={[
+          { value: 'admins', label: 'Admins', content: <AdminsTab /> },
+          { value: 'roles', label: 'Roles and permissions', content: <RolesTab /> },
+        ]}
+      />
     </div>
   );
 }

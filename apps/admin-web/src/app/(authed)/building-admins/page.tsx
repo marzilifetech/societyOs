@@ -1,216 +1,213 @@
 'use client';
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Building2, Plus } from 'lucide-react';
-import { useState, useId } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Plus, ShieldCheck } from 'lucide-react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 
-import { useConfirm } from '@marzi/ui-web';
+import { resolveAsyncState } from '@marzi/ui-core';
+import {
+  AsyncState,
+  Badge,
+  Button,
+  DataTable,
+  Dialog,
+  PageHeader,
+  Skeleton,
+  TextField,
+  useConfirm,
+  type DataColumn,
+} from '@marzi/ui-web';
 
-import { ErrorState } from '@/components/ui/ErrorState';
+import { adminPhone, adminPhoneError } from '@/lib/admins';
 import { api } from '@/lib/api';
+import { formatDate } from '@/lib/datetime';
+import { nationalNumber, spacedNumber } from '@/lib/phone-input';
 
+/** As GET /admin/building-admins returns it. */
 type Admin = {
   id: string;
   name: string;
   phone: string;
-  email?: string;
   status: string;
   role: 'ADMIN' | 'BUILDING_ADMIN';
   createdAt: string;
 };
 
-type CreateForm = {
-  name: string;
-  phone: string;
+const ROLE_LABEL: Record<Admin['role'], string> = {
+  ADMIN: 'Society admin',
+  BUILDING_ADMIN: 'Building admin',
 };
 
-export default function AdminsPage() {
-  // Ties each label to its field, so a screen reader names it.
-  const fieldId = useId();
+/** "+91 98765 43210" when the stored number is a mobile; as stored otherwise. */
+const phoneLabel = (phone: string) => {
+  const national = nationalNumber(phone);
+  return national.length === 10 ? spacedNumber(national) : phone;
+};
+
+function AddAdminDialog({ onClose }: { onClose: () => void }) {
+  const qc = useQueryClient();
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [tried, setTried] = useState(false);
+  const errors = {
+    name: name.trim() ? undefined : 'Enter their name.',
+    phone: adminPhoneError(phone),
+  };
+
+  const create = useMutation({
+    // +91 and ten digits, as sign-in looks them up: a number saved as typed
+    // ("98765 43210") could never sign in.
+    mutationFn: () =>
+      api.post('/admin/building-admins', { name: name.trim(), phone: adminPhone(phone) }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['building-admins'] });
+      toast.success(`${name.trim()} can now sign in to this console with their mobile number.`);
+      onClose();
+    },
+    onError: (err: Error) => toast.error(err.message || 'Not added. Please try again.'),
+  });
+
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      size="md"
+      title="Add a society admin"
+      description="They sign in with this mobile number and get full access to this society."
+      footer={
+        <>
+          <Button tone="ghost" onPress={onClose}>
+            Cancel
+          </Button>
+          <Button
+            loading={create.isPending}
+            onPress={() => {
+              setTried(true);
+              if (!errors.name && !errors.phone) create.mutate();
+            }}
+          >
+            Add admin
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-5">
+        <TextField
+          label="Full name"
+          value={name}
+          onChangeText={setName}
+          placeholder="Anita Rao"
+          error={tried ? errors.name : undefined}
+        />
+        <TextField
+          label="Mobile number"
+          prefix="+91"
+          keyboardType="phone-pad"
+          value={phone}
+          onChangeText={(t) => {
+            const national = nationalNumber(t);
+            setPhone(national.length === 10 ? spacedNumber(national).slice(4) : t);
+          }}
+          placeholder="98765 43210"
+          error={tried ? errors.phone : undefined}
+        />
+      </div>
+    </Dialog>
+  );
+}
+
+export default function BuildingAdminsPage() {
   const [confirm, confirmDialog] = useConfirm();
   const qc = useQueryClient();
-  const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState<CreateForm>({ name: '', phone: '' });
+  const [adding, setAdding] = useState(false);
 
-  const {
-    data: admins = [],
-    isLoading,
-    isError,
-    refetch,
-  } = useQuery<Admin[]>({
+  const query = useQuery({
     queryKey: ['building-admins'],
     queryFn: () => api.get<Admin[]>('/admin/building-admins'),
   });
+  const admins = query.data ?? [];
 
-  const createMutation = useMutation({
-    mutationFn: () =>
-      api.post('/admin/building-admins', {
-        name: form.name.trim(),
-        phone: form.phone.trim(),
-      }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['building-admins'] });
-      toast.success('Admin created');
-      setShowForm(false);
-      setForm({ name: '', phone: '' });
-    },
-    onError: (err: Error) => toast.error(err.message ?? 'Failed to create'),
-  });
-
-  const deleteMutation = useMutation({
+  const remove = useMutation({
     mutationFn: (id: string) => api.delete(`/admin/building-admins/${id}`),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['building-admins'] });
-      toast.success('Admin removed');
+      void qc.invalidateQueries({ queryKey: ['building-admins'] });
+      toast.success('Removed. They can no longer sign in to this console.');
     },
-    onError: (err: Error) => toast.error(err.message ?? 'Failed to remove'),
+    onError: (err: Error) => toast.error(err.message || 'Not removed. Please try again.'),
   });
 
-  const isFormValid = form.name.trim() && form.phone.trim();
+  const askRemove = async (admin: Admin) => {
+    const ok = await confirm({
+      title: `Remove ${admin.name}?`,
+      body: 'Their account is deleted and they can no longer sign in to this console.',
+      confirmLabel: 'Remove admin',
+      destructive: true,
+    });
+    if (ok) remove.mutate(admin.id);
+  };
+
+  const columns: DataColumn<Admin>[] = [
+    { key: 'name', header: 'Name', cell: (a) => a.name },
+    {
+      key: 'role',
+      header: 'Role',
+      cell: (a) => <Badge tone="neutral">{ROLE_LABEL[a.role]}</Badge>,
+    },
+    { key: 'phone', header: 'Mobile number', cell: (a) => phoneLabel(a.phone) },
+    { key: 'added', header: 'Added', cell: (a) => formatDate(a.createdAt) },
+    {
+      key: 'actions',
+      header: 'Actions',
+      hideHeader: true,
+      cell: (a) => (
+        <Button
+          size="sm"
+          tone="outline"
+          disabled={remove.isPending}
+          accessibilityLabel={`Remove ${a.name}`}
+          onPress={() => void askRemove(a)}
+        >
+          Remove
+        </Button>
+      ),
+    },
+  ];
 
   return (
-    <div className="max-w-4xl p-5 lg:px-8 lg:py-6">
+    <div className="flex max-w-4xl flex-col gap-5 p-5 lg:px-8 lg:py-6">
       {confirmDialog}
-      <div className="mb-6 flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Admins</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Society administrators with full access across this society
-          </p>
-        </div>
-        <button
-          onClick={() => setShowForm((v) => !v)}
-          className="inline-flex items-center gap-2 rounded-xl bg-primary-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-600"
-        >
-          {showForm ? (
-            'Cancel'
-          ) : (
-            <>
-              <Plus className="h-5 w-5" /> Add Admin
-            </>
-          )}
-        </button>
-      </div>
+      <PageHeader
+        title="Admins"
+        description="People with full access to this society's console. They sign in with their mobile number."
+        actions={
+          <Button icon={<Plus aria-hidden="true" />} onPress={() => setAdding(true)}>
+            Add admin
+          </Button>
+        }
+      />
 
-      {showForm && (
-        <div className="mb-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-          <h2 className="mb-4 font-semibold text-gray-900">New Admin</h2>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor={`${fieldId}-name`} className="mb-1 block text-xs text-gray-500">
-                Name *
-              </label>
-              <input
-                id={`${fieldId}-name`}
-                className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-200"
-                placeholder="Full name"
-                value={form.name}
-                onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-              />
-            </div>
-            <div>
-              <label htmlFor={`${fieldId}-phone`} className="mb-1 block text-xs text-gray-500">
-                Phone *
-              </label>
-              <input
-                id={`${fieldId}-phone`}
-                className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-200"
-                placeholder="+91XXXXXXXXXX"
-                value={form.phone}
-                onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
-              />
-            </div>
-          </div>
-          <button
-            onClick={() => createMutation.mutate()}
-            disabled={!isFormValid || createMutation.isPending}
-            className="mt-4 rounded-xl bg-primary-500 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-600 disabled:opacity-50"
-          >
-            {createMutation.isPending ? 'Creating…' : 'Create'}
-          </button>
-        </div>
-      )}
+      <AsyncState
+        state={resolveAsyncState(query, { isEmpty: () => admins.length === 0 })}
+        loading={<Skeleton height={160} />}
+        onRetry={() => void query.refetch()}
+        empty={{
+          icon: <ShieldCheck aria-hidden="true" />,
+          title: 'No admins yet',
+          body: 'Add someone from the office to share the work of running this society.',
+          action: { label: 'Add admin', onPress: () => setAdding(true) },
+        }}
+      >
+        <DataTable
+          caption="Admins of this society"
+          columns={columns}
+          rows={admins}
+          rowKey={(a) => a.id}
+          density="compact"
+        />
+      </AsyncState>
 
-      {isLoading ? (
-        <div className="flex h-48 items-center justify-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary-500 border-t-transparent" />
-        </div>
-      ) : isError ? (
-        <ErrorState onRetry={refetch} message="Admins couldn't be loaded. Please try again." />
-      ) : admins.length === 0 ? (
-        <div className="flex flex-col items-center rounded-2xl border border-gray-200 bg-white py-16 text-center shadow-sm">
-          <Building2 className="mb-3 h-10 w-10 text-gray-300" />
-          <p className="text-sm font-medium text-gray-700">No admins yet</p>
-          <p className="mb-4 mt-1 text-xs text-gray-400">
-            Add a society administrator to grant full access
-          </p>
-          <button
-            onClick={() => setShowForm(true)}
-            className="inline-flex items-center gap-2 rounded-xl bg-primary-500 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-600"
-          >
-            <Plus className="h-4 w-4" />
-            Add Admin
-          </button>
-        </div>
-      ) : (
-        <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="border-b border-gray-200 bg-gray-50">
-                <tr>
-                  <th className="px-5 py-3 text-left text-xs font-medium uppercase tracking-wide text-gray-500">
-                    Name
-                  </th>
-                  <th className="px-5 py-3 text-left text-xs font-medium uppercase tracking-wide text-gray-500">
-                    Phone
-                  </th>
-                  <th className="px-5 py-3 text-left text-xs font-medium uppercase tracking-wide text-gray-500">
-                    Added
-                  </th>
-                  <th className="px-5 py-3" />
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {admins.map((admin) => (
-                  <tr key={admin.id} className="hover:bg-gray-50">
-                    <td className="px-5 py-3">
-                      <p className="font-medium text-gray-900">{admin.name}</p>
-                    </td>
-                    <td className="px-5 py-3 font-mono text-xs text-gray-600">{admin.phone}</td>
-                    <td className="px-5 py-3 text-xs text-gray-500">
-                      {new Date(admin.createdAt).toLocaleDateString('en-IN', {
-                        day: 'numeric',
-                        month: 'short',
-                        year: 'numeric',
-                      })}
-                    </td>
-                    <td className="px-5 py-3 text-right">
-                      <button
-                        onClick={async () => {
-                          if (
-                            await confirm({
-                              title: `Remove ${admin.name} as admin?`,
-                              confirmLabel: 'Remove',
-                              destructive: true,
-                            })
-                          ) {
-                            deleteMutation.mutate(admin.id);
-                          }
-                        }}
-                        disabled={deleteMutation.isPending}
-                        className="text-xs font-medium text-red-500 hover:text-red-700 disabled:opacity-50"
-                      >
-                        Remove
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+      {adding ? <AddAdminDialog onClose={() => setAdding(false)} /> : null}
     </div>
   );
 }

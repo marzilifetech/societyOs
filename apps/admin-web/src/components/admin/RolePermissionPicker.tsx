@@ -1,10 +1,10 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { Lock } from 'lucide-react';
+
+import { Button, Checkbox, Skeleton, Text } from '@marzi/ui-web';
 
 import { api } from '@/lib/api';
-import { cn } from '@/lib/cn';
 import type { Permission } from '@/lib/permissions';
 import { useAccess } from '@/lib/useAccess';
 
@@ -17,7 +17,8 @@ function actionLabel(permission: string): string {
 }
 
 function resourceLabel(permission: string): string {
-  return permission.split(':')[0].replace(/_/g, ' ');
+  const resource = permission.split(':')[0].replace(/_/g, ' ');
+  return resource.charAt(0).toUpperCase() + resource.slice(1);
 }
 
 /**
@@ -26,9 +27,9 @@ function resourceLabel(permission: string): string {
  * added in the backend appears here on the next deploy with no UI change.
  *
  * Permissions the current user does not hold render disabled, because the
- * server refuses to let anyone grant beyond their own access. Greying them out
- * rather than hiding them makes that ceiling visible, instead of leaving the
- * editor looking arbitrarily incomplete.
+ * server refuses to let anyone grant beyond their own access. Showing them
+ * disabled, with the reason, rather than hiding them makes that ceiling
+ * visible, instead of leaving the editor looking arbitrarily incomplete.
  */
 export function RolePermissionPicker({
   selected,
@@ -48,10 +49,10 @@ export function RolePermissionPicker({
 
   const chosen = new Set<string>(selected);
 
-  const toggle = (permission: Permission) => {
+  const toggle = (permission: Permission, on: boolean) => {
     const next = new Set<string>(chosen);
-    if (next.has(permission)) next.delete(permission);
-    else next.add(permission);
+    if (on) next.add(permission);
+    else next.delete(permission);
     onChange([...next] as Permission[]);
   };
 
@@ -62,61 +63,51 @@ export function RolePermissionPicker({
     onChange([...next] as Permission[]);
   };
 
-  if (!data) return <p className="text-sm text-gray-400">Loading permissions…</p>;
+  if (!data) return <Skeleton height={160} />;
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       {data.groups.map(({ group, permissions }) => {
         const grantable = permissions.filter((p) => can(p));
         const allOn = grantable.length > 0 && grantable.every((p) => chosen.has(p));
         return (
-          <div key={group} className="rounded-lg border border-gray-200">
-            <div className="flex items-center justify-between border-b border-gray-100 bg-gray-50 px-4 py-2">
-              <p className="text-xs font-semibold uppercase tracking-wide text-gray-600">{group}</p>
-              {!disabled && grantable.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => toggleGroup(permissions, allOn)}
-                  className="text-xs font-medium text-primary-600 hover:underline"
+          <div
+            key={group}
+            role="group"
+            aria-label={group}
+            className="overflow-hidden rounded-control border border-border"
+          >
+            <div className="flex items-center justify-between gap-3 border-b border-border bg-band-subtle px-4 py-1">
+              <Text variant="overline" tone="muted">
+                {group}
+              </Text>
+              {!disabled && grantable.length > 0 ? (
+                <Button
+                  size="sm"
+                  tone="ghost"
+                  accessibilityLabel={`${allOn ? 'Clear' : 'Select all'}: ${group}`}
+                  onPress={() => toggleGroup(permissions, allOn)}
                 >
                   {allOn ? 'Clear' : 'Select all'}
-                </button>
-              )}
+                </Button>
+              ) : null}
             </div>
             <div className="grid gap-x-6 gap-y-1 p-3 sm:grid-cols-2">
               {permissions.map((permission) => {
                 const grantableHere = can(permission);
-                const on = chosen.has(permission);
                 return (
-                  <label
+                  <Checkbox
                     key={permission}
-                    className={cn(
-                      'flex items-start gap-2 rounded px-2 py-1.5',
-                      grantableHere && !disabled
-                        ? 'cursor-pointer hover:bg-gray-50'
-                        : 'cursor-not-allowed opacity-50',
-                    )}
-                    title={
+                    label={actionLabel(permission)}
+                    description={
                       grantableHere
-                        ? permission
-                        : 'You do not have this permission, so you cannot grant it'
+                        ? resourceLabel(permission)
+                        : `${resourceLabel(permission)} — you don't hold this, so you can't grant it`
                     }
-                  >
-                    <input
-                      type="checkbox"
-                      checked={on}
-                      disabled={disabled || !grantableHere}
-                      onChange={() => toggle(permission)}
-                      className="mt-0.5 h-4 w-4 rounded border-gray-300 text-primary-600"
-                    />
-                    <span className="min-w-0">
-                      <span className="block text-sm text-gray-800">{actionLabel(permission)}</span>
-                      <span className="block text-[11px] capitalize text-gray-400">
-                        {resourceLabel(permission)}
-                      </span>
-                    </span>
-                    {!grantableHere && <Lock className="mt-0.5 h-3 w-3 shrink-0 text-gray-400" />}
-                  </label>
+                    value={chosen.has(permission)}
+                    onValueChange={(on) => toggle(permission, on)}
+                    disabled={disabled || !grantableHere}
+                  />
                 );
               })}
             </div>
@@ -124,11 +115,11 @@ export function RolePermissionPicker({
         );
       })}
 
-      {!access?.isSuperAdmin && (
-        <p className="text-xs text-gray-500">
-          Greyed-out permissions are ones you do not hold yourself — the server will refuse to grant
-          them.
-        </p>
+      {access?.isSuperAdmin ? null : (
+        <Text variant="caption" tone="muted">
+          Permissions you can&apos;t tick are ones you don&apos;t hold yourself: the server refuses
+          to grant them.
+        </Text>
       )}
     </div>
   );
