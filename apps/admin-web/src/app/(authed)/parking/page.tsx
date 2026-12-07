@@ -1,9 +1,11 @@
 'use client';
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Car, X, Plus } from 'lucide-react';
+import { Car, Plus } from 'lucide-react';
 import { useEffect, useState, useId } from 'react';
 import { toast } from 'sonner';
+
+import { Dialog } from '@marzi/ui-web';
 
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
@@ -190,111 +192,91 @@ function GuestParkingModal({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="mb-5 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-gray-900">Log Guest Parking</h2>
-          <button
-            onClick={onClose}
-            aria-label="Close"
-            className="text-gray-400 hover:text-gray-600"
+    <Dialog open onClose={onClose} title="Log Guest Parking">
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label
+            htmlFor={`${fieldId}-vehicle-plate`}
+            className="mb-1 block text-xs font-medium text-gray-700"
           >
-            <X className="h-5 w-5" />
+            Vehicle Plate *
+          </label>
+          <input
+            id={`${fieldId}-vehicle-plate`}
+            type="text"
+            placeholder="e.g. MH01AB1234"
+            value={form.vehiclePlate}
+            onChange={(e) => setForm((f) => ({ ...f, vehiclePlate: e.target.value.toUpperCase() }))}
+            className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-primary-400"
+          />
+        </div>
+        <div>
+          <label
+            htmlFor={`${fieldId}-visitor-name`}
+            className="mb-1 block text-xs font-medium text-gray-700"
+          >
+            Visitor Name
+          </label>
+          <input
+            id={`${fieldId}-visitor-name`}
+            type="text"
+            placeholder="Optional"
+            value={form.visitorName}
+            onChange={(e) => setForm((f) => ({ ...f, visitorName: e.target.value }))}
+            className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-primary-400"
+          />
+        </div>
+        <div>
+          <label
+            htmlFor={`${fieldId}-visiting-flat`}
+            className="mb-1 block text-xs font-medium text-gray-700"
+          >
+            Visiting flat
+          </label>
+          <input
+            id={`${fieldId}-visiting-flat`}
+            type="text"
+            placeholder="e.g. A-402 (optional)"
+            value={form.flatLabel}
+            onChange={(e) => setForm((f) => ({ ...f, flatLabel: e.target.value }))}
+            className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-primary-400"
+          />
+        </div>
+        <div>
+          <label
+            htmlFor={`${fieldId}-notes`}
+            className="mb-1 block text-xs font-medium text-gray-700"
+          >
+            Notes
+          </label>
+          <input
+            id={`${fieldId}-notes`}
+            type="text"
+            placeholder="Optional"
+            value={form.notes}
+            onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
+            className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-primary-400"
+          />
+        </div>
+        {error && <p className="text-xs text-red-600">{error}</p>}
+        <div className="flex gap-3 pt-1">
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex-1 rounded-xl border border-gray-200 py-2.5 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={mutation.isPending}
+            className="flex-1 rounded-xl bg-primary-500 py-2.5 text-sm font-medium text-white transition-colors hover:bg-primary-600 disabled:opacity-50"
+          >
+            {mutation.isPending ? 'Submitting…' : 'Submit'}
           </button>
         </div>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label
-              htmlFor={`${fieldId}-vehicle-plate`}
-              className="mb-1 block text-xs font-medium text-gray-700"
-            >
-              Vehicle Plate *
-            </label>
-            <input
-              id={`${fieldId}-vehicle-plate`}
-              type="text"
-              placeholder="e.g. MH01AB1234"
-              value={form.vehiclePlate}
-              onChange={(e) =>
-                setForm((f) => ({ ...f, vehiclePlate: e.target.value.toUpperCase() }))
-              }
-              className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-primary-400"
-            />
-          </div>
-          <div>
-            <label
-              htmlFor={`${fieldId}-visitor-name`}
-              className="mb-1 block text-xs font-medium text-gray-700"
-            >
-              Visitor Name
-            </label>
-            <input
-              id={`${fieldId}-visitor-name`}
-              type="text"
-              placeholder="Optional"
-              value={form.visitorName}
-              onChange={(e) => setForm((f) => ({ ...f, visitorName: e.target.value }))}
-              className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-primary-400"
-            />
-          </div>
-          <div>
-            <label
-              htmlFor={`${fieldId}-visiting-flat`}
-              className="mb-1 block text-xs font-medium text-gray-700"
-            >
-              Visiting flat
-            </label>
-            <input
-              id={`${fieldId}-visiting-flat`}
-              type="text"
-              placeholder="e.g. A-402 (optional)"
-              value={form.flatLabel}
-              onChange={(e) => setForm((f) => ({ ...f, flatLabel: e.target.value }))}
-              className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-primary-400"
-            />
-          </div>
-          <div>
-            <label
-              htmlFor={`${fieldId}-notes`}
-              className="mb-1 block text-xs font-medium text-gray-700"
-            >
-              Notes
-            </label>
-            <input
-              id={`${fieldId}-notes`}
-              type="text"
-              placeholder="Optional"
-              value={form.notes}
-              onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
-              className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-primary-400"
-            />
-          </div>
-          {error && <p className="text-xs text-red-600">{error}</p>}
-          <div className="flex gap-3 pt-1">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 rounded-xl border border-gray-200 py-2.5 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-50"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={mutation.isPending}
-              className="flex-1 rounded-xl bg-primary-500 py-2.5 text-sm font-medium text-white transition-colors hover:bg-primary-600 disabled:opacity-50"
-            >
-              {mutation.isPending ? 'Submitting…' : 'Submit'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+      </form>
+    </Dialog>
   );
 }
 

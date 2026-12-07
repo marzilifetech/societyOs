@@ -5,7 +5,7 @@ import { Sparkles } from 'lucide-react';
 import { useEffect, useState, useId } from 'react';
 import { toast } from 'sonner';
 
-import { useConfirm } from '@marzi/ui-web';
+import { Dialog, useConfirm } from '@marzi/ui-web';
 
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
@@ -75,65 +75,56 @@ function AssignModal({ booking, onClose }: { booking: HousekeepingBooking; onClo
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h2 className="mb-1 text-base font-semibold text-gray-900">Assign Staff</h2>
-        <p className="mb-4 text-xs text-gray-500">
-          {booking.resident?.name} · {booking.resident?.unit?.flatNumber} ·{' '}
-          {humanizeEnum(booking.type)}
-        </p>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label
-              htmlFor={`${fieldId}-assign-to`}
-              className="mb-1 block text-xs font-medium text-gray-700"
-            >
-              Assign to
-            </label>
-            <select
-              id={`${fieldId}-assign-to`}
-              value={staffId}
-              onChange={(e) => setStaffId(e.target.value)}
-              disabled={staffLoading}
-              className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm outline-none focus:border-primary-400"
-              autoFocus
-            >
-              <option value="">
-                {staffLoading ? 'Loading staff…' : 'Confirm without assigning'}
+    <Dialog open onClose={onClose} title="Assign Staff">
+      <p className="mb-4 text-xs text-gray-500">
+        {booking.resident?.name} · {booking.resident?.unit?.flatNumber} ·{' '}
+        {humanizeEnum(booking.type)}
+      </p>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label
+            htmlFor={`${fieldId}-assign-to`}
+            className="mb-1 block text-xs font-medium text-gray-700"
+          >
+            Assign to
+          </label>
+          <select
+            id={`${fieldId}-assign-to`}
+            value={staffId}
+            onChange={(e) => setStaffId(e.target.value)}
+            disabled={staffLoading}
+            className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm outline-none focus:border-primary-400"
+            autoFocus
+          >
+            <option value="">
+              {staffLoading ? 'Loading staff…' : 'Confirm without assigning'}
+            </option>
+            {activeStaff.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name ?? 'Unnamed'}
+                {s.designation ? ` · ${s.designation}` : ''}
               </option>
-              {activeStaff.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name ?? 'Unnamed'}
-                  {s.designation ? ` · ${s.designation}` : ''}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="flex gap-2">
-            <button
-              type="submit"
-              disabled={mutation.isPending}
-              className="flex-1 rounded-xl bg-primary-500 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-600 disabled:opacity-60"
-            >
-              {mutation.isPending ? 'Assigning…' : 'Confirm & Assign'}
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-xl border border-gray-200 px-4 py-2 text-sm text-gray-600 hover:bg-gray-50"
-            >
-              Cancel
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+            ))}
+          </select>
+        </div>
+        <div className="flex gap-2">
+          <button
+            type="submit"
+            disabled={mutation.isPending}
+            className="flex-1 rounded-xl bg-primary-500 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-600 disabled:opacity-60"
+          >
+            {mutation.isPending ? 'Assigning…' : 'Confirm & Assign'}
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-xl border border-gray-200 px-4 py-2 text-sm text-gray-600 hover:bg-gray-50"
+          >
+            Cancel
+          </button>
+        </div>
+      </form>
+    </Dialog>
   );
 }
 

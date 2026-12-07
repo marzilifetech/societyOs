@@ -1,8 +1,10 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { Star, X, MessageSquare } from 'lucide-react';
+import { Star, MessageSquare } from 'lucide-react';
 import { useState } from 'react';
+
+import { Dialog } from '@marzi/ui-web';
 
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
@@ -197,51 +199,33 @@ export default function RatingsPage() {
       </div>
 
       {selectedDish && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
-          onClick={() => setSelectedDish(null)}
-        >
-          <div
-            className="mx-4 max-h-[80vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="mb-4 flex items-center justify-between">
-              <div>
-                <h3 className="font-semibold text-gray-900">{selectedDish.dishName}</h3>
-                <StarDisplay rating={selectedDish.avgRating} />
-              </div>
-              <button
-                onClick={() => setSelectedDish(null)}
-                aria-label="Close"
-                className="text-gray-400 hover:text-gray-600"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            {!dishReviews?.items?.length ? (
-              <p className="py-8 text-center text-sm text-gray-400">No individual reviews</p>
-            ) : (
-              <div className="space-y-3">
-                {dishReviews.items.map((rev) => (
-                  <div key={rev.id} className="rounded-xl border border-gray-100 p-4">
-                    <div className="mb-2 flex items-center justify-between">
-                      <span className="text-sm font-medium text-gray-900">{rev.residentName}</span>
-                      <StarDisplay rating={rev.rating} />
-                    </div>
-                    {rev.comment && <p className="text-sm text-gray-600">{rev.comment}</p>}
-                    <p className="mt-2 text-xs text-gray-400">
-                      {new Date(rev.createdAt).toLocaleDateString('en-IN', {
-                        day: 'numeric',
-                        month: 'short',
-                        year: 'numeric',
-                      })}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            )}
+        <Dialog open onClose={() => setSelectedDish(null)} title={selectedDish.dishName} size="md">
+          <div className="mb-4">
+            <StarDisplay rating={selectedDish.avgRating} />
           </div>
-        </div>
+          {!dishReviews?.items?.length ? (
+            <p className="py-8 text-center text-sm text-gray-400">No individual reviews</p>
+          ) : (
+            <div className="space-y-3">
+              {dishReviews.items.map((rev) => (
+                <div key={rev.id} className="rounded-xl border border-gray-100 p-4">
+                  <div className="mb-2 flex items-center justify-between">
+                    <span className="text-sm font-medium text-gray-900">{rev.residentName}</span>
+                    <StarDisplay rating={rev.rating} />
+                  </div>
+                  {rev.comment && <p className="text-sm text-gray-600">{rev.comment}</p>}
+                  <p className="mt-2 text-xs text-gray-400">
+                    {new Date(rev.createdAt).toLocaleDateString('en-IN', {
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric',
+                    })}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </Dialog>
       )}
     </div>
   );

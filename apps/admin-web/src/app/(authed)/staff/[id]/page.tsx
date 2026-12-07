@@ -16,7 +16,7 @@ import { useRouter, useParams } from 'next/navigation';
 import { useState, useEffect, useId } from 'react';
 import { toast } from 'sonner';
 
-import { useConfirm } from '@marzi/ui-web';
+import { Dialog, useConfirm } from '@marzi/ui-web';
 
 import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
@@ -1170,138 +1170,109 @@ export default function StaffDetailPage() {
       )}
 
       {showTransfer && (
-        <div
-          className="fixed inset-0 flex items-center justify-center bg-black/50 p-4"
-          onClick={() => setShowTransfer(false)}
-        >
-          <div
-            className="w-full max-w-md rounded-2xl bg-white p-6"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 className="mb-4 text-lg font-bold">Transfer Staff</h2>
+        <Dialog open onClose={() => setShowTransfer(false)} title="Transfer Staff">
+          <div className="space-y-4">
+            <div>
+              <label
+                htmlFor={`${fieldId}-target-society-id`}
+                className="mb-1 block text-sm font-medium text-gray-700"
+              >
+                Target Society ID
+              </label>
+              <input
+                id={`${fieldId}-target-society-id`}
+                type="text"
+                value={transferForm.toSocietyId}
+                onChange={(e) =>
+                  setTransferForm((prev) => ({ ...prev, toSocietyId: e.target.value }))
+                }
+                className="w-full rounded-xl border border-gray-200 px-4 py-2"
+                placeholder="Enter society ID"
+              />
+            </div>
 
-            <div className="space-y-4">
-              <div>
-                <label
-                  htmlFor={`${fieldId}-target-society-id`}
-                  className="mb-1 block text-sm font-medium text-gray-700"
-                >
-                  Target Society ID
-                </label>
-                <input
-                  id={`${fieldId}-target-society-id`}
-                  type="text"
-                  value={transferForm.toSocietyId}
-                  onChange={(e) =>
-                    setTransferForm((prev) => ({ ...prev, toSocietyId: e.target.value }))
-                  }
-                  className="w-full rounded-xl border border-gray-200 px-4 py-2"
-                  placeholder="Enter society ID"
-                />
-              </div>
+            <div>
+              <label
+                htmlFor={`${fieldId}-reason-optional`}
+                className="mb-1 block text-sm font-medium text-gray-700"
+              >
+                Reason (optional)
+              </label>
+              <textarea
+                id={`${fieldId}-reason-optional`}
+                value={transferForm.reason}
+                onChange={(e) => setTransferForm((prev) => ({ ...prev, reason: e.target.value }))}
+                className="w-full rounded-xl border border-gray-200 px-4 py-2"
+                rows={2}
+              />
+            </div>
 
-              <div>
-                <label
-                  htmlFor={`${fieldId}-reason-optional`}
-                  className="mb-1 block text-sm font-medium text-gray-700"
-                >
-                  Reason (optional)
-                </label>
-                <textarea
-                  id={`${fieldId}-reason-optional`}
-                  value={transferForm.reason}
-                  onChange={(e) => setTransferForm((prev) => ({ ...prev, reason: e.target.value }))}
-                  className="w-full rounded-xl border border-gray-200 px-4 py-2"
-                  rows={2}
-                />
-              </div>
-
-              <div className="flex gap-2">
-                <button
-                  onClick={() => setShowTransfer(false)}
-                  className="flex-1 rounded-xl border border-gray-200 py-2"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={() => transferMutation.mutate()}
-                  disabled={!transferForm.toSocietyId || transferMutation.isPending}
-                  className="flex-1 rounded-xl bg-primary-500 py-2 text-white"
-                >
-                  {transferMutation.isPending ? 'Transferring...' : 'Confirm'}
-                </button>
-              </div>
+            <div className="flex gap-2">
+              <button
+                onClick={() => setShowTransfer(false)}
+                className="flex-1 rounded-xl border border-gray-200 py-2"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => transferMutation.mutate()}
+                disabled={!transferForm.toSocietyId || transferMutation.isPending}
+                className="flex-1 rounded-xl bg-primary-500 py-2 text-white"
+              >
+                {transferMutation.isPending ? 'Transferring...' : 'Confirm'}
+              </button>
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
 
       {showDeactivate && (
-        <div
-          className="fixed inset-0 flex items-center justify-center bg-black/50 p-4"
-          onClick={() => setShowDeactivate(false)}
-        >
-          <div
-            className="w-full max-w-md rounded-2xl bg-white p-6"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 className="mb-2 text-lg font-bold">Deactivate Staff?</h2>
-            <p className="mb-4 text-sm text-gray-500">
-              This will deactivate {staff?.name}&apos;s account. They will no longer be able to
-              login.
-            </p>
+        <Dialog open onClose={() => setShowDeactivate(false)} title="Deactivate Staff?">
+          <p className="mb-4 text-sm text-gray-500">
+            This will deactivate {staff?.name}&apos;s account. They will no longer be able to login.
+          </p>
 
-            <div className="flex gap-2">
-              <button
-                onClick={() => setShowDeactivate(false)}
-                className="flex-1 rounded-xl border border-gray-200 py-2"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={() => deactivateMutation.mutate()}
-                disabled={deactivateMutation.isPending}
-                className="flex-1 rounded-xl bg-red-500 py-2 text-white disabled:opacity-50"
-              >
-                {deactivateMutation.isPending ? 'Deactivating…' : 'Deactivate'}
-              </button>
-            </div>
+          <div className="flex gap-2">
+            <button
+              onClick={() => setShowDeactivate(false)}
+              className="flex-1 rounded-xl border border-gray-200 py-2"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={() => deactivateMutation.mutate()}
+              disabled={deactivateMutation.isPending}
+              className="flex-1 rounded-xl bg-red-500 py-2 text-white disabled:opacity-50"
+            >
+              {deactivateMutation.isPending ? 'Deactivating…' : 'Deactivate'}
+            </button>
           </div>
-        </div>
+        </Dialog>
       )}
 
       {showDismiss && (
-        <div
-          className="fixed inset-0 flex items-center justify-center bg-black/50 p-4"
-          onClick={() => setShowDismiss(false)}
-        >
-          <div
-            className="w-full max-w-md rounded-2xl bg-white p-6"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 className="mb-2 text-lg font-bold">Mark as Left Society?</h2>
-            <p className="mb-4 text-sm text-gray-500">
-              This will set today as {staff?.name}&apos;s leaving date and suspend their account.
-              This action marks them as ex-staff.
-            </p>
+        <Dialog open onClose={() => setShowDismiss(false)} title="Mark as Left Society?">
+          <p className="mb-4 text-sm text-gray-500">
+            This will set today as {staff?.name}&apos;s leaving date and suspend their account. This
+            action marks them as ex-staff.
+          </p>
 
-            <div className="flex gap-2">
-              <button
-                onClick={() => setShowDismiss(false)}
-                className="flex-1 rounded-xl border border-gray-200 py-2"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={() => dismissMutation.mutate()}
-                disabled={dismissMutation.isPending}
-                className="flex-1 rounded-xl bg-orange-500 py-2 text-white disabled:opacity-50"
-              >
-                {dismissMutation.isPending ? 'Processing…' : 'Confirm'}
-              </button>
-            </div>
+          <div className="flex gap-2">
+            <button
+              onClick={() => setShowDismiss(false)}
+              className="flex-1 rounded-xl border border-gray-200 py-2"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={() => dismissMutation.mutate()}
+              disabled={dismissMutation.isPending}
+              className="flex-1 rounded-xl bg-orange-500 py-2 text-white disabled:opacity-50"
+            >
+              {dismissMutation.isPending ? 'Processing…' : 'Confirm'}
+            </button>
           </div>
-        </div>
+        </Dialog>
       )}
     </div>
   );
