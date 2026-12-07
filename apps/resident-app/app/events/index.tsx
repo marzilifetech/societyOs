@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, RefreshControl, SectionList, StyleSheet, View } from 'react-native';
+import { RefreshControl, SectionList, StyleSheet, View } from 'react-native';
 
 import { STATE_COPY } from '@marzi/ui-core';
 import {
@@ -13,6 +13,7 @@ import {
   Skeleton,
   Text,
   useDesignSystem,
+  useToast,
 } from '@marzi/ui-native';
 
 import { LeaveEventDialog } from '../../src/components/events/EventBooking';
@@ -50,6 +51,7 @@ function CardSkeleton() {
 export default function EventsScreen() {
   const ds = useDesignSystem();
   const qc = useQueryClient();
+  const toast = useToast();
   const [leaving, setLeaving] = useState<SocietyEvent | null>(null);
 
   const query = useQuery<SocietyEvent[]>({
@@ -65,13 +67,14 @@ export default function EventsScreen() {
   const register = useMutation<void, Error, string>({
     mutationFn: (eventId) => api.post<void>(`/events/${eventId}/register`, {}),
     onSuccess: (_data, eventId) => refresh(eventId),
-    onError: (err) => Alert.alert('Couldn’t register you', err.message),
+    onError: (err) =>
+      toast.show({ message: `Couldn’t register you. ${err.message}`, tone: 'danger' }),
   });
 
   const cancel = useMutation<void, Error, string>({
     mutationFn: (eventId) => api.patch<void>(`/events/${eventId}/cancel-registration`, {}),
     onSuccess: (_data, eventId) => refresh(eventId),
-    onError: (err) => Alert.alert('Couldn’t cancel', err.message),
+    onError: (err) => toast.show({ message: `Couldn’t cancel. ${err.message}`, tone: 'danger' }),
   });
 
   const header = (

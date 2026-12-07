@@ -10,6 +10,7 @@ import { formatWhen, type StatusTone } from '@marzi/ui-core';
 import {
   Button,
   Card,
+  ConfirmDialog,
   ListRow,
   MediaCard,
   Section,
@@ -268,7 +269,7 @@ export default function HomeScreen() {
     await AsyncStorage.setItem(DISMISSED_PINNED_KEY, JSON.stringify(next));
   };
 
-  const { confirmCancel, pendingId: cancellingId } = useCancelServiceRequest();
+  const { confirmCancel, cancelDialog, pendingId: cancellingId } = useCancelServiceRequest();
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -656,6 +657,7 @@ export default function HomeScreen() {
           ) : null}
         </ScrollView>
       </SafeAreaView>
+      <ConfirmDialog {...cancelDialog} />
     </View>
   );
 }

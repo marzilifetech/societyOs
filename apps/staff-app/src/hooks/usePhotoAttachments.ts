@@ -1,7 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert } from 'react-native';
+
+import { useToast } from '@marzi/ui-native';
 
 import { swallow } from '@societyos/mobile-core';
 
@@ -57,6 +58,7 @@ export function usePhotoAttachments({
   max?: number;
   filenamePrefix?: string;
 }): PhotoAttachments {
+  const toast = useToast();
   const [photos, setPhotos] = useState<string[]>([]);
   const uploaded = useRef(new Map<string, string>());
   /** The camera is open from THIS mount; nothing to recover. */
@@ -117,7 +119,7 @@ export function usePhotoAttachments({
 
   const takePhoto = useCallback(async () => {
     if (photos.length >= max) {
-      Alert.alert('Limit reached', `You can add up to ${max} photos.`);
+      toast.show({ message: `You can add ${max} ${max === 1 ? 'photo' : 'photos'} here.` });
       return;
     }
     const permission = await ensurePermission('camera', {
@@ -136,13 +138,16 @@ export function usePhotoAttachments({
       });
       if (!result.canceled && result.assets[0]?.uri) await add(result.assets[0].uri);
     } catch (e) {
-      Alert.alert('Camera unavailable', e instanceof Error ? e.message : 'Please try again.');
+      toast.show({
+        message: `The camera did not open. ${e instanceof Error ? e.message : 'Please try again.'}`,
+        tone: 'danger',
+      });
     } finally {
       // Came back in this process: nothing pending to recover.
       capturing.current = false;
       void swallow(() => AsyncStorage.removeItem(PENDING_CAPTURE_KEY));
     }
-  }, [photos.length, max, add, draftKey]);
+  }, [photos.length, max, add, draftKey, toast]);
 
   const removePhoto = useCallback(
     (uri: string) => {

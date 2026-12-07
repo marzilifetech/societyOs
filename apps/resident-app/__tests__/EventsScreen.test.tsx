@@ -14,6 +14,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import type { ReactElement } from 'react';
 import { Alert } from 'react-native';
 
+import { ToastHost } from '@marzi/ui-native';
+
 jest.unmock('@tanstack/react-query');
 
 const mockGet = jest.fn();
@@ -189,16 +191,20 @@ describe('Events tab — booking a place', () => {
     );
   });
 
+  // In a toast, not an Alert that blocks the screen until it is dismissed.
   it('says so when a registration fails', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     mockGet.mockResolvedValue([event()]);
     mockPost.mockRejectedValue(new Error('Registration closed'));
-    renderWithClient(<EventsScreen />);
+    renderWithClient(
+      <ToastHost>
+        <EventsScreen />
+      </ToastHost>,
+    );
 
     fireEvent.press(await screen.findByLabelText('Register for Yoga in the park'));
-    await waitFor(() =>
-      expect(alert).toHaveBeenCalledWith('Couldn’t register you', 'Registration closed'),
-    );
+    expect(await screen.findByText('Couldn’t register you. Registration closed')).toBeTruthy();
+    expect(alert).not.toHaveBeenCalled();
     alert.mockRestore();
   });
 });

@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState, type ComponentProps, type ReactNode } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { STATE_COPY } from '@marzi/ui-core';
 import {
@@ -15,6 +15,7 @@ import {
   Skeleton,
   Text,
   useDesignSystem,
+  useToast,
 } from '@marzi/ui-native';
 
 import {
@@ -58,6 +59,7 @@ export default function EventDetailScreen() {
   const ds = useDesignSystem();
   const { id } = useLocalSearchParams<{ id: string }>();
   const qc = useQueryClient();
+  const toast = useToast();
   const [leaving, setLeaving] = useState<SocietyEvent | null>(null);
 
   const query = useQuery<SocietyEvent>({
@@ -74,13 +76,14 @@ export default function EventDetailScreen() {
   const register = useMutation<void, Error>({
     mutationFn: () => api.post<void>(`/events/${id}/register`, {}),
     onSuccess: refresh,
-    onError: (err) => Alert.alert('Couldn’t register you', err.message),
+    onError: (err) =>
+      toast.show({ message: `Couldn’t register you. ${err.message}`, tone: 'danger' }),
   });
 
   const cancel = useMutation<void, Error>({
     mutationFn: () => api.patch<void>(`/events/${id}/cancel-registration`, {}),
     onSuccess: refresh,
-    onError: (err) => Alert.alert('Couldn’t cancel', err.message),
+    onError: (err) => toast.show({ message: `Couldn’t cancel. ${err.message}`, tone: 'danger' }),
   });
 
   // Opened from a notification there is nothing to go back to.
