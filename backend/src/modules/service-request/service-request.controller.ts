@@ -26,6 +26,7 @@ import {
   RaiseDisputeDto,
   AssignWithScheduleDto,
   RejectTaskDto,
+  ServiceRequestListQueryDto,
 } from './dto/service-request.dto';
 import { ServiceRequestService } from './service-request.service';
 import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
@@ -34,6 +35,7 @@ import { SocietyId } from '../../common/decorators/society.decorator';
 import { ActiveUserGuard } from '../../common/guards/active-user.guard';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
+import { toPage } from '../../common/pagination/pagination';
 
 @ApiTags('service-requests')
 @ApiBearerAuth()
@@ -76,12 +78,18 @@ export class ServiceRequestController {
 
   @Get()
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
-  allRequests(
+  async allRequests(
     @SocietyId() societyId: string,
     @CurrentUser() user: JwtPayload,
-    @Query('status') status?: ServiceRequestStatus,
+    @Query() query: ServiceRequestListQueryDto,
   ) {
-    return this.srService.findBySociety(societyId, status, user.managedBlocks);
+    const rows = await this.srService.findBySociety(
+      societyId,
+      query.status as ServiceRequestStatus | undefined,
+      user.managedBlocks,
+      query,
+    );
+    return toPage(rows, query);
   }
 
   /**

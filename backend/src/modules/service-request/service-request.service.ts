@@ -19,6 +19,7 @@ import { ServiceRequestGateway } from './service-request.gateway';
 import { SERVICE_REQUEST_TRANSITIONS } from './service-request.transitions';
 import type { CategoryKey } from '../../common/notification/notification-categories';
 import { PushService } from '../../common/notification/push.service';
+import { NEWEST_FIRST, pageArgs, type PageRequest } from '../../common/pagination/pagination';
 import { RESIDENT_BRIEF, PERSON_BRIEF_SELECT } from '../../common/prisma-selects';
 import { S3Service } from '../../common/storage/s3.service';
 import { toCsvRow } from '../../common/utils/csv.util';
@@ -338,7 +339,13 @@ export class ServiceRequestService {
     return this.prisma.serviceRequest.update({ where: { id }, data: { deletedAt: new Date() } });
   }
 
-  async findBySociety(societyId: string, status?: ServiceRequestStatus, managedBlocks?: string[]) {
+  /** With a page, reads one row past it: the controller's toPage trims it. */
+  async findBySociety(
+    societyId: string,
+    status?: ServiceRequestStatus,
+    managedBlocks?: string[],
+    page?: PageRequest,
+  ) {
     const blockWhere = managedBlocks?.length
       ? { resident: { flat: { block: { in: managedBlocks } } } }
       : {};
@@ -348,7 +355,8 @@ export class ServiceRequestService {
         resident: RESIDENT_BRIEF,
         photos: true,
       },
-      orderBy: { createdAt: 'desc' },
+      orderBy: NEWEST_FIRST,
+      ...pageArgs(page),
     });
     return this.enrichManyWithAssignedStaff(rows);
   }

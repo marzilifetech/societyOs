@@ -20,6 +20,8 @@ import {
   ValidateNested,
 } from 'class-validator';
 
+import { PaginationQueryDto } from '../../../common/pagination/pagination';
+
 /**
  * Centralised admin DTOs — the five highest-risk free-form `@Body() dto: {...}`
  * endpoints have been migrated here so the global ValidationPipe enforces
@@ -356,4 +358,22 @@ export class BulkMessageDto {
   @ApiProperty({ enum: ['PUSH'], description: 'Only push is implemented.' })
   @IsIn(['PUSH'])
   channel!: 'PUSH';
+}
+
+/** GET /admin/residents — optionally one status, optionally a page. */
+export class AdminResidentsQueryDto extends PaginationQueryDto {
+  @ApiPropertyOptional({ description: 'UserStatus; leave out for everyone not rejected.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  status?: string;
+}
+
+/** GET /admin/complaints — optionally one status, optionally a page. */
+export class AdminComplaintsQueryDto extends PaginationQueryDto {
+  @ApiPropertyOptional({ description: 'ComplaintStatus; leave out for all.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  status?: string;
 }
