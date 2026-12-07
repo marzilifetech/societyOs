@@ -16,6 +16,7 @@ import {
 import { unwrapApiEnvelope } from '@societyos/api-client';
 
 import { CategoryPicker } from '../../src/components/requests/CategoryGrid';
+import { DRAFT_RESTORED_HINT, useDraft } from '../../src/hooks/useDraft';
 import { api } from '../../src/lib/api';
 import { HELP_CATEGORIES, findHelpCategory, type HelpCategory } from '../../src/utils/concierge';
 
@@ -44,13 +45,15 @@ export default function NewHelpRequestScreen() {
   const [category, setCategory] = useState<HelpCategory | undefined>(() =>
     findHelpCategory(params.category),
   );
-  const [description, setDescription] = useState('');
+  const draft = useDraft('help-request');
+  const description = draft.text;
   const [preferredTime, setPreferredTime] = useState<string | null>(null);
 
   const send = useMutation<object, Error, RequestBody>({
     mutationFn: (body) => api.post<object>('/concierge', body),
     onSuccess: (raw) => {
       void qc.invalidateQueries({ queryKey: ['concierge-requests'] });
+      draft.clear();
       const id = raw ? unwrapApiEnvelope<{ id?: string }>(raw)?.id : undefined;
       toast.show({
         tone: 'success',
@@ -105,11 +108,17 @@ export default function NewHelpRequestScreen() {
       <TextField
         label="Details (optional)"
         value={description}
-        onChangeText={setDescription}
+        onChangeText={draft.setText}
+        hint={draft.restored ? DRAFT_RESTORED_HINT : undefined}
         placeholder="Anything the staff member should know"
         multiline
         maxLength={2000}
       />
+      {draft.restored && description ? (
+        <Button tone="ghost" icon="close" onPress={draft.discard}>
+          Clear and start again
+        </Button>
+      ) : null}
 
       <View style={styles.stack}>
         <Text variant="label">When would you like it? (optional)</Text>

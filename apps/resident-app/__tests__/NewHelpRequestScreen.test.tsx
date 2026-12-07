@@ -11,6 +11,7 @@
  * as a pop-up, or clearing what was typed; success leaving the resident on a
  * dead form instead of the request's tracker.
  */
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
@@ -62,9 +63,10 @@ const checked = (name: string) =>
 const send = () => screen.getByRole('button', { name: 'Send request' });
 
 let alertSpy: jest.SpyInstance;
-beforeEach(() => {
+beforeEach(async () => {
   jest.clearAllMocks();
   delete mockParams.category;
+  await AsyncStorage.clear();
   mockPost.mockResolvedValue({ id: 'hr-1' });
   alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 });
@@ -133,4 +135,26 @@ it('a failure is said in a toast, and keeps what was typed', async () => {
   expect(screen.getByLabelText('Details (optional)').props.value).toBe('Sofa to 3rd floor');
   expect(router.replace).not.toHaveBeenCalled();
   expect(alertSpy).not.toHaveBeenCalled();
+});
+
+it('what was typed is kept after leaving, and not after sending', async () => {
+  mockParams.category = 'COURIER';
+  const settle = () => act(async () => {});
+  const first = renderForm();
+  await settle();
+  fireEvent.changeText(screen.getByLabelText('Details (optional)'), 'Two boxes at the gate');
+  first.unmount();
+  await settle();
+  const second = renderForm();
+  await settle();
+  expect(screen.getByLabelText('Details (optional)').props.value).toBe('Two boxes at the gate');
+
+  await act(async () => {
+    fireEvent.press(send());
+  });
+  second.unmount();
+  await settle();
+  renderForm();
+  await settle();
+  expect(screen.getByLabelText('Details (optional)').props.value).toBe('');
 });

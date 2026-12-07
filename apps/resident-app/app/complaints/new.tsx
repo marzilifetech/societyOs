@@ -16,6 +16,7 @@ import {
 } from '@marzi/ui-native';
 
 import { CategoryPicker } from '../../src/components/requests/CategoryGrid';
+import { DRAFT_RESTORED_HINT, useDraft } from '../../src/hooks/useDraft';
 import { api } from '../../src/lib/api';
 import { uploadViaMedia } from '../../src/lib/photo-upload';
 import {
@@ -41,7 +42,8 @@ export default function NewComplaintScreen() {
   const [category, setCategory] = useState<ComplaintCategory | undefined>(() =>
     findComplaintCategory(params.category),
   );
-  const [description, setDescription] = useState('');
+  const draft = useDraft('complaint');
+  const description = draft.text;
   const [isAnonymous, setIsAnonymous] = useState(false);
   const [photo, setPhoto] = useState<Photo | null>(null);
 
@@ -88,6 +90,7 @@ export default function NewComplaintScreen() {
     },
     onSuccess: (created) => {
       void qc.invalidateQueries({ queryKey: ['my-complaints'] });
+      draft.clear();
       toast.show({
         tone: 'success',
         message: 'Complaint sent. The society office will look into it.',
@@ -132,11 +135,17 @@ export default function NewComplaintScreen() {
       <TextField
         label="What happened? (optional)"
         value={description}
-        onChangeText={setDescription}
+        onChangeText={draft.setText}
+        hint={draft.restored ? DRAFT_RESTORED_HINT : undefined}
         placeholder="When, where, and anything the office should know"
         multiline
         maxLength={2000}
       />
+      {draft.restored && description ? (
+        <Button tone="ghost" icon="close" onPress={draft.discard}>
+          Clear and start again
+        </Button>
+      ) : null}
 
       <View style={styles.stack}>
         <Text variant="label">Photo (optional)</Text>

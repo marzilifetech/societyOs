@@ -14,6 +14,7 @@ import {
 } from '@marzi/ui-native';
 
 import { CategoryPicker } from '../../src/components/requests/CategoryGrid';
+import { DRAFT_RESTORED_HINT, useDraft } from '../../src/hooks/useDraft';
 import { api } from '../../src/lib/api';
 import { isResidentProfileMissing } from '../../src/lib/profile-guard';
 import { filterPastAmPmSlots } from '../../src/lib/time-slots';
@@ -75,7 +76,8 @@ export default function NewServiceRequestScreen() {
   );
   const [dayIndex, setDayIndex] = useState(0);
   const [time, setTime] = useState('');
-  const [description, setDescription] = useState('');
+  const draft = useDraft('service-request');
+  const description = draft.text;
 
   // POST /service-requests needs a Resident row. A resident who arrived
   // before finishing onboarding (a deep link, a notification) is sent to
@@ -100,6 +102,7 @@ export default function NewServiceRequestScreen() {
     mutationFn: (body) => api.post<{ id?: string }>('/service-requests', body),
     onSuccess: (created) => {
       void qc.invalidateQueries({ queryKey: ['my-service-requests'] });
+      draft.clear();
       toast.show({
         tone: 'success',
         message: 'Booked. We will tell you when someone is assigned.',
@@ -181,11 +184,17 @@ export default function NewServiceRequestScreen() {
       <TextField
         label="What needs doing? (optional)"
         value={description}
-        onChangeText={setDescription}
+        onChangeText={draft.setText}
+        hint={draft.restored ? DRAFT_RESTORED_HINT : undefined}
         placeholder="For example: the kitchen tap drips"
         multiline
         maxLength={2000}
       />
+      {draft.restored && description ? (
+        <Button tone="ghost" icon="close" onPress={draft.discard}>
+          Clear and start again
+        </Button>
+      ) : null}
     </Screen>
   );
 }

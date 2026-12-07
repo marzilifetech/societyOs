@@ -5,6 +5,7 @@ import { settleWithin, swallow } from '@societyos/mobile-core';
 
 import { setApiTokens, api } from '../lib/api';
 import { appNavigator } from '../lib/deferred-navigation';
+import { clearAllDrafts } from '../lib/drafts';
 import { unregisterDeviceToken } from '../lib/push';
 import { queryClient } from '../lib/query-client';
 import { disconnect as disconnectSocket } from '../lib/socket';
@@ -140,6 +141,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       // The next person to use this phone must not see this resident's
       // cached bills, visitors or complaints.
       swallow(() => queryClient.clear()),
+      // …nor the request they had started typing.
+      swallow(() => clearAllDrafts()),
       ...SESSION_KEYS.map((key) => SecureStore.deleteItemAsync(key).catch(() => undefined)),
     ]);
   },
