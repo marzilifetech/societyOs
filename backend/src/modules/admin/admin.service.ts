@@ -262,7 +262,10 @@ export class AdminService {
       : { status: { not: UserStatus.REJECTED } };
     const residents = await this.prisma.resident.findMany({
       where: { user: { societyId, ...statusWhere }, deletedAt: null, ...blockWhere },
-      include: { user: true, flat: true },
+      include: {
+        user: { select: { name: true, phone: true, email: true, status: true } },
+        flat: { select: { id: true, block: true, number: true, floor: true } },
+      },
       orderBy: { createdAt: 'desc' },
     });
 
@@ -379,7 +382,10 @@ export class AdminService {
     const blockWhere = managedBlocks?.length ? { flat: { block: { in: managedBlocks } } } : {};
     const residents = await this.prisma.resident.findMany({
       where: { user: { societyId, status: 'PENDING' }, ...blockWhere },
-      include: { user: true, flat: true },
+      include: {
+        user: { select: { name: true, phone: true, email: true, status: true, adminNote: true } },
+        flat: { select: { id: true, block: true, number: true, floor: true } },
+      },
       orderBy: { createdAt: 'desc' },
     });
     return residents.map((r) => {
@@ -418,7 +424,7 @@ export class AdminService {
   async getStaff(societyId: string) {
     const staff = await this.prisma.staffMember.findMany({
       where: { societyId },
-      include: { user: true },
+      include: { user: { select: { name: true, phone: true, status: true } } },
       orderBy: { createdAt: 'desc' },
     });
     return staff.map((sm) => ({
@@ -448,7 +454,9 @@ export class AdminService {
         staff: { societyId },
         ...(status ? { status: status as any } : {}),
       },
-      include: { staff: { include: { user: true } } },
+      include: {
+        staff: { select: { id: true, designation: true, user: { select: { name: true } } } },
+      },
       orderBy: { createdAt: 'desc' },
     });
     return leaves.map((leave) => ({
@@ -1236,13 +1244,13 @@ export class AdminService {
 
     const regs = await this.prisma.eventRegistration.findMany({
       where: { eventId, waitlisted: false },
-      include: { resident: { include: { user: true } } },
+      include: { resident: { select: { userId: true } } },
     });
 
     let pushed = 0;
     await Promise.all(
       regs.map(async (r) => {
-        const userId = r.resident?.user?.id;
+        const userId = r.resident?.userId;
         if (!userId) return;
         try {
           const res = await this.push.send(
@@ -1274,7 +1282,7 @@ export class AdminService {
 
     const reviews = await this.prisma.eventFeedback.findMany({
       where: { eventId },
-      include: { resident: { include: { user: true } } },
+      include: { resident: { select: { user: { select: { name: true } } } } },
       orderBy: { createdAt: 'desc' },
     });
 
@@ -2703,7 +2711,10 @@ export class AdminService {
   async exportResidentsCsv(societyId: string): Promise<string> {
     const residents = await this.prisma.resident.findMany({
       where: { user: { societyId }, deletedAt: null },
-      include: { user: true, flat: true },
+      include: {
+        user: { select: { name: true, phone: true, email: true, status: true } },
+        flat: { select: { block: true, number: true } },
+      },
       orderBy: { createdAt: 'desc' },
     });
 
