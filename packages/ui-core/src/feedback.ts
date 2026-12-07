@@ -36,3 +36,14 @@ export const STATE_COPY = {
     body: 'Check your internet connection. We’ll show the latest as soon as you’re back.',
   },
 } as const;
+
+/**
+ * "Not sent. <why>." — what failed, then the reason as a sentence, or what to
+ * do when there is none. Server messages often lack a full stop, and one
+ * glued to "Please try again" read as a single run-on line.
+ */
+export function failedMessage(what: string, err: unknown): string {
+  const why = err instanceof Error ? err.message.trim() : '';
+  if (!why) return `${what}. Please try again.`;
+  return `${what}. ${/[.!?]$/.test(why) ? why : `${why}.`}`;
+}
