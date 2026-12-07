@@ -23,6 +23,7 @@ import { RequirePermission } from '../../common/decorators/require-permission.de
 import { Roles } from '../../common/decorators/roles.decorator';
 import { SocietyId } from '../../common/decorators/society.decorator';
 import { PermissionsGuard } from '../../common/guards/permissions.guard';
+import { toPage } from '../../common/pagination/pagination';
 import {
   AdminCreateServiceRequestDto,
   AdminUpdateServiceRequestDto,
@@ -31,6 +32,8 @@ import {
 import { ServiceRequestService } from '../service-request/service-request.service';
 import {
   AddSosRecipientDto,
+  AdminComplaintsQueryDto,
+  AdminResidentsQueryDto,
   BulkMessageDto,
   CreateSocietyDto,
   CreateStaffDto,
@@ -114,12 +117,18 @@ export class AdminController {
 
   @Get('residents')
   @RequirePermission(PERMISSIONS.RESIDENTS_READ)
-  getResidents(
+  async getResidents(
     @SocietyId() societyId: string,
     @CurrentUser() user: JwtPayload,
-    @Query('status') status?: string,
+    @Query() query: AdminResidentsQueryDto,
   ) {
-    return this.adminService.getResidents(societyId, user.managedBlocks, status);
+    const rows = await this.adminService.getResidents(
+      societyId,
+      user.managedBlocks,
+      query.status,
+      query,
+    );
+    return toPage(rows, query);
   }
 
   @Patch('residents/:id/approve')
@@ -493,8 +502,8 @@ export class AdminController {
 
   @Get('complaints')
   @RequirePermission(PERMISSIONS.COMPLAINTS_READ)
-  getComplaints(@SocietyId() societyId: string, @Query('status') status?: string) {
-    return this.adminService.getComplaints(societyId, status);
+  async getComplaints(@SocietyId() societyId: string, @Query() query: AdminComplaintsQueryDto) {
+    return toPage(await this.adminService.getComplaints(societyId, query.status, query), query);
   }
 
   @Patch('complaints/:id/status')

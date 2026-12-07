@@ -20,6 +20,7 @@ import {
 } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 
+import type { BulkMessageDto } from './dto/admin.dto';
 import { withoutAnonymousAuthor } from '../../common/anonymous-author';
 import { AuditService } from '../../common/audit/audit.service';
 import {
@@ -27,6 +28,7 @@ import {
   PushService,
   type PushNotification,
 } from '../../common/notification/push.service';
+import { NEWEST_FIRST, pageArgs, type PageRequest } from '../../common/pagination/pagination';
 import { RESIDENT_BRIEF } from '../../common/prisma-selects';
 import { MarziMediaSigner } from '../../common/storage/marzi-media-signer.service';
 import { runWithTenantContext, getTenantContext } from '../../common/tenancy/tenant.context';
@@ -44,7 +46,6 @@ import { ComplianceService } from '../compliance/compliance.service';
 import { NotificationService } from '../notification/notification.service';
 import { SocietySeederService } from '../society/society-seeder.service';
 import { istDateOf } from '../staff/attendance-time';
-import type { BulkMessageDto } from './dto/admin.dto';
 
 // Concurrency ceiling for fan-out push delivery — keeps a 1k-resident society
 // from saturating FCM rate limits while still finishing well under a minute.
@@ -254,8 +255,15 @@ export class AdminService {
    *   are hidden: once an admin rejects a resident entry it must disappear from
    *   the resident list (it is not a resident). The row is NOT deleted — pass
    *   `status=REJECTED` to audit past rejections from the Rejected filter.
+   *
+   * With a page, reads one row past it: the controller's toPage trims it.
    */
-  async getResidents(societyId: string, managedBlocks?: string[], status?: string) {
+  async getResidents(
+    societyId: string,
+    managedBlocks?: string[],
+    status?: string,
+    page?: PageRequest,
+  ) {
     const blockWhere = managedBlocks?.length ? { flat: { block: { in: managedBlocks } } } : {};
     const statusWhere = status
       ? { status: status as UserStatus }
@@ -266,7 +274,8 @@ export class AdminService {
         user: { select: { name: true, phone: true, email: true, status: true } },
         flat: { select: { id: true, block: true, number: true, floor: true } },
       },
-      orderBy: { createdAt: 'desc' },
+      orderBy: NEWEST_FIRST,
+      ...pageArgs(page),
     });
 
     // One query for every active admin grant in the society, so the badge costs
@@ -586,14 +595,16 @@ export class AdminService {
     }));
   }
 
-  async getComplaints(societyId: string, status?: string) {
+  /** With a page, reads one row past it: the controller's toPage trims it. */
+  async getComplaints(societyId: string, status?: string, page?: PageRequest) {
     const rows = await this.prisma.complaint.findMany({
       where: { societyId, ...(status ? { status: status as any } : {}) },
       include: {
         resident: RESIDENT_BRIEF,
         assignedTo: { include: { user: { select: { id: true, name: true } } } },
       },
-      orderBy: { createdAt: 'desc' },
+      orderBy: NEWEST_FIRST,
+      ...pageArgs(page),
     });
     return rows.map((c) => ({
       ...withoutAnonymousAuthor(c),

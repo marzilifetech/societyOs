@@ -15,6 +15,8 @@ import {
   IsBoolean,
 } from 'class-validator';
 
+import { PaginationQueryDto } from '../../../common/pagination/pagination';
+
 export class CreateServiceRequestDto {
   @ApiProperty()
   @IsString()
@@ -291,4 +293,13 @@ export class RejectTaskDto {
   @IsString()
   @MaxLength(300)
   reason?: string;
+}
+
+/** GET /service-requests (admin) — optionally one status, optionally a page. */
+export class ServiceRequestListQueryDto extends PaginationQueryDto {
+  @ApiPropertyOptional({ description: 'ServiceRequestStatus; leave out for all.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  status?: string;
 }
