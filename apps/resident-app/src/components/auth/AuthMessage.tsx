@@ -3,8 +3,8 @@ import { useEffect } from 'react';
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 
 import { tones } from '@marzi/tokens/native';
+import { Text } from '@marzi/ui-native';
 
-import { ThemedText } from '@/components/ui';
 import { useTheme } from '@/hooks/useTheme';
 
 type MessageTone = 'danger' | 'success' | 'info';
@@ -56,9 +56,9 @@ export function AuthMessage({
       ]}
     >
       <Ionicons name={ICONS[tone]} size={t.iconSm + 2} color={colours.ink} style={styles.icon} />
-      <ThemedText variant="body" color={colours.ink} style={styles.text}>
+      <Text variant="body" style={[styles.text, { color: colours.ink }]}>
         {children}
-      </ThemedText>
+      </Text>
     </View>
   );
 }

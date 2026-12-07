@@ -1,8 +1,8 @@
 import { ActivityIndicator, StyleSheet } from 'react-native';
 
 import { palette } from '@marzi/tokens/native';
+import { Text } from '@marzi/ui-native';
 
-import { ThemedText } from '@/components/ui';
 import { Tappable } from '@/components/ui/Tappable';
 import { useTheme } from '@/hooks/useTheme';
 
@@ -60,13 +60,9 @@ export function AuthButton({
       {loading ? (
         <ActivityIndicator color={palette['primary-foreground']} />
       ) : (
-        <ThemedText
-          weight="bold"
-          color={palette['primary-foreground']}
-          style={{ fontSize: t.fontLg }}
-        >
+        <Text variant="headline" weight={700} tone="inverse">
           {children}
-        </ThemedText>
+        </Text>
       )}
     </Tappable>
   );
