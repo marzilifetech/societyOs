@@ -25,6 +25,7 @@ jest.mock('../src/lib/query-client', () => ({ queryClient: { clear: jest.fn() } 
 import * as SecureStore from 'expo-secure-store';
 
 import { api, setApiTokens } from '../src/lib/api';
+import { readDraft, writeDraft } from '../src/lib/drafts';
 import { unregisterDeviceToken } from '../src/lib/push';
 import { useAuthStore, HYDRATE_BUDGET_MS } from '../src/store/auth.store';
 
@@ -130,6 +131,12 @@ describe('useAuthStore', () => {
       ['auth_token', 'refresh_token', 'society_id', 'auth_user'].forEach((key) =>
         expect(SecureStore.deleteItemAsync).toHaveBeenCalledWith(key),
       );
+    });
+
+    it('drops unsent form text, so the next person on this phone does not see it', async () => {
+      await writeDraft('complaint', 'My neighbour in B-204');
+      await useAuthStore.getState().clearAuth();
+      expect(await readDraft('complaint')).toBe('');
     });
 
     it('resets store state and the API token cache', async () => {

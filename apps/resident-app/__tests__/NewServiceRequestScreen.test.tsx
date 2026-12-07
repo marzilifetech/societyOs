@@ -10,6 +10,7 @@
  * success leaving the resident on a sheet instead of the tracker; a resident
  * with no profile yet shown a form the backend would refuse.
  */
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
@@ -75,9 +76,10 @@ const checked = (name: string) =>
 const book = () => screen.getByRole('button', { name: 'Book the service' });
 
 let alertSpy: jest.SpyInstance;
-beforeEach(() => {
+beforeEach(async () => {
   jest.clearAllMocks();
   delete mockParams.category;
+  await AsyncStorage.clear();
   mockGet.mockResolvedValue({ id: 'r1' });
   mockPost.mockResolvedValue({ id: 'sr-1' });
   alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
@@ -158,4 +160,23 @@ it('a resident with no profile yet is sent to finish it, not shown the form', as
   await renderForm();
   await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/(auth)/pending-approval'));
   expect(mockGet).toHaveBeenCalledWith('/residents/me');
+});
+
+it('what was typed is kept after leaving, and not after booking', async () => {
+  mockParams.category = 'Plumber';
+  const first = await renderForm();
+  await screen.findByRole('radio', { name: PLUMBER });
+  fireEvent.changeText(screen.getByLabelText('What needs doing? (optional)'), 'Tap drips');
+  first.unmount();
+  const second = await renderForm();
+  await screen.findByRole('radio', { name: PLUMBER });
+  expect(screen.getByLabelText('What needs doing? (optional)').props.value).toBe('Tap drips');
+
+  await act(async () => {
+    fireEvent.press(book());
+  });
+  second.unmount();
+  await renderForm();
+  await screen.findByRole('radio', { name: PLUMBER });
+  expect(screen.getByLabelText('What needs doing? (optional)').props.value).toBe('');
 });

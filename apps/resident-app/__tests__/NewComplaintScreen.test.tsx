@@ -8,8 +8,10 @@
  * posted instead of its wire value; a blank description posted instead of
  * the category's name; "anonymous" lost; a refused photo permission or a
  * failed send shown as a pop-up, or clearing what was typed; success leaving
- * the resident on a sheet instead of the complaint's tracker.
+ * the resident on a sheet instead of the complaint's tracker; what was typed
+ * lost on Back, or a sent complaint's words offered again next time.
  */
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
@@ -68,9 +70,10 @@ const checked = (name: string) =>
 const send = () => screen.getByRole('button', { name: 'Send complaint' });
 
 let alertSpy: jest.SpyInstance;
-beforeEach(() => {
+beforeEach(async () => {
   jest.clearAllMocks();
   delete mockParams.category;
+  await AsyncStorage.clear();
   mockPost.mockResolvedValue({ id: 'c-1' });
   mockPermission.mockResolvedValue({ status: 'denied' });
   alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
@@ -155,4 +158,43 @@ it('a failure is said in a toast, and keeps what was typed', async () => {
   expect(screen.getByLabelText('What happened? (optional)').props.value).toBe('Drilling at 7am');
   expect(router.replace).not.toHaveBeenCalled();
   expect(alertSpy).not.toHaveBeenCalled();
+});
+
+const details = () => screen.getByLabelText('What happened? (optional)');
+/** Lets the saved-draft read and write land. */
+const settle = () => act(async () => {});
+
+it('what was typed is still there after leaving, and can be cleared', async () => {
+  const first = renderForm();
+  await settle();
+  fireEvent.changeText(details(), 'Drain blocked outside B-204');
+  first.unmount();
+  await settle();
+
+  renderForm();
+  await settle();
+  expect(details().props.value).toBe('Drain blocked outside B-204');
+  expect(screen.getByText(/Saved from last time/)).toBeTruthy();
+
+  await act(async () => {
+    fireEvent.press(screen.getByRole('button', { name: 'Clear and start again' }));
+  });
+  expect(details().props.value).toBe('');
+  expect(screen.queryByText(/Saved from last time/)).toBeNull();
+});
+
+it('a sent complaint’s words are not offered again', async () => {
+  mockParams.category = 'NOISE';
+  const first = renderForm();
+  await settle();
+  fireEvent.changeText(details(), 'Drilling at 7am');
+  await act(async () => {
+    fireEvent.press(send());
+  });
+  first.unmount();
+  await settle();
+
+  renderForm();
+  await settle();
+  expect(details().props.value).toBe('');
 });
