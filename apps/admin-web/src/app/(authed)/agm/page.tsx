@@ -1,24 +1,52 @@
 'use client';
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Vote, Plus } from 'lucide-react';
-import { useState, useId } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ExternalLink, Plus, Vote } from 'lucide-react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 
-import { ErrorState } from '@/components/ui/ErrorState';
-import { api } from '@/lib/api';
-import { fromDateTimeLocalValue, formatDateTime } from '@/lib/datetime';
-import { humanizeEnum, plural } from '@/lib/display';
+import { resolveAsyncState } from '@marzi/ui-core';
+import {
+  AsyncState,
+  Button,
+  Card,
+  DateField,
+  Dialog,
+  Heading,
+  PageHeader,
+  Skeleton,
+  StatusChip,
+  Text,
+  TextField,
+  TextLink,
+  useConfirm,
+} from '@marzi/ui-web';
 
+import {
+  agendaItems,
+  agmStatusView,
+  EMPTY_MEETING,
+  EMPTY_RESOLUTION,
+  meetingErrors,
+  meetingFormFrom,
+  meetingPayload,
+  nextAgmStep,
+  resolutionErrors,
+  resolutionPayload,
+  tallyLabel,
+  type MeetingForm,
+  type ResolutionForm,
+} from '@/lib/agm';
+import { api } from '@/lib/api';
+import { formatDateTime, toDateTimeLocalValue } from '@/lib/datetime';
+import { plural } from '@/lib/display';
+
+/** As GET /agm/meetings returns it (AgmService.decorateMeeting). */
 type Resolution = {
   id: string;
   title: string;
   description: string;
-  /**
-   * `AgmResolution` has no votingDeadline column — the service stashes it in
-   * the `votes` JSON under a reserved key and now surfaces it here. It used to
-   * render as `undefined`.
-   */
+  /** Kept in the `votes` JSON under a reserved key; surfaced by the service. */
   votingDeadline: string | null;
   voteSummary?: { FOR: number; AGAINST: number; ABSTAIN: number; total: number };
 };
@@ -28,375 +56,390 @@ type Meeting = {
   title: string;
   date: string;
   status: string;
-  agenda?: string[];
+  agenda?: unknown;
+  minutesUrl?: string | null;
   resolutions: Resolution[];
 };
 
-type VoteResult = {
-  resolutionId: string;
-  title: string;
-  forCount: number;
-  againstCount: number;
-  abstainCount: number;
-};
+const MEETINGS = ['agm-meetings-admin'];
 
-export default function AGMPage() {
-  // Ties each label to its field, so a screen reader names it.
-  const fieldId = useId();
+/** `meeting` set: editing it. Unset: scheduling one. */
+function MeetingDialog({ meeting, onClose }: { meeting?: Meeting; onClose: () => void }) {
   const qc = useQueryClient();
-  const [showMeetingForm, setShowMeetingForm] = useState(false);
-  const [meetingForm, setMeetingForm] = useState({ title: '', date: '', agenda: '' });
-  const [resolutionForms, setResolutionForms] = useState<
-    Record<string, { title: string; description: string; votingDeadline: string }>
-  >({});
-  const [showResolutionForm, setShowResolutionForm] = useState<string | null>(null);
-  const [results, setResults] = useState<Record<string, VoteResult[]>>({});
+  const [form, setForm] = useState<MeetingForm>(meeting ? meetingFormFrom(meeting) : EMPTY_MEETING);
+  const [tried, setTried] = useState(false);
+  const errors = meetingErrors(form);
+  const set = (key: keyof MeetingForm) => (value: string) =>
+    setForm((f) => ({ ...f, [key]: value }));
+  const shown = (e?: string) => (tried ? e : undefined);
 
-  const {
-    data: meetings,
-    isLoading,
-    isError,
-    refetch,
-  } = useQuery<Meeting[]>({
-    queryKey: ['agm-meetings-admin'],
+  const save = useMutation({
+    mutationFn: () => {
+      const body = meetingPayload(form);
+      if (meeting) return api.patch(`/agm/meetings/${meeting.id}`, body);
+      // A new meeting has no minutes yet.
+      const { minutesUrl: _none, ...create } = body;
+      return api.post('/agm/meetings', create);
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: MEETINGS });
+      toast.success(meeting ? 'Meeting saved.' : 'Meeting scheduled.');
+      onClose();
+    },
+    onError: (err: Error) => toast.error(err.message || 'Not saved. Please try again.'),
+  });
+
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      size="md"
+      title={meeting ? `Edit ${meeting.title}` : 'Schedule a meeting'}
+      description="Residents see the meeting and its agenda in the app."
+      footer={
+        <>
+          <Button tone="ghost" onPress={onClose}>
+            Cancel
+          </Button>
+          <Button
+            loading={save.isPending}
+            onPress={() => {
+              setTried(true);
+              if (Object.keys(errors).length === 0) save.mutate();
+            }}
+          >
+            {meeting ? 'Save' : 'Schedule'}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-5">
+        <TextField
+          label="Title"
+          value={form.title}
+          onChangeText={set('title')}
+          placeholder="Annual general meeting 2026"
+          maxLength={200}
+          error={shown(errors.title)}
+        />
+        <DateField
+          mode="datetime"
+          label="Day and time"
+          hint="Society time."
+          value={form.date}
+          min={meeting ? undefined : toDateTimeLocalValue(new Date())}
+          onChangeText={set('date')}
+          error={shown(errors.date)}
+        />
+        <TextField
+          label="Agenda (optional)"
+          multiline
+          rows={4}
+          value={form.agenda}
+          onChangeText={set('agenda')}
+          placeholder={'Adoption of accounts\nElection of office bearers'}
+          hint="One item per line."
+        />
+        {meeting ? (
+          <TextField
+            label="Link to the minutes (optional)"
+            value={form.minutesUrl}
+            onChangeText={set('minutesUrl')}
+            placeholder="https://"
+            hint="Residents open it from the app once the meeting has been held."
+            error={shown(errors.minutesUrl)}
+          />
+        ) : null}
+      </div>
+    </Dialog>
+  );
+}
+
+function ResolutionDialog({ meeting, onClose }: { meeting: Meeting; onClose: () => void }) {
+  const qc = useQueryClient();
+  const [form, setForm] = useState<ResolutionForm>(EMPTY_RESOLUTION);
+  const [tried, setTried] = useState(false);
+  const errors = resolutionErrors(form);
+  const set = (key: keyof ResolutionForm) => (value: string) =>
+    setForm((f) => ({ ...f, [key]: value }));
+  const shown = (e?: string) => (tried ? e : undefined);
+
+  const add = useMutation({
+    mutationFn: () =>
+      api.post('/agm/resolutions', { meetingId: meeting.id, ...resolutionPayload(form) }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: MEETINGS });
+      toast.success('Resolution added. Residents can vote on it in the app.');
+      onClose();
+    },
+    onError: (err: Error) => toast.error(err.message || 'Not added. Please try again.'),
+  });
+
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      size="md"
+      title="Add a resolution"
+      description={`For ${meeting.title}. Residents vote for, against, or abstain in the app.`}
+      footer={
+        <>
+          <Button tone="ghost" onPress={onClose}>
+            Cancel
+          </Button>
+          <Button
+            loading={add.isPending}
+            onPress={() => {
+              setTried(true);
+              if (Object.keys(errors).length === 0) add.mutate();
+            }}
+          >
+            Add resolution
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-5">
+        <TextField
+          label="Resolution"
+          value={form.title}
+          onChangeText={set('title')}
+          placeholder="Repaint the building exterior"
+          maxLength={200}
+          error={shown(errors.title)}
+        />
+        <TextField
+          label="Details (optional)"
+          multiline
+          rows={3}
+          value={form.description}
+          onChangeText={set('description')}
+          placeholder="Three quotes received; the lowest is ₹4,20,000."
+        />
+        <DateField
+          mode="datetime"
+          label="Voting closes"
+          hint="Society time."
+          value={form.votingDeadline}
+          min={toDateTimeLocalValue(new Date())}
+          onChangeText={set('votingDeadline')}
+          error={shown(errors.votingDeadline)}
+        />
+      </div>
+    </Dialog>
+  );
+}
+
+function ResolutionRow({ r }: { r: Resolution }) {
+  const closes = r.votingDeadline ? new Date(r.votingDeadline) : null;
+  const closed = closes ? closes.getTime() <= Date.now() : false;
+  return (
+    <li className="flex flex-col gap-1 border-b border-border py-3 last:border-b-0">
+      <Text variant="bodyStrong">{r.title}</Text>
+      {r.description ? (
+        <Text tone="muted" className="whitespace-pre-line">
+          {r.description}
+        </Text>
+      ) : null}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <Text variant="caption">{tallyLabel(r.voteSummary)}</Text>
+        {closes ? (
+          <Text variant="caption" tone="muted">
+            {`Voting ${closed ? 'closed' : 'closes'} ${formatDateTime(r.votingDeadline)}`}
+          </Text>
+        ) : null}
+      </div>
+    </li>
+  );
+}
+
+function MeetingCard({
+  meeting,
+  onEdit,
+  onAddResolution,
+  onStep,
+}: {
+  meeting: Meeting;
+  onEdit: () => void;
+  onAddResolution: () => void;
+  onStep: (step: { status: string; label: string }) => void;
+}) {
+  const status = agmStatusView(meeting.status);
+  const step = nextAgmStep(meeting.status);
+  const agenda = agendaItems(meeting.agenda);
+
+  return (
+    <Card padding="md" className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-col gap-1">
+          <Heading level={2} className="text-headline">
+            {meeting.title}
+          </Heading>
+          <Text tone="muted">{formatDateTime(meeting.date)}</Text>
+        </div>
+        <StatusChip tone={status.tone}>{status.label}</StatusChip>
+      </div>
+
+      {agenda.length ? (
+        <div className="flex flex-col gap-1">
+          <Text variant="label">Agenda</Text>
+          <ol className="m-0 list-decimal pl-6">
+            {agenda.map((item) => (
+              <li key={item}>
+                <Text>{item}</Text>
+              </li>
+            ))}
+          </ol>
+        </div>
+      ) : null}
+
+      {meeting.minutesUrl ? (
+        <div>
+          <TextLink href={meeting.minutesUrl} external>
+            <ExternalLink aria-hidden="true" className="size-4" />
+            Open the minutes
+          </TextLink>
+        </div>
+      ) : null}
+
+      <div className="flex flex-col gap-1">
+        <Text variant="label">
+          {meeting.resolutions.length
+            ? `Resolutions (${meeting.resolutions.length})`
+            : 'Resolutions'}
+        </Text>
+        {meeting.resolutions.length ? (
+          <ul className="m-0 list-none p-0">
+            {meeting.resolutions.map((r) => (
+              <ResolutionRow key={r.id} r={r} />
+            ))}
+          </ul>
+        ) : (
+          <Text tone="muted">
+            {meeting.status === 'COMPLETED'
+              ? 'None were put to a vote.'
+              : 'None yet. Add one for residents to vote on.'}
+          </Text>
+        )}
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        {meeting.status === 'COMPLETED' ? null : (
+          <Button
+            size="sm"
+            tone="outline"
+            icon={<Plus aria-hidden="true" />}
+            onPress={onAddResolution}
+          >
+            Add a resolution
+          </Button>
+        )}
+        {step ? (
+          <Button size="sm" tone="outline" onPress={() => onStep(step)}>
+            {step.label}
+          </Button>
+        ) : null}
+        <Button size="sm" tone="ghost" onPress={onEdit}>
+          {meeting.status === 'COMPLETED' && !meeting.minutesUrl
+            ? 'Add the minutes'
+            : 'Edit details'}
+        </Button>
+      </div>
+    </Card>
+  );
+}
+
+export default function AgmPage() {
+  const qc = useQueryClient();
+  const [confirm, confirmDialog] = useConfirm();
+  const [editing, setEditing] = useState<Meeting | 'new' | null>(null);
+  const [resolutionFor, setResolutionFor] = useState<Meeting | null>(null);
+
+  const query = useQuery({
+    queryKey: MEETINGS,
     queryFn: () => api.get<Meeting[]>('/agm/meetings'),
   });
+  const meetings = query.data ?? [];
 
-  const createMeetingMutation = useMutation({
-    // POST /agm/meetings did not exist at all — every "Schedule" click 404'd,
-    // which is the "Cannot create a meeting" report.
-    mutationFn: (body: object) => api.post('/agm/meetings', body),
+  const move = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: string }) =>
+      api.patch(`/agm/meetings/${id}`, { status }),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['agm-meetings-admin'] });
-      toast.success('Meeting scheduled');
-      setShowMeetingForm(false);
-      setMeetingForm({ title: '', date: '', agenda: '' });
+      void qc.invalidateQueries({ queryKey: MEETINGS });
+      toast.success('Meeting updated.');
     },
-    onError: (err: Error) => toast.error(err.message),
+    onError: (err: Error) => toast.error(err.message || 'Not saved. Please try again.'),
   });
 
-  const createResolutionMutation = useMutation({
-    mutationFn: ({ meetingId, body }: { meetingId: string; body: object }) =>
-      api.post('/agm/resolutions', { meetingId, ...body }),
-    onSuccess: (_, vars) => {
-      qc.invalidateQueries({ queryKey: ['agm-meetings-admin'] });
-      toast.success('Resolution added');
-      setShowResolutionForm(null);
-      setResolutionForms((prev) => {
-        const n = { ...prev };
-        delete n[vars.meetingId];
-        return n;
-      });
-    },
-    onError: (err: Error) => toast.error(err.message),
-  });
-
-  const loadResults = async (resolutionId: string, meetingId: string) => {
-    try {
-      const data = await api.get<VoteResult[]>(`/agm/meetings/${meetingId}/results`);
-      const arr = Array.isArray(data) ? data : [data];
-      const filtered = arr.filter((r) => r.resolutionId === resolutionId);
-      setResults((prev) => ({
-        ...prev,
-        [meetingId]: [
-          ...(prev[meetingId] ?? []).filter((r) => r.resolutionId !== resolutionId),
-          ...filtered,
-        ],
-      }));
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to load results');
-    }
+  const askStep = async (meeting: Meeting, step: { status: string; label: string }) => {
+    const ok = await confirm({
+      title: `${step.label}: ${meeting.title}?`,
+      body:
+        step.status === 'COMPLETED'
+          ? 'It is shown as held. You can add the link to the minutes afterwards.'
+          : 'Residents see that the meeting is under way.',
+      confirmLabel: step.label,
+    });
+    if (ok) move.mutate({ id: meeting.id, status: step.status });
   };
 
   return (
-    <div className="p-5 lg:px-8 lg:py-6">
-      <div className="mb-6 flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">AGM Management</h1>
-          <p className="mt-1 text-sm text-gray-500">{plural(meetings?.length ?? 0, 'meeting')}</p>
-        </div>
-        <button
-          onClick={() => setShowMeetingForm(!showMeetingForm)}
-          className="inline-flex items-center gap-2 rounded-xl bg-primary-500 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-600"
-        >
-          {showMeetingForm ? (
-            'Cancel'
-          ) : (
-            <>
-              <Plus className="h-5 w-5" /> New Meeting
-            </>
-          )}
-        </button>
-      </div>
+    <div className="flex flex-col gap-5 p-5 lg:px-8 lg:py-6">
+      {confirmDialog}
+      <PageHeader
+        title="AGM and resolutions"
+        description={
+          meetings.length
+            ? `${plural(meetings.length, 'meeting')}. Residents vote on resolutions in the app.`
+            : 'Residents vote on resolutions in the app.'
+        }
+        actions={
+          <Button icon={<Plus aria-hidden="true" />} onPress={() => setEditing('new')}>
+            Schedule a meeting
+          </Button>
+        }
+      />
 
-      {showMeetingForm && (
-        <div className="mb-6 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-          <h2 className="mb-4 font-semibold text-gray-900">New Meeting</h2>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label
-                htmlFor={`${fieldId}-title`}
-                className="mb-1 block text-xs font-medium text-gray-500"
-              >
-                Title
-              </label>
-              <input
-                id={`${fieldId}-title`}
-                value={meetingForm.title}
-                onChange={(e) => setMeetingForm({ ...meetingForm, title: e.target.value })}
-                placeholder="e.g. Annual General Meeting 2026"
-                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400"
+      <AsyncState
+        state={resolveAsyncState(query, { isEmpty: () => meetings.length === 0 })}
+        loading={
+          <div className="flex flex-col gap-3">
+            {[1, 2].map((i) => (
+              <Skeleton key={i} height={180} />
+            ))}
+          </div>
+        }
+        onRetry={() => void query.refetch()}
+        empty={{
+          icon: <Vote aria-hidden="true" />,
+          title: 'No meetings yet',
+          body: 'Schedule a meeting, then add the resolutions residents vote on.',
+          action: { label: 'Schedule a meeting', onPress: () => setEditing('new') },
+        }}
+      >
+        <ul className="m-0 flex list-none flex-col gap-3 p-0">
+          {meetings.map((m) => (
+            <li key={m.id}>
+              <MeetingCard
+                meeting={m}
+                onEdit={() => setEditing(m)}
+                onAddResolution={() => setResolutionFor(m)}
+                onStep={(step) => void askStep(m, step)}
               />
-            </div>
-            <div>
-              <label
-                htmlFor={`${fieldId}-date-amp-time`}
-                className="mb-1 block text-xs font-medium text-gray-500"
-              >
-                Date &amp; time
-              </label>
-              {/* A meeting has a time, not just a date. A bare date sent
-                  midnight, which read as the wrong day in some zones. */}
-              <input
-                id={`${fieldId}-date-amp-time`}
-                type="datetime-local"
-                value={meetingForm.date}
-                onChange={(e) => setMeetingForm({ ...meetingForm, date: e.target.value })}
-                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400"
-              />
-            </div>
-          </div>
-          <div className="mt-4">
-            <label className="mb-1 block text-xs font-medium text-gray-500">
-              Agenda{' '}
-              <span className="font-normal text-gray-400">(one item per line, optional)</span>
-            </label>
-            <textarea
-              rows={3}
-              value={meetingForm.agenda}
-              onChange={(e) => setMeetingForm({ ...meetingForm, agenda: e.target.value })}
-              placeholder={'Adoption of accounts\nElection of office bearers'}
-              className="w-full resize-none rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400"
-            />
-          </div>
-          <div className="mt-4 flex justify-end">
-            <button
-              onClick={() =>
-                createMeetingMutation.mutate({
-                  title: meetingForm.title.trim(),
-                  date: fromDateTimeLocalValue(meetingForm.date) ?? meetingForm.date,
-                  agenda: meetingForm.agenda
-                    .split('\n')
-                    .map((line) => line.trim())
-                    .filter(Boolean),
-                })
-              }
-              disabled={
-                createMeetingMutation.isPending || !meetingForm.title.trim() || !meetingForm.date
-              }
-              className="rounded-lg bg-primary-500 px-4 py-2 text-sm font-medium text-white hover:bg-primary-600 disabled:opacity-50"
-            >
-              {createMeetingMutation.isPending ? 'Creating…' : 'Create Meeting'}
-            </button>
-          </div>
-        </div>
-      )}
+            </li>
+          ))}
+        </ul>
+      </AsyncState>
 
-      {isLoading && <div className="py-16 text-center text-gray-400">Loading…</div>}
-      {isError && (
-        <ErrorState
-          onRetry={refetch}
-          message="Meeting information couldn't be loaded. Your data is safe — please try again."
+      {editing ? (
+        <MeetingDialog
+          meeting={editing === 'new' ? undefined : editing}
+          onClose={() => setEditing(null)}
         />
-      )}
-
-      {!isLoading && !isError && meetings && meetings.length === 0 && (
-        <div className="flex flex-col items-center rounded-2xl border border-gray-200 bg-white py-16 text-center shadow-sm">
-          <Vote className="mb-3 h-10 w-10 text-gray-300" />
-          <p className="text-sm font-medium text-gray-700">No AGM meetings yet</p>
-          <p className="mb-4 mt-1 text-xs text-gray-400">
-            Schedule a meeting and add resolutions for residents to vote on
-          </p>
-          <button
-            onClick={() => setShowMeetingForm(true)}
-            className="inline-flex items-center gap-2 rounded-xl bg-primary-500 px-4 py-2 text-sm font-medium text-white hover:bg-primary-600"
-          >
-            <Plus className="h-4 w-4" />
-            New Meeting
-          </button>
-        </div>
-      )}
-
-      <div className="space-y-4">
-        {meetings?.map((meeting) => {
-          const rf = resolutionForms[meeting.id] ?? {
-            title: '',
-            description: '',
-            votingDeadline: '',
-          };
-          const meetingResults = results[meeting.id] ?? [];
-          return (
-            <div
-              key={meeting.id}
-              className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm"
-            >
-              <div className="mb-4 flex items-start justify-between">
-                <div>
-                  <h3 className="font-semibold text-gray-900">{meeting.title}</h3>
-                  <p className="mt-1 text-sm text-gray-500">
-                    {new Date(meeting.date).toLocaleDateString('en-IN', {
-                      weekday: 'short',
-                      day: 'numeric',
-                      month: 'long',
-                      year: 'numeric',
-                    })}
-                  </p>
-                </div>
-                <span
-                  className={`rounded-full px-2.5 py-1 text-xs font-medium ${
-                    meeting.status === 'ONGOING'
-                      ? 'bg-green-100 text-green-700'
-                      : meeting.status === 'UPCOMING'
-                        ? 'bg-blue-100 text-blue-700'
-                        : 'bg-gray-100 text-gray-600'
-                  }`}
-                >
-                  {humanizeEnum(meeting.status)}
-                </span>
-              </div>
-
-              {/* Resolutions */}
-              {meeting.resolutions?.length > 0 && (
-                <div className="mb-4">
-                  <p className="mb-2 text-xs font-semibold text-gray-500">RESOLUTIONS</p>
-                  <div className="space-y-2">
-                    {meeting.resolutions.map((r) => {
-                      const result = meetingResults.find((res) => res.resolutionId === r.id);
-                      return (
-                        <div key={r.id} className="rounded-xl bg-gray-50 p-3">
-                          <div className="flex items-start justify-between">
-                            <div className="flex-1">
-                              <p className="text-sm font-medium text-gray-900">{r.title}</p>
-                              <p className="mt-0.5 line-clamp-1 text-xs text-gray-500">
-                                {r.description}
-                              </p>
-                              {r.votingDeadline && (
-                                <p className="mt-0.5 text-[11px] text-gray-400">
-                                  Voting closes {formatDateTime(r.votingDeadline)}
-                                </p>
-                              )}
-                              {(result || r.voteSummary) && (
-                                <div className="mt-2 flex gap-3">
-                                  <span className="text-xs font-medium text-green-700">
-                                    For: {result?.forCount ?? r.voteSummary?.FOR ?? 0}
-                                  </span>
-                                  <span className="text-xs font-medium text-red-700">
-                                    Against: {result?.againstCount ?? r.voteSummary?.AGAINST ?? 0}
-                                  </span>
-                                  <span className="text-xs font-medium text-amber-700">
-                                    Abstain: {result?.abstainCount ?? r.voteSummary?.ABSTAIN ?? 0}
-                                  </span>
-                                </div>
-                              )}
-                            </div>
-                            <button
-                              onClick={() => loadResults(r.id, meeting.id)}
-                              className="ml-3 shrink-0 text-xs font-medium text-primary-600 hover:text-primary-800"
-                            >
-                              View Results
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* Add Resolution */}
-              {showResolutionForm === meeting.id ? (
-                <div className="rounded-xl border border-gray-200 p-4">
-                  <p className="mb-3 text-xs font-semibold text-gray-500">ADD RESOLUTION</p>
-                  <div className="space-y-3">
-                    <input
-                      value={rf.title}
-                      onChange={(e) =>
-                        setResolutionForms({
-                          ...resolutionForms,
-                          [meeting.id]: { ...rf, title: e.target.value },
-                        })
-                      }
-                      placeholder="Resolution title"
-                      className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400"
-                    />
-                    <textarea
-                      value={rf.description}
-                      onChange={(e) =>
-                        setResolutionForms({
-                          ...resolutionForms,
-                          [meeting.id]: { ...rf, description: e.target.value },
-                        })
-                      }
-                      placeholder="Description"
-                      rows={2}
-                      className="w-full resize-none rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400"
-                    />
-                    <input
-                      type="datetime-local"
-                      value={rf.votingDeadline}
-                      onChange={(e) =>
-                        setResolutionForms({
-                          ...resolutionForms,
-                          [meeting.id]: { ...rf, votingDeadline: e.target.value },
-                        })
-                      }
-                      className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400"
-                    />
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => setShowResolutionForm(null)}
-                        className="text-xs text-gray-500 hover:text-gray-700"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        onClick={() =>
-                          createResolutionMutation.mutate({
-                            meetingId: meeting.id,
-                            body: {
-                              title: rf.title.trim(),
-                              description: rf.description.trim(),
-                              // The picker speaks local wall-clock time; the API
-                              // wants an ISO instant.
-                              votingDeadline:
-                                fromDateTimeLocalValue(rf.votingDeadline) ?? rf.votingDeadline,
-                            },
-                          })
-                        }
-                        disabled={
-                          createResolutionMutation.isPending ||
-                          !rf.title.trim() ||
-                          !rf.votingDeadline
-                        }
-                        className="rounded-lg bg-primary-500 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
-                      >
-                        {createResolutionMutation.isPending ? 'Adding…' : 'Add Resolution'}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <button
-                  onClick={() => setShowResolutionForm(meeting.id)}
-                  className="text-xs font-medium text-primary-600 hover:text-primary-800"
-                >
-                  + Add Resolution
-                </button>
-              )}
-            </div>
-          );
-        })}
-      </div>
+      ) : null}
+      {resolutionFor ? (
+        <ResolutionDialog meeting={resolutionFor} onClose={() => setResolutionFor(null)} />
+      ) : null}
     </div>
   );
 }
