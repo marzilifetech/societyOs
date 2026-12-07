@@ -1,24 +1,37 @@
-import { Ionicons } from '@expo/vector-icons';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, View, TouchableOpacity, TextInput, Alert, RefreshControl } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, View } from 'react-native';
 
-import { palette, tones } from '@marzi/tokens/native';
-import { Text } from '@marzi/ui-native';
+import { radiusRoles } from '@marzi/tokens/native';
+import {
+  Button,
+  Card,
+  ChipGroup,
+  ConfirmDialog,
+  EmptyState,
+  ErrorState,
+  IconButton,
+  Screen,
+  ScreenHeader,
+  Skeleton,
+  StatusChip,
+  Text,
+  TextField,
+  useToast,
+} from '@marzi/ui-native';
 
 import { api } from '../../src/lib/api';
-
-/** Words for the codes; the chosen values and the request keep the codes. */
-const TYPE_LABELS: Record<string, string> = { NEWSPAPER: 'Newspaper', MILK: 'Milk' };
-const FREQUENCY_LABELS: Record<string, string> = {
-  DAILY: 'Daily',
-  WEEKLY: 'Weekly',
-  MONTHLY: 'Monthly',
-};
-
-type IoniconName = keyof typeof Ionicons.glyphMap;
+import {
+  SUBSCRIPTION_FREQUENCIES,
+  SUBSCRIPTION_TYPES,
+  splitSubscriptions,
+  subscriptionActions,
+  subscriptionLine,
+  subscriptionRequest,
+  subscriptionStatus,
+  type SubscriptionType,
+} from '../../src/utils/subscription';
 
 type Subscription = {
   id: string;
@@ -30,27 +43,29 @@ type Subscription = {
   startDate: string;
 };
 
-const TYPE_ICONS: Record<string, IoniconName> = {
-  NEWSPAPER: 'newspaper',
-  MILK: 'cafe',
-};
+type Action = 'pause' | 'resume' | 'cancel';
 
-const STATUS_META: Record<string, { bgClass: string; textClass: string; label: string }> = {
-  ACTIVE: { bgClass: 'bg-tone-success', textClass: 'text-tone-success-ink', label: 'Active' },
-  PAUSED: { bgClass: 'bg-tone-progress', textClass: 'text-tone-progress-ink', label: 'Paused' },
-  CANCELLED: { bgClass: 'bg-tone-danger', textClass: 'text-tone-danger-ink', label: 'Cancelled' },
-};
+const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
+const TYPE_OPTIONS = SUBSCRIPTION_TYPES.map(({ value, label }) => ({ value, label }));
+const FREQUENCY_OPTIONS = SUBSCRIPTION_FREQUENCIES.map(({ value, label }) => ({ value, label }));
+
+/**
+ * Subscriptions: newspaper and milk deliveries — add one, pause or resume
+ * it, or stop it (after asking).
+ */
 export default function SubscriptionsScreen() {
   const qc = useQueryClient();
-  const [refreshing, setRefreshing] = useState(false);
+  const toast = useToast();
   const [showForm, setShowForm] = useState(false);
-  const [type, setType] = useState<'NEWSPAPER' | 'MILK'>('NEWSPAPER');
+  const [type, setType] = useState<SubscriptionType>('NEWSPAPER');
   const [provider, setProvider] = useState('');
+  const [providerError, setProviderError] = useState<string | undefined>();
   const [quantity, setQuantity] = useState('1');
-  const [frequency, setFrequency] = useState('DAILY');
+  const [frequency, setFrequency] = useState<string>('DAILY');
+  const [stopping, setStopping] = useState<Subscription | null>(null);
 
-  const { data, isLoading, isError, refetch } = useQuery<Subscription[]>({
+  const query = useQuery<Subscription[]>({
     queryKey: ['subscriptions'],
     queryFn: () => api.get<Subscription[]>('/subscriptions'),
   });
@@ -62,274 +77,223 @@ export default function SubscriptionsScreen() {
       setShowForm(false);
       setProvider('');
       setQuantity('1');
+      toast.show({ tone: 'success', message: 'Delivery added.' });
     },
-    onError: () => Alert.alert('Error', 'Could not add subscription.'),
+    onError: () =>
+      toast.show({ tone: 'danger', message: 'Could not add the delivery. Please try again.' }),
   });
 
   const actionMutation = useMutation({
     // The API takes PATCH for pause/cancel but POST for resume.
-    mutationFn: ({ id, action }: { id: string; action: string }) =>
+    mutationFn: ({ id, action }: { id: string; action: Action }) =>
       action === 'resume'
         ? api.post(`/subscriptions/${id}/resume`, {})
         : api.patch(`/subscriptions/${id}/${action}`, {}),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['subscriptions'] }),
-    onError: () => Alert.alert('Error', 'Action failed. Please try again.'),
+    onError: () =>
+      toast.show({ tone: 'danger', message: 'That did not go through. Please try again.' }),
   });
-
-  const handleRefresh = async () => {
-    setRefreshing(true);
-    await refetch();
-    setRefreshing(false);
-  };
 
   const handleAdd = () => {
     if (!provider.trim()) {
-      Alert.alert('Required', 'Please enter a provider name.');
+      setProviderError('Enter who delivers it.');
       return;
     }
-    addMutation.mutate({
-      type,
-      provider: provider.trim(),
-      quantity: parseInt(quantity, 10) || 1,
-      frequency,
-    });
+    addMutation.mutate(subscriptionRequest({ type, provider, quantity, frequency }));
   };
 
-  const active = data?.filter((s: any) => s.status !== 'CANCELLED') ?? [];
-  const cancelled = data?.filter((s: any) => s.status === 'CANCELLED') ?? [];
+  const { current, cancelled } = splitSubscriptions(query.data);
 
-  return (
-    <SafeAreaView className="flex-1 bg-background">
-      <View className="px-6 pt-4 pb-2 flex-row items-center">
-        <TouchableOpacity
-          onPress={() => router.back()}
-          className="w-10 h-10 items-center justify-center mr-2"
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-        >
-          <Ionicons name="chevron-back" size={24} color={palette.foreground} />
-        </TouchableOpacity>
-        <View className="flex-1">
-          <Text className="text-2xl font-bold text-foreground">Subscriptions</Text>
-          <Text className="text-sm text-muted-foreground mt-0.5">Newspaper & milk deliveries</Text>
-        </View>
-        <TouchableOpacity
-          onPress={() => setShowForm(!showForm)}
-          className="bg-primary-500 rounded-xl px-3.5 h-11 flex-row items-center justify-center gap-1"
-        >
-          <Ionicons name={showForm ? 'close' : 'add'} size={18} color="#FFFFFF" />
-          <Text className="text-white font-bold text-sm">{showForm ? 'Close' : 'Add'}</Text>
-        </TouchableOpacity>
-      </View>
+  const header = (
+    <ScreenHeader
+      variant="large"
+      title="Subscriptions"
+      subtitle="Newspaper and milk deliveries"
+      onBack={back}
+      actions={
+        <IconButton
+          icon={showForm ? 'close' : 'add'}
+          accessibilityLabel={showForm ? 'Close the form' : 'Add a delivery'}
+          onPress={() => setShowForm((v) => !v)}
+        />
+      }
+    />
+  );
 
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={handleRefresh}
-            tintColor={palette['primary-ink']}
+  let list;
+  if (query.isPending) {
+    list = [1, 2].map((i) => <Skeleton key={i} height={120} radius={radiusRoles.card} />);
+  } else if (query.isError && !query.data) {
+    list = <ErrorState onRetry={() => void query.refetch()} />;
+  } else if (!query.data?.length) {
+    list = showForm ? null : (
+      <Card padding="none">
+        <EmptyState
+          icon="repeat-outline"
+          title="No deliveries yet"
+          body="Set up a daily or weekly newspaper or milk delivery."
+          action={{ label: 'Set one up', onPress: () => setShowForm(true) }}
+        />
+      </Card>
+    );
+  } else {
+    list = (
+      <>
+        {current.length > 0 ? <Text variant="title3">Your deliveries</Text> : null}
+        {current.map((s) => (
+          <SubscriptionCard
+            key={s.id}
+            sub={s}
+            busy={actionMutation.isPending}
+            onAction={(action) =>
+              action === 'cancel' ? setStopping(s) : actionMutation.mutate({ id: s.id, action })
+            }
           />
-        }
-        contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 48 }}
-      >
-        {showForm && (
-          <View className="bg-primary-50 border border-primary-100 rounded-3xl p-4 mb-5">
-            <Text className="text-foreground text-lg font-bold mb-3.5">Add Subscription</Text>
+        ))}
+        {cancelled.length > 0 ? <Text variant="title3">Stopped deliveries</Text> : null}
+        {cancelled.map((s) => (
+          <SubscriptionCard key={s.id} sub={s} />
+        ))}
+      </>
+    );
+  }
 
-            <Text className="text-muted-foreground text-xs font-semibold mb-2 tracking-wide">
-              TYPE
-            </Text>
-            <View className="flex-row gap-2.5 mb-4">
-              {(['NEWSPAPER', 'MILK'] as const).map((tt) => (
-                <TouchableOpacity
-                  key={tt}
-                  onPress={() => setType(tt)}
-                  className={`flex-1 rounded-xl py-3 items-center justify-center min-h-[60px] border ${type === tt ? 'bg-primary-500 border-primary-500' : 'bg-card border-border'}`}
-                >
-                  <Ionicons
-                    name={TYPE_ICONS[tt]}
-                    size={22}
-                    color={type === tt ? '#FFFFFF' : palette['primary-ink']}
-                  />
-                  <Text
-                    className={`text-xs font-semibold mt-1 ${type === tt ? 'text-white' : 'text-foreground'}`}
-                  >
-                    {TYPE_LABELS[tt] ?? tt}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-
-            <Text className="text-muted-foreground text-xs font-semibold mb-2 tracking-wide">
-              PROVIDER
-            </Text>
-            <TextInput
-              value={provider}
-              onChangeText={setProvider}
-              placeholder="e.g. Times of India, Mother Dairy"
-              placeholderTextColor={palette['muted-foreground']}
-              className="bg-muted rounded-2xl border border-border text-foreground text-[15px] p-3.5 min-h-[52px] mb-3.5"
-            />
-
-            <View className="flex-row gap-3 mb-3.5">
-              <View className="flex-1">
-                <Text className="text-muted-foreground text-xs font-semibold mb-2 tracking-wide">
-                  QUANTITY
-                </Text>
-                <TextInput
-                  value={quantity}
-                  onChangeText={setQuantity}
-                  keyboardType="number-pad"
-                  placeholderTextColor={palette['muted-foreground']}
-                  className="bg-muted rounded-2xl border border-border text-foreground text-[15px] p-3.5 min-h-[52px]"
-                />
-              </View>
-              <View className="flex-1">
-                <Text className="text-muted-foreground text-xs font-semibold mb-2 tracking-wide">
-                  FREQUENCY
-                </Text>
-                <View className="flex-row gap-1.5">
-                  {['DAILY', 'WEEKLY'].map((f) => (
-                    <TouchableOpacity
-                      key={f}
-                      onPress={() => setFrequency(f)}
-                      className={`flex-1 rounded-xl py-3 items-center justify-center min-h-[52px] border ${frequency === f ? 'bg-primary-500 border-primary-500' : 'bg-card border-border'}`}
-                    >
-                      <Text
-                        className={`text-xs font-semibold ${frequency === f ? 'text-white' : 'text-foreground'}`}
-                      >
-                        {FREQUENCY_LABELS[f] ?? f}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              </View>
-            </View>
-
-            <TouchableOpacity
-              onPress={handleAdd}
-              disabled={addMutation.isPending}
-              className="bg-primary-500 rounded-2xl py-4 items-center"
-            >
-              <Text className="text-white text-base font-bold">
-                {addMutation.isPending ? 'Adding…' : 'Add Subscription'}
-              </Text>
-            </TouchableOpacity>
-          </View>
-        )}
-
-        {isLoading &&
-          [1, 2].map((i: any) => <View key={i} className="bg-background rounded-3xl h-24 mb-3" />)}
-
-        {isError && (
-          <View className="bg-background border border-border rounded-3xl p-6 items-center">
-            <View className="w-16 h-16 rounded-2xl bg-primary-50 items-center justify-center mb-4">
-              <Ionicons name="alert-circle" size={32} color={palette['primary-ink']} />
-            </View>
-            <Text className="text-muted-foreground text-base mb-3">
-              Could not load subscriptions
-            </Text>
-            <TouchableOpacity
-              onPress={() => refetch()}
-              className="bg-primary-500 rounded-2xl px-6 py-3"
-            >
-              <Text className="text-white font-semibold">Retry</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-
-        {!isLoading && !isError && data?.length === 0 && !showForm && (
-          <View className="bg-background border border-border rounded-3xl p-8 items-center mt-5">
-            <View className="w-16 h-16 rounded-2xl bg-primary-50 items-center justify-center mb-4">
-              <Ionicons name="repeat" size={32} color={palette['primary-ink']} />
-            </View>
-            <Text className="text-foreground text-lg font-semibold">No subscriptions</Text>
-            <Text className="text-muted-foreground text-sm text-center mt-2">
-              Tap + Add to set up newspaper or milk delivery
-            </Text>
-          </View>
-        )}
-
-        {active.length > 0 && (
-          <>
-            <Text className="text-muted-foreground text-xs font-semibold mb-2.5 mt-2 tracking-wide">
-              ACTIVE
-            </Text>
-            {active.map((sub: any) => (
-              <SubCard
-                key={sub.id}
-                sub={sub}
-                onAction={(action: any) => actionMutation.mutate({ id: sub.id, action })}
-              />
-            ))}
-          </>
-        )}
-
-        {cancelled.length > 0 && (
-          <>
-            <Text className="text-muted-foreground text-xs font-semibold mb-2.5 mt-4 tracking-wide">
-              CANCELLED
-            </Text>
-            {cancelled.map((sub: any) => (
-              <SubCard key={sub.id} sub={sub} />
-            ))}
-          </>
-        )}
-      </ScrollView>
-    </SafeAreaView>
-  );
-}
-
-function SubCard({ sub, onAction }: { sub: Subscription; onAction?: (action: string) => void }) {
-  const meta = STATUS_META[sub.status] ?? STATUS_META.ACTIVE;
-  const icon: IoniconName = TYPE_ICONS[sub.type] ?? 'cube';
   return (
-    <View className="bg-background border border-border rounded-3xl p-4 mb-2.5">
-      <View className="flex-row items-center mb-2.5">
-        <View className="w-12 h-12 rounded-xl bg-primary-50 items-center justify-center mr-3">
-          <Ionicons name={icon} size={22} color={palette['primary-ink']} />
-        </View>
-        <View className="flex-1">
-          <Text className="text-foreground text-base font-bold">{sub.provider}</Text>
-          <Text className="text-muted-foreground text-[13px] mt-0.5">
-            {TYPE_LABELS[sub.type] ?? sub.type} · Qty {sub.quantity} ·{' '}
-            {FREQUENCY_LABELS[sub.frequency] ?? sub.frequency}
-          </Text>
-        </View>
-        <View className={`rounded-full px-2.5 py-1 ${meta.bgClass}`}>
-          <Text className={`text-[11px] font-bold ${meta.textClass}`}>{meta.label}</Text>
-        </View>
-      </View>
-      {onAction && sub.status !== 'CANCELLED' && (
-        <View className="flex-row gap-2">
-          {sub.status === 'ACTIVE' && (
-            <TouchableOpacity
-              onPress={() => onAction('pause')}
-              className="flex-1 rounded-xl py-2.5 items-center justify-center min-h-[44px] border border-tone-progress-border bg-tone-progress flex-row gap-1.5"
-            >
-              <Ionicons name="pause" size={14} color={tones.progress.ink} />
-              <Text className="text-tone-progress-ink font-semibold text-[13px]">Pause</Text>
-            </TouchableOpacity>
-          )}
-          {sub.status === 'PAUSED' && (
-            <TouchableOpacity
-              onPress={() => onAction('resume')}
-              className="flex-1 rounded-xl py-2.5 items-center justify-center min-h-[44px] border border-tone-success-border bg-tone-success flex-row gap-1.5"
-            >
-              <Ionicons name="play" size={14} color={tones.success.ink} />
-              <Text className="text-tone-success-ink font-semibold text-[13px]">Resume</Text>
-            </TouchableOpacity>
-          )}
-          <TouchableOpacity
-            onPress={() => onAction('cancel')}
-            className="flex-1 rounded-xl py-2.5 items-center justify-center min-h-[44px] border border-tone-danger-border bg-tone-danger flex-row gap-1.5"
-          >
-            <Ionicons name="close" size={14} color={tones.danger.ink} />
-            <Text className="text-tone-danger-ink font-semibold text-[13px]">Cancel</Text>
-          </TouchableOpacity>
-        </View>
-      )}
-    </View>
+    <Screen header={header} onRefresh={() => void query.refetch()} refreshing={query.isRefetching}>
+      {showForm ? (
+        <Card>
+          <View style={styles.form}>
+            <Text variant="headline">Add a delivery</Text>
+            <ChipGroup
+              accessibilityLabel="What is delivered"
+              options={TYPE_OPTIONS}
+              value={[type]}
+              onChange={(v) => setType(v[0] ?? type)}
+            />
+            <TextField
+              label="Who delivers it"
+              value={provider}
+              onChangeText={(text) => {
+                setProvider(text);
+                setProviderError(undefined);
+              }}
+              placeholder="e.g. Times of India, Mother Dairy"
+              error={providerError}
+            />
+            <TextField
+              label="How many"
+              value={quantity}
+              onChangeText={setQuantity}
+              keyboardType="number-pad"
+            />
+            <ChipGroup
+              accessibilityLabel="How often"
+              options={FREQUENCY_OPTIONS}
+              value={[frequency]}
+              onChange={(v) => setFrequency(v[0] ?? frequency)}
+            />
+            <Button size="lg" fullWidth loading={addMutation.isPending} onPress={handleAdd}>
+              Add delivery
+            </Button>
+          </View>
+        </Card>
+      ) : null}
+
+      {list}
+
+      <ConfirmDialog
+        visible={stopping !== null}
+        title="Stop this delivery?"
+        body={
+          stopping
+            ? `${stopping.provider} will stop delivering. You can set it up again later.`
+            : undefined
+        }
+        confirmLabel="Stop delivery"
+        cancelLabel="Keep it"
+        destructive
+        onConfirm={() => {
+          if (stopping) actionMutation.mutate({ id: stopping.id, action: 'cancel' });
+          setStopping(null);
+        }}
+        onCancel={() => setStopping(null)}
+      />
+    </Screen>
   );
 }
+
+function SubscriptionCard({
+  sub,
+  busy = false,
+  onAction,
+}: {
+  sub: Subscription;
+  busy?: boolean;
+  onAction?: (action: Action) => void;
+}) {
+  const status = subscriptionStatus(sub.status);
+  const can = subscriptionActions(sub.status);
+  return (
+    <Card>
+      <View style={styles.card}>
+        <View style={styles.between}>
+          <Text variant="headline" style={styles.flex1}>
+            {sub.provider}
+          </Text>
+          <StatusChip tone={status.tone}>{status.label}</StatusChip>
+        </View>
+        <Text variant="body" tone="muted">
+          {subscriptionLine(sub)}
+        </Text>
+        {onAction && (can.pause || can.resume || can.cancel) ? (
+          <View style={styles.actions}>
+            {can.pause ? (
+              <Button
+                tone="outline"
+                size="sm"
+                icon="pause"
+                disabled={busy}
+                accessibilityLabel={`Pause ${sub.provider}`}
+                onPress={() => onAction('pause')}
+              >
+                Pause
+              </Button>
+            ) : null}
+            {can.resume ? (
+              <Button
+                tone="outline"
+                size="sm"
+                icon="play"
+                disabled={busy}
+                accessibilityLabel={`Resume ${sub.provider}`}
+                onPress={() => onAction('resume')}
+              >
+                Resume
+              </Button>
+            ) : null}
+            {can.cancel ? (
+              <Button
+                tone="ghost"
+                size="sm"
+                icon="close"
+                disabled={busy}
+                accessibilityLabel={`Stop ${sub.provider}`}
+                onPress={() => onAction('cancel')}
+              >
+                Stop
+              </Button>
+            ) : null}
+          </View>
+        ) : null}
+      </View>
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  form: { gap: 16 },
+  card: { gap: 8 },
+  between: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  flex1: { flex: 1 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
+});

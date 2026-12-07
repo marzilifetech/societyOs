@@ -80,6 +80,9 @@
     "app/(auth)/documents.tsx",
     "src/components/onboarding/**",
     "app/plus.tsx",
-    "app/medical/sos-history.tsx"
+    "app/medical/sos-history.tsx",
+    "app/maintenance/**",
+    "src/components/maintenance/**",
+    "app/subscriptions/**"
   ]
 }
