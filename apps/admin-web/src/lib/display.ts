@@ -132,14 +132,14 @@ export function actorLabel(entry: {
   return role ? `${name} · ${role}` : name;
 }
 
-const SERVICE_REQUEST_STATUS: Record<string, { label: string; color: string; tone: StatusTone }> = {
-  PENDING: { label: 'Pending', color: 'bg-blue-100 text-blue-700', tone: 'info' },
-  ASSIGNED: { label: 'Assigned', color: 'bg-purple-100 text-purple-700', tone: 'info' },
-  IN_PROGRESS: { label: 'In progress', color: 'bg-amber-100 text-amber-700', tone: 'progress' },
-  COMPLETED: { label: 'Completed', color: 'bg-green-100 text-green-700', tone: 'success' },
-  REJECTED: { label: 'Rejected', color: 'bg-red-100 text-red-700', tone: 'danger' },
-  CLOSED: { label: 'Closed', color: 'bg-gray-100 text-gray-600', tone: 'neutral' },
-  CANCELLED: { label: 'Cancelled', color: 'bg-gray-100 text-gray-600', tone: 'neutral' },
+const SERVICE_REQUEST_STATUS: Record<string, { label: string; tone: StatusTone }> = {
+  PENDING: { label: 'Pending', tone: 'info' },
+  ASSIGNED: { label: 'Assigned', tone: 'info' },
+  IN_PROGRESS: { label: 'In progress', tone: 'progress' },
+  COMPLETED: { label: 'Completed', tone: 'success' },
+  REJECTED: { label: 'Rejected', tone: 'danger' },
+  CLOSED: { label: 'Closed', tone: 'neutral' },
+  CANCELLED: { label: 'Cancelled', tone: 'neutral' },
 };
 
 /**
@@ -149,14 +149,13 @@ const SERVICE_REQUEST_STATUS: Record<string, { label: string; color: string; ton
  */
 export function serviceRequestStatus(status: string | null | undefined): {
   label: string;
-  color: string;
-  /** For a StatusChip; `color` is for the screens not yet on the design system. */
+  /** For a StatusChip. */
   tone: StatusTone;
 } {
   return (
     SERVICE_REQUEST_STATUS[status ?? ''] ?? {
       label: humanizeEnum(status) || '—',
-      color: 'bg-gray-100 text-gray-600',
+
       tone: 'neutral',
     }
   );
