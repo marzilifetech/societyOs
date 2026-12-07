@@ -40,6 +40,8 @@ const mockAttendance = {
   checkOut: jest.fn(),
   isCheckingIn: false,
   isCheckingOut: false,
+  notice: null as null | Record<string, unknown>,
+  dismissNotice: jest.fn(),
 };
 const mockUseAttendance = jest.fn((..._args: unknown[]) => mockAttendance);
 jest.mock('../src/hooks/useAttendance', () => ({
@@ -74,6 +76,7 @@ beforeEach(() => {
     locationIssue: null,
     checkedIn: false,
     checkedOut: false,
+    notice: null,
   });
 });
 
@@ -91,6 +94,32 @@ it('says why location blocks check-in, and offers the fix', () => {
   expect(screen.getByText('Location access is needed to check in')).toBeTruthy();
   fireEvent.press(screen.getByRole('link', { name: 'Try again' }));
   expect(mockAttendance.refreshPosition).toHaveBeenCalled();
+});
+
+it('shows what stopped the last attempt on the card, with its fix, until dismissed', () => {
+  const addReason = jest.fn();
+  mockAttendance.notice = {
+    tone: 'warning',
+    title: 'duty.lateCheckInTitle',
+    body: 'duty.lateCheckInBody',
+    action: { label: 'duty.addReason', onPress: addReason },
+  };
+  renderDuty();
+  expect(screen.getByText('duty.lateCheckInTitle')).toBeTruthy();
+  expect(screen.getByText('duty.lateCheckInBody')).toBeTruthy();
+  fireEvent.press(screen.getByRole('link', { name: 'duty.addReason' }));
+  expect(addReason).toHaveBeenCalled();
+  fireEvent.press(screen.getByRole('button', { name: 'Dismiss' }));
+  expect(mockAttendance.dismissNotice).toHaveBeenCalled();
+});
+
+it('shows a check-out failure too, after check-in', () => {
+  Object.assign(mockAttendance, {
+    checkedIn: true,
+    notice: { tone: 'danger', title: 'duty.couldNotCheckOut', body: 'Please try again.' },
+  });
+  renderDuty();
+  expect(screen.getByText('duty.couldNotCheckOut')).toBeTruthy();
 });
 
 it('asks before checking out', () => {
