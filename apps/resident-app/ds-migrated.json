@@ -37,6 +37,7 @@
     "src/theme/**",
     "src/utils/**",
     "src/components/PendingVisitorsPill.tsx",
+    "src/components/home/**",
     "src/components/DeliveryApprovalModal.tsx",
     "app/help-requests/**",
     "src/components/concierge/**",
