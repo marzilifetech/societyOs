@@ -10,36 +10,25 @@ import {
   AsyncState,
   Banner,
   Button,
-  ChipGroup,
   DataTable,
   DateField,
-  Dialog,
   PageHeader,
   Select,
   Skeleton,
   Stat,
   StatusChip,
   Tabs,
-  Text,
-  TextField,
   useConfirm,
   type DataColumn,
 } from '@marzi/ui-web';
 
+import { DoctorFormDialog, type DoctorRecord } from '@/components/medical/DoctorFormDialog';
 import { api } from '@/lib/api';
 import { dayLabel, plural } from '@/lib/display';
 import { appointmentCounts, appointmentStatusView } from '@/lib/medical-admin';
 import { sosStatusView } from '@/lib/sos';
 
 type ActiveTab = 'doctors' | 'appointments' | 'sos';
-
-interface Doctor {
-  id: string;
-  name: string;
-  designation: string;
-  availableDays: string[];
-  isAvailable: boolean;
-}
 
 interface Appointment {
   id: string;
@@ -64,14 +53,6 @@ interface SosLog {
   status: 'ACTIVE' | 'ACKNOWLEDGED' | 'RESOLVED';
 }
 
-const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
-const defaultDoctorForm = {
-  name: '',
-  designation: '',
-  availableDays: [] as string[],
-};
-
 /** The appointment filter's "every doctor"; a Select needs a value for it. */
 const ALL_DOCTORS = 'ALL';
 
@@ -83,92 +64,18 @@ const TABLE_LOADING = (
   </div>
 );
 
-function DoctorDialog({
-  editing,
-  form,
-  setForm,
-  saving,
-  onSave,
-  onClose,
-}: {
-  editing: Doctor | null;
-  form: typeof defaultDoctorForm;
-  setForm: (update: (f: typeof defaultDoctorForm) => typeof defaultDoctorForm) => void;
-  saving: boolean;
-  onSave: () => void;
-  onClose: () => void;
-}) {
-  const [tried, setTried] = useState(false);
-  const errors = {
-    name: form.name.trim() ? undefined : 'Enter the doctor’s name.',
-    designation: form.designation.trim() ? undefined : 'Enter what they practise, like Physician.',
-  };
-
-  return (
-    <Dialog
-      open
-      onClose={onClose}
-      title={editing ? `Edit ${editing.name}` : 'Add a doctor'}
-      footer={
-        <>
-          <Button tone="ghost" onPress={onClose}>
-            Cancel
-          </Button>
-          <Button
-            loading={saving}
-            onPress={() => {
-              setTried(true);
-              if (!errors.name && !errors.designation) onSave();
-            }}
-          >
-            {editing ? 'Save changes' : 'Add doctor'}
-          </Button>
-        </>
-      }
-    >
-      <div className="flex flex-col gap-5">
-        <TextField
-          label="Name"
-          value={form.name}
-          onChangeText={(name) => setForm((f) => ({ ...f, name }))}
-          placeholder="Dr Meera Iyer"
-          error={tried ? errors.name : undefined}
-        />
-        <TextField
-          label="Designation"
-          value={form.designation}
-          onChangeText={(designation) => setForm((f) => ({ ...f, designation }))}
-          placeholder="Physician"
-          error={tried ? errors.designation : undefined}
-        />
-        <div className="flex flex-col gap-2">
-          <Text variant="label">Days available</Text>
-          <ChipGroup
-            multiple
-            accessibilityLabel="Days available"
-            value={form.availableDays}
-            onChange={(availableDays) => setForm((f) => ({ ...f, availableDays }))}
-            options={DAYS.map((d) => ({ value: d, label: d }))}
-          />
-        </div>
-      </div>
-    </Dialog>
-  );
-}
-
 export default function MedicalPage() {
   const [confirm, confirmDialog] = useConfirm();
   const qc = useQueryClient();
   const [activeTab, setActiveTab] = useState<ActiveTab>('doctors');
-  const [showDoctorModal, setShowDoctorModal] = useState(false);
-  const [editingDoctor, setEditingDoctor] = useState<Doctor | null>(null);
-  const [doctorForm, setDoctorForm] = useState(defaultDoctorForm);
+  /** The doctor being edited; null to add one; undefined when the form is shut. */
+  const [doctorForm, setDoctorForm] = useState<DoctorRecord | null | undefined>(undefined);
   const [apptDateFilter, setApptDateFilter] = useState('');
   const [apptDoctorFilter, setApptDoctorFilter] = useState(ALL_DOCTORS);
 
   const doctorsQuery = useQuery({
     queryKey: ['medical-staff'],
-    queryFn: () => api.get<Doctor[]>('/medical/staff'),
+    queryFn: () => api.get<DoctorRecord[]>('/medical/staff'),
   });
 
   const apptQuery = useQuery({
@@ -210,45 +117,6 @@ export default function MedicalPage() {
     staleTime: 10_000,
   });
 
-  function closeDoctorForm() {
-    setShowDoctorModal(false);
-    setEditingDoctor(null);
-    setDoctorForm(defaultDoctorForm);
-  }
-
-  const addDoctorMutation = useMutation({
-    mutationFn: () =>
-      api.post('/medical/admin/medical/staff', {
-        name: doctorForm.name.trim(),
-        designation: doctorForm.designation.trim(),
-        availableDays: doctorForm.availableDays,
-      }),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['medical-staff'] });
-      closeDoctorForm();
-      toast.success('Doctor added');
-    },
-    onError: (err: Error) => toast.error(err.message || 'Doctor not added. Please try again.'),
-  });
-
-  const updateDoctorMutation = useMutation({
-    // `availableDays` is not a column — it lives inside the `schedule` JSON.
-    // The API used to pass this body straight to Prisma, which threw
-    // "Unknown argument `availableDays`" and made every edit fail.
-    mutationFn: (id: string) =>
-      api.patch(`/medical/admin/medical/staff/${id}`, {
-        name: doctorForm.name.trim(),
-        designation: doctorForm.designation.trim(),
-        availableDays: doctorForm.availableDays,
-      }),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['medical-staff'] });
-      closeDoctorForm();
-      toast.success('Doctor updated');
-    },
-    onError: (err: Error) => toast.error(err.message || 'Changes not saved. Please try again.'),
-  });
-
   const toggleAvailabilityMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/medical/admin/medical/staff/${id}`),
     onSuccess: () => {
@@ -258,23 +126,9 @@ export default function MedicalPage() {
     onError: (err: Error) => toast.error(err.message || 'Not deactivated. Please try again.'),
   });
 
-  function openAddModal() {
-    setEditingDoctor(null);
-    setDoctorForm(defaultDoctorForm);
-    setShowDoctorModal(true);
-  }
+  const openAddModal = () => setDoctorForm(null);
 
-  function openEditModal(doc: Doctor) {
-    setEditingDoctor(doc);
-    setDoctorForm({
-      name: doc.name,
-      designation: doc.designation,
-      availableDays: doc.availableDays,
-    });
-    setShowDoctorModal(true);
-  }
-
-  async function deactivateDoctor(doc: Doctor) {
+  async function deactivateDoctor(doc: DoctorRecord) {
     const ok = await confirm({
       title: `Deactivate ${doc.name}?`,
       body: 'Residents will no longer be able to book them.',
@@ -288,7 +142,7 @@ export default function MedicalPage() {
   const appointments = apptQuery.data ?? [];
   const counts = appointmentCounts(appointments);
 
-  const doctorColumns: DataColumn<Doctor>[] = [
+  const doctorColumns: DataColumn<DoctorRecord>[] = [
     { key: 'name', header: 'Name', cell: (d) => d.name },
     { key: 'designation', header: 'Designation', cell: (d) => d.designation },
     {
@@ -315,7 +169,7 @@ export default function MedicalPage() {
             size="sm"
             tone="ghost"
             accessibilityLabel={`Edit ${d.name}`}
-            onPress={() => openEditModal(d)}
+            onPress={() => setDoctorForm(d)}
           >
             Edit
           </Button>
@@ -512,19 +366,8 @@ export default function MedicalPage() {
         ]}
       />
 
-      {showDoctorModal ? (
-        <DoctorDialog
-          editing={editingDoctor}
-          form={doctorForm}
-          setForm={setDoctorForm}
-          saving={addDoctorMutation.isPending || updateDoctorMutation.isPending}
-          onSave={() =>
-            editingDoctor
-              ? updateDoctorMutation.mutate(editingDoctor.id)
-              : addDoctorMutation.mutate()
-          }
-          onClose={closeDoctorForm}
-        />
+      {doctorForm !== undefined ? (
+        <DoctorFormDialog doctor={doctorForm} onClose={() => setDoctorForm(undefined)} />
       ) : null}
     </div>
   );
