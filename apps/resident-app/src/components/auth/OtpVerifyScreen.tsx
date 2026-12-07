@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Keyboard, Pressable, StyleSheet, type TextInput, View } from 'react-native';
 
 import { palette, ramps } from '@marzi/tokens/native';
+import { Text } from '@marzi/ui-native';
 
 import {
   isVerifyOtpTotpChallenge,
@@ -14,7 +15,6 @@ import {
 } from '@societyos/api-client';
 import { formatIndianMobile, toAsciiDigits } from '@societyos/mobile-core';
 
-import { ThemedText } from '@/components/ui';
 import { Tappable } from '@/components/ui/Tappable';
 import { useSmsOtpAutoRead } from '@/hooks/useSmsOtpAutoRead';
 import { useTheme } from '@/hooks/useTheme';
@@ -229,20 +229,20 @@ export default function OtpVerifyScreen() {
         onBack: () => router.back(),
         title: 'Verify your number',
         subtitle: (
-          <ThemedText variant="body" color={ramps.primary['100']}>
+          <Text variant="body" style={{ color: ramps.primary['100'] }}>
             Enter the {OTP_LENGTH}-digit code we sent to{' '}
-            <ThemedText variant="body" weight="bold" color={palette['primary-foreground']}>
+            <Text variant="body" weight={700} tone="inverse">
               {formatIndianMobile(phone)}
-            </ThemedText>
-          </ThemedText>
+            </Text>
+          </Text>
         ),
       }}
     >
       <AuthSheet>
         <View style={[styles.labelRow, { marginBottom: 10 }]}>
-          <ThemedText variant="body" weight="bold">
+          <Text variant="body" weight={700}>
             {OTP_LENGTH}-digit code
-          </ThemedText>
+          </Text>
           <Pressable
             onPress={() => router.back()}
             accessibilityRole="button"
@@ -251,9 +251,9 @@ export default function OtpVerifyScreen() {
             style={[styles.inline, { minHeight: t.touchTargetSm, gap: 4 }]}
           >
             <Ionicons name="create-outline" size={t.iconSm} color={palette.primary} />
-            <ThemedText variant="body" weight="bold" color={palette.primary}>
+            <Text variant="body" weight={700} tone="primary">
               Change number
-            </ThemedText>
+            </Text>
           </Pressable>
         </View>
 
@@ -277,13 +277,9 @@ export default function OtpVerifyScreen() {
             {notice}
           </AuthMessage>
         ) : (
-          <ThemedText
-            variant="body"
-            color={t.textSecondary}
-            style={{ marginTop: t.sectionGap - 4 }}
-          >
+          <Text variant="body" tone="muted" style={{ marginTop: t.sectionGap - 4 }}>
             {verifying ? 'Checking the code…' : 'The code fills in by itself when the SMS arrives.'}
-          </ThemedText>
+          </Text>
         )}
 
         <View style={{ marginTop: t.sectionGap + 4 }}>
@@ -301,12 +297,12 @@ export default function OtpVerifyScreen() {
         <View style={[styles.resendRow, { marginTop: t.sectionGap }]}>
           {countdown > 0 ? (
             <View testID="resend-countdown">
-              <ThemedText variant="body" color={t.textSecondary}>
+              <Text variant="body" tone="muted">
                 {locked ? 'You can ask for a new code in ' : 'Resend code in '}
-                <ThemedText variant="body" weight="bold" color={t.textPrimary}>
+                <Text variant="body" weight={700}>
                   {formatCountdown(countdown)}
-                </ThemedText>
-              </ThemedText>
+                </Text>
+              </Text>
             </View>
           ) : (
             <Tappable
@@ -330,18 +326,18 @@ export default function OtpVerifyScreen() {
               pressedStyle={styles.pressed}
             >
               <Ionicons name="refresh" size={t.iconSm + 2} color={palette.primary} />
-              <ThemedText variant="body" weight="bold" color={palette.primary}>
+              <Text variant="body" weight={700} tone="primary">
                 {resending ? 'Sending…' : 'Resend code'}
-              </ThemedText>
+              </Text>
             </Tappable>
           )}
         </View>
       </AuthSheet>
 
       {societyName ? (
-        <ThemedText
+        <Text
           variant="caption"
-          color={t.textMuted}
+          tone="muted"
           style={{
             ...styles.footnote,
             marginTop: t.sectionGap,
@@ -349,7 +345,7 @@ export default function OtpVerifyScreen() {
           }}
         >
           Signing in to {societyName}
-        </ThemedText>
+        </Text>
       ) : null}
     </AuthScreen>
   );

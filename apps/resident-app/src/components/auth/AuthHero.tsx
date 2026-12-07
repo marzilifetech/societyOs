@@ -6,8 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { brandGradient } from '@marzi/tokens';
 import { palette, ramps } from '@marzi/tokens/native';
+import { Text } from '@marzi/ui-native';
 
-import { ThemedText } from '@/components/ui';
 import { Tappable } from '@/components/ui/Tappable';
 import { useTheme } from '@/hooks/useTheme';
 
@@ -94,9 +94,9 @@ export function AuthHero({ title, subtitle, icon, step, onBack, compact = false 
                 },
               ]}
             >
-              <ThemedText variant="caption" weight="bold" color={onHero}>
+              <Text variant="caption" weight={700} tone="inverse">
                 Step {step.current} of {step.total}
-              </ThemedText>
+              </Text>
             </View>
           ) : null}
         </View>
@@ -119,16 +119,16 @@ export function AuthHero({ title, subtitle, icon, step, onBack, compact = false 
         </View>
       )}
 
-      <ThemedText variant="heading" accessibilityRole="header" color={onHero}>
+      <Text variant="title1" accessibilityRole="header" tone="inverse">
         {title}
-      </ThemedText>
+      </Text>
       {subtitle && !compact ? (
         typeof subtitle === 'string' ? (
-          <ThemedText variant="body" color={ramps.primary['100']} style={{ marginTop: 6 }}>
+          <Text variant="body" style={[styles.subtitle, { color: ramps.primary['100'] }]}>
             {subtitle}
-          </ThemedText>
+          </Text>
         ) : (
-          <View style={{ marginTop: 6 }}>{subtitle}</View>
+          <View style={styles.subtitle}>{subtitle}</View>
         )
       ) : null}
     </LinearGradient>
@@ -142,4 +142,5 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.85 },
   stepPill: { borderRadius: 9999 },
   iconChip: { alignItems: 'center', justifyContent: 'center' },
+  subtitle: { marginTop: 6 },
 });

@@ -2,10 +2,10 @@ import type { RefObject } from 'react';
 import { Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { palette, ramps, tones } from '@marzi/tokens/native';
+import { Text } from '@marzi/ui-native';
 
 import { toAsciiDigits } from '@societyos/mobile-core';
 
-import { ThemedText } from '@/components/ui';
 import { useTheme } from '@/hooks/useTheme';
 
 export type OtpCodeFieldProps = {
@@ -106,9 +106,9 @@ export function OtpCodeField({
                 },
               ]}
             >
-              <ThemedText weight="bold" color={palette.foreground} style={{ fontSize: t.font3xl }}>
+              <Text variant="title1" style={styles.digit}>
                 {char}
-              </ThemedText>
+              </Text>
               {active && !char ? (
                 <View
                   style={[
@@ -149,6 +149,7 @@ export function OtpCodeField({
 }
 
 const styles = StyleSheet.create({
+  digit: { fontVariant: ['tabular-nums'] },
   row: { flexDirection: 'row' },
   box: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   caret: { position: 'absolute', width: 2, borderRadius: 1 },

@@ -5,10 +5,10 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { palette, ramps, tones } from '@marzi/tokens/native';
+import { Text } from '@marzi/ui-native';
 
 import { formatIndianMobile, toAsciiDigits } from '@societyos/mobile-core';
 
-import { ThemedText } from '@/components/ui';
 import { requestPhoneNumberHint } from '@/hooks/useSmsOtpAutoRead';
 import { useTheme } from '@/hooks/useTheme';
 import { api, otpErrorMessage } from '@/lib/api';
@@ -142,9 +142,9 @@ export default function PhoneEntryScreen() {
       }}
     >
       <AuthSheet>
-        <ThemedText variant="body" weight="bold" style={{ marginBottom: 8 }}>
+        <Text variant="body" weight={700} style={styles.fieldLabel}>
           Mobile number
-        </ThemedText>
+        </Text>
         <View style={[styles.inputRow, { gap: t.cardPadding - 6 }]}>
           <View
             style={[
@@ -157,9 +157,9 @@ export default function PhoneEntryScreen() {
               },
             ]}
           >
-            <ThemedText weight="bold" color={palette.primary} style={{ fontSize: t.fontLg }}>
+            <Text variant="headline" weight={700} tone="primary">
               +91
-            </ThemedText>
+            </Text>
           </View>
           <TextInput
             ref={inputRef}
@@ -208,13 +208,9 @@ export default function PhoneEntryScreen() {
             {error}
           </AuthMessage>
         ) : (
-          <ThemedText
-            variant="body"
-            color={t.textSecondary}
-            style={{ marginTop: t.sectionGap - 4 }}
-          >
+          <Text variant="body" tone="muted" style={{ marginTop: t.sectionGap - 4 }}>
             Use the number your society office has for you.
-          </ThemedText>
+          </Text>
         )}
 
         <View style={{ marginTop: t.sectionGap + 4 }}>
@@ -237,12 +233,12 @@ export default function PhoneEntryScreen() {
             accessibilityLabel={`Wrong society? You chose ${societyName}. Change it`}
             style={[styles.centerLink, { minHeight: t.touchTarget }]}
           >
-            <ThemedText variant="body" color={t.textSecondary}>
+            <Text variant="body" tone="muted">
               Not {societyName}?{' '}
-              <ThemedText variant="body" weight="bold" color={palette.primary}>
+              <Text variant="body" weight={700} tone="primary">
                 Change society
-              </ThemedText>
-            </ThemedText>
+              </Text>
+            </Text>
           </Pressable>
         ) : null}
       </AuthSheet>
@@ -263,15 +259,16 @@ export default function PhoneEntryScreen() {
         ]}
       >
         <Ionicons name="call-outline" size={t.iconSm + 2} color={palette.primary} />
-        <ThemedText variant="body" weight="semibold" color={palette.primary}>
+        <Text variant="bodyStrong" tone="primary">
           Need help? Call us
-        </ThemedText>
+        </Text>
       </Pressable>
     </AuthScreen>
   );
 }
 
 const styles = StyleSheet.create({
+  fieldLabel: { marginBottom: 8 },
   inputRow: { flexDirection: 'row' },
   countryBox: { alignItems: 'center', justifyContent: 'center' },
   input: { flex: 1, fontWeight: '600', letterSpacing: 1, paddingVertical: 0 },
