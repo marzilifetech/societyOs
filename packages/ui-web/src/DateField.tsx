@@ -5,15 +5,20 @@ import { useId } from 'react';
 import { cn } from './cn';
 import { describedBy, FieldMessage, fieldEdge } from './FieldMessage';
 
-const INPUT_TYPE = { date: 'date', time: 'time', datetime: 'datetime-local' } as const;
+const INPUT_TYPE = {
+  date: 'date',
+  time: 'time',
+  datetime: 'datetime-local',
+  month: 'month',
+} as const;
 
 export type DateFieldProps = {
   /** Always visible above the control. */
   label: string;
   /**
    * The browser's own value, kept as it is: `YYYY-MM-DD` (date), `HH:MM`
-   * (time) or `YYYY-MM-DDTHH:MM` in the reader's own zone (datetime); `''`
-   * when empty. Convert a datetime with `fromDateTimeLocalValue` before
+   * (time), `YYYY-MM` (month) or `YYYY-MM-DDTHH:MM` in the reader's own zone
+   * (datetime); `''` when empty. Convert a datetime with `fromDateTimeLocalValue` before
    * sending it, or the server reads the wall-clock time in its own zone.
    */
   value: string;
@@ -34,7 +39,7 @@ export type DateFieldProps = {
 };
 
 /**
- * A labelled date, time, or date-and-time. It is the browser's own picker,
+ * A labelled date, time, month, or date-and-time. It is the browser's own picker,
  * as Select is the browser's own dropdown: a 50+ reader has met it before,
  * and it works with their accessibility settings and keyboard. The edge,
  * label, hint and error are TextField's, so a form reads as one piece.

@@ -301,6 +301,7 @@ describe('DateField', () => {
     ['date', 'date'],
     ['time', 'time'],
     ['datetime', 'datetime-local'],
+    ['month', 'month'],
   ] as const)("mode %s is the browser's %s picker, named by its label", (mode, type) => {
     render(<DateField label="Arrives" mode={mode} value="" onChangeText={vi.fn()} />);
     const input = screen.getByLabelText('Arrives');
