@@ -1,11 +1,23 @@
 'use client';
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState, useId } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 
+import {
+  Button,
+  Card,
+  Checkbox,
+  Heading,
+  PageHeader,
+  Skeleton,
+  SwitchRow,
+  Text,
+  TextField,
+} from '@marzi/ui-web';
+
 import { api } from '@/lib/api';
-import { cn } from '@/lib/cn';
+import { toNumericConfig } from '@/lib/society-settings';
 import { useAuthStore } from '@/store/auth.store';
 
 interface Society {
@@ -76,9 +88,47 @@ function readConfig<T>(
   return (v ?? fallback) as T;
 }
 
+/** One settings card: a heading, its fields, and its own Save. */
+function Section({
+  title,
+  description,
+  children,
+  saveLabel,
+  saved,
+  saving,
+  onSave,
+}: {
+  title: string;
+  description?: string;
+  children: ReactNode;
+  saveLabel: string;
+  saved: boolean;
+  saving: boolean;
+  onSave: () => void;
+}) {
+  return (
+    <Card>
+      <section className="flex flex-col gap-4" aria-label={title}>
+        <div className="flex flex-col gap-1">
+          <Heading level={2}>{title}</Heading>
+          {description ? (
+            <Text variant="caption" tone="muted">
+              {description}
+            </Text>
+          ) : null}
+        </div>
+        {children}
+        <div>
+          <Button tone={saved ? 'outline' : 'primary'} loading={saving} onPress={onSave}>
+            {saved ? 'Saved' : saveLabel}
+          </Button>
+        </div>
+      </section>
+    </Card>
+  );
+}
+
 export default function SettingsPage() {
-  // Ties each label to its field, so a screen reader names it.
-  const fieldId = useId();
   const qc = useQueryClient();
   const { user } = useAuthStore();
   const [features, setFeatures] = useState<Record<FeatureKey, boolean>>(
@@ -191,19 +241,10 @@ export default function SettingsPage() {
   });
 
   const billingMutation = useMutation({
-    mutationFn: (data: Record<BillingKey, string>) => {
-      const numericData: Record<string, number | null> = {};
-      for (const [key, raw] of Object.entries(data)) {
-        if (raw === '') {
-          numericData[key] = null;
-          continue;
-        }
-        const n = Number(raw);
-        if (!Number.isFinite(n) || n < 0) throw new Error(`Invalid value for ${key}`);
-        numericData[key] = n;
-      }
-      return api.patch('/admin/society', { config: { billing: numericData } });
-    },
+    mutationFn: (data: Record<BillingKey, string>) =>
+      api.patch('/admin/society', {
+        config: { billing: toNumericConfig(data, 'Invalid value') },
+      }),
     onSuccess: () => {
       setBillingSaved(true);
       qc.invalidateQueries({ queryKey: ['society-info'] });
@@ -214,19 +255,10 @@ export default function SettingsPage() {
   });
 
   const slaMutation = useMutation({
-    mutationFn: (data: Record<SlaKey, string>) => {
-      const numericData: Record<string, number | null> = {};
-      for (const [key, raw] of Object.entries(data)) {
-        if (raw === '') {
-          numericData[key] = null;
-          continue;
-        }
-        const n = Number(raw);
-        if (!Number.isFinite(n) || n < 0) throw new Error(`Invalid SLA value for ${key}`);
-        numericData[key] = n;
-      }
-      return api.patch('/admin/society', { config: { slaConfig: numericData } });
-    },
+    mutationFn: (data: Record<SlaKey, string>) =>
+      api.patch('/admin/society', {
+        config: { slaConfig: toNumericConfig(data, 'Invalid SLA value') },
+      }),
     onSuccess: () => {
       setSlaSaved(true);
       qc.invalidateQueries({ queryKey: ['society-info'] });
@@ -236,8 +268,8 @@ export default function SettingsPage() {
     onError: (err: Error) => toast.error(err.message),
   });
 
-  function toggleFeature(name: FeatureKey) {
-    setFeatures((f) => ({ ...f, [name]: !f[name] }));
+  function setFeature(name: FeatureKey, on: boolean) {
+    setFeatures((f) => ({ ...f, [name]: on }));
   }
 
   const infoRows = [
@@ -248,236 +280,158 @@ export default function SettingsPage() {
   ];
 
   return (
-    <div className="max-w-3xl p-5 lg:px-8 lg:py-6">
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold text-gray-900">Settings</h1>
-      </div>
+    <div className="flex max-w-3xl flex-col gap-5 p-5 lg:px-8 lg:py-6">
+      <PageHeader title="Settings" description="Your society's details, features and rules." />
 
-      {/* Society Info */}
-      <div className="mb-5 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-        <h2 className="mb-4 font-semibold text-gray-900">Society Info</h2>
+      <Section
+        title="Society info"
+        saveLabel="Save profile"
+        saved={profileSaved}
+        saving={profileMutation.isPending}
+        onSave={() => profileMutation.mutate()}
+      >
         {isLoading ? (
-          <p className="text-sm text-gray-400">Loading…</p>
+          <div className="flex flex-col gap-3">
+            <Skeleton height={48} />
+            <Skeleton height={48} />
+          </div>
         ) : (
           <>
-            <div className="mb-4 grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {infoRows.map(({ key, label }) => (
-                <div key={key} className={key === 'address' ? 'col-span-2' : ''}>
-                  <label className="mb-1 block text-xs text-gray-400">{label}</label>
-                  <input
-                    value={profile[key]}
-                    onChange={(e) => setProfile((p) => ({ ...p, [key]: e.target.value }))}
-                    className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm text-gray-800 outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-100"
-                  />
-                </div>
+                <TextField
+                  key={key}
+                  className={key === 'address' ? 'sm:col-span-2' : undefined}
+                  label={label}
+                  value={profile[key]}
+                  onChangeText={(text) => setProfile((p) => ({ ...p, [key]: text }))}
+                  keyboardType={key === 'pincode' ? 'number-pad' : 'default'}
+                />
               ))}
             </div>
-            <label className="mb-4 inline-flex items-center gap-2 text-sm text-gray-700">
-              <input
-                type="checkbox"
-                checked={profile.showInDirectory}
-                onChange={(e) => setProfile((p) => ({ ...p, showInDirectory: e.target.checked }))}
-              />
-              Show in resident app directory
-            </label>
-            <button
-              onClick={() => profileMutation.mutate()}
-              disabled={profileMutation.isPending}
-              className={cn(
-                'rounded-xl px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-50',
-                profileSaved
-                  ? 'border border-green-200 bg-green-50 text-green-700'
-                  : 'bg-primary-500 text-white hover:bg-primary-600',
-              )}
-            >
-              {profileMutation.isPending ? 'Saving…' : profileSaved ? 'Saved' : 'Save Profile'}
-            </button>
+            <Checkbox
+              label="Show in resident app directory"
+              description="Residents can find this society when they sign up."
+              value={profile.showInDirectory}
+              onValueChange={(showInDirectory) => setProfile((p) => ({ ...p, showInDirectory }))}
+            />
           </>
         )}
-      </div>
+      </Section>
 
-      {/* Contact Details */}
-      <div className="mb-5 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-        <h2 className="mb-4 font-semibold text-gray-900">Contact Details</h2>
-        <div className="mb-4 grid grid-cols-2 gap-4">
-          <div>
-            <label
-              htmlFor={`${fieldId}-contact-email`}
-              className="mb-1 block text-xs text-gray-400"
-            >
-              Contact Email
-            </label>
-            <input
-              id={`${fieldId}-contact-email`}
-              type="email"
-              value={contact.contactEmail}
-              onChange={(e) => setContact((c) => ({ ...c, contactEmail: e.target.value }))}
-              placeholder="admin@society.com"
-              className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm text-gray-800 outline-none transition-colors focus:border-primary-400 focus:ring-2 focus:ring-primary-100"
-            />
-          </div>
-          <div>
-            <label
-              htmlFor={`${fieldId}-contact-phone`}
-              className="mb-1 block text-xs text-gray-400"
-            >
-              Contact Phone
-            </label>
-            <input
-              id={`${fieldId}-contact-phone`}
-              type="tel"
-              value={contact.contactPhone}
-              onChange={(e) => setContact((c) => ({ ...c, contactPhone: e.target.value }))}
-              placeholder="+91 98765 43210"
-              className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm text-gray-800 outline-none transition-colors focus:border-primary-400 focus:ring-2 focus:ring-primary-100"
-            />
-          </div>
+      <Section
+        title="Contact details"
+        description="How residents reach the society office."
+        saveLabel="Save"
+        saved={contactSaved}
+        saving={contactMutation.isPending}
+        onSave={() => contactMutation.mutate(contact)}
+      >
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <TextField
+            label="Contact email"
+            keyboardType="email-address"
+            autoComplete="email"
+            value={contact.contactEmail}
+            onChangeText={(contactEmail) => setContact((c) => ({ ...c, contactEmail }))}
+            placeholder="admin@society.com"
+          />
+          <TextField
+            label="Contact phone"
+            keyboardType="phone-pad"
+            autoComplete="tel"
+            value={contact.contactPhone}
+            onChangeText={(contactPhone) => setContact((c) => ({ ...c, contactPhone }))}
+            placeholder="+91 98765 43210"
+          />
         </div>
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => contactMutation.mutate(contact)}
-            disabled={contactMutation.isPending}
-            className={cn(
-              'rounded-xl px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-50',
-              contactSaved
-                ? 'border border-green-200 bg-green-50 text-green-700'
-                : 'bg-primary-500 text-white hover:bg-primary-600',
-            )}
-          >
-            {contactMutation.isPending ? 'Saving…' : contactSaved ? 'Saved' : 'Save'}
-          </button>
-        </div>
-      </div>
+      </Section>
 
-      {/* Feature Flags */}
-      <div className="mb-5 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-semibold text-gray-900">Feature Flags</h2>
-        </div>
-        <div className="mb-4 space-y-3">
+      <Section
+        title="Features"
+        description="What residents see in the app."
+        saveLabel="Save features"
+        saved={featuresSaved}
+        saving={featuresMutation.isPending}
+        onSave={() => featuresMutation.mutate(features)}
+      >
+        <div className="flex flex-col divide-y divide-border">
           {FEATURE_FLAGS.map((feature) => (
-            <label key={feature.key} className="flex cursor-pointer items-center justify-between">
-              <span className="text-sm text-gray-700">{feature.label}</span>
-              <button
-                type="button"
-                onClick={() => toggleFeature(feature.key)}
-                aria-pressed={features[feature.key]}
-                className={cn(
-                  'relative h-6 w-10 rounded-full transition-colors',
-                  features[feature.key] ? 'bg-primary-500' : 'bg-gray-200',
-                )}
-              >
-                <span
-                  className={cn(
-                    'absolute top-1 h-4 w-4 rounded-full bg-white shadow transition-transform',
-                    features[feature.key] ? 'translate-x-5' : 'translate-x-1',
-                  )}
-                />
-              </button>
-            </label>
+            <SwitchRow
+              key={feature.key}
+              label={feature.label}
+              value={features[feature.key]}
+              onValueChange={(on) => setFeature(feature.key, on)}
+            />
           ))}
         </div>
-        <button
-          onClick={() => featuresMutation.mutate(features)}
-          disabled={featuresMutation.isPending}
-          className={cn(
-            'rounded-xl px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-50',
-            featuresSaved
-              ? 'border border-green-200 bg-green-50 text-green-700'
-              : 'bg-primary-500 text-white hover:bg-primary-600',
-          )}
-        >
-          {featuresMutation.isPending ? 'Saving…' : featuresSaved ? 'Saved' : 'Save Feature Flags'}
-        </button>
-      </div>
+      </Section>
 
-      {/* Billing Config */}
-      <div className="mb-5 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-semibold text-gray-900">Billing Config</h2>
-        </div>
-        <div className="mb-4 grid grid-cols-2 gap-4">
+      <Section
+        title="Billing config"
+        description="Leave a field empty to clear it."
+        saveLabel="Save billing config"
+        saved={billingSaved}
+        saving={billingMutation.isPending}
+        onSave={() => billingMutation.mutate(billing)}
+      >
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {BILLING_FIELDS.map(({ key, label }) => (
-            <div key={key}>
-              <label className="mb-1 block text-xs text-gray-400">{label}</label>
-              <input
-                type="number"
-                min={0}
-                step="1"
-                value={billing[key]}
-                onChange={(e) => setBilling((b) => ({ ...b, [key]: e.target.value }))}
-                placeholder="0"
-                className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm text-gray-800 outline-none transition-colors focus:border-primary-400 focus:ring-2 focus:ring-primary-100"
-              />
-            </div>
+            <TextField
+              key={key}
+              label={label}
+              keyboardType="number-pad"
+              value={billing[key]}
+              onChangeText={(text) => setBilling((b) => ({ ...b, [key]: text }))}
+              placeholder="0"
+            />
           ))}
         </div>
-        <button
-          onClick={() => billingMutation.mutate(billing)}
-          disabled={billingMutation.isPending}
-          className={cn(
-            'rounded-xl px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-50',
-            billingSaved
-              ? 'border border-green-200 bg-green-50 text-green-700'
-              : 'bg-primary-500 text-white hover:bg-primary-600',
-          )}
-        >
-          {billingMutation.isPending ? 'Saving…' : billingSaved ? 'Saved' : 'Save Billing Config'}
-        </button>
-      </div>
+      </Section>
 
-      {/* SLA Configuration */}
-      <div className="mb-5 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-semibold text-gray-900">SLA Configuration</h2>
-          <span className="text-xs text-gray-400">Response time per complaint category</span>
-        </div>
-        <div className="mb-4 grid grid-cols-2 gap-4">
+      <Section
+        title="Complaint response times"
+        description="Hours the office has to respond, per complaint category."
+        saveLabel="Save response times"
+        saved={slaSaved}
+        saving={slaMutation.isPending}
+        onSave={() => slaMutation.mutate(sla)}
+      >
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {SLA_FIELDS.map(({ key, label }) => (
-            <div key={key}>
-              <label className="mb-1 block text-xs text-gray-400">{label}</label>
-              <input
-                type="number"
-                min={1}
-                step="1"
-                value={sla[key]}
-                onChange={(e) => setSla((s) => ({ ...s, [key]: e.target.value }))}
-                placeholder="Hours"
-                className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm text-gray-800 outline-none transition-colors focus:border-primary-400 focus:ring-2 focus:ring-primary-100"
-              />
-            </div>
+            <TextField
+              key={key}
+              label={label}
+              keyboardType="number-pad"
+              value={sla[key]}
+              onChangeText={(text) => setSla((s) => ({ ...s, [key]: text }))}
+              placeholder="Hours"
+            />
           ))}
         </div>
-        <button
-          onClick={() => slaMutation.mutate(sla)}
-          disabled={slaMutation.isPending}
-          className={cn(
-            'rounded-xl px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-50',
-            slaSaved
-              ? 'border border-green-200 bg-green-50 text-green-700'
-              : 'bg-primary-500 text-white hover:bg-primary-600',
-          )}
-        >
-          {slaMutation.isPending ? 'Saving…' : slaSaved ? 'Saved' : 'Save SLA Config'}
-        </button>
-      </div>
+      </Section>
 
-      {/* Admin Info */}
-      <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-        <h2 className="mb-4 font-semibold text-gray-900">Admin Info</h2>
-        <div className="grid grid-cols-2 gap-4">
-          {[
-            { label: 'Name', value: user?.name },
-            { label: 'Phone', value: user?.phone },
-            { label: 'Role', value: user?.role?.replace('_', ' ') },
-          ].map(({ label, value }) => (
-            <div key={label}>
-              <p className="mb-1 text-xs text-gray-400">{label}</p>
-              <p className="text-sm font-medium text-gray-800">{value ?? '—'}</p>
-            </div>
-          ))}
-        </div>
-      </div>
+      <Card>
+        <section className="flex flex-col gap-4" aria-label="Your account">
+          <Heading level={2}>Your account</Heading>
+          <dl className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {[
+              { label: 'Name', value: user?.name },
+              { label: 'Phone', value: user?.phone },
+              { label: 'Role', value: user?.role?.replace('_', ' ') },
+            ].map(({ label, value }) => (
+              <div key={label} className="flex flex-col gap-1">
+                <Text as="dt" variant="caption" tone="muted">
+                  {label}
+                </Text>
+                <Text as="dd" variant="bodyStrong">
+                  {value ?? '—'}
+                </Text>
+              </div>
+            ))}
+          </dl>
+        </section>
+      </Card>
     </div>
   );
 }
