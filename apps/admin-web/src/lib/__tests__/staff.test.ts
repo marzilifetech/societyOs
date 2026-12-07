@@ -12,11 +12,14 @@ import { describe, expect, it } from 'vitest';
 
 import {
   canReactivate,
+  EMPTY_NEW_STAFF,
   filterLeaves,
   initials,
   leaveCounts,
   leaveStatusView,
   loanStatusView,
+  newStaffErrors,
+  newStaffPayload,
   staffStanding,
 } from '@/lib/staff';
 
@@ -101,5 +104,68 @@ describe('initials', () => {
     expect(initials('Suresh')).toBe('S');
     expect(initials('')).toBe('?');
     expect(initials(undefined)).toBe('?');
+  });
+});
+
+describe('the add-staff form', () => {
+  const filled = {
+    ...EMPTY_NEW_STAFF,
+    name: '  Rajesh Kumar ',
+    phone: '98765 43210',
+    designation: 'Security Guard',
+  };
+
+  it('needs a name, all ten digits and a designation — and says which is missing', () => {
+    expect(newStaffErrors(EMPTY_NEW_STAFF)).toEqual({
+      name: 'Enter their full name.',
+      phone: 'Enter all 10 digits of their mobile number.',
+      designation: 'Choose a designation.',
+    });
+    expect(newStaffErrors({ ...filled, phone: '98765 4321' }).phone).toBe(
+      'Enter all 10 digits of their mobile number.',
+    );
+    expect(newStaffErrors(filled)).toEqual({});
+  });
+
+  it('will not take a salary that is not an amount', () => {
+    expect(newStaffErrors({ ...filled, salary: 'abc' }).salary).toBe(
+      'Enter the salary in rupees, like 25000.',
+    );
+    expect(newStaffErrors({ ...filled, salary: '0' }).salary).toBe(
+      'Enter the salary in rupees, like 25000.',
+    );
+    expect(newStaffErrors({ ...filled, salary: '25000' })).toEqual({});
+  });
+
+  it('sends the number with +91, the name trimmed, and leaves out what was not given', () => {
+    expect(newStaffPayload(filled)).toEqual({
+      phone: '+919876543210',
+      name: 'Rajesh Kumar',
+      designation: 'Security Guard',
+      categories: [],
+    });
+  });
+
+  it('sends everything that was given', () => {
+    expect(
+      newStaffPayload({
+        ...filled,
+        phone: '+91 98765 43210',
+        categories: ['SECURITY'],
+        salary: '25000',
+        department: 'SECURITY',
+        gender: 'MALE',
+        dateOfBirth: '1980-04-12',
+      }),
+    ).toEqual({
+      phone: '+919876543210',
+      name: 'Rajesh Kumar',
+      designation: 'Security Guard',
+      categories: ['SECURITY'],
+      salary: 25000,
+      department: 'SECURITY',
+      gender: 'MALE',
+      dateOfBirth: '1980-04-12',
+    });
   });
 });

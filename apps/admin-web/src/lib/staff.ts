@@ -8,6 +8,7 @@ import type { StatusTone } from '@marzi/ui-core';
 import type { LeaveStatus } from '@societyos/api-client';
 
 import { humanizeEnum } from '@/lib/display';
+import { nationalNumber } from '@/lib/phone-input';
 
 type View = { label: string; tone: StatusTone };
 
@@ -83,4 +84,59 @@ export function initials(name: string | null | undefined): string {
     .slice(0, 2)
     .map((w) => w[0].toUpperCase())
     .join('');
+}
+
+// ─── Adding someone ──────────────────────────────────────────────────────────
+
+export type NewStaffForm = {
+  name: string;
+  /** As typed or pasted; read through `nationalNumber`. */
+  phone: string;
+  designation: string;
+  categories: string[];
+  salary: string;
+  department: string;
+  gender: string;
+  /** `YYYY-MM-DD` from the date picker. */
+  dateOfBirth: string;
+};
+
+export const EMPTY_NEW_STAFF: NewStaffForm = {
+  name: '',
+  phone: '',
+  designation: '',
+  categories: [],
+  salary: '',
+  department: '',
+  gender: '',
+  dateOfBirth: '',
+};
+
+export function newStaffErrors(
+  form: NewStaffForm,
+): Partial<Record<'name' | 'phone' | 'designation' | 'salary', string>> {
+  const errors: Partial<Record<'name' | 'phone' | 'designation' | 'salary', string>> = {};
+  if (!form.name.trim()) errors.name = 'Enter their full name.';
+  if (nationalNumber(form.phone).length !== 10) {
+    errors.phone = 'Enter all 10 digits of their mobile number.';
+  }
+  if (!form.designation) errors.designation = 'Choose a designation.';
+  const salary = form.salary.trim();
+  if (salary && !(Number(salary) > 0)) errors.salary = 'Enter the salary in rupees, like 25000.';
+  return errors;
+}
+
+/** The POST /admin/staff body: +91 and the ten digits, and only what was given. */
+export function newStaffPayload(form: NewStaffForm): Record<string, unknown> {
+  const salary = form.salary.trim();
+  return {
+    phone: `+91${nationalNumber(form.phone)}`,
+    name: form.name.trim(),
+    designation: form.designation,
+    categories: form.categories,
+    ...(salary && { salary: Number(salary) }),
+    ...(form.department && { department: form.department }),
+    ...(form.gender && { gender: form.gender }),
+    ...(form.dateOfBirth && { dateOfBirth: form.dateOfBirth }),
+  };
 }
