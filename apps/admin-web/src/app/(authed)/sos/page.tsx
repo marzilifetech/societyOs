@@ -67,7 +67,7 @@ export default function SosPage() {
     m.isPending && m.variables?.id === a.id;
 
   return (
-    <div className="flex flex-col gap-8 p-6 lg:p-8">
+    <div className="flex flex-col gap-6 p-5 lg:px-8 lg:py-6">
       <PageHeader
         title="SOS alerts"
         description={`When someone presses SOS, every admin, building admin and staff member is alerted. This page checks for new alerts every ${SOS_REFRESH_SECONDS} seconds.`}

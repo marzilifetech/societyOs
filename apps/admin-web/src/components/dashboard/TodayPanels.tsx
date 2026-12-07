@@ -64,7 +64,7 @@ export function TodaysInbox() {
   });
 
   return (
-    <Card padding="lg">
+    <Card padding="md">
       <section aria-labelledby="inbox-heading" className="flex flex-col gap-3">
         <div className="flex flex-col gap-1">
           <Heading level={2} id="inbox-heading">
@@ -76,6 +76,7 @@ export function TodaysInbox() {
         </div>
         {rows.length === 0 ? (
           <EmptyState
+            compact
             title="Nothing urgent today"
             body="New requests and alerts appear here."
             icon={<ClipboardList />}
@@ -120,7 +121,7 @@ export function TodayAtSociety() {
   const birthday = birthdayLine(birthdays);
 
   return (
-    <Card padding="lg">
+    <Card padding="md">
       <section aria-labelledby="today-at-society" className="flex flex-col gap-3">
         <div className="flex flex-col gap-1">
           <Heading level={2} id="today-at-society">

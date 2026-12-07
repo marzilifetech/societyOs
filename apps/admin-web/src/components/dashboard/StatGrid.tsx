@@ -4,20 +4,16 @@ import Link from 'next/link';
 
 import { Banner, Stat } from '@marzi/ui-web';
 
-import {
-  useDashboardStats,
-  usePendingResidents,
-  type DashboardStats,
-} from '@/components/dashboard/queries';
+import { useDashboardStats, type DashboardStats } from '@/components/dashboard/queries';
 import { cn } from '@/lib/cn';
 
 type StatCard = {
   label: string;
   href: string;
-  value: (s: DashboardStats, pending: number) => number | string;
+  value: (s: DashboardStats) => number | string;
   hint?: string;
   /** Draws the eye when this is true: something here is waiting. */
-  urgent?: (s: DashboardStats, pending: number) => boolean;
+  urgent?: (s: DashboardStats) => boolean;
   /** How it draws the eye: an SOS is danger, a queue is a warning. */
   urgentTone?: 'danger' | 'warning';
 };
@@ -42,20 +38,11 @@ const CARDS: StatCard[] = [
     urgent: (s) => s.activeAlerts > 0,
     urgentTone: 'danger',
   },
-  {
-    label: 'Waiting for approval',
-    href: '/residents',
-    value: (_s, pending) => pending,
-    hint: 'New residents',
-    urgent: (_s, pending) => pending > 0,
-    urgentTone: 'warning',
-  },
 ];
 
 /** The society in numbers. Each figure opens the page it counts. */
 export function StatGrid() {
   const { data: stats, isPending, isError, refetch } = useDashboardStats();
-  const { data: pending = [] } = usePendingResidents();
 
   return (
     <section aria-label="The society in numbers" className="flex flex-col gap-3">
@@ -67,9 +54,9 @@ export function StatGrid() {
           action={{ label: 'Try again', onPress: () => void refetch() }}
         />
       ) : null}
-      <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 md:grid-cols-3">
+      <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 md:grid-cols-4">
         {CARDS.map((card) => {
-          const urgent = stats ? (card.urgent?.(stats, pending.length) ?? false) : false;
+          const urgent = stats ? (card.urgent?.(stats) ?? false) : false;
           return (
             <li key={card.label}>
               <Link
@@ -78,10 +65,10 @@ export function StatGrid() {
               >
                 <Stat
                   label={card.label}
-                  value={stats && !isPending ? card.value(stats, pending.length) : '—'}
+                  value={stats && !isPending ? card.value(stats) : '—'}
                   hint={card.hint}
                   className={cn(
-                    'h-full transition-shadow group-hover:shadow-card-raised motion-reduce:transition-none',
+                    'h-full p-4 transition-shadow group-hover:shadow-card-raised motion-reduce:transition-none',
                     urgent && URGENT[card.urgentTone ?? 'warning'],
                   )}
                 />

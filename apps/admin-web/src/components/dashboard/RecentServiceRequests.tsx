@@ -16,7 +16,7 @@ export function RecentServiceRequests() {
   const state = resolveAsyncState(query, { isEmpty: () => rows.length === 0 });
 
   return (
-    <Card padding="lg">
+    <Card padding="md">
       <section aria-labelledby="recent-sr-heading" className="flex flex-col gap-4">
         <div className="flex items-center justify-between gap-3">
           <Heading level={2} id="recent-sr-heading">
@@ -31,6 +31,7 @@ export function RecentServiceRequests() {
           loading={<Skeleton height={160} />}
           onRetry={() => void query.refetch()}
           empty={{
+            compact: true,
             title: 'No service requests yet',
             body: 'Requests from residents appear here.',
             icon: <Wrench />,

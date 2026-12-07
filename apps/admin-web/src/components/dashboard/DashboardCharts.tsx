@@ -1,5 +1,6 @@
 'use client';
 
+import { ChartNoAxesColumn } from 'lucide-react';
 import type { ReactNode } from 'react';
 import {
   Area,
@@ -14,13 +15,13 @@ import {
 } from 'recharts';
 
 import { colorVar } from '@marzi/tokens';
-import { Card, Heading, Skeleton, Text } from '@marzi/ui-web';
+import { Card, EmptyState, Heading, Skeleton, Text } from '@marzi/ui-web';
 
 import { useComplaintsByCategory, useServiceRequestTrend } from '@/components/dashboard/queries';
 import { humanizeEnum } from '@/lib/display';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 
-const HEIGHT = 220;
+const HEIGHT = 180;
 
 /** Chart colours from the palette roles, so dark mode and a re-brand reach the charts too. */
 const INK = {
@@ -51,7 +52,7 @@ function ChartCard({
   children: ReactNode;
 }) {
   return (
-    <Card padding="lg">
+    <Card padding="md">
       <figure aria-labelledby={id} className="m-0 flex flex-col gap-4">
         <figcaption className="flex flex-col gap-1">
           <Heading level={2} id={id}>
@@ -68,11 +69,7 @@ function ChartCard({
 }
 
 function ChartEmpty({ children }: { children: string }) {
-  return (
-    <div className="flex items-center justify-center" style={{ height: HEIGHT }}>
-      <Text tone="muted">{children}</Text>
-    </div>
-  );
+  return <EmptyState compact title={children} icon={<ChartNoAxesColumn />} />;
 }
 
 /** Complaints by category and service requests over 30 days. */

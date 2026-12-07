@@ -587,7 +587,7 @@ export default function StaffPage() {
   ];
 
   return (
-    <div className="flex flex-col gap-8 p-6 lg:p-8">
+    <div className="flex flex-col gap-6 p-5 lg:px-8 lg:py-6">
       {confirmDialog}
       <PageHeader
         title="Staff"

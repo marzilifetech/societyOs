@@ -82,7 +82,7 @@ export default function ResidentDetailPage() {
   const reviewing = d.reviewDocuments.isPending ? (d.reviewDocuments.variables ?? null) : null;
 
   return (
-    <div className="flex max-w-4xl flex-col gap-6 p-6 lg:p-8">
+    <div className="flex max-w-4xl flex-col gap-5 p-5 lg:px-8 lg:py-6">
       <TextLink asChild className="w-fit">
         <Link href="/residents">
           <ArrowLeft aria-hidden="true" className="size-5" />

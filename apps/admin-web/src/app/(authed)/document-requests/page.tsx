@@ -1,304 +1,326 @@
 'use client';
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { FileText } from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ExternalLink, FileText } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
-import { ErrorState } from '@/components/ui/ErrorState';
-import { api } from '@/lib/api';
-import { cn } from '@/lib/cn';
-import { humanizeEnum, plural } from '@/lib/display';
+import { resolveAsyncState } from '@marzi/ui-core';
+import {
+  AsyncState,
+  Badge,
+  Button,
+  Card,
+  ChipGroup,
+  Dialog,
+  PageHeader,
+  Skeleton,
+  StatusChip,
+  Text,
+  TextField,
+  TextLink,
+} from '@marzi/ui-web';
 
+import { api } from '@/lib/api';
+import { formatDate } from '@/lib/datetime';
+import { flatLabel, humanizeEnum, personName } from '@/lib/display';
+import {
+  deliverErrors,
+  DOC_REQUEST_STATUSES,
+  docRequestStatusView,
+  isOpenRequest,
+  neededByView,
+} from '@/lib/document-requests';
+
+/** As GET /document-requests returns it (the row with its resident). */
 type DocumentRequest = {
   id: string;
   type: string;
   purpose: string;
-  status: 'PENDING' | 'PROCESSING' | 'DELIVERED' | 'REJECTED';
-  documentUrl?: string | null;
-  adminNotes?: string | null;
-  requiredBy?: string | null;
+  status: string;
+  documentUrl: string | null;
+  adminNotes: string | null;
+  requiredBy: string | null;
   createdAt: string;
-  resident?: {
-    user: { name: string };
-    flat: { block: string; number: string };
-  };
+  resident: {
+    user: { name: string | null } | null;
+    flat: { block: string; number: string } | null;
+  } | null;
 };
 
-const STATUS_META: Record<string, { label: string; color: string }> = {
-  PENDING: { label: 'Pending', color: 'bg-amber-100 text-amber-700' },
-  PROCESSING: { label: 'Processing', color: 'bg-blue-100 text-blue-700' },
-  DELIVERED: { label: 'Delivered', color: 'bg-green-100 text-green-700' },
-  REJECTED: { label: 'Rejected', color: 'bg-red-100 text-red-700' },
+type Filter = 'OPEN' | 'ALL' | (typeof DOC_REQUEST_STATUSES)[number];
+const FILTER_LABEL: Partial<Record<Filter, string>> = { OPEN: 'Waiting on you', ALL: 'All' };
+
+const TYPE_LABEL: Record<string, string> = {
+  NOC: 'No-objection certificate',
+  OWNERSHIP_CERT: 'Ownership certificate',
+  PAYMENT_CERT: 'Payment certificate',
+};
+const typeLabel = (t: string) => TYPE_LABEL[t] ?? humanizeEnum(t);
+
+const residentLabel = (r: DocumentRequest) => {
+  const flat = flatLabel(r.resident?.flat);
+  const name = personName(r.resident, 'A resident');
+  return flat === '—' ? name : `${name} · ${flat}`;
 };
 
-const FILTER_OPTIONS = ['ALL', 'PENDING', 'PROCESSING', 'DELIVERED', 'REJECTED'] as const;
-type FilterOption = (typeof FILTER_OPTIONS)[number];
+function DeliverDialog({ request, onClose }: { request: DocumentRequest; onClose: () => void }) {
+  const qc = useQueryClient();
+  const [link, setLink] = useState('');
+  const [note, setNote] = useState('');
+  const [tried, setTried] = useState(false);
+  const errors = deliverErrors({ link });
 
-function RequestCard({
-  req,
-  onApprove,
-  onReject,
-}: {
-  req: DocumentRequest;
-  onApprove: (id: string, documentUrl: string, adminNotes: string) => void;
-  onReject: (id: string, reason: string) => void;
-}) {
-  const meta = STATUS_META[req.status] ?? STATUS_META.PENDING;
-  const [rejectMode, setRejectMode] = useState(false);
-  const [reason, setReason] = useState('');
-  const [docUrl, setDocUrl] = useState('');
-  const [adminNotes, setAdminNotes] = useState('');
-
-  const isDone = req.status === 'DELIVERED' || req.status === 'REJECTED';
+  const deliver = useMutation({
+    mutationFn: () =>
+      api.patch(`/document-requests/${request.id}/approve`, {
+        ...(link.trim() ? { documentUrl: link.trim() } : {}),
+        ...(note.trim() ? { adminNotes: note.trim() } : {}),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['admin-document-requests'] });
+      toast.success('Marked as delivered. The resident has been told.');
+      onClose();
+    },
+    onError: (err: Error) => toast.error(err.message || 'Not saved. Please try again.'),
+  });
 
   return (
-    <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-      <div className="mb-2 flex items-start justify-between">
-        <div className="mr-4 min-w-0 flex-1">
-          <div className="mb-1 flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs text-gray-600">
-              {humanizeEnum(req.type)}
-            </span>
-            <span className={cn('rounded-full px-2.5 py-1 text-xs font-medium', meta.color)}>
-              {meta.label}
-            </span>
-          </div>
-          <p className="mt-1 text-sm text-gray-700">{req.purpose}</p>
-          {req.requiredBy && (
-            <p className="mt-1 text-xs text-gray-400">
-              Required by:{' '}
-              {new Date(req.requiredBy).toLocaleDateString('en-IN', {
-                day: 'numeric',
-                month: 'short',
-                year: 'numeric',
-              })}
-            </p>
-          )}
-          {req.adminNotes && (
-            <p className="mt-2 border-l-2 border-gray-200 pl-2 text-xs italic text-gray-400">
-              Note: {req.adminNotes}
-            </p>
-          )}
-        </div>
-        <div className="shrink-0 text-right">
-          {req.resident && (
-            <>
-              <p className="text-xs font-medium text-gray-600">{req.resident.user.name}</p>
-              <p className="text-xs text-gray-400">
-                Flat {req.resident.flat.block}-{req.resident.flat.number}
-              </p>
-            </>
-          )}
-          <p className="mt-1 text-xs text-gray-400">
-            {new Date(req.createdAt).toLocaleDateString('en-IN', {
-              day: 'numeric',
-              month: 'short',
-              year: 'numeric',
-            })}
-          </p>
-          {req.documentUrl && (
-            <a
-              href={req.documentUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-1 block text-xs text-primary-600 hover:underline"
-            >
-              Download
-            </a>
-          )}
-        </div>
+    <Dialog
+      open
+      onClose={onClose}
+      size="md"
+      title={`Deliver: ${typeLabel(request.type)}`}
+      description={`For ${residentLabel(request)}. They are told it is ready.`}
+      footer={
+        <>
+          <Button tone="ghost" onPress={onClose}>
+            Cancel
+          </Button>
+          <Button
+            loading={deliver.isPending}
+            onPress={() => {
+              setTried(true);
+              if (!errors.link) deliver.mutate();
+            }}
+          >
+            Mark delivered
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-5">
+        <TextField
+          label="Link to the document (optional)"
+          value={link}
+          onChangeText={setLink}
+          placeholder="https://"
+          hint="The resident opens it from the app. Leave blank if you are handing it over."
+          error={tried ? errors.link : undefined}
+        />
+        <TextField
+          label="Note for the resident (optional)"
+          multiline
+          rows={3}
+          maxLength={500}
+          value={note}
+          onChangeText={setNote}
+          placeholder="Collect it from the office after 11 am."
+        />
       </div>
+    </Dialog>
+  );
+}
 
-      {!isDone && (
-        <div className="mt-3 border-t border-gray-50 pt-3">
-          {!rejectMode ? (
-            <>
-              <div className="mb-3 space-y-2">
-                <input
-                  type="text"
-                  value={docUrl}
-                  onChange={(e) => setDocUrl(e.target.value)}
-                  placeholder="Document URL (optional)"
-                  className="w-full rounded-lg border border-gray-200 px-2.5 py-2 text-xs outline-none focus:border-primary-400"
-                />
-                <input
-                  type="text"
-                  value={adminNotes}
-                  onChange={(e) => setAdminNotes(e.target.value)}
-                  placeholder="Admin notes (optional)"
-                  className="w-full rounded-lg border border-gray-200 px-2.5 py-2 text-xs outline-none focus:border-primary-400"
-                />
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  className="rounded-lg bg-green-500 px-3 py-1.5 text-xs text-white transition-colors hover:bg-green-600"
-                  onClick={() => onApprove(req.id, docUrl, adminNotes)}
-                >
-                  Approve
-                </button>
-                <button
-                  className="rounded-lg border border-red-200 px-3 py-1.5 text-xs text-red-600 transition-colors hover:bg-red-50"
-                  onClick={() => setRejectMode(true)}
-                >
-                  Reject
-                </button>
-              </div>
-            </>
-          ) : (
-            <div className="space-y-2">
-              <textarea
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                placeholder="Rejection reason…"
-                className="min-h-[60px] w-full resize-none rounded-lg border border-gray-200 px-2.5 py-2 text-xs outline-none focus:border-red-400"
-              />
-              <div className="flex items-center gap-2">
-                <button
-                  className="rounded-lg bg-red-500 px-3 py-1.5 text-xs text-white transition-colors hover:bg-red-600"
-                  disabled={!reason.trim()}
-                  onClick={() => {
-                    onReject(req.id, reason.trim());
-                    setRejectMode(false);
-                  }}
-                >
-                  Confirm Reject
-                </button>
-                <button
-                  className="px-3 py-1.5 text-xs text-gray-500 hover:text-gray-700"
-                  onClick={() => setRejectMode(false)}
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
-          )}
+function RejectDialog({ request, onClose }: { request: DocumentRequest; onClose: () => void }) {
+  const qc = useQueryClient();
+  const [reason, setReason] = useState('');
+  const [tried, setTried] = useState(false);
+  const error = reason.trim() ? undefined : 'Say why, so the resident knows what to do next.';
+
+  const reject = useMutation({
+    mutationFn: () =>
+      api.patch(`/document-requests/${request.id}/reject`, { reason: reason.trim() }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['admin-document-requests'] });
+      toast.success('Turned down. The resident has been told why.');
+      onClose();
+    },
+    onError: (err: Error) => toast.error(err.message || 'Not saved. Please try again.'),
+  });
+
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      size="md"
+      title={`Turn down: ${typeLabel(request.type)}`}
+      description={`For ${residentLabel(request)}. They are sent your reason.`}
+      footer={
+        <>
+          <Button tone="ghost" onPress={onClose}>
+            Cancel
+          </Button>
+          <Button
+            tone="destructive"
+            loading={reject.isPending}
+            onPress={() => {
+              setTried(true);
+              if (!error) reject.mutate();
+            }}
+          >
+            Turn down
+          </Button>
+        </>
+      }
+    >
+      <TextField
+        label="Reason"
+        multiline
+        rows={3}
+        maxLength={500}
+        value={reason}
+        onChangeText={setReason}
+        placeholder="Dues for October are still open."
+        error={tried ? error : undefined}
+      />
+    </Dialog>
+  );
+}
+
+function RequestCard({
+  request,
+  onDeliver,
+  onReject,
+}: {
+  request: DocumentRequest;
+  onDeliver: () => void;
+  onReject: () => void;
+}) {
+  const status = docRequestStatusView(request.status);
+  const open = isOpenRequest(request.status);
+  const due = open ? neededByView(request.requiredBy) : null;
+
+  return (
+    <Card padding="md" className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge tone="neutral">{typeLabel(request.type)}</Badge>
+        <StatusChip tone={status.tone}>{status.label}</StatusChip>
+        {due ? (
+          <StatusChip tone={due.overdue ? 'danger' : 'neutral'}>{due.label}</StatusChip>
+        ) : null}
+      </div>
+      <Text>{request.purpose}</Text>
+      <Text variant="caption" tone="muted">
+        {residentLabel(request)} · asked {formatDate(request.createdAt)}
+      </Text>
+      {request.adminNotes ? (
+        <div className="rounded-control border-l-4 border-primary bg-band-subtle px-4 py-3">
+          <Text variant="label">
+            {request.status === 'REJECTED' ? 'Reason given' : 'Your note'}
+          </Text>
+          <Text className="whitespace-pre-line">{request.adminNotes}</Text>
         </div>
-      )}
-    </div>
+      ) : null}
+      {request.documentUrl ? (
+        <div>
+          <TextLink href={request.documentUrl} external>
+            <ExternalLink aria-hidden="true" className="size-4" />
+            Open the document
+          </TextLink>
+        </div>
+      ) : null}
+      {open ? (
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" onPress={onDeliver}>
+            Mark delivered
+          </Button>
+          <Button size="sm" tone="outline" onPress={onReject}>
+            Turn down
+          </Button>
+        </div>
+      ) : null}
+    </Card>
   );
 }
 
 export default function DocumentRequestsPage() {
-  const qc = useQueryClient();
-  const [filter, setFilter] = useState<FilterOption>('ALL');
+  const [filter, setFilter] = useState<Filter>('OPEN');
+  const [acting, setActing] = useState<{
+    request: DocumentRequest;
+    action: 'deliver' | 'reject';
+  } | null>(null);
 
-  const { data, isLoading, isError, refetch } = useQuery<DocumentRequest[]>({
-    queryKey: ['admin-doc-requests', filter],
-    queryFn: () =>
-      api.get<DocumentRequest[]>(
-        `/document-requests${filter !== 'ALL' ? `?status=${filter}` : ''}`,
-      ),
-  });
-
-  const { data: allData } = useQuery<DocumentRequest[]>({
-    queryKey: ['admin-doc-requests', 'ALL'],
+  // One request. The page asked for `?status=`, which the API ignores, so
+  // every filter showed every request.
+  const query = useQuery({
+    queryKey: ['admin-document-requests'],
     queryFn: () => api.get<DocumentRequest[]>('/document-requests'),
   });
-
-  const approveMutation = useMutation({
-    mutationFn: ({
-      id,
-      documentUrl,
-      adminNotes,
-    }: {
-      id: string;
-      documentUrl: string;
-      adminNotes: string;
-    }) =>
-      api.patch(`/document-requests/${id}/approve`, {
-        ...(documentUrl ? { documentUrl } : {}),
-        ...(adminNotes ? { adminNotes } : {}),
-      }),
-    onSuccess: () => {
-      toast.success('Request approved');
-      qc.invalidateQueries({ queryKey: ['admin-doc-requests'] });
-    },
-    onError: (err: Error) => toast.error(err.message),
-  });
-
-  const rejectMutation = useMutation({
-    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
-      api.patch(`/document-requests/${id}/reject`, { reason }),
-    onSuccess: () => {
-      toast.success('Request rejected');
-      qc.invalidateQueries({ queryKey: ['admin-doc-requests'] });
-    },
-    onError: (err: Error) => toast.error(err.message),
-  });
-
-  const countFor = (f: FilterOption) => {
-    if (!allData) return null;
-    if (f === 'ALL') return allData.length;
-    return allData.filter((r) => r.status === f).length;
-  };
+  const all = query.data ?? [];
+  const matches = (f: Filter) => (r: DocumentRequest) =>
+    f === 'ALL' || (f === 'OPEN' ? isOpenRequest(r.status) : r.status === f);
+  const rows = all.filter(matches(filter));
+  const filters: Filter[] = ['OPEN', ...DOC_REQUEST_STATUSES, 'ALL'];
 
   return (
-    <div className="p-6 lg:p-8">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Document Requests</h1>
-        <p className="mt-1 text-sm text-gray-500">{plural(data?.length ?? 0, 'request')}</p>
+    <div className="flex flex-col gap-5 p-5 lg:px-8 lg:py-6">
+      <PageHeader
+        title="Document requests"
+        description="Certificates residents ask the office for. They are told when you decide."
+      />
+
+      <div className="flex flex-col gap-2">
+        <Text variant="label">Show</Text>
+        <ChipGroup<Filter>
+          accessibilityLabel="Show"
+          value={[filter]}
+          onChange={(v) => setFilter(v[0] ?? 'OPEN')}
+          options={filters.map((f) => ({
+            value: f,
+            label: `${FILTER_LABEL[f] ?? docRequestStatusView(f).label} (${all.filter(matches(f)).length})`,
+          }))}
+        />
       </div>
 
-      <div className="mb-6 flex flex-wrap gap-2">
-        {FILTER_OPTIONS.map((f) => {
-          const count = countFor(f);
-          return (
-            <button
-              key={f}
-              onClick={() => setFilter(f)}
-              className={cn(
-                'flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors',
-                filter === f
-                  ? 'border-primary-500 bg-primary-500 text-white'
-                  : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300',
-              )}
-            >
-              {f === 'ALL' ? 'All' : (STATUS_META[f]?.label ?? f)}
-              {count !== null && (
-                <span
-                  className={cn(
-                    'rounded-full px-1.5 py-0.5 text-xs font-semibold',
-                    filter === f ? 'bg-white text-primary-600' : 'bg-gray-100 text-gray-600',
-                  )}
-                >
-                  {count}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="space-y-3">
-        {isLoading ? (
-          <div className="py-16 text-center text-gray-400">Loading…</div>
-        ) : isError ? (
-          <ErrorState
-            onRetry={refetch}
-            message="Document requests couldn't be loaded. Please try again."
-          />
-        ) : !data?.length ? (
-          <div className="flex flex-col items-center rounded-2xl border border-gray-200 bg-white py-16 text-center">
-            <FileText className="mb-3 h-10 w-10 text-gray-300" />
-            <p className="font-medium text-gray-500">No document requests yet</p>
-            <p className="mt-1 text-sm text-gray-400">
-              Resident requests for letters and certificates will appear here.
-            </p>
+      <AsyncState
+        state={resolveAsyncState(query, { isEmpty: () => rows.length === 0 })}
+        loading={
+          <div className="flex flex-col gap-3">
+            {[1, 2, 3].map((i) => (
+              <Skeleton key={i} height={140} />
+            ))}
           </div>
-        ) : (
-          data.map((req) => (
-            <RequestCard
-              key={req.id}
-              req={req}
-              onApprove={(id, documentUrl, adminNotes) =>
-                approveMutation.mutate({ id, documentUrl, adminNotes })
-              }
-              onReject={(id, reason) => rejectMutation.mutate({ id, reason })}
-            />
-          ))
-        )}
-      </div>
+        }
+        onRetry={() => void query.refetch()}
+        empty={{
+          icon: <FileText aria-hidden="true" />,
+          title: filter === 'OPEN' ? 'Nothing waiting on you' : 'None here',
+          body:
+            filter === 'OPEN'
+              ? 'New requests from residents appear here.'
+              : 'Choose another filter to see the rest.',
+        }}
+      >
+        <ul className="flex flex-col gap-3">
+          {rows.map((r) => (
+            <li key={r.id}>
+              <RequestCard
+                request={r}
+                onDeliver={() => setActing({ request: r, action: 'deliver' })}
+                onReject={() => setActing({ request: r, action: 'reject' })}
+              />
+            </li>
+          ))}
+        </ul>
+      </AsyncState>
+
+      {acting?.action === 'deliver' ? (
+        <DeliverDialog request={acting.request} onClose={() => setActing(null)} />
+      ) : null}
+      {acting?.action === 'reject' ? (
+        <RejectDialog request={acting.request} onClose={() => setActing(null)} />
+      ) : null}
     </div>
   );
 }

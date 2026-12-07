@@ -379,7 +379,7 @@ export default function BudgetPage() {
   });
 
   return (
-    <div className="p-6 lg:p-8">
+    <div className="p-5 lg:px-8 lg:py-6">
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-gray-900">Society Budget</h1>
         <p className="mt-1 text-sm text-gray-500">Publish and manage annual society budgets</p>

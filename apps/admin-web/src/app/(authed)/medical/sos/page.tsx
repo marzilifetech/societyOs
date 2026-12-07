@@ -78,7 +78,7 @@ export default function MedicalSosPage() {
   const average = averageResolutionMinutes(log);
 
   return (
-    <div className="flex flex-col gap-6 p-6 lg:p-8">
+    <div className="flex flex-col gap-5 p-5 lg:px-8 lg:py-6">
       {/* A responders setting goes here once /admin/sos/responders has a screen. */}
       <PageHeader title="Medical SOS log" description="Every medical alert, newest first." />
 

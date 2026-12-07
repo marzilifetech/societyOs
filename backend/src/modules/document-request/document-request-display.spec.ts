@@ -33,6 +33,7 @@ function setup() {
       }),
       findMany: jest.fn(async () => stored),
       findUnique: jest.fn(async () => stored[0]),
+      findFirst: jest.fn(async () => stored[0]),
       update: jest.fn(async ({ data }: { data: Record<string, unknown> }) => ({
         ...stored[0],
         ...data,
@@ -71,7 +72,7 @@ it('the office can reject a request, with its reason kept', async () => {
   const { service, prisma } = setup();
   await service.create('user-1', 'soc-1', { type: 'NOC' } as any);
 
-  await service.reject('d1', 'Dues pending');
+  await service.reject('d1', 'soc-1', 'Dues pending');
 
   expect(prisma.documentRequest.update).toHaveBeenCalledWith({
     where: { id: 'd1' },

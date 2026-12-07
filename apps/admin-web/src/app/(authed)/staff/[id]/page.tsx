@@ -410,7 +410,7 @@ export default function StaffDetailPage() {
 
   if (!staff) {
     return (
-      <div className="p-6 lg:p-8">
+      <div className="p-5 lg:px-8 lg:py-6">
         <button
           onClick={() => router.back()}
           className="mb-4 inline-flex items-center gap-1.5 text-sm text-primary-500 hover:text-primary-600"
@@ -428,7 +428,7 @@ export default function StaffDetailPage() {
   const age = staff.dateOfBirth ? calcAge(staff.dateOfBirth) : null;
 
   return (
-    <div className="p-6 lg:p-8">
+    <div className="p-5 lg:px-8 lg:py-6">
       {confirmDialog}
       <button
         onClick={() => router.back()}

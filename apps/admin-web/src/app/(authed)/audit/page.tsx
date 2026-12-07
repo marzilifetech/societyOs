@@ -1,14 +1,28 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
-import { ScrollText } from 'lucide-react';
-import { useState } from 'react';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { ScrollText, X } from 'lucide-react';
+import { useDeferredValue, useState } from 'react';
 
-import { ErrorState } from '@/components/ui/ErrorState';
+import { resolveAsyncState } from '@marzi/ui-core';
+import {
+  AsyncState,
+  Button,
+  DataTable,
+  DateField,
+  PageHeader,
+  Skeleton,
+  Text,
+  TextField,
+  type DataColumn,
+} from '@marzi/ui-web';
+
 import { api } from '@/lib/api';
-import { actorLabel } from '@/lib/display';
+import { auditActionLabel, auditQuery } from '@/lib/audit';
+import { formatDateTime } from '@/lib/datetime';
+import { actorLabel, humanizeEnum } from '@/lib/display';
 
-/** As GET /admin/audit-logs returns it (the AuditLog row). */
+/** As GET /admin/audit-logs returns it (the AuditLog row, with the actor's name). */
 interface AuditEntry {
   id: string;
   actorId: string | null;
@@ -29,147 +43,203 @@ interface AuditPage {
 
 const PAGE_SIZE = 50;
 
-/**
- * The backend pages with a cursor and filters by `adminId` / `entity` /
- * `action`. This page sent page/pageSize/actor/resource, which the API
- * ignored, and read fields the rows don't have — filters and paging did
- * nothing and the actor/resource/IP columns were blank.
- */
 export default function AuditLogPage() {
   // Cursors of the pages visited so far; the last one is the current page.
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
-  const [actor, setActor] = useState('');
+  const [actor, setActor] = useState<{ id: string; label: string } | null>(null);
   const [action, setAction] = useState('');
-  const [resource, setResource] = useState('');
+  const [entity, setEntity] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  // Typing stays responsive while the list catches up.
+  const deferredAction = useDeferredValue(action);
+  const deferredEntity = useDeferredValue(entity);
   const cursor = cursors[cursors.length - 1];
   const page = cursors.length;
-  const resetPaging = () => setCursors([null]);
+  const filtered = Boolean(actor || action.trim() || entity.trim() || from || to);
 
-  const { data, isLoading, isError, refetch } = useQuery<AuditPage>({
-    queryKey: ['admin-audit-logs', cursor, actor, action, resource],
-    queryFn: () => {
-      const q = new URLSearchParams({ take: String(PAGE_SIZE) });
-      if (cursor) q.set('cursor', cursor);
-      if (actor.trim()) q.set('adminId', actor.trim());
-      if (action.trim()) q.set('action', action.trim());
-      if (resource.trim()) q.set('entity', resource.trim());
-      return api.get<AuditPage>(`/admin/audit-logs?${q.toString()}`);
-    },
+  /** Any filter change starts again from the first page. */
+  const refilter =
+    <T,>(set: (v: T) => void) =>
+    (v: T) => {
+      set(v);
+      setCursors([null]);
+    };
+
+  const query = useQuery({
+    queryKey: ['admin-audit-logs', cursor, actor?.id, deferredAction, deferredEntity, from, to],
+    queryFn: () =>
+      api.get<AuditPage>(
+        `/admin/audit-logs?${auditQuery({
+          take: PAGE_SIZE,
+          cursor,
+          actorId: actor?.id,
+          action: deferredAction,
+          entity: deferredEntity,
+          from,
+          to,
+        })}`,
+      ),
+    placeholderData: keepPreviousData,
   });
+  const rows = query.data?.items ?? [];
+
+  const columns: DataColumn<AuditEntry>[] = [
+    { key: 'when', header: 'When', cell: (e) => formatDateTime(e.createdAt) },
+    {
+      key: 'who',
+      header: 'Done by',
+      cell: (e) =>
+        e.actorId && actor?.id !== e.actorId ? (
+          <Button
+            size="sm"
+            tone="ghost"
+            accessibilityLabel={`Show only what ${actorLabel(e)} did`}
+            onPress={() => refilter(setActor)({ id: e.actorId!, label: actorLabel(e) })}
+          >
+            {actorLabel(e)}
+          </Button>
+        ) : (
+          actorLabel(e)
+        ),
+    },
+    { key: 'what', header: 'What', cell: (e) => auditActionLabel(e.action) },
+    {
+      key: 'record',
+      header: 'Record',
+      cell: (e) => (
+        <div className="flex flex-col">
+          <Text>{humanizeEnum(e.entityType) || '—'}</Text>
+          {e.entityId ? (
+            <Text variant="caption" tone="muted">
+              {e.entityId}
+            </Text>
+          ) : null}
+        </div>
+      ),
+    },
+    { key: 'ip', header: 'IP address', cell: (e) => e.ipAddress ?? '—' },
+  ];
 
   return (
-    <div className="p-6 lg:p-8">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Audit Log</h1>
-        <p className="text-sm text-gray-500">
-          Immutable record of administrative actions across the system.
-        </p>
-      </div>
+    <div className="flex flex-col gap-5 p-5 lg:px-8 lg:py-6">
+      <PageHeader
+        title="Audit log"
+        description="Every change an admin or the system made. Entries cannot be edited or removed."
+      />
 
-      <div className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-3">
-        <input
-          aria-label="Filter by actor"
-          placeholder="Actor (user id)"
-          value={actor}
-          onChange={(e) => {
-            setActor(e.target.value);
-            resetPaging();
-          }}
-          className="rounded-lg border border-gray-200 px-3 py-2 text-sm"
-        />
-        <input
-          aria-label="Filter by action"
-          placeholder="Action (e.g. login, delete_user)"
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <TextField
+          label="Action contains"
           value={action}
-          onChange={(e) => {
-            setAction(e.target.value);
-            resetPaging();
-          }}
-          className="rounded-lg border border-gray-200 px-3 py-2 text-sm"
+          onChangeText={refilter(setAction)}
+          placeholder="approve"
         />
-        <input
-          aria-label="Filter by resource"
-          placeholder="Resource (e.g. resident, payment)"
-          value={resource}
-          onChange={(e) => {
-            setResource(e.target.value);
-            resetPaging();
-          }}
-          className="rounded-lg border border-gray-200 px-3 py-2 text-sm"
+        <TextField
+          label="Kind of record"
+          value={entity}
+          onChangeText={refilter(setEntity)}
+          placeholder="Resident"
+          hint="The whole name, like Resident or Staff."
+        />
+        <DateField
+          mode="date"
+          label="From"
+          value={from}
+          max={to || undefined}
+          onChangeText={refilter(setFrom)}
+        />
+        <DateField
+          mode="date"
+          label="To"
+          value={to}
+          min={from || undefined}
+          onChangeText={refilter(setTo)}
         />
       </div>
 
-      {isLoading ? (
-        <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center text-gray-400 shadow-sm">
-          Loading…
+      {actor || filtered ? (
+        <div className="flex flex-wrap items-center gap-3">
+          {actor ? (
+            <Button
+              size="sm"
+              tone="outline"
+              icon={<X />}
+              accessibilityLabel={`Stop showing only ${actor.label}`}
+              onPress={() => refilter(setActor)(null)}
+            >
+              Done by {actor.label}
+            </Button>
+          ) : null}
+          <Button
+            size="sm"
+            tone="ghost"
+            onPress={() => {
+              setActor(null);
+              setAction('');
+              setEntity('');
+              setFrom('');
+              setTo('');
+              setCursors([null]);
+            }}
+          >
+            Clear all filters
+          </Button>
         </div>
-      ) : isError ? (
-        <ErrorState onRetry={refetch} message="Audit log couldn't be loaded. Please try again." />
-      ) : !data?.items?.length ? (
-        <div className="flex flex-col items-center rounded-2xl border border-gray-200 bg-white py-16 text-center shadow-sm">
-          <ScrollText className="mb-3 h-10 w-10 text-gray-300" />
-          <p className="text-sm font-medium text-gray-700">No audit events</p>
-          <p className="mt-1 text-xs text-gray-400">
-            {actor || action || resource
-              ? 'Try clearing filters to see more results'
-              : 'Administrative actions will be recorded here'}
-          </p>
-        </div>
-      ) : (
-        <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-gray-50 text-xs uppercase text-gray-500">
-                <tr>
-                  <th className="px-4 py-3 text-left">When</th>
-                  <th className="px-4 py-3 text-left">Actor</th>
-                  <th className="px-4 py-3 text-left">Action</th>
-                  <th className="px-4 py-3 text-left">Resource</th>
-                  <th className="px-4 py-3 text-left">IP</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.items.map((e) => (
-                  <tr key={e.id} className="border-t border-gray-100 hover:bg-gray-50">
-                    <td className="whitespace-nowrap px-4 py-3 text-gray-700">
-                      {new Date(e.createdAt).toLocaleString('en-IN')}
-                    </td>
-                    <td className="px-4 py-3 font-medium text-gray-900">{actorLabel(e)}</td>
-                    <td className="px-4 py-3">
-                      <code className="rounded bg-gray-100 px-2 py-0.5 text-xs">{e.action}</code>
-                    </td>
-                    <td className="px-4 py-3 text-gray-700">
-                      {e.entityType}
-                      {e.entityId ? <span className="text-gray-400"> / {e.entityId}</span> : null}
-                    </td>
-                    <td className="px-4 py-3 font-mono text-xs text-gray-500">
-                      {e.ipAddress ?? '—'}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      ) : null}
+
+      <AsyncState
+        state={resolveAsyncState(query, { isEmpty: () => rows.length === 0 })}
+        loading={
+          <div className="flex flex-col gap-3">
+            {[1, 2, 3, 4].map((i) => (
+              <Skeleton key={i} height={48} />
+            ))}
           </div>
-        </div>
-      )}
+        }
+        onRetry={() => void query.refetch()}
+        empty={{
+          icon: <ScrollText aria-hidden="true" />,
+          title: filtered ? 'Nothing matches' : 'Nothing recorded yet',
+          body: filtered
+            ? 'Change or clear the filters to see more.'
+            : 'Changes admins make are recorded here.',
+        }}
+      >
+        <DataTable
+          caption="Audit log"
+          density="compact"
+          columns={columns}
+          rows={rows}
+          rowKey={(e) => e.id}
+        />
+      </AsyncState>
 
-      <div className="mt-4 flex items-center gap-3">
-        <button
-          disabled={page === 1}
-          onClick={() => setCursors((c) => (c.length > 1 ? c.slice(0, -1) : c))}
-          className="rounded-lg border border-gray-200 px-4 py-2 text-sm disabled:opacity-40"
+      {page > 1 || query.data?.nextCursor ? (
+        <nav
+          aria-label="Pages of the audit log"
+          className="flex items-center justify-between gap-4"
         >
-          Previous
-        </button>
-        <span className="text-sm text-gray-500">Page {page}</span>
-        <button
-          disabled={!data?.nextCursor}
-          onClick={() => data?.nextCursor && setCursors((c) => [...c, data.nextCursor])}
-          className="rounded-lg border border-gray-200 px-4 py-2 text-sm disabled:opacity-40"
-        >
-          Next
-        </button>
-      </div>
+          <Button
+            tone="outline"
+            disabled={page === 1}
+            onPress={() => setCursors((c) => (c.length > 1 ? c.slice(0, -1) : c))}
+          >
+            Newer
+          </Button>
+          <Text tone="muted">Page {page}</Text>
+          <Button
+            tone="outline"
+            disabled={!query.data?.nextCursor}
+            onPress={() => {
+              const next = query.data?.nextCursor;
+              if (next) setCursors((c) => [...c, next]);
+            }}
+          >
+            Older
+          </Button>
+        </nav>
+      ) : null}
     </div>
   );
 }

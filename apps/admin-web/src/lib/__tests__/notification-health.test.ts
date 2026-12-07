@@ -9,7 +9,11 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { summariseNotificationHealth, type NotificationHealth } from '@/lib/notification-health';
+import {
+  deliveryFacts,
+  summariseNotificationHealth,
+  type NotificationHealth,
+} from '@/lib/notification-health';
 
 const healthy: NotificationHealth = {
   providers: { fcm: 'up', apns: 'up' },
@@ -114,5 +118,52 @@ describe('summariseNotificationHealth', () => {
       last24h: { byStatus: [], topErrors: [{ error: null, count: 2 }] },
     });
     expect(s).toEqual({ warnings: [], phones: [], inAppOnly: [], outcomes: [], problems: [] });
+  });
+});
+
+describe('deliveryFacts', () => {
+  it('says the card in one line: phones, app-only people, the last day, and problems', () => {
+    expect(deliveryFacts(summariseNotificationHealth(healthy))).toEqual([
+      '62 phones get push',
+      '26 people see messages in the app only',
+      '126 notifications in the last day',
+      'No delivery problems',
+    ]);
+  });
+
+  it('uses singular nouns for one, and says so plainly when there is nothing', () => {
+    const one = summariseNotificationHealth({
+      providers: { fcm: 'up', apns: 'up' },
+      devices: [{ platform: 'ios', appType: 'resident', count: 1 }],
+      peopleWithoutPhone: [{ role: 'STAFF', count: 1 }],
+      last24h: { byStatus: [{ status: 'SENT', count: 1 }], topErrors: [] },
+    });
+    expect(deliveryFacts(one)).toEqual([
+      '1 phone gets push',
+      '1 person sees messages in the app only',
+      '1 notification in the last day',
+      'No delivery problems',
+    ]);
+
+    const none = summariseNotificationHealth({
+      providers: { fcm: 'up', apns: 'up' },
+      devices: [],
+      peopleWithoutPhone: [],
+      last24h: { byStatus: [], topErrors: [] },
+    });
+    expect(deliveryFacts(none)).toEqual([
+      'No phones registered yet',
+      'Everyone has a phone registered',
+      'Nothing sent in the last day',
+      'No delivery problems',
+    ]);
+  });
+
+  it('points to the details when push missed a phone', () => {
+    const s = summariseNotificationHealth({
+      ...healthy,
+      last24h: { ...healthy.last24h, topErrors: [{ error: 'no_device', count: 3 }] },
+    });
+    expect(deliveryFacts(s)[3]).toBe("Some didn't reach a phone — see the details");
   });
 });

@@ -113,7 +113,7 @@ export default function FlatsPage() {
   };
 
   return (
-    <div className="p-6 lg:p-8">
+    <div className="p-5 lg:px-8 lg:py-6">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Flats & Blocks</h1>

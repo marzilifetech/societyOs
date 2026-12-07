@@ -13,11 +13,11 @@ const ACTIONS = [
 /** The four things an admin most often comes here to start. Links, not buttons: they go somewhere. */
 export function QuickActions() {
   return (
-    <nav aria-label="Quick actions" className="flex flex-wrap gap-3">
+    <nav aria-label="Quick actions" className="flex flex-wrap gap-2">
       {ACTIONS.map(({ label, href, Icon }) => (
-        <Button key={href + label} asChild tone="outline">
+        <Button key={href + label} asChild tone="outline" size="sm">
           <Link href={href}>
-            <Icon aria-hidden="true" className="size-5" />
+            <Icon aria-hidden="true" className="size-4" />
             {label}
           </Link>
         </Button>
