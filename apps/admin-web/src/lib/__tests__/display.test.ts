@@ -27,6 +27,7 @@ import {
   serviceRequestStatus,
   topDishSummary,
   walletTxnStatus,
+  walletTxnType,
 } from '@/lib/display';
 
 describe('flatLabel', () => {
@@ -294,6 +295,25 @@ describe('walletTxnStatus', () => {
 
   it('an unknown state in words', () => {
     expect(walletTxnStatus('ON_HOLD').label).toBe('On hold');
+  });
+
+  it('carries a status tone, not colour classes', () => {
+    expect(walletTxnStatus('COMPLETED').tone).toBe('success');
+    expect(walletTxnStatus('PENDING').tone).toBe('warning');
+    expect(walletTxnStatus('FAILED').tone).toBe('danger');
+    expect(walletTxnStatus('ON_HOLD').tone).toBe('neutral');
+  });
+});
+
+describe('walletTxnType', () => {
+  it('names money in, money out and refunds, each with a tone', () => {
+    expect(walletTxnType('CREDIT')).toEqual({ label: 'Credit', tone: 'success' });
+    expect(walletTxnType('DEBIT')).toEqual({ label: 'Debit', tone: 'warning' });
+    expect(walletTxnType('REFUND')).toEqual({ label: 'Refund', tone: 'info' });
+  });
+
+  it('an unknown type in words', () => {
+    expect(walletTxnType('ADJUSTMENT')).toEqual({ label: 'Adjustment', tone: 'neutral' });
   });
 });
 

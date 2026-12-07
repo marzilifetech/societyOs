@@ -1,25 +1,51 @@
 'use client';
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Receipt, ChevronLeft, ChevronRight, X, AlertTriangle, Settings2 } from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ChevronLeft, ChevronRight, Receipt, Settings2 } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
+import { formatINR, resolveAsyncState } from '@marzi/ui-core';
+import {
+  AsyncState,
+  Banner,
+  Button,
+  Card,
+  ChipGroup,
+  DataTable,
+  Dialog,
+  Heading,
+  IconButton,
+  PageHeader,
+  SegmentedControl,
+  Select,
+  Skeleton,
+  Stat,
+  StatusChip,
+  Text,
+  TextField,
+  useConfirm,
+  type DataColumn,
+} from '@marzi/ui-web';
+
 import type { MaintenanceBill } from '@societyos/api-client';
 
-import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
-
-/** Society maintenance rate card (GET/PUT /admin/maintenance/rate-config). */
-type MaintenanceRate = {
-  mode: 'FLAT' | 'PER_SQFT';
-  flatRate: number;
-  ratePerSqft: number;
-  dueDay: number;
-  overrides: Record<string, number>;
-};
+import {
+  BILL_TABS,
+  billActions,
+  billSummary,
+  billView,
+  displayStatus,
+  filterBills,
+  rateLabel,
+  reminderOutcome,
+  type BillTab,
+  type MaintenanceRate,
+  type MaintenanceRemindResult,
+} from '@/lib/maintenance';
 
 /** Dry-run result (POST /admin/maintenance/bills/preview). */
 type BillPreview = {
@@ -44,19 +70,12 @@ type BillPreview = {
   }>;
   warnings: string[];
 };
+type PreviewLine = BillPreview['lines'][number];
 
 const SKIP_REASON_LABEL: Record<BillPreview['skipped'][number]['reason'], string> = {
   already_billed: 'Already billed for this period',
   no_resident: 'No resident on record',
   missing_area: 'No area on record (needed for per-sqft)',
-};
-
-type MaintenanceRemindResult = {
-  sent: boolean;
-  billId?: string;
-  reason?: string;
-  channel?: string;
-  note?: string;
 };
 
 function unwrapEnvelopeData<T>(payload: unknown): T {
@@ -73,56 +92,68 @@ function unwrapEnvelopeData<T>(payload: unknown): T {
   return payload as T;
 }
 
-const STATUS_META = {
-  PENDING: { label: 'Pending', color: 'bg-blue-100 text-blue-700' },
-  PAID: { label: 'Paid', color: 'bg-green-100 text-green-700' },
-  OVERDUE: { label: 'Overdue', color: 'bg-red-100 text-red-700' },
-  PARTIAL: { label: 'Partial', color: 'bg-amber-100 text-amber-700' },
-  WAIVED: { label: 'Waived', color: 'bg-purple-100 text-purple-700' },
-} as const;
-
 type BillWithResident = MaintenanceBill & {
   resident?: { name: string; unit?: { flatNumber: string; tower?: string } };
   paymentMethod?: string | null;
 };
 
+type NewStatus = 'PENDING' | 'PAID' | 'WAIVED';
+
+/**
+ * The rate card while it is being edited. Amounts stay text until Save, so
+ * "12." can be typed on the way to "12.5"; Save sends the same numbers the
+ * page always sent (`Number(text)`).
+ */
+type RateDraft = {
+  mode: MaintenanceRate['mode'];
+  flatRate: string;
+  ratePerSqft: string;
+  dueDay: string;
+  overrides: Record<string, number>;
+};
+
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-type StatusTab = 'ALL' | 'PENDING' | 'PAID' | 'OVERDUE' | 'WAIVED';
+const dateLabel = (iso: string | Date, withYear: boolean) =>
+  new Date(iso).toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    ...(withYear ? { year: 'numeric' as const } : {}),
+  });
+
+const tabLabel = (tab: BillTab, overdueCount: number) => {
+  if (tab === 'ALL') return 'All';
+  if (tab === 'OVERDUE') return `Overdue${overdueCount > 0 ? ` (${overdueCount})` : ''}`;
+  return billView(tab).label;
+};
 
 export default function MaintenancePage() {
   const qc = useQueryClient();
+  const [confirm, confirmDialog] = useConfirm();
   const currentDate = new Date();
   const [selectedYear, setSelectedYear] = useState(currentDate.getFullYear());
   const [selectedMonth, setSelectedMonth] = useState(currentDate.getMonth() + 1);
-  const [statusFilter, setStatusFilter] = useState<StatusTab>('ALL');
+  const [statusFilter, setStatusFilter] = useState<BillTab>('ALL');
   const [showGenerateForm, setShowGenerateForm] = useState(false);
   const [genYear, setGenYear] = useState(String(currentDate.getFullYear()));
   const [genMonth, setGenMonth] = useState(String(currentDate.getMonth() + 1));
-  const [genMessage, setGenMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(
-    null,
-  );
   const [preview, setPreview] = useState<BillPreview | null>(null);
   const [showRateForm, setShowRateForm] = useState(false);
-  const [rateDraft, setRateDraft] = useState<MaintenanceRate | null>(null);
+  const [rateDraft, setRateDraft] = useState<RateDraft | null>(null);
 
-  // Update status modal
+  // Update status dialog
   const [statusModalBill, setStatusModalBill] = useState<BillWithResident | null>(null);
-  const [newStatus, setNewStatus] = useState<'PENDING' | 'PAID' | 'WAIVED'>('PAID');
+  const [newStatus, setNewStatus] = useState<NewStatus>('PAID');
   const [paymentMethod, setPaymentMethod] = useState('');
 
-  const {
-    data: bills,
-    isLoading,
-    isError,
-    refetch,
-  } = useQuery({
+  const query = useQuery({
     queryKey: ['admin-maintenance', selectedYear, selectedMonth],
     queryFn: () =>
       api.get<BillWithResident[]>(
         `/admin/maintenance/bills?year=${selectedYear}&month=${selectedMonth}`,
       ),
   });
+  const bills = query.data;
 
   const sendReminderMutation = useMutation({
     mutationFn: async (id: string) => {
@@ -131,22 +162,9 @@ export default function MaintenancePage() {
     },
     onSuccess: (data) => {
       qc.invalidateQueries({ queryKey: ['admin-maintenance'] });
-      if (!data.sent) {
-        const detail =
-          data.note ??
-          (data.reason === 'already_paid'
-            ? 'This bill is already paid — no reminder was sent.'
-            : data.reason
-              ? `Reminder was not sent (${data.reason}).`
-              : 'Reminder could not be sent.');
-        toast.error(detail);
-        return;
-      }
-      if (data.reason === 'queued_quiet_hours') {
-        toast.success(data.note ?? 'Reminder queued; it will be delivered after quiet hours.');
-        return;
-      }
-      toast.success('Reminder sent.');
+      const outcome = reminderOutcome(data);
+      if (outcome.ok) toast.success(outcome.message);
+      else toast.error(outcome.message);
     },
     onError: (err: Error) => {
       toast.error(err?.message ?? 'Failed to send reminder.');
@@ -205,8 +223,11 @@ export default function MaintenancePage() {
 
   const generateBillsMutation = useMutation({
     mutationFn: ({ year, month }: { year: number; month: number }) =>
-      api.post('/admin/maintenance/bills/generate', { year, month }),
-    onSuccess: (data: any) => {
+      api.post<{ created?: number; totalAmount?: number | string } | undefined>(
+        '/admin/maintenance/bills/generate',
+        { year, month },
+      ),
+    onSuccess: (data) => {
       qc.invalidateQueries({ queryKey: ['admin-maintenance'] });
       toast.success(
         `Generated ${data?.created ?? 0} bill(s)${
@@ -216,7 +237,6 @@ export default function MaintenancePage() {
         }`,
       );
       setShowGenerateForm(false);
-      setGenMessage(null);
       setPreview(null);
     },
     onError: (err: Error) => {
@@ -235,7 +255,7 @@ export default function MaintenancePage() {
     previewBillsMutation.mutate({ year, month });
   }
 
-  function handleGenerate() {
+  async function handleGenerate() {
     if (!preview) {
       handlePreview();
       return;
@@ -245,13 +265,12 @@ export default function MaintenancePage() {
       return;
     }
     const total = `₹${preview.totalAmount.toLocaleString('en-IN')}`;
-    if (
-      !window.confirm(
-        `Generate ${preview.billCount} bill(s) totalling ${total} for ${preview.period}?\n\n` +
-          'This cannot be undone.',
-      )
-    )
-      return;
+    const ok = await confirm({
+      title: `Generate ${preview.billCount} bill(s) for ${preview.period}?`,
+      body: `They total ${total}. This cannot be undone.`,
+      confirmLabel: 'Generate bills',
+    });
+    if (!ok) return;
     const [y, m] = preview.period.split('-').map(Number);
     generateBillsMutation.mutate({ year: y, month: m });
   }
@@ -262,583 +281,444 @@ export default function MaintenancePage() {
     setPaymentMethod(bill.paymentMethod ?? '');
   }
 
+  function toggleRateForm() {
+    setRateDraft(
+      rateConfig
+        ? {
+            mode: rateConfig.mode,
+            flatRate: String(rateConfig.flatRate),
+            ratePerSqft: String(rateConfig.ratePerSqft),
+            dueDay: String(rateConfig.dueDay),
+            overrides: rateConfig.overrides,
+          }
+        : null,
+    );
+    setShowRateForm((v) => !v);
+  }
+
+  function saveRate(draft: RateDraft) {
+    saveRateMutation.mutate({
+      mode: draft.mode,
+      flatRate: Number(draft.flatRate),
+      ratePerSqft: Number(draft.ratePerSqft),
+      dueDay: Number(draft.dueDay),
+      overrides: draft.overrides,
+    });
+  }
+
   const now = new Date();
+  const filtered = filterBills(bills ?? [], statusFilter, now);
+  const summary = billSummary(bills ?? [], now);
 
-  const filtered = (bills ?? []).filter((b) => {
-    if (statusFilter === 'OVERDUE') {
-      return b.status === 'PENDING' && new Date(b.dueDate) < now;
-    }
-    return statusFilter === 'ALL' || b.status === statusFilter;
-  });
+  const previewColumns: DataColumn<PreviewLine>[] = [
+    { key: 'flat', header: 'Unit', cell: (l) => <Text variant="bodyStrong">{l.flat}</Text> },
+    { key: 'resident', header: 'Billed to', cell: (l) => l.residentName ?? '—' },
+    { key: 'base', header: 'Base', numeric: true, cell: (l) => formatINR(l.base) },
+    {
+      key: 'credit',
+      header: 'Credit',
+      numeric: true,
+      cell: (l) =>
+        l.travelPauseCredit ? (
+          <span className="text-tone-success-ink">{formatINR(-l.travelPauseCredit)}</span>
+        ) : (
+          '—'
+        ),
+    },
+    {
+      key: 'total',
+      header: 'Total',
+      numeric: true,
+      cell: (l) => <Text variant="bodyStrong">{formatINR(l.total)}</Text>,
+    },
+  ];
 
-  const totalAmount = bills?.reduce((sum, b) => sum + b.amount, 0) ?? 0;
-  const paidAmount =
-    bills?.filter((b) => b.status === 'PAID').reduce((sum, b) => sum + b.amount, 0) ?? 0;
-  const pendingCount = bills?.filter((b) => b.status !== 'PAID').length ?? 0;
-  const overdueCount =
-    bills?.filter((b) => b.status === 'PENDING' && new Date(b.dueDate) < now).length ?? 0;
+  const billColumns: DataColumn<BillWithResident>[] = [
+    {
+      key: 'resident',
+      header: 'Resident',
+      cell: (b) => (
+        <div className="flex flex-col">
+          <Text variant="bodyStrong">{b.resident?.name ?? '—'}</Text>
+          <Text variant="caption" tone="muted">
+            {b.resident?.unit?.flatNumber ?? '—'}
+            {b.resident?.unit?.tower ? ` / ${b.resident.unit.tower}` : ''}
+          </Text>
+        </div>
+      ),
+    },
+    {
+      key: 'amount',
+      header: 'Amount',
+      numeric: true,
+      cell: (b) => <Text variant="bodyStrong">{formatINR(b.amount)}</Text>,
+    },
+    { key: 'due', header: 'Due', cell: (b) => dateLabel(b.dueDate, true) },
+    { key: 'paid', header: 'Paid on', cell: (b) => (b.paidAt ? dateLabel(b.paidAt, false) : '—') },
+    { key: 'method', header: 'Method', cell: (b) => b.paymentMethod ?? '—' },
+    {
+      key: 'status',
+      header: 'Status',
+      cell: (b) => {
+        const view = billView(displayStatus(b, now));
+        return <StatusChip tone={view.tone}>{view.label}</StatusChip>;
+      },
+    },
+    {
+      key: 'actions',
+      header: 'Actions',
+      hideHeader: true,
+      cell: (b) => {
+        const actions = billActions(b.status);
+        const who = b.resident?.name ?? 'this resident';
+        return (
+          <div className="flex flex-wrap justify-end gap-2">
+            {actions.canUpdate ? (
+              <Button
+                size="sm"
+                tone="outline"
+                accessibilityLabel={`Update the status of ${who}'s bill`}
+                onPress={() => openStatusModal(b)}
+              >
+                Update status
+              </Button>
+            ) : null}
+            {actions.canRemind ? (
+              <Button
+                size="sm"
+                tone="ghost"
+                disabled={sendReminderMutation.isPending}
+                loading={sendReminderMutation.isPending && sendReminderMutation.variables === b.id}
+                accessibilityLabel={`Send ${who} a reminder`}
+                onPress={() => sendReminderMutation.mutate(b.id)}
+              >
+                Send reminder
+              </Button>
+            ) : null}
+          </div>
+        );
+      },
+    },
+  ];
 
-  const paidCount = bills?.filter((b) => b.status === 'PAID').length ?? 0;
-  const totalCount = bills?.length ?? 0;
-  const ratio = totalCount > 0 ? paidCount / totalCount : 0;
+  let ratioTone = 'bg-tone-danger-ink';
+  if (summary.ratio >= 0.8) ratioTone = 'bg-tone-success-ink';
+  else if (summary.ratio >= 0.5) ratioTone = 'bg-tone-warning-ink';
 
   return (
-    <div className="p-6 lg:p-8">
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900">Maintenance Dues</h1>
-        <div className="flex items-center gap-2">
-          <Link
-            href="/maintenance/reports"
-            className="rounded-xl border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50"
-          >
-            Reports
-          </Link>
-          <button
-            className="inline-flex items-center gap-1.5 rounded-xl bg-primary-500 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-600"
-            onClick={() => {
-              setShowGenerateForm(!showGenerateForm);
-              setGenMessage(null);
-            }}
-          >
-            {showGenerateForm ? (
-              <>
-                <X className="h-4 w-4" /> Cancel
-              </>
-            ) : (
-              'Generate Bills'
-            )}
-          </button>
-        </div>
-      </div>
-
-      {/* Generate Bills form */}
-      {showGenerateForm && (
-        <div className="mb-6 rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-          <h2 className="mb-4 font-semibold text-gray-900">Generate Bills</h2>
-          <div className="flex flex-wrap items-end gap-3">
-            <div>
-              <label className="mb-1 block text-xs text-gray-500">Year</label>
-              <input
-                type="number"
-                className="w-24 rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400"
-                value={genYear}
-                onChange={(e) => setGenYear(e.target.value)}
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs text-gray-500">Month (1–12)</label>
-              <input
-                type="number"
-                min={1}
-                max={12}
-                className="w-20 rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400"
-                value={genMonth}
-                onChange={(e) => setGenMonth(e.target.value)}
-              />
-            </div>
-            <button
-              className="rounded-xl border border-gray-200 px-5 py-2 text-sm font-semibold text-gray-700 transition-colors hover:border-gray-300 disabled:opacity-40"
-              disabled={previewBillsMutation.isPending}
-              onClick={handlePreview}
+    <div className="flex flex-col gap-5 p-5 lg:px-8 lg:py-6">
+      {confirmDialog}
+      <PageHeader
+        title="Maintenance dues"
+        description="Each month's bills, what has been collected, and reminders."
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <Button asChild tone="outline">
+              <Link href="/maintenance/reports">Reports</Link>
+            </Button>
+            <Button
+              tone={showGenerateForm ? 'outline' : 'primary'}
+              onPress={() => setShowGenerateForm(!showGenerateForm)}
             >
-              {previewBillsMutation.isPending ? 'Checking…' : 'Preview'}
-            </button>
-            <button
-              className="rounded-xl bg-primary-500 px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-600 disabled:opacity-40"
-              disabled={generateBillsMutation.isPending || !preview || preview.billCount === 0}
-              onClick={handleGenerate}
-              title={!preview ? 'Run a preview first' : undefined}
-            >
-              {generateBillsMutation.isPending ? 'Generating…' : 'Generate'}
-            </button>
-            <button
-              className="ml-auto inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700"
-              onClick={() => {
-                setRateDraft(rateConfig ?? null);
-                setShowRateForm((v) => !v);
-              }}
-            >
-              <Settings2 className="h-4 w-4" />
-              {rateConfig
-                ? rateConfig.mode === 'FLAT'
-                  ? `₹${rateConfig.flatRate.toLocaleString('en-IN')} / unit`
-                  : `₹${rateConfig.ratePerSqft} / sqft`
-                : 'Set rate'}
-            </button>
+              {showGenerateForm ? 'Cancel' : 'Generate bills'}
+            </Button>
           </div>
+        }
+      />
 
-          {/* Rate card. Without this, generation silently produced ₹0 bills. */}
-          {showRateForm && rateDraft && (
-            <div className="mt-4 border-t border-gray-100 pt-4">
-              <div className="flex flex-wrap items-end gap-3">
-                <div>
-                  <label className="mb-1 block text-xs text-gray-500">Charge by</label>
-                  <select
-                    className="rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400"
-                    value={rateDraft.mode}
-                    onChange={(e) =>
-                      setRateDraft({
-                        ...rateDraft,
-                        mode: e.target.value as MaintenanceRate['mode'],
-                      })
-                    }
-                  >
-                    <option value="FLAT">Flat rate per unit</option>
-                    <option value="PER_SQFT">Rate per sq ft</option>
-                  </select>
-                </div>
+      {showGenerateForm ? (
+        <Card>
+          <div className="flex flex-col gap-4">
+            <Heading level={2}>Generate bills</Heading>
+            <div className="flex flex-wrap items-end gap-3">
+              <TextField
+                className="w-28"
+                label="Year"
+                keyboardType="number-pad"
+                value={genYear}
+                onChangeText={setGenYear}
+              />
+              <TextField
+                className="w-36"
+                label="Month (1–12)"
+                keyboardType="number-pad"
+                value={genMonth}
+                onChangeText={setGenMonth}
+              />
+              <Button
+                tone="outline"
+                loading={previewBillsMutation.isPending}
+                onPress={handlePreview}
+              >
+                Preview
+              </Button>
+              <Button
+                loading={generateBillsMutation.isPending}
+                disabled={!preview || preview.billCount === 0}
+                onPress={() => void handleGenerate()}
+              >
+                Generate
+              </Button>
+              <Button
+                tone="ghost"
+                className="ml-auto"
+                icon={<Settings2 aria-hidden="true" className="h-4 w-4" />}
+                accessibilityLabel={`Maintenance rate: ${rateLabel(rateConfig)}. Change it`}
+                onPress={toggleRateForm}
+              >
+                {rateLabel(rateConfig)}
+              </Button>
+            </div>
+            {!preview ? (
+              <Text variant="caption" tone="muted">
+                Run a preview first: it shows exactly which bills will be created.
+              </Text>
+            ) : null}
+
+            {/* Rate card. Without this, generation silently produced ₹0 bills. */}
+            {showRateForm && rateDraft ? (
+              <div className="flex flex-wrap items-end gap-3 border-t border-border pt-4">
+                <Select<MaintenanceRate['mode']>
+                  label="Charge by"
+                  value={rateDraft.mode}
+                  onChange={(mode) => setRateDraft({ ...rateDraft, mode })}
+                  options={[
+                    { value: 'FLAT', label: 'Flat rate per unit' },
+                    { value: 'PER_SQFT', label: 'Rate per sq ft' },
+                  ]}
+                />
                 {rateDraft.mode === 'FLAT' ? (
-                  <div>
-                    <label className="mb-1 block text-xs text-gray-500">Amount per unit (₹)</label>
-                    <input
-                      type="number"
-                      min={0}
-                      step="0.01"
-                      className="w-32 rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400"
-                      value={rateDraft.flatRate}
-                      onChange={(e) =>
-                        setRateDraft({ ...rateDraft, flatRate: Number(e.target.value) })
-                      }
-                    />
-                  </div>
-                ) : (
-                  <div>
-                    <label className="mb-1 block text-xs text-gray-500">Rate per sq ft (₹)</label>
-                    <input
-                      type="number"
-                      min={0}
-                      step="0.01"
-                      className="w-32 rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400"
-                      value={rateDraft.ratePerSqft}
-                      onChange={(e) =>
-                        setRateDraft({ ...rateDraft, ratePerSqft: Number(e.target.value) })
-                      }
-                    />
-                  </div>
-                )}
-                <div>
-                  <label className="mb-1 block text-xs text-gray-500">Due day (1–28)</label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={28}
-                    className="w-24 rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400"
-                    value={rateDraft.dueDay}
-                    onChange={(e) => setRateDraft({ ...rateDraft, dueDay: Number(e.target.value) })}
+                  <TextField
+                    className="w-44"
+                    label="Amount per unit (₹)"
+                    keyboardType="number-pad"
+                    value={rateDraft.flatRate}
+                    onChangeText={(flatRate) => setRateDraft({ ...rateDraft, flatRate })}
                   />
-                </div>
-                <button
-                  className="rounded-xl bg-gray-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"
-                  disabled={saveRateMutation.isPending}
-                  onClick={() => saveRateMutation.mutate(rateDraft)}
-                >
-                  {saveRateMutation.isPending ? 'Saving…' : 'Save rate'}
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Dry run: exactly what will be written, before it is written. */}
-          {preview && (
-            <div className="mt-4 border-t border-gray-100 pt-4">
-              {preview.warnings.map((w) => (
-                <div
-                  key={w}
-                  className="mb-3 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800"
-                >
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span>{w}</span>
-                </div>
-              ))}
-
-              <div className="mb-3 flex flex-wrap items-center gap-6">
-                <div>
-                  <p className="text-xs text-gray-500">Bills to create</p>
-                  <p className="text-xl font-bold text-gray-900">{preview.billCount}</p>
-                </div>
-                <div>
-                  <p className="text-xs text-gray-500">Total value</p>
-                  <p className="text-xl font-bold text-gray-900">
-                    ₹{preview.totalAmount.toLocaleString('en-IN')}
-                  </p>
-                </div>
-                {preview.totalTravelPauseCredit > 0 && (
-                  <div>
-                    <p className="text-xs text-gray-500">Travel-pause credit</p>
-                    <p className="text-xl font-bold text-green-600">
-                      −₹{preview.totalTravelPauseCredit.toLocaleString('en-IN')}
-                    </p>
-                  </div>
+                ) : (
+                  <TextField
+                    className="w-44"
+                    label="Rate per sq ft (₹)"
+                    keyboardType="number-pad"
+                    value={rateDraft.ratePerSqft}
+                    onChangeText={(ratePerSqft) => setRateDraft({ ...rateDraft, ratePerSqft })}
+                  />
                 )}
-                <div>
-                  <p className="text-xs text-gray-500">Skipped</p>
-                  <p className="text-xl font-bold text-gray-500">{preview.skipped.length}</p>
-                </div>
-                <div>
-                  <p className="text-xs text-gray-500">Period</p>
-                  <p className="text-xl font-bold text-gray-900">{preview.period}</p>
-                </div>
+                <TextField
+                  className="w-36"
+                  label="Due day (1–28)"
+                  keyboardType="number-pad"
+                  value={rateDraft.dueDay}
+                  onChangeText={(dueDay) => setRateDraft({ ...rateDraft, dueDay })}
+                />
+                <Button loading={saveRateMutation.isPending} onPress={() => saveRate(rateDraft)}>
+                  Save rate
+                </Button>
               </div>
+            ) : null}
 
-              {preview.lines.length > 0 && (
-                <div className="max-h-56 overflow-y-auto rounded-xl border border-gray-100">
-                  <table className="w-full text-sm">
-                    <thead className="sticky top-0 bg-gray-50">
-                      <tr>
-                        {['Unit', 'Billed to', 'Base', 'Credit', 'Total'].map((h) => (
-                          <th
-                            key={h}
-                            className="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-500"
-                          >
-                            {h}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-50">
-                      {preview.lines.map((line) => (
-                        <tr key={line.flatId}>
-                          <td className="px-3 py-2 font-medium text-gray-900">{line.flat}</td>
-                          <td className="px-3 py-2 text-gray-600">{line.residentName ?? '—'}</td>
-                          <td className="px-3 py-2 text-gray-600">
-                            ₹{line.base.toLocaleString('en-IN')}
-                          </td>
-                          <td className="px-3 py-2 text-green-600">
-                            {line.travelPauseCredit
-                              ? `−₹${line.travelPauseCredit.toLocaleString('en-IN')}`
-                              : '—'}
-                          </td>
-                          <td className="px-3 py-2 font-semibold text-gray-900">
-                            ₹{line.total.toLocaleString('en-IN')}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+            {/* Dry run: exactly what will be written, before it is written. */}
+            {preview ? (
+              <div className="flex flex-col gap-3 border-t border-border pt-4">
+                {preview.warnings.map((w) => (
+                  <Banner key={w} tone="warning" title={w} />
+                ))}
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+                  <Stat label="Bills to create" value={preview.billCount} />
+                  <Stat label="Total value" value={formatINR(preview.totalAmount)} />
+                  {preview.totalTravelPauseCredit > 0 ? (
+                    <Stat
+                      label="Travel-pause credit"
+                      value={formatINR(-preview.totalTravelPauseCredit)}
+                    />
+                  ) : null}
+                  <Stat label="Skipped" value={preview.skipped.length} />
+                  <Stat label="Period" value={preview.period} />
                 </div>
-              )}
+                {preview.lines.length > 0 ? (
+                  <div className="max-h-72 overflow-y-auto">
+                    <DataTable
+                      caption="Bills this run will create"
+                      density="compact"
+                      columns={previewColumns}
+                      rows={preview.lines}
+                      rowKey={(l) => l.flatId}
+                    />
+                  </div>
+                ) : null}
+                {preview.skipped.length > 0 ? (
+                  <details>
+                    <summary className="cursor-pointer text-caption text-muted-foreground hover:text-foreground">
+                      {preview.skipped.length} unit(s) will be skipped — why?
+                    </summary>
+                    <ul className="mt-2 flex flex-col gap-1">
+                      {preview.skipped.map((sk) => (
+                        <li key={sk.flatId}>
+                          <Text variant="caption" tone="muted">
+                            <span className="font-semibold text-foreground">{sk.flat}</span> —{' '}
+                            {SKIP_REASON_LABEL[sk.reason]}
+                          </Text>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        </Card>
+      ) : null}
 
-              {preview.skipped.length > 0 && (
-                <details className="mt-3">
-                  <summary className="cursor-pointer text-xs text-gray-500 hover:text-gray-700">
-                    {preview.skipped.length} unit(s) will be skipped — why?
-                  </summary>
-                  <ul className="mt-2 space-y-1">
-                    {preview.skipped.map((sk) => (
-                      <li key={sk.flatId} className="text-xs text-gray-500">
-                        <span className="font-medium text-gray-700">{sk.flat}</span> —{' '}
-                        {SKIP_REASON_LABEL[sk.reason]}
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              )}
-            </div>
-          )}
-        </div>
-      )}
-
-      {genMessage && (
-        <div
-          className={cn(
-            'mb-4 rounded-xl px-4 py-3 text-sm',
-            genMessage.type === 'success'
-              ? 'border border-green-200 bg-green-50 text-green-700'
-              : 'border border-red-200 bg-red-50 text-red-700',
-          )}
-        >
-          {genMessage.text}
-        </div>
-      )}
-
-      {/* Summary cards */}
-      <div className="mb-6 grid grid-cols-4 gap-4">
-        <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-          <p className="mb-1 text-sm text-gray-500">Total Billed</p>
-          <p className="text-2xl font-bold text-gray-900">₹{totalAmount.toLocaleString('en-IN')}</p>
-        </div>
-        <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-          <p className="mb-1 text-sm text-gray-500">Collected</p>
-          <p className="text-2xl font-bold text-green-600">₹{paidAmount.toLocaleString('en-IN')}</p>
-        </div>
-        <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-          <p className="mb-1 text-sm text-gray-500">Pending Units</p>
-          <p className="text-2xl font-bold text-amber-600">{pendingCount}</p>
-        </div>
-        <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-          <p className="mb-1 text-sm text-gray-500">Overdue</p>
-          <p className="text-2xl font-bold text-red-600">{overdueCount}</p>
-        </div>
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <Stat label="Total billed" value={formatINR(summary.totalAmount)} />
+        <Stat label="Collected" value={formatINR(summary.paidAmount)} />
+        <Stat label="Pending units" value={summary.pendingCount} />
+        <Stat label="Overdue" value={summary.overdueCount} />
       </div>
 
-      {/* Collection progress */}
-      <div className="mb-4">
-        <div className="mb-1 flex justify-between text-sm text-gray-600">
-          <span>Collection Rate</span>
-          <span>
-            {paidCount}/{totalCount} paid
-          </span>
+      <div className="flex flex-col gap-1">
+        <div className="flex justify-between">
+          <Text variant="label" id="collection-rate">
+            Collection rate
+          </Text>
+          <Text variant="caption" tone="muted">
+            {summary.paidCount}/{summary.totalCount} paid
+          </Text>
         </div>
-        <div className="h-2 w-full rounded-full bg-gray-100">
+        <div
+          role="progressbar"
+          aria-labelledby="collection-rate"
+          aria-valuemin={0}
+          aria-valuemax={summary.totalCount}
+          aria-valuenow={summary.paidCount}
+          className="h-2 w-full rounded-full bg-muted"
+        >
           <div
             className={cn(
-              'h-2 rounded-full transition-all',
-              ratio >= 0.8 ? 'bg-green-500' : ratio >= 0.5 ? 'bg-amber-500' : 'bg-red-500',
+              'h-2 rounded-full transition-all motion-reduce:transition-none',
+              ratioTone,
             )}
-            style={{ width: `${ratio * 100}%` }}
+            style={{ width: `${summary.ratio * 100}%` }}
           />
         </div>
       </div>
 
-      {/* Filters */}
-      <div className="mb-6 flex flex-wrap items-center gap-4">
-        <div className="flex items-center gap-2">
-          <button
-            className="rounded-lg p-1.5 text-gray-500 hover:bg-gray-100"
-            onClick={() => setSelectedYear((y) => y - 1)}
-            aria-label="Previous year"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-          <span className="w-12 text-center text-sm font-medium text-gray-700">{selectedYear}</span>
-          <button
-            className="rounded-lg p-1.5 text-gray-500 hover:bg-gray-100"
-            onClick={() => setSelectedYear((y) => y + 1)}
-            aria-label="Next year"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </button>
-        </div>
-        <div className="flex flex-wrap gap-1">
-          {MONTHS.map((m, i) => (
-            <button
-              key={m}
-              onClick={() => setSelectedMonth(i + 1)}
-              className={cn(
-                'rounded-lg px-3 py-1 text-sm font-medium transition-colors',
-                selectedMonth === i + 1
-                  ? 'bg-primary-500 text-white'
-                  : 'border border-gray-200 bg-white text-gray-600 hover:border-gray-300',
-              )}
-            >
-              {m}
-            </button>
-          ))}
-        </div>
-        <div className="ml-auto flex flex-wrap gap-2">
-          {(['ALL', 'PENDING', 'OVERDUE', 'PAID', 'WAIVED'] as const).map((s) => (
-            <button
-              key={s}
-              onClick={() => setStatusFilter(s)}
-              className={cn(
-                'rounded-full border px-3 py-1 text-sm font-medium transition-colors',
-                statusFilter === s
-                  ? 'border-primary-500 bg-primary-500 text-white'
-                  : 'border-gray-200 bg-white text-gray-600',
-              )}
-            >
-              {s === 'ALL'
-                ? 'All'
-                : s === 'OVERDUE'
-                  ? `Overdue${overdueCount > 0 ? ` (${overdueCount})` : ''}`
-                  : ((STATUS_META as any)[s]?.label ?? s)}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-        {isLoading ? (
-          <div className="py-16 text-center text-gray-400">Loading…</div>
-        ) : isError ? (
-          <div className="p-6">
-            <ErrorState
-              onRetry={refetch}
-              message="Maintenance bills couldn't be loaded. Your data is safe — please try again."
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-1">
+            <IconButton
+              icon={<ChevronLeft />}
+              accessibilityLabel="Previous year"
+              tone="ghost"
+              onPress={() => setSelectedYear((y) => y - 1)}
+            />
+            <Text variant="bodyStrong" className="w-12 text-center">
+              {selectedYear}
+            </Text>
+            <IconButton
+              icon={<ChevronRight />}
+              accessibilityLabel="Next year"
+              tone="ghost"
+              onPress={() => setSelectedYear((y) => y + 1)}
             />
           </div>
-        ) : !filtered.length ? (
-          <div className="flex flex-col items-center py-16 text-center">
-            <Receipt className="mb-3 h-10 w-10 text-gray-300" />
-            <p className="font-medium text-gray-500">No bills for this period</p>
-            <p className="mt-1 text-sm text-gray-400">
-              Generate bills for the selected month to get started.
-            </p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-gray-50">
-                <tr>
-                  {[
-                    'Resident',
-                    'Flat',
-                    'Amount',
-                    'Due Date',
-                    'Paid On',
-                    'Method',
-                    'Status',
-                    'Actions',
-                  ].map((h) => (
-                    <th
-                      key={h}
-                      className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500"
-                    >
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-50">
-                {filtered.map((b) => {
-                  const isActuallyOverdue = b.status === 'PENDING' && new Date(b.dueDate) < now;
-                  const displayStatus = isActuallyOverdue ? 'OVERDUE' : b.status;
-                  const meta = (STATUS_META as any)[displayStatus] ?? STATUS_META.PENDING;
-                  return (
-                    <tr
-                      key={b.id}
-                      className={cn(
-                        'hover:bg-gray-50',
-                        isActuallyOverdue && 'border-l-4 border-red-400',
-                      )}
-                    >
-                      <td className="px-4 py-3 text-sm font-medium text-gray-900">
-                        {b.resident?.name ?? '—'}
-                      </td>
-                      <td className="px-4 py-3 text-sm text-gray-600">
-                        {b.resident?.unit?.flatNumber ?? '—'}
-                        {b.resident?.unit?.tower ? ` / ${b.resident.unit.tower}` : ''}
-                      </td>
-                      <td className="px-4 py-3 text-sm font-semibold text-gray-900">
-                        ₹{b.amount.toLocaleString('en-IN')}
-                      </td>
-                      <td className="px-4 py-3 text-xs text-gray-500">
-                        {new Date(b.dueDate).toLocaleDateString('en-IN', {
-                          day: 'numeric',
-                          month: 'short',
-                          year: 'numeric',
-                        })}
-                      </td>
-                      <td className="px-4 py-3 text-xs text-gray-400">
-                        {b.paidAt
-                          ? new Date(b.paidAt).toLocaleDateString('en-IN', {
-                              day: 'numeric',
-                              month: 'short',
-                            })
-                          : '—'}
-                      </td>
-                      <td className="px-4 py-3 text-xs text-gray-500">{b.paymentMethod ?? '—'}</td>
-                      <td className="px-4 py-3">
-                        <span
-                          className={cn('rounded-full px-2.5 py-1 text-xs font-medium', meta.color)}
-                        >
-                          {meta.label}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-2">
-                          {b.status !== 'PAID' && b.status !== 'WAIVED' && (
-                            <button
-                              className="rounded-lg border border-primary-200 bg-primary-50 px-2.5 py-1 text-xs font-medium text-primary-700 transition-colors hover:bg-primary-100"
-                              onClick={() => openStatusModal(b)}
-                            >
-                              Update Status
-                            </button>
-                          )}
-                          {b.status !== 'PAID' && (
-                            <button
-                              className="rounded-lg bg-gray-100 px-2.5 py-1 text-xs text-gray-700 transition-colors hover:bg-gray-200 disabled:opacity-50"
-                              disabled={sendReminderMutation.isPending}
-                              onClick={() => sendReminderMutation.mutate(b.id)}
-                            >
-                              Send Reminder
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
+          <ChipGroup<string>
+            accessibilityLabel={`Month of ${selectedYear}`}
+            value={[String(selectedMonth)]}
+            onChange={(v) => {
+              if (v[0]) setSelectedMonth(Number(v[0]));
+            }}
+            options={MONTHS.map((m, i) => ({ value: String(i + 1), label: m }))}
+          />
+        </div>
+        <SegmentedControl<BillTab>
+          accessibilityLabel="Status"
+          value={statusFilter}
+          onChange={setStatusFilter}
+          options={BILL_TABS.map((t) => ({ value: t, label: tabLabel(t, summary.overdueCount) }))}
+        />
       </div>
 
-      {/* Update Status Modal */}
-      {statusModalBill && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-          onClick={() => setStatusModalBill(null)}
-        >
-          <div
-            className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 className="mb-1 text-lg font-semibold text-gray-900">Update Bill Status</h2>
-            <p className="mb-4 text-sm text-gray-500">
-              {statusModalBill.resident?.name ?? 'Resident'} — ₹
-              {statusModalBill.amount.toLocaleString('en-IN')}
-            </p>
-            <div className="space-y-4">
-              <div>
-                <label className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-gray-500">
-                  New Status
-                </label>
-                <div className="flex gap-2">
-                  {(['PAID', 'WAIVED', 'PENDING'] as const).map((s) => (
-                    <button
-                      key={s}
-                      onClick={() => setNewStatus(s)}
-                      className={cn(
-                        'rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors',
-                        newStatus === s
-                          ? 'border-primary-500 bg-primary-500 text-white'
-                          : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300',
-                      )}
-                    >
-                      {s === 'PAID' ? 'Paid' : s === 'WAIVED' ? 'Waived' : 'Pending'}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div>
-                <label className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-gray-500">
-                  Payment Method <span className="font-normal text-gray-400">(optional)</span>
-                </label>
-                <input
-                  type="text"
-                  className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-primary-400"
-                  placeholder="e.g. Cash, UPI, Bank Transfer…"
-                  value={paymentMethod}
-                  onChange={(e) => setPaymentMethod(e.target.value)}
-                />
-              </div>
-            </div>
-            <div className="mt-6 flex justify-end gap-3">
-              <button
-                className="rounded-xl border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
-                onClick={() => setStatusModalBill(null)}
-              >
-                Cancel
-              </button>
-              <button
-                className="rounded-xl bg-primary-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-700 disabled:opacity-50"
-                disabled={updateStatusMutation.isPending}
-                onClick={() =>
-                  updateStatusMutation.mutate({
-                    id: statusModalBill.id,
-                    status: newStatus,
-                    pm: paymentMethod,
-                  })
-                }
-              >
-                {updateStatusMutation.isPending ? 'Saving…' : 'Save'}
-              </button>
-            </div>
+      <AsyncState
+        state={resolveAsyncState(query, { isEmpty: () => filtered.length === 0 })}
+        loading={
+          <div className="flex flex-col gap-3">
+            {[1, 2, 3, 4].map((i) => (
+              <Skeleton key={i} height={56} />
+            ))}
           </div>
+        }
+        onRetry={() => void query.refetch()}
+        empty={{
+          icon: <Receipt aria-hidden="true" />,
+          title: statusFilter === 'ALL' ? 'No bills for this period' : 'None with this status',
+          body:
+            statusFilter === 'ALL'
+              ? 'Generate bills for the selected month to get started.'
+              : 'Choose another status to see the rest.',
+        }}
+      >
+        <DataTable
+          caption={`Maintenance bills, ${MONTHS[selectedMonth - 1]} ${selectedYear}`}
+          density="compact"
+          columns={billColumns}
+          rows={filtered}
+          rowKey={(b) => b.id}
+        />
+      </AsyncState>
+
+      <Dialog
+        open={statusModalBill !== null}
+        onClose={() => setStatusModalBill(null)}
+        title="Update bill status"
+        description={
+          statusModalBill
+            ? `${statusModalBill.resident?.name ?? 'Resident'} — ${formatINR(statusModalBill.amount)}`
+            : undefined
+        }
+        footer={
+          <div className="flex justify-end gap-3">
+            <Button tone="outline" onPress={() => setStatusModalBill(null)}>
+              Cancel
+            </Button>
+            <Button
+              loading={updateStatusMutation.isPending}
+              onPress={() =>
+                statusModalBill &&
+                updateStatusMutation.mutate({
+                  id: statusModalBill.id,
+                  status: newStatus,
+                  pm: paymentMethod,
+                })
+              }
+            >
+              Save
+            </Button>
+          </div>
+        }
+      >
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-2">
+            <Text variant="label">New status</Text>
+            <SegmentedControl<NewStatus>
+              accessibilityLabel="New status"
+              value={newStatus}
+              onChange={setNewStatus}
+              options={[
+                { value: 'PAID', label: 'Paid' },
+                { value: 'WAIVED', label: 'Waived' },
+                { value: 'PENDING', label: 'Pending' },
+              ]}
+            />
+          </div>
+          <TextField
+            label="Payment method (optional)"
+            placeholder="e.g. Cash, UPI, Bank Transfer…"
+            value={paymentMethod}
+            onChangeText={setPaymentMethod}
+          />
         </div>
-      )}
+      </Dialog>
     </div>
   );
 }

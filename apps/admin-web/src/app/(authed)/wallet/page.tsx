@@ -1,14 +1,26 @@
 'use client';
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Wallet, X, Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Plus, Wallet } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 
-import { ErrorState } from '@/components/ui/ErrorState';
+import { formatINR, resolveAsyncState } from '@marzi/ui-core';
+import {
+  AsyncState,
+  Button,
+  DataTable,
+  Dialog,
+  PageHeader,
+  Skeleton,
+  StatusChip,
+  Text,
+  TextField,
+  type DataColumn,
+} from '@marzi/ui-web';
+
 import { api } from '@/lib/api';
-import { cn } from '@/lib/cn';
-import { flatLabel, walletTxnStatus } from '@/lib/display';
+import { flatLabel, walletTxnStatus, walletTxnType } from '@/lib/display';
 
 type WalletTxn = {
   id: string;
@@ -22,12 +34,6 @@ type WalletTxn = {
   resident?: { user?: { name?: string }; flat?: { block?: string | null; number?: string | null } };
 };
 
-const TYPE_META: Record<string, { label: string; color: string }> = {
-  CREDIT: { label: 'Credit', color: 'bg-green-100 text-green-700' },
-  DEBIT: { label: 'Debit', color: 'bg-amber-100 text-amber-700' },
-  REFUND: { label: 'Refund', color: 'bg-teal-100 text-teal-700' },
-};
-
 type ResidentOption = {
   id: string;
   name: string;
@@ -36,7 +42,9 @@ type ResidentOption = {
   walletBalance: number;
 };
 
-function RefundModal({
+const REFUND_FORM = 'refund-form';
+
+function RefundDialog({
   onClose,
   onSuccess,
 }: {
@@ -46,6 +54,7 @@ function RefundModal({
   const [residentId, setResidentId] = useState('');
   const [residentQuery, setResidentQuery] = useState('');
   const [amount, setAmount] = useState('');
+  const [amountError, setAmountError] = useState<string | undefined>();
   const [reason, setReason] = useState('');
   const [reference, setReference] = useState('');
 
@@ -83,125 +92,117 @@ function RefundModal({
     },
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
+    // The browser checked this when the field was a number input (min 1).
+    if (amount && !(parseFloat(amount) >= 1)) {
+      setAmountError('Enter an amount of at least ₹1.');
+      return;
+    }
     if (!residentId.trim() || !amount || !reason.trim()) return;
     refundMutation.mutate();
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-      <div className="mx-4 w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 shadow-xl">
-        <div className="mb-5 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-gray-900">Issue Refund</h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
-            <X className="h-5 w-5" />
-          </button>
+    <Dialog
+      open
+      onClose={onClose}
+      title="Issue a refund"
+      description="The amount goes back to the resident's wallet."
+      footer={
+        <div className="flex justify-end gap-3">
+          <Button tone="outline" onPress={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" form={REFUND_FORM} loading={refundMutation.isPending}>
+            Submit refund
+          </Button>
+        </div>
+      }
+    >
+      <form id={REFUND_FORM} onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <div className="flex flex-col gap-2">
+          <TextField
+            label="Resident"
+            value={residentQuery}
+            onChangeText={(text) => {
+              setResidentQuery(text);
+              setResidentId('');
+            }}
+            placeholder="Search by name, phone or flat…"
+            hint={
+              selected
+                ? `${selected.flat ? `${selected.flat} · ` : ''}Wallet balance ${formatINR(selected.walletBalance)}`
+                : undefined
+            }
+          />
+          {!selected ? (
+            <div
+              aria-label="Matching residents"
+              role="group"
+              className="flex max-h-48 flex-col divide-y divide-border overflow-y-auto rounded-control border border-border"
+            >
+              {searching ? (
+                <Text variant="caption" tone="muted" className="px-3 py-2">
+                  Searching…
+                </Text>
+              ) : null}
+              {!searching && residents.length === 0 ? (
+                <Text variant="caption" tone="muted" className="px-3 py-2">
+                  No matching resident.
+                </Text>
+              ) : null}
+              {residents.map((r) => (
+                <button
+                  type="button"
+                  key={r.id}
+                  onClick={() => {
+                    setResidentId(r.id);
+                    setResidentQuery(r.name);
+                  }}
+                  className="flex min-h-12 items-baseline gap-2 px-3 py-2 text-left hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
+                >
+                  <Text as="span" variant="body">
+                    {r.name}
+                  </Text>
+                  <Text as="span" variant="caption" tone="muted">
+                    {[r.flat, r.phone].filter(Boolean).join(' · ')}
+                  </Text>
+                </button>
+              ))}
+            </div>
+          ) : null}
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="mb-1 block text-xs font-medium text-gray-600">Resident</label>
-            <input
-              type="text"
-              value={residentQuery}
-              onChange={(e) => {
-                setResidentQuery(e.target.value);
-                setResidentId('');
-              }}
-              placeholder="Search by name, phone or flat…"
-              className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none transition-colors focus:border-primary-400"
-            />
-            {!selected && (
-              <div className="mt-1 max-h-40 divide-y divide-gray-50 overflow-y-auto rounded-xl border border-gray-100">
-                {searching && <p className="px-3 py-2 text-xs text-gray-400">Searching…</p>}
-                {!searching && residents.length === 0 && (
-                  <p className="px-3 py-2 text-xs text-gray-400">No matching resident.</p>
-                )}
-                {residents.map((r) => (
-                  <button
-                    type="button"
-                    key={r.id}
-                    onClick={() => {
-                      setResidentId(r.id);
-                      setResidentQuery(r.name);
-                    }}
-                    className="w-full px-3 py-2 text-left hover:bg-gray-50"
-                  >
-                    <span className="text-sm text-gray-900">{r.name}</span>
-                    <span className="ml-2 text-xs text-gray-400">
-                      {[r.flat, r.phone].filter(Boolean).join(' · ')}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
-            {selected && (
-              <p className="mt-1 text-xs text-gray-500">
-                {selected.flat ? `${selected.flat} · ` : ''}Wallet balance ₹
-                {selected.walletBalance.toLocaleString('en-IN')}
-              </p>
-            )}
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-medium text-gray-600">Amount (₹)</label>
-            <input
-              type="number"
-              min="1"
-              step="0.01"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              required
-              placeholder="0.00"
-              className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none transition-colors focus:border-primary-400"
-            />
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-medium text-gray-600">Reason</label>
-            <textarea
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              required
-              placeholder="Reason for refund…"
-              rows={3}
-              className="w-full resize-none rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none transition-colors focus:border-primary-400"
-            />
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-medium text-gray-600">
-              Reference <span className="font-normal text-gray-400">(optional)</span>
-            </label>
-            <input
-              type="text"
-              value={reference}
-              onChange={(e) => setReference(e.target.value)}
-              placeholder="e.g. txn_xyz"
-              className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none transition-colors focus:border-primary-400"
-            />
-          </div>
-
-          <div className="flex gap-3 pt-1">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 rounded-xl border border-gray-200 px-4 py-2 text-sm text-gray-600 transition-colors hover:bg-gray-50"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={refundMutation.isPending}
-              className="flex-1 rounded-xl bg-primary-500 px-4 py-2 text-sm text-white transition-colors hover:bg-primary-600 disabled:opacity-50"
-            >
-              {refundMutation.isPending ? 'Processing…' : 'Submit Refund'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <TextField
+          label="Amount (₹)"
+          keyboardType="number-pad"
+          value={amount}
+          onChangeText={(text) => {
+            setAmount(text);
+            setAmountError(undefined);
+          }}
+          required
+          placeholder="0.00"
+          error={amountError}
+        />
+        <TextField
+          label="Reason"
+          multiline
+          rows={3}
+          value={reason}
+          onChangeText={setReason}
+          required
+          placeholder="Reason for refund…"
+        />
+        <TextField
+          label="Reference (optional)"
+          value={reference}
+          onChangeText={setReference}
+          placeholder="e.g. txn_xyz"
+        />
+      </form>
+    </Dialog>
   );
 }
 
@@ -209,15 +210,11 @@ export default function WalletPage() {
   const qc = useQueryClient();
   const [showRefund, setShowRefund] = useState(false);
 
-  const {
-    data: transactions,
-    isLoading,
-    isError,
-    refetch,
-  } = useQuery({
+  const query = useQuery({
     queryKey: ['admin-wallet-activity'],
     queryFn: () => api.get<WalletTxn[]>('/admin/wallet/activity'),
   });
+  const transactions = query.data ?? [];
 
   const handleRefundSuccess = (amount: number) => {
     toast.success(`Refund of ₹${amount.toLocaleString('en-IN')} has been processed.`);
@@ -225,130 +222,105 @@ export default function WalletPage() {
     setShowRefund(false);
   };
 
-  return (
-    <div className="p-6 lg:p-8">
-      <div className="mb-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">Wallet Activity</h1>
-            <p className="mt-1 text-sm text-gray-500">Society wallet transactions and refunds</p>
-          </div>
-          <button
-            onClick={() => setShowRefund(true)}
-            className="inline-flex items-center gap-2 rounded-xl bg-primary-500 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-600"
-          >
-            <Plus className="h-5 w-5" />
-            Issue Refund
-          </button>
+  const columns: DataColumn<WalletTxn>[] = [
+    {
+      key: 'resident',
+      header: 'Resident',
+      cell: (t) => (
+        <div className="flex flex-col">
+          <Text variant="bodyStrong">{t.resident?.user?.name ?? '—'}</Text>
+          <Text variant="caption" tone="muted">
+            {flatLabel(t.resident?.flat)}
+          </Text>
         </div>
-      </div>
+      ),
+    },
+    {
+      key: 'type',
+      header: 'Type',
+      cell: (t) => {
+        const view = walletTxnType(t.type);
+        return <StatusChip tone={view.tone}>{view.label}</StatusChip>;
+      },
+    },
+    {
+      key: 'amount',
+      header: 'Amount',
+      numeric: true,
+      cell: (t) => <Text variant="bodyStrong">{formatINR(Number(t.amount))}</Text>,
+    },
+    {
+      key: 'description',
+      header: 'Description',
+      cell: (t) => <span className="block max-w-xs truncate">{t.description ?? '—'}</span>,
+    },
+    { key: 'reference', header: 'Reference', cell: (t) => t.reference ?? '—' },
+    {
+      key: 'status',
+      header: 'Status',
+      cell: (t) => {
+        const view = walletTxnStatus(t.status);
+        return <StatusChip tone={view.tone}>{view.label}</StatusChip>;
+      },
+    },
+    {
+      key: 'date',
+      header: 'Date',
+      cell: (t) =>
+        new Date(t.createdAt).toLocaleDateString('en-IN', {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+        }),
+    },
+  ];
 
-      <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-        {isLoading ? (
-          <div className="py-16 text-center text-gray-400">Loading…</div>
-        ) : isError ? (
-          <ErrorState
-            onRetry={refetch}
-            message="Wallet activity couldn't be loaded. Your data is safe — please try again."
-          />
-        ) : !transactions?.length ? (
-          <div className="flex flex-col items-center py-16 text-center">
-            <Wallet className="mb-3 h-10 w-10 text-gray-300" />
-            <p className="text-sm font-medium text-gray-700">No wallet activity yet</p>
-            <p className="mb-4 mt-1 text-xs text-gray-400">Refunds and credits will appear here</p>
-            <button
-              onClick={() => setShowRefund(true)}
-              className="inline-flex items-center gap-2 rounded-xl bg-primary-500 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-600"
-            >
-              <Plus className="h-4 w-4" />
-              Issue Refund
-            </button>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-gray-50">
-                <tr>
-                  {[
-                    'Resident',
-                    'Flat',
-                    'Type',
-                    'Amount',
-                    'Description',
-                    'Reference',
-                    'Status',
-                    'Date',
-                  ].map((h) => (
-                    <th
-                      key={h}
-                      className="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500"
-                    >
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-50">
-                {transactions.map((txn) => {
-                  const typeMeta = TYPE_META[txn.type] ?? {
-                    label: txn.type,
-                    color: 'bg-gray-100 text-gray-600',
-                  };
-                  const statusMeta = walletTxnStatus(txn.status);
-                  return (
-                    <tr key={txn.id} className="hover:bg-gray-50">
-                      <td className="px-4 py-3 text-sm font-medium text-gray-900">
-                        {txn.resident?.user?.name ?? '—'}
-                      </td>
-                      <td className="px-4 py-3 text-sm text-gray-600">
-                        {flatLabel(txn.resident?.flat)}
-                      </td>
-                      <td className="px-4 py-3">
-                        <span
-                          className={cn(
-                            'rounded-full px-2.5 py-1 text-xs font-medium',
-                            typeMeta.color,
-                          )}
-                        >
-                          {typeMeta.label}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-sm font-medium text-gray-900">
-                        ₹{Number(txn.amount).toLocaleString('en-IN')}
-                      </td>
-                      <td className="max-w-xs truncate px-4 py-3 text-sm text-gray-600">
-                        {txn.description ?? '—'}
-                      </td>
-                      <td className="px-4 py-3 text-sm text-gray-400">{txn.reference ?? '—'}</td>
-                      <td className="px-4 py-3">
-                        <span
-                          className={cn(
-                            'rounded-full px-2.5 py-1 text-xs font-medium',
-                            statusMeta.color,
-                          )}
-                        >
-                          {statusMeta.label}
-                        </span>
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-sm text-gray-400">
-                        {new Date(txn.createdAt).toLocaleDateString('en-IN', {
-                          day: 'numeric',
-                          month: 'short',
-                          year: 'numeric',
-                        })}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+  const issueRefund = (
+    <Button
+      icon={<Plus aria-hidden="true" className="h-4 w-4" />}
+      onPress={() => setShowRefund(true)}
+    >
+      Issue refund
+    </Button>
+  );
 
-      {showRefund && (
-        <RefundModal onClose={() => setShowRefund(false)} onSuccess={handleRefundSuccess} />
-      )}
+  return (
+    <div className="flex flex-col gap-5 p-5 lg:px-8 lg:py-6">
+      <PageHeader
+        title="Wallet activity"
+        description="Society wallet transactions and refunds."
+        actions={issueRefund}
+      />
+
+      <AsyncState
+        state={resolveAsyncState(query, { isEmpty: () => transactions.length === 0 })}
+        loading={
+          <div className="flex flex-col gap-3">
+            {[1, 2, 3, 4].map((i) => (
+              <Skeleton key={i} height={56} />
+            ))}
+          </div>
+        }
+        onRetry={() => void query.refetch()}
+        empty={{
+          icon: <Wallet aria-hidden="true" />,
+          title: 'No wallet activity yet',
+          body: 'Refunds and credits will appear here.',
+          action: { label: 'Issue refund', onPress: () => setShowRefund(true) },
+        }}
+      >
+        <DataTable
+          caption="Wallet transactions"
+          density="compact"
+          columns={columns}
+          rows={transactions}
+          rowKey={(t) => t.id}
+        />
+      </AsyncState>
+
+      {showRefund ? (
+        <RefundDialog onClose={() => setShowRefund(false)} onSuccess={handleRefundSuccess} />
+      ) : null}
     </div>
   );
 }
