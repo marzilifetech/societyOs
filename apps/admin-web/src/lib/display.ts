@@ -248,3 +248,13 @@ export function onIstDay(iso: string | null | undefined, day: string): boolean {
   if (Number.isNaN(date.getTime())) return false;
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(date) === day;
 }
+
+/** "45 min", "1 h", "2 h 5 min"; "—" when unknown. */
+export function durationLabel(minutes: number | null | undefined): string {
+  if (minutes == null || !Number.isFinite(minutes)) return '—';
+  const m = Math.max(0, Math.round(minutes));
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60);
+  const rest = m % 60;
+  return rest ? `${h} h ${rest} min` : `${h} h`;
+}

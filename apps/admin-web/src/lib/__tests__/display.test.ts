@@ -10,6 +10,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  durationLabel,
   actorLabel,
   dateRange,
   dayLabel,
@@ -319,5 +320,15 @@ describe('onIstDay', () => {
 
   it('an unreadable date matches no day', () => {
     expect(onIstDay('soon', '2026-12-05')).toBe(false);
+  });
+});
+
+describe('durationLabel', () => {
+  // A patrol round or a parked guest: minutes past 60 read as hours.
+  it('reads minutes, then hours and minutes', () => {
+    expect(durationLabel(null)).toBe('—');
+    expect(durationLabel(45)).toBe('45 min');
+    expect(durationLabel(60)).toBe('1 h');
+    expect(durationLabel(125)).toBe('2 h 5 min');
   });
 });

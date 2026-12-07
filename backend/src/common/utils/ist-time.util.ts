@@ -83,3 +83,24 @@ export function formatIstLongDate(value: Date | string): string {
     timeZone: SOCIETY_TIME_ZONE,
   });
 }
+
+/** India has had no daylight saving since 1945, so the offset is fixed. */
+const IST_OFFSET_MS = (5 * 60 + 30) * 60 * 1000;
+
+/**
+ * A `YYYY-MM-DD` calendar day in IST as a UTC range for a Prisma filter:
+ * `{ gte: midnight, lt: next midnight }`. `setHours()` on the server's clock
+ * (UTC) put everything before 05:30 IST on the day before. Null for anything
+ * that is not a real calendar day.
+ */
+export function istDayBounds(day: string): { gte: Date; lt: Date } | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
+  if (!match) return null;
+  const [, y, m, d] = match.map(Number);
+  const utcMidnight = Date.UTC(y, m - 1, d);
+  const check = new Date(utcMidnight);
+  if (check.getUTCFullYear() !== y || check.getUTCMonth() !== m - 1 || check.getUTCDate() !== d)
+    return null;
+  const start = utcMidnight - IST_OFFSET_MS;
+  return { gte: new Date(start), lt: new Date(start + 24 * 60 * 60 * 1000) };
+}

@@ -1,28 +1,46 @@
 'use client';
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Car, Plus } from 'lucide-react';
-import { useEffect, useState, useId } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 
-import { Dialog } from '@marzi/ui-web';
+import { resolveAsyncState } from '@marzi/ui-core';
+import {
+  AsyncState,
+  Button,
+  Card,
+  ChipGroup,
+  DataTable,
+  Dialog,
+  Heading,
+  PageHeader,
+  Skeleton,
+  Stat,
+  StatusChip,
+  Text,
+  TextField,
+  type DataColumn,
+} from '@marzi/ui-web';
 
-import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
-import { cn } from '@/lib/cn';
-import { flatLabel, personName } from '@/lib/display';
-
-type SlotType = 'CAR' | 'BIKE' | 'EV' | 'VISITOR' | 'HANDICAPPED';
-type SlotStatus = 'AVAILABLE' | 'OCCUPIED';
+import { durationLabel, flatLabel, personName } from '@/lib/display';
+import {
+  filterSlots,
+  guestErrors,
+  SLOT_TYPES,
+  slotTypeLabel,
+  type SlotStateFilter,
+  type SlotTypeFilter,
+} from '@/lib/parking';
 
 interface ParkingSlot {
   id: string;
   slotNumber: string;
-  type: SlotType;
+  type: string;
   isOccupied: boolean;
   // As GET /parking/slots returns it: the allotted resident, and their active
-  // vehicles' plates (joined). It used to be read as `resident`, which the
-  // API never sent.
+  // vehicles' plates (joined).
   vehicleNo?: string | null;
   assignedResident?: {
     id: string;
@@ -31,457 +49,305 @@ interface ParkingSlot {
   } | null;
 }
 
+/** Visitor bays only. */
 interface ParkingAvailability {
   total: number;
   occupied: number;
   available: number;
 }
 
-const TYPE_COLORS: Record<string, string> = {
-  CAR: 'bg-blue-100 text-blue-700',
-  BIKE: 'bg-green-100 text-green-700',
-  EV: 'bg-emerald-100 text-emerald-700',
-  VISITOR: 'bg-purple-100 text-purple-700',
-  HANDICAPPED: 'bg-amber-100 text-amber-700',
-};
+interface GuestVehicle {
+  id: string;
+  vehiclePlate: string;
+  visitorName: string | null;
+  flatLabel: string | null;
+  slot: { slotNumber: string } | null;
+  entryAt: string;
+  durationMinutes: number;
+}
+
+const GUEST_KEYS = [['parking-slots'], ['parking-availability'], ['parking-guest-log']];
 
 /**
- * Guest vehicles currently on site.
- *
- * Logging a guest previously wrote nothing anyone could see: the button posted
- * to a resident-only endpoint and there was no list. Occupancy now has a
- * lifecycle, so the gate can also mark a vehicle as departed and free the bay.
+ * Guest vehicles on site. Logging a guest used to write nothing anyone could
+ * see; occupancy has a lifecycle, so the gate can mark one departed and free
+ * the bay.
  */
-function GuestParkingLog() {
+function GuestsOnSite() {
   const qc = useQueryClient();
-  const { data: guests = [], isLoading } = useQuery({
+  const { data: guests = [] } = useQuery({
     queryKey: ['parking-guest-log'],
-    queryFn: () =>
-      api.get<
-        Array<{
-          id: string;
-          vehiclePlate: string;
-          visitorName: string | null;
-          flatLabel: string | null;
-          slot: { slotNumber: string } | null;
-          entryAt: string;
-          durationMinutes: number;
-        }>
-      >('/parking/admin/guest?active=true'),
+    queryFn: () => api.get<GuestVehicle[]>('/parking/admin/guest?active=true'),
     refetchInterval: 60_000,
   });
 
-  const exitMutation = useMutation({
+  const depart = useMutation({
     mutationFn: (id: string) => api.patch(`/parking/admin/guest/${id}/exit`, {}),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['parking-guest-log'] });
-      qc.invalidateQueries({ queryKey: ['parking-slots'] });
-      qc.invalidateQueries({ queryKey: ['parking-availability'] });
-      toast.success('Marked as departed. The bay is free again.');
+      for (const queryKey of GUEST_KEYS) void qc.invalidateQueries({ queryKey });
+      toast.success('Marked as gone. The bay is free again.');
     },
-    onError: (err: Error) => toast.error(err.message ?? 'Could not update the entry.'),
+    onError: (err: Error) => toast.error(err.message || 'Not saved. Please try again.'),
   });
 
-  if (isLoading || guests.length === 0) return null;
+  if (!guests.length) return null;
+
+  const columns: DataColumn<GuestVehicle>[] = [
+    { key: 'plate', header: 'Vehicle', cell: (g) => g.vehiclePlate },
+    { key: 'visitor', header: 'Visitor', cell: (g) => g.visitorName ?? '—' },
+    { key: 'flat', header: 'Visiting', cell: (g) => g.flatLabel ?? '—' },
+    { key: 'bay', header: 'Bay', cell: (g) => g.slot?.slotNumber ?? 'None free' },
+    { key: 'for', header: 'Parked for', cell: (g) => durationLabel(g.durationMinutes) },
+    {
+      key: 'action',
+      header: 'Actions',
+      hideHeader: true,
+      cell: (g) => (
+        <Button
+          size="sm"
+          tone="outline"
+          loading={depart.isPending && depart.variables === g.id}
+          disabled={depart.isPending}
+          accessibilityLabel={`Mark ${g.vehiclePlate} as gone`}
+          onPress={() => depart.mutate(g.id)}
+        >
+          Mark as gone
+        </Button>
+      ),
+    },
+  ];
 
   return (
-    <div className="mb-6 overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
-      <div className="flex items-center justify-between border-b border-gray-50 px-5 py-4">
-        <h2 className="font-semibold text-gray-900">Guest vehicles on site</h2>
-        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-700">
-          {guests.length}
-        </span>
-      </div>
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="bg-gray-50">
-            <tr>
-              {['Vehicle', 'Visitor', 'Visiting', 'Bay', 'Parked for', ''].map((h, i) => (
-                <th
-                  key={i}
-                  className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500"
-                >
-                  {h}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-50">
-            {guests.map((g) => (
-              <tr key={g.id} className="hover:bg-gray-50">
-                <td className="px-5 py-3 font-medium text-gray-900">{g.vehiclePlate}</td>
-                <td className="px-5 py-3 text-gray-600">{g.visitorName ?? '—'}</td>
-                <td className="px-5 py-3 text-gray-600">{g.flatLabel ?? '—'}</td>
-                <td className="px-5 py-3 text-gray-600">{g.slot?.slotNumber ?? 'Unassigned'}</td>
-                <td className="px-5 py-3 text-gray-500">
-                  {g.durationMinutes >= 60
-                    ? `${Math.floor(g.durationMinutes / 60)}h ${g.durationMinutes % 60}m`
-                    : `${g.durationMinutes}m`}
-                </td>
-                <td className="px-5 py-3">
-                  <button
-                    onClick={() => exitMutation.mutate(g.id)}
-                    disabled={exitMutation.isPending}
-                    className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs text-gray-700 transition-colors hover:border-gray-300 disabled:opacity-50"
-                  >
-                    Mark departed
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
+    <Card padding="md" className="flex flex-col gap-4">
+      <Heading level={2}>Guest vehicles on site ({guests.length})</Heading>
+      <DataTable
+        caption="Guest vehicles on site"
+        density="compact"
+        columns={columns}
+        rows={guests}
+        rowKey={(g) => g.id}
+      />
+    </Card>
   );
 }
 
-function GuestParkingModal({ onClose }: { onClose: () => void }) {
-  // Ties each label to its field, so a screen reader names it.
-  const fieldId = useId();
+function LogGuestDialog({ onClose }: { onClose: () => void }) {
   const qc = useQueryClient();
   const [form, setForm] = useState({ vehiclePlate: '', visitorName: '', flatLabel: '', notes: '' });
-  const [error, setError] = useState('');
+  const [tried, setTried] = useState(false);
+  const set = (key: keyof typeof form, value: string) => setForm((f) => ({ ...f, [key]: value }));
+  const errors = guestErrors(form);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
-  const mutation = useMutation({
-    // POST /parking/guest is @Roles(RESIDENT) and resolves a Resident profile
-    // from the caller, so it 403'd for every admin — the "Log guest parking is
-    // not functional" report. `/parking/admin/guest` is the gate-side endpoint.
-    mutationFn: (data: typeof form) =>
-      api.post<{ slotAssigned: boolean; slot: { slotNumber: string } | null }>(
-        '/parking/admin/guest',
-        {
-          vehiclePlate: data.vehiclePlate.trim(),
-          visitorName: data.visitorName.trim() || undefined,
-          flatLabel: data.flatLabel.trim() || undefined,
-          notes: data.notes.trim() || undefined,
-        },
-      ),
+  const log = useMutation({
+    // `/parking/admin/guest` is the gate-side endpoint; `/parking/guest` is
+    // resident-only and 403'd for every admin.
+    mutationFn: () =>
+      api.post<{ slot: { slotNumber: string } | null }>('/parking/admin/guest', {
+        vehiclePlate: form.vehiclePlate.trim(),
+        visitorName: form.visitorName.trim() || undefined,
+        flatLabel: form.flatLabel.trim() || undefined,
+        notes: form.notes.trim() || undefined,
+      }),
     onSuccess: (res) => {
-      qc.invalidateQueries({ queryKey: ['parking-slots'] });
-      qc.invalidateQueries({ queryKey: ['parking-availability'] });
-      qc.invalidateQueries({ queryKey: ['parking-guest-log'] });
+      for (const queryKey of GUEST_KEYS) void qc.invalidateQueries({ queryKey });
       toast.success(
         res?.slot?.slotNumber
-          ? `Guest parking logged — bay ${res.slot.slotNumber}.`
-          : 'Guest parking logged. No visitor bay was free, so none was assigned.',
+          ? `Logged. Park in bay ${res.slot.slotNumber}.`
+          : 'Logged. No visitor bay was free, so none was given.',
       );
       onClose();
     },
-    onError: (err: Error) => {
-      setError(err.message ?? 'Failed to log guest parking');
-    },
+    onError: (err: Error) => toast.error(err.message || 'Not logged. Please try again.'),
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!form.vehiclePlate.trim()) {
-      setError('Vehicle plate is required');
-      return;
-    }
-    setError('');
-    mutation.mutate(form);
-  };
-
   return (
-    <Dialog open onClose={onClose} title="Log Guest Parking">
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label
-            htmlFor={`${fieldId}-vehicle-plate`}
-            className="mb-1 block text-xs font-medium text-gray-700"
-          >
-            Vehicle Plate *
-          </label>
-          <input
-            id={`${fieldId}-vehicle-plate`}
-            type="text"
-            placeholder="e.g. MH01AB1234"
-            value={form.vehiclePlate}
-            onChange={(e) => setForm((f) => ({ ...f, vehiclePlate: e.target.value.toUpperCase() }))}
-            className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-primary-400"
-          />
-        </div>
-        <div>
-          <label
-            htmlFor={`${fieldId}-visitor-name`}
-            className="mb-1 block text-xs font-medium text-gray-700"
-          >
-            Visitor Name
-          </label>
-          <input
-            id={`${fieldId}-visitor-name`}
-            type="text"
-            placeholder="Optional"
-            value={form.visitorName}
-            onChange={(e) => setForm((f) => ({ ...f, visitorName: e.target.value }))}
-            className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-primary-400"
-          />
-        </div>
-        <div>
-          <label
-            htmlFor={`${fieldId}-visiting-flat`}
-            className="mb-1 block text-xs font-medium text-gray-700"
-          >
-            Visiting flat
-          </label>
-          <input
-            id={`${fieldId}-visiting-flat`}
-            type="text"
-            placeholder="e.g. A-402 (optional)"
-            value={form.flatLabel}
-            onChange={(e) => setForm((f) => ({ ...f, flatLabel: e.target.value }))}
-            className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-primary-400"
-          />
-        </div>
-        <div>
-          <label
-            htmlFor={`${fieldId}-notes`}
-            className="mb-1 block text-xs font-medium text-gray-700"
-          >
-            Notes
-          </label>
-          <input
-            id={`${fieldId}-notes`}
-            type="text"
-            placeholder="Optional"
-            value={form.notes}
-            onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
-            className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-primary-400"
-          />
-        </div>
-        {error && <p className="text-xs text-red-600">{error}</p>}
-        <div className="flex gap-3 pt-1">
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex-1 rounded-xl border border-gray-200 py-2.5 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-50"
-          >
+    <Dialog
+      open
+      onClose={onClose}
+      title="Log a guest vehicle"
+      description="A free visitor bay is given if there is one."
+      footer={
+        <>
+          <Button tone="ghost" onPress={onClose}>
             Cancel
-          </button>
-          <button
-            type="submit"
-            disabled={mutation.isPending}
-            className="flex-1 rounded-xl bg-primary-500 py-2.5 text-sm font-medium text-white transition-colors hover:bg-primary-600 disabled:opacity-50"
+          </Button>
+          <Button
+            loading={log.isPending}
+            onPress={() => {
+              setTried(true);
+              if (!errors.vehiclePlate) log.mutate();
+            }}
           >
-            {mutation.isPending ? 'Submitting…' : 'Submit'}
-          </button>
-        </div>
-      </form>
+            Log vehicle
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-5">
+        <TextField
+          label="Number plate"
+          value={form.vehiclePlate}
+          onChangeText={(v) => set('vehiclePlate', v.toUpperCase())}
+          placeholder="MH01AB1234"
+          error={tried ? errors.vehiclePlate : undefined}
+        />
+        <TextField
+          label="Visitor’s name (optional)"
+          value={form.visitorName}
+          onChangeText={(v) => set('visitorName', v)}
+        />
+        <TextField
+          label="Visiting flat (optional)"
+          value={form.flatLabel}
+          onChangeText={(v) => set('flatLabel', v)}
+          placeholder="A-402"
+        />
+        <TextField
+          label="Notes (optional)"
+          value={form.notes}
+          onChangeText={(v) => set('notes', v)}
+        />
+      </div>
     </Dialog>
   );
 }
 
-export default function ParkingPage() {
-  const [showGuestModal, setShowGuestModal] = useState(false);
-  const [typeFilter, setTypeFilter] = useState<'ALL' | SlotType>('ALL');
-  const [statusFilter, setStatusFilter] = useState<'ALL' | SlotStatus>('ALL');
+const SLOT_COLUMNS: DataColumn<ParkingSlot>[] = [
+  { key: 'bay', header: 'Bay', cell: (s) => s.slotNumber },
+  { key: 'type', header: 'Kind', cell: (s) => slotTypeLabel(s.type) },
+  {
+    key: 'resident',
+    header: 'Allotted to',
+    cell: (s) =>
+      s.assignedResident ? (
+        <div className="flex flex-col">
+          <Text>{personName(s.assignedResident)}</Text>
+          <Text variant="caption" tone="muted">
+            {flatLabel(s.assignedResident.flat)}
+          </Text>
+        </div>
+      ) : (
+        '—'
+      ),
+  },
+  { key: 'vehicles', header: 'Vehicles', cell: (s) => s.vehicleNo || '—' },
+  {
+    key: 'state',
+    header: 'Now',
+    cell: (s) =>
+      s.isOccupied ? (
+        <StatusChip tone="warning">Taken</StatusChip>
+      ) : (
+        <StatusChip tone="success">Free</StatusChip>
+      ),
+  },
+];
 
-  const {
-    data: slots,
-    isLoading,
-    isError,
-    refetch,
-  } = useQuery({
+export default function ParkingPage() {
+  const [logging, setLogging] = useState(false);
+  const [type, setType] = useState<SlotTypeFilter>('ALL');
+  const [state, setState] = useState<SlotStateFilter>('ALL');
+
+  const query = useQuery({
     queryKey: ['parking-slots'],
     queryFn: () => api.get<ParkingSlot[]>('/parking/slots'),
   });
-
   const { data: availability } = useQuery({
     queryKey: ['parking-availability'],
     queryFn: () => api.get<ParkingAvailability>('/parking/availability'),
   });
-
-  const slotTypes: SlotType[] = ['CAR', 'BIKE', 'EV', 'VISITOR', 'HANDICAPPED'];
-
-  const filtered = (slots ?? []).filter((s) => {
-    if (typeFilter !== 'ALL' && s.type !== typeFilter) return false;
-    if (statusFilter === 'AVAILABLE' && s.isOccupied) return false;
-    if (statusFilter === 'OCCUPIED' && !s.isOccupied) return false;
-    return true;
-  });
+  const rows = filterSlots(query.data ?? [], type, state);
+  const filtered = type !== 'ALL' || state !== 'ALL';
 
   return (
-    <div className="p-6 lg:p-8">
-      {showGuestModal && <GuestParkingModal onClose={() => setShowGuestModal(false)} />}
-      <GuestParkingLog />
+    <div className="flex flex-col gap-6 p-6 lg:p-8">
+      <PageHeader
+        title="Parking"
+        description="The society’s bays, and guests parked now."
+        actions={
+          <Button icon={<Plus />} onPress={() => setLogging(true)}>
+            Log a guest vehicle
+          </Button>
+        }
+      />
 
-      <div className="mb-6 flex items-start justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Parking</h1>
-          <p className="mt-1 text-sm text-gray-500">{slots?.length ?? 0} total slots</p>
+      {availability ? (
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Stat label="Visitor bays" value={availability.total} />
+          <Stat label="Taken" value={availability.occupied} />
+          <Stat label="Free" value={availability.available} />
         </div>
-        <button
-          onClick={() => setShowGuestModal(true)}
-          className="inline-flex items-center gap-2 rounded-xl bg-primary-500 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-600"
-        >
-          <Plus className="h-4 w-4" />
-          Log Guest Parking
-        </button>
-      </div>
+      ) : null}
 
-      {/* Availability summary */}
-      {availability && (
-        <div className="mb-6 grid grid-cols-3 gap-4">
-          {[
-            { label: 'Total Visitor Slots', value: availability.total, color: 'text-gray-900' },
-            { label: 'Occupied', value: availability.occupied, color: 'text-red-600' },
-            { label: 'Available', value: availability.available, color: 'text-green-600' },
-          ].map(({ label, value, color }) => (
-            <div key={label} className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
-              <p className="text-xs font-medium uppercase tracking-wide text-gray-500">{label}</p>
-              <p className={cn('mt-1 text-2xl font-bold', color)}>{value}</p>
-            </div>
-          ))}
-        </div>
-      )}
+      <GuestsOnSite />
 
-      {/* Filters */}
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <div className="flex flex-wrap gap-2">
-          <button
-            onClick={() => setTypeFilter('ALL')}
-            className={cn(
-              'rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
-              typeFilter === 'ALL'
-                ? 'border-primary-500 bg-primary-500 text-white'
-                : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300',
-            )}
-          >
-            All Types
-          </button>
-          {slotTypes.map((t) => (
-            <button
-              key={t}
-              onClick={() => setTypeFilter(t)}
-              className={cn(
-                'rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
-                typeFilter === t
-                  ? 'border-primary-500 bg-primary-500 text-white'
-                  : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300',
-              )}
-            >
-              {t}
-            </button>
-          ))}
-        </div>
-        <div className="ml-auto flex flex-wrap gap-2">
-          {(['ALL', 'AVAILABLE', 'OCCUPIED'] as const).map((s) => (
-            <button
-              key={s}
-              onClick={() => setStatusFilter(s)}
-              className={cn(
-                'rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
-                statusFilter === s
-                  ? 'border-primary-500 bg-primary-500 text-white'
-                  : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300',
-              )}
-            >
-              {s === 'ALL' ? 'All Status' : s === 'AVAILABLE' ? 'Available' : 'Occupied'}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Slots table */}
-      <div className="overflow-hidden overflow-x-auto rounded-2xl border border-gray-100 bg-white shadow-sm">
-        {isLoading ? (
-          <div className="py-16 text-center text-gray-400">Loading…</div>
-        ) : isError ? (
-          <ErrorState
-            onRetry={refetch}
-            message="Parking data couldn't be loaded. Your data is safe — please try again."
+      <div className="flex flex-wrap gap-6">
+        <div className="flex flex-col gap-2">
+          <Text variant="label">Kind of bay</Text>
+          <ChipGroup<SlotTypeFilter>
+            accessibilityLabel="Kind of bay"
+            value={[type]}
+            onChange={(v) => setType(v[0] ?? 'ALL')}
+            options={(['ALL', ...SLOT_TYPES] as SlotTypeFilter[]).map((t) => ({
+              value: t,
+              label: t === 'ALL' ? 'All' : slotTypeLabel(t),
+            }))}
           />
-        ) : !filtered.length ? (
-          <div className="flex flex-col items-center justify-center py-16 text-center">
-            <Car className="mb-3 h-10 w-10 text-gray-300" />
-            <p className="font-medium text-gray-700">No parking slots</p>
-            <p className="mt-1 text-sm text-gray-400">
-              Slots matching the current filters will appear here.
-            </p>
-            <button
-              onClick={() => {
-                setTypeFilter('ALL');
-                setStatusFilter('ALL');
-              }}
-              className="mt-4 text-sm font-medium text-primary-600 hover:text-primary-700"
-            >
-              Clear filters
-            </button>
-          </div>
-        ) : (
-          <table className="w-full">
-            <thead className="bg-gray-50">
-              <tr>
-                {['Slot', 'Type', 'Status', 'Vehicle', 'Assigned Resident', 'Flat', 'Action'].map(
-                  (h) => (
-                    <th
-                      key={h}
-                      className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500"
-                    >
-                      {h}
-                    </th>
-                  ),
-                )}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-50">
-              {filtered.map((slot) => (
-                <tr key={slot.id} className="hover:bg-gray-50">
-                  <td className="px-4 py-3 text-sm font-semibold text-gray-900">
-                    {slot.slotNumber}
-                  </td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={cn(
-                        'rounded-full px-2.5 py-1 text-xs font-medium',
-                        TYPE_COLORS[slot.type] ?? 'bg-gray-100 text-gray-600',
-                      )}
-                    >
-                      {slot.type}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={cn(
-                        'rounded-full px-2.5 py-1 text-xs font-medium',
-                        slot.isOccupied ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700',
-                      )}
-                    >
-                      {slot.isOccupied ? 'Occupied' : 'Available'}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-sm text-gray-600">{slot.vehicleNo ?? '—'}</td>
-                  <td className="px-4 py-3 text-sm text-gray-700">
-                    {slot.assignedResident ? personName(slot.assignedResident) : '—'}
-                  </td>
-                  <td className="px-4 py-3 text-sm text-gray-500">
-                    {flatLabel(slot.assignedResident?.flat)}
-                  </td>
-                  <td className="px-4 py-3">
-                    {!slot.isOccupied && (
-                      <button
-                        onClick={() => setShowGuestModal(true)}
-                        className="rounded-lg bg-purple-100 px-3 py-1.5 text-xs text-purple-700 transition-colors hover:bg-purple-200"
-                      >
-                        Guest Park
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+        </div>
+        <div className="flex flex-col gap-2">
+          <Text variant="label">Now</Text>
+          <ChipGroup<SlotStateFilter>
+            accessibilityLabel="Free or taken"
+            value={[state]}
+            onChange={(v) => setState(v[0] ?? 'ALL')}
+            options={[
+              { value: 'ALL', label: 'All' },
+              { value: 'FREE', label: 'Free' },
+              { value: 'TAKEN', label: 'Taken' },
+            ]}
+          />
+        </div>
       </div>
+
+      <AsyncState
+        state={resolveAsyncState(query, { isEmpty: () => rows.length === 0 })}
+        loading={
+          <div className="flex flex-col gap-3">
+            {[1, 2, 3].map((i) => (
+              <Skeleton key={i} height={56} />
+            ))}
+          </div>
+        }
+        onRetry={() => void query.refetch()}
+        empty={{
+          icon: <Car aria-hidden="true" />,
+          title: filtered ? 'No bays match' : 'No parking bays yet',
+          body: filtered
+            ? 'Choose other filters.'
+            : 'Bays set up for the society will appear here.',
+          ...(filtered
+            ? {
+                action: {
+                  label: 'Clear filters',
+                  onPress: () => {
+                    setType('ALL');
+                    setState('ALL');
+                  },
+                },
+              }
+            : {}),
+        }}
+      >
+        <DataTable
+          caption="Parking bays"
+          density="compact"
+          columns={SLOT_COLUMNS}
+          rows={rows}
+          rowKey={(s) => s.id}
+        />
+      </AsyncState>
+
+      {logging ? <LogGuestDialog onClose={() => setLogging(false)} /> : null}
     </div>
   );
 }
