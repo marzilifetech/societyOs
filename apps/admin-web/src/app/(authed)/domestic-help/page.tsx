@@ -3,7 +3,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Users, X, ChevronDown } from 'lucide-react';
 import Image from 'next/image';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useId } from 'react';
 import { toast } from 'sonner';
 
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -96,6 +96,8 @@ function AttendanceLogPanel({ helperId }: { helperId: string }) {
 }
 
 function MarkAttendanceModal({ helper, onClose }: { helper: DomesticHelper; onClose: () => void }) {
+  // Ties each label to its field, so a screen reader names it.
+  const fieldId = useId();
   const qc = useQueryClient();
   const today = new Date().toISOString().split('T')[0];
   const [status, setStatus] = useState<AttendanceStatus>('PRESENT');
@@ -171,8 +173,14 @@ function MarkAttendanceModal({ helper, onClose }: { helper: DomesticHelper; onCl
             ))}
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-700">Notes (optional)</label>
+            <label
+              htmlFor={`${fieldId}-notes-optional`}
+              className="mb-1 block text-xs font-medium text-gray-700"
+            >
+              Notes (optional)
+            </label>
             <input
+              id={`${fieldId}-notes-optional`}
               type="text"
               placeholder="Any notes..."
               value={notes}

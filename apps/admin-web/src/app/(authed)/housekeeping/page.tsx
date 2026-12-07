@@ -2,7 +2,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Sparkles } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useId } from 'react';
 import { toast } from 'sonner';
 
 import { useConfirm } from '@marzi/ui-web';
@@ -35,6 +35,8 @@ const STATUS_META: Record<string, { label: string; color: string }> = {
 };
 
 function AssignModal({ booking, onClose }: { booking: HousekeepingBooking; onClose: () => void }) {
+  // Ties each label to its field, so a screen reader names it.
+  const fieldId = useId();
   const qc = useQueryClient();
   const [staffId, setStaffId] = useState(booking.staffId ?? '');
   // Assignment is by staff member, picked from the society's active staff —
@@ -88,8 +90,14 @@ function AssignModal({ booking, onClose }: { booking: HousekeepingBooking; onClo
         </p>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-700">Assign to</label>
+            <label
+              htmlFor={`${fieldId}-assign-to`}
+              className="mb-1 block text-xs font-medium text-gray-700"
+            >
+              Assign to
+            </label>
             <select
+              id={`${fieldId}-assign-to`}
               value={staffId}
               onChange={(e) => setStaffId(e.target.value)}
               disabled={staffLoading}

@@ -2,7 +2,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Car, X, Plus } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useId } from 'react';
 import { toast } from 'sonner';
 
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -135,6 +135,8 @@ function GuestParkingLog() {
 }
 
 function GuestParkingModal({ onClose }: { onClose: () => void }) {
+  // Ties each label to its field, so a screen reader names it.
+  const fieldId = useId();
   const qc = useQueryClient();
   const [form, setForm] = useState({ vehiclePlate: '', visitorName: '', flatLabel: '', notes: '' });
   const [error, setError] = useState('');
@@ -208,8 +210,14 @@ function GuestParkingModal({ onClose }: { onClose: () => void }) {
         </div>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-700">Vehicle Plate *</label>
+            <label
+              htmlFor={`${fieldId}-vehicle-plate`}
+              className="mb-1 block text-xs font-medium text-gray-700"
+            >
+              Vehicle Plate *
+            </label>
             <input
+              id={`${fieldId}-vehicle-plate`}
               type="text"
               placeholder="e.g. MH01AB1234"
               value={form.vehiclePlate}
@@ -220,8 +228,14 @@ function GuestParkingModal({ onClose }: { onClose: () => void }) {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-700">Visitor Name</label>
+            <label
+              htmlFor={`${fieldId}-visitor-name`}
+              className="mb-1 block text-xs font-medium text-gray-700"
+            >
+              Visitor Name
+            </label>
             <input
+              id={`${fieldId}-visitor-name`}
               type="text"
               placeholder="Optional"
               value={form.visitorName}
@@ -230,8 +244,14 @@ function GuestParkingModal({ onClose }: { onClose: () => void }) {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-700">Visiting flat</label>
+            <label
+              htmlFor={`${fieldId}-visiting-flat`}
+              className="mb-1 block text-xs font-medium text-gray-700"
+            >
+              Visiting flat
+            </label>
             <input
+              id={`${fieldId}-visiting-flat`}
               type="text"
               placeholder="e.g. A-402 (optional)"
               value={form.flatLabel}
@@ -240,8 +260,14 @@ function GuestParkingModal({ onClose }: { onClose: () => void }) {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-700">Notes</label>
+            <label
+              htmlFor={`${fieldId}-notes`}
+              className="mb-1 block text-xs font-medium text-gray-700"
+            >
+              Notes
+            </label>
             <input
+              id={`${fieldId}-notes`}
               type="text"
               placeholder="Optional"
               value={form.notes}

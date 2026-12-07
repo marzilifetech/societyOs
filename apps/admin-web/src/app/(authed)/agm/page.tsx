@@ -2,7 +2,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Vote, Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useId } from 'react';
 import { toast } from 'sonner';
 
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -41,6 +41,8 @@ type VoteResult = {
 };
 
 export default function AGMPage() {
+  // Ties each label to its field, so a screen reader names it.
+  const fieldId = useId();
   const qc = useQueryClient();
   const [showMeetingForm, setShowMeetingForm] = useState(false);
   const [meetingForm, setMeetingForm] = useState({ title: '', date: '', agenda: '' });
@@ -132,8 +134,14 @@ export default function AGMPage() {
           <h2 className="mb-4 font-semibold text-gray-900">New Meeting</h2>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="mb-1 block text-xs font-medium text-gray-500">Title</label>
+              <label
+                htmlFor={`${fieldId}-title`}
+                className="mb-1 block text-xs font-medium text-gray-500"
+              >
+                Title
+              </label>
               <input
+                id={`${fieldId}-title`}
                 value={meetingForm.title}
                 onChange={(e) => setMeetingForm({ ...meetingForm, title: e.target.value })}
                 placeholder="e.g. Annual General Meeting 2026"
@@ -141,12 +149,16 @@ export default function AGMPage() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-gray-500">
+              <label
+                htmlFor={`${fieldId}-date-amp-time`}
+                className="mb-1 block text-xs font-medium text-gray-500"
+              >
                 Date &amp; time
               </label>
               {/* A meeting has a time, not just a date. A bare date sent
                   midnight, which read as the wrong day in some zones. */}
               <input
+                id={`${fieldId}-date-amp-time`}
                 type="datetime-local"
                 value={meetingForm.date}
                 onChange={(e) => setMeetingForm({ ...meetingForm, date: e.target.value })}

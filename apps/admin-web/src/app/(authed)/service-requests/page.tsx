@@ -3,7 +3,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { ClipboardList, Trash2, Star } from 'lucide-react';
 import Link from 'next/link';
-import { useState, useRef } from 'react';
+import { useState, useRef, useId } from 'react';
 import { toast } from 'sonner';
 
 import { useConfirm } from '@marzi/ui-web';
@@ -212,6 +212,8 @@ interface StaffOption {
 }
 
 function NewRequestModal({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
+  // Ties each label to its field, so a screen reader names it.
+  const fieldId = useId();
   const [form, setForm] = useState({
     residentId: '',
     category: '',
@@ -313,8 +315,14 @@ function NewRequestModal({ onClose, onCreated }: { onClose: () => void; onCreate
         <form onSubmit={submit} className="space-y-4">
           {/* Resident search */}
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-600">Resident *</label>
+            <label
+              htmlFor={`${fieldId}-resident`}
+              className="mb-1 block text-xs font-medium text-gray-600"
+            >
+              Resident *
+            </label>
             <input
+              id={`${fieldId}-resident`}
               className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-50"
               placeholder="Search by name or flat..."
               value={residentSearch}
@@ -350,8 +358,14 @@ function NewRequestModal({ onClose, onCreated }: { onClose: () => void; onCreate
 
           {/* Category */}
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-600">Category *</label>
+            <label
+              htmlFor={`${fieldId}-category`}
+              className="mb-1 block text-xs font-medium text-gray-600"
+            >
+              Category *
+            </label>
             <input
+              id={`${fieldId}-category`}
               className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-50"
               placeholder="e.g. Plumbing, Electrical..."
               value={form.category}
@@ -396,8 +410,14 @@ function NewRequestModal({ onClose, onCreated }: { onClose: () => void; onCreate
 
           {/* Description */}
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-600">Description *</label>
+            <label
+              htmlFor={`${fieldId}-description`}
+              className="mb-1 block text-xs font-medium text-gray-600"
+            >
+              Description *
+            </label>
             <textarea
+              id={`${fieldId}-description`}
               className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-50"
               rows={3}
               placeholder="Describe the issue..."
@@ -408,8 +428,14 @@ function NewRequestModal({ onClose, onCreated }: { onClose: () => void; onCreate
 
           {/* Scheduled time */}
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-600">Scheduled Time</label>
+            <label
+              htmlFor={`${fieldId}-scheduled-time`}
+              className="mb-1 block text-xs font-medium text-gray-600"
+            >
+              Scheduled Time
+            </label>
             <input
+              id={`${fieldId}-scheduled-time`}
               type="datetime-local"
               className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-50"
               value={form.scheduledTime}
@@ -419,10 +445,14 @@ function NewRequestModal({ onClose, onCreated }: { onClose: () => void; onCreate
 
           {/* Remind before */}
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-600">
+            <label
+              htmlFor={`${fieldId}-remind-before-minutes`}
+              className="mb-1 block text-xs font-medium text-gray-600"
+            >
               Remind before (minutes)
             </label>
             <input
+              id={`${fieldId}-remind-before-minutes`}
               type="number"
               min={1}
               className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-50"
@@ -434,7 +464,7 @@ function NewRequestModal({ onClose, onCreated }: { onClose: () => void; onCreate
 
           {/* Tags */}
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-600">Tags</label>
+            <p className="mb-1 block text-xs font-medium text-gray-600">Tags</p>
             <div className="flex flex-wrap items-center gap-1">
               {form.tags.map((t) => (
                 <span
@@ -447,6 +477,7 @@ function NewRequestModal({ onClose, onCreated }: { onClose: () => void; onCreate
                   {t}
                   <button
                     type="button"
+                    aria-label={`Remove tag ${t}`}
                     onClick={() => setForm((f) => ({ ...f, tags: f.tags.filter((x) => x !== t) }))}
                     className="hover:opacity-70"
                   >
@@ -455,6 +486,7 @@ function NewRequestModal({ onClose, onCreated }: { onClose: () => void; onCreate
                 </span>
               ))}
               <input
+                aria-label="Add a tag"
                 className="w-24 rounded-full border border-gray-200 px-2 py-0.5 text-xs outline-none focus:border-primary-400"
                 placeholder="+ add tag"
                 value={tagInput}
@@ -915,10 +947,14 @@ export default function ServiceRequestsPage() {
                               ))}
                             </div>
                             <div>
-                              <label className="mb-1 block text-xs text-gray-500">
+                              <label
+                                htmlFor={`arrival-${sr.id}`}
+                                className="mb-1 block text-xs text-gray-500"
+                              >
                                 Scheduled arrival (optional)
                               </label>
                               <input
+                                id={`arrival-${sr.id}`}
                                 type="datetime-local"
                                 className="w-full rounded border p-1 text-sm"
                                 value={scheduledTime}

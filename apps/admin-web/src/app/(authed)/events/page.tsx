@@ -2,7 +2,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Calendar, Plus, Users, X } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useId } from 'react';
 import { toast } from 'sonner';
 
 import type { Society_Event, EventCategory } from '@societyos/api-client';
@@ -73,6 +73,8 @@ type AdminEvent = {
 };
 
 export default function EventsPage() {
+  // Ties each label to its field, so a screen reader names it.
+  const fieldId = useId();
   const qc = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -276,8 +278,11 @@ export default function EventsPage() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs text-gray-500">Date & time *</label>
+              <label htmlFor={`${fieldId}-date-time`} className="mb-1 block text-xs text-gray-500">
+                Date & time *
+              </label>
               <input
+                id={`${fieldId}-date-time`}
                 type="datetime-local"
                 className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none"
                 value={form.startAt}

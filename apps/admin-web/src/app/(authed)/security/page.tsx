@@ -2,7 +2,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Shield, ClipboardList } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useId } from 'react';
 import { toast } from 'sonner';
 
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -163,6 +163,8 @@ function IncidentRow({
 }
 
 export default function SecurityPage() {
+  // Ties each label to its field, so a screen reader names it.
+  const fieldId = useId();
   const qc = useQueryClient();
   const [activeTab, setActiveTab] = useState<Tab>('incidents');
   const [severityFilter, setSeverityFilter] = useState<SeverityFilter>('ALL');
@@ -327,8 +329,11 @@ export default function SecurityPage() {
         <>
           {/* Date filter */}
           <div className="mb-4 flex items-center gap-3">
-            <label className="text-sm font-medium text-gray-700">Date</label>
+            <label htmlFor={`${fieldId}-date`} className="text-sm font-medium text-gray-700">
+              Date
+            </label>
             <input
+              id={`${fieldId}-date`}
               type="date"
               value={roundDate}
               onChange={(e) => setRoundDate(e.target.value)}

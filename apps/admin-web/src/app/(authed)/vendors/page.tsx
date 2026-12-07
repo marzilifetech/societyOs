@@ -2,7 +2,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Store, Plus, Pencil, Inbox } from 'lucide-react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { toast } from 'sonner';
 
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -100,6 +100,8 @@ function VendorModal({
   vendor?: Vendor;
   onClose: () => void;
 }) {
+  // Ties each label to its field, so a screen reader names it.
+  const fieldId = useId();
   const qc = useQueryClient();
   const [name, setName] = useState(vendor?.name ?? '');
   const [category, setCategory] = useState(vendor?.category ?? CATEGORIES[0].value);
@@ -142,8 +144,14 @@ function VendorModal({
         </h2>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-700">Name</label>
+            <label
+              htmlFor={`${fieldId}-name`}
+              className="mb-1 block text-xs font-medium text-gray-700"
+            >
+              Name
+            </label>
             <input
+              id={`${fieldId}-name`}
               value={name}
               onChange={(e) => setName(e.target.value)}
               className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400"
@@ -151,8 +159,14 @@ function VendorModal({
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-700">Category</label>
+            <label
+              htmlFor={`${fieldId}-category`}
+              className="mb-1 block text-xs font-medium text-gray-700"
+            >
+              Category
+            </label>
             <select
+              id={`${fieldId}-category`}
               value={category}
               onChange={(e) => setCategory(e.target.value)}
               className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400"
@@ -165,8 +179,14 @@ function VendorModal({
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-700">Phone</label>
+            <label
+              htmlFor={`${fieldId}-phone`}
+              className="mb-1 block text-xs font-medium text-gray-700"
+            >
+              Phone
+            </label>
             <input
+              id={`${fieldId}-phone`}
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400"
@@ -174,10 +194,14 @@ function VendorModal({
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-700">
+            <label
+              htmlFor={`${fieldId}-logo-url`}
+              className="mb-1 block text-xs font-medium text-gray-700"
+            >
               Logo URL (optional)
             </label>
             <input
+              id={`${fieldId}-logo-url`}
               value={logoUrl}
               onChange={(e) => setLogoUrl(e.target.value)}
               placeholder="https://..."
