@@ -15,6 +15,10 @@ import { subscribe } from '../lib/socket';
  */
 const STALE_ON: Record<string, QueryKey[]> = {
   'visitor:arrived': [['my-visitors'], ['visitor']],
+  // Someone waiting at the gate for this flat, and the first household
+  // member's answer — the waiting-visitor pill updates without polling.
+  'visitor:pending': [['my-visitors'], ['visitor']],
+  'visitor:decided': [['my-visitors'], ['visitor']],
   'package:arrived': [['packages']],
   'complaint:updated': [['my-complaints'], ['complaint']],
   'service-request:updated': [['my-service-requests'], ['service-request']],
