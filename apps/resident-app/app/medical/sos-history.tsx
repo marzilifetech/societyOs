@@ -1,186 +1,181 @@
-import { Ionicons } from '@expo/vector-icons';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { View, ScrollView, ActivityIndicator } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, View } from 'react-native';
 
-import { palette } from '@marzi/tokens/native';
-import { Text } from '@marzi/ui-native';
-
-import { ErrorCard } from '../../src/components/ErrorCard';
+import { radiusRoles } from '@marzi/tokens/native';
+import { failedMessage } from '@marzi/ui-core';
 import {
+  Button,
+  Card,
+  ConfirmDialog,
+  EmptyState,
+  ErrorState,
+  Screen,
   ScreenHeader,
-  Display,
-  RoundCard,
-  PillButton,
-  SegmentedTabs,
-  StatusPill,
-  rd,
-  type RdStatusTone,
-} from '../../src/components/ui';
-import { useTheme } from '../../src/hooks/useTheme';
+  Skeleton,
+  Stack,
+  StatusChip,
+  Text,
+  useToast,
+} from '@marzi/ui-native';
+
+import {
+  isOpen,
+  sentWhen,
+  SOS_HISTORY_KEY,
+  sosDetail,
+  sosStatus,
+  type SosHistoryItem,
+} from '../../src/components/sos/history';
 import { api } from '../../src/lib/api';
 
-// Figma reference: Medical SOS history (node-id=22-1418, frames "SOS History").
-// GET /sos/history returns the resident's own alerts (most recent first).
+// Opened from the SOS screen, or cold from a "Your SOS is closed" push.
+const back = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)'));
+// Back to an SOS screen already in the stack, or to a fresh one.
+const toSos = () => router.dismissTo('/medical/sos');
 
-type Tab = 'all' | 'active' | 'past';
-type HistoryItem = {
-  id: string;
-  title: string;
-  date: string;
-  duration: string;
-  status: RdStatusTone;
-  statusLabel: string;
-};
-
-function fmtDate(iso?: string): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (isNaN(d.getTime())) return '';
-  return d.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
-}
-function fmtDuration(sec?: number): string {
-  if (sec == null) return '—';
-  const m = Math.floor(sec / 60);
-  return `${String(m).padStart(2, '0')} min ${String(sec % 60).padStart(2, '0')} sec`;
-}
-
-function mapStatus(raw?: string): { tone: RdStatusTone; label: string } {
-  const s = (raw ?? '').toUpperCase();
-  if (s.includes('CANCEL') || s.includes('FALSE')) return { tone: 'cancelled', label: 'Cancelled' };
-  if (s.includes('RESOLVE')) return { tone: 'resolved', label: 'Resolved' };
-  if (s.includes('ACTIVE') || s.includes('PENDING') || s.includes('ACK'))
-    return { tone: 'active', label: 'Active' };
-  return { tone: 'neutral', label: raw ?? 'Unknown' };
-}
-
+/**
+ * Every alert the resident has sent, open ones first. The SOS screen forgets
+ * an alert once it is left, so an alert still open is closed from here, after
+ * asking. Statuses are words: "Help on the way" was shown as "Active".
+ */
 export default function SosHistoryScreen() {
-  const t = useTheme();
-  const [tab, setTab] = useState<Tab>('all');
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [closing, setClosing] = useState<SosHistoryItem | null>(null);
 
-  const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['sos-history'],
-    queryFn: () => api.get<any[]>('/sos/history'),
+  const query = useQuery({
+    queryKey: SOS_HISTORY_KEY,
+    queryFn: () => api.get<SosHistoryItem[]>('/sos/history'),
   });
 
-  const items: HistoryItem[] = (Array.isArray(data) ? data : []).map((a: any) => {
-    const status = mapStatus(a.status);
-    return {
-      id: String(a.id),
-      title: a.note || a.reason || a.title || 'Emergency Alert',
-      date: fmtDate(a.createdAt || a.triggeredAt),
-      duration: fmtDuration(a.durationSec ?? a.duration),
-      status: status.tone,
-      statusLabel: status.label,
-    };
+  const close = useMutation<unknown, Error, SosHistoryItem>({
+    mutationFn: (a) => api.patch(`/sos/${a.id}/resolve`, {}),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: SOS_HISTORY_KEY });
+      toast.show({ tone: 'success', message: 'Alert closed. Security can see you are safe.' });
+    },
+    onError: (err) => toast.show({ tone: 'danger', message: failedMessage('Not closed', err) }),
   });
 
-  const filtered = items.filter((i) =>
-    tab === 'all' ? true : tab === 'active' ? i.status === 'active' : i.status !== 'active',
-  );
+  const card = (a: SosHistoryItem) => {
+    const status = sosStatus(a.status);
+    const when = sentWhen(a);
+    const detail = sosDetail(a);
+    return (
+      <Card key={a.id} padding="lg">
+        <Stack gap="sm">
+          <View style={styles.head}>
+            <Text variant="bodyStrong" style={styles.flex1}>
+              {when}
+            </Text>
+            <StatusChip tone={status.tone}>{status.label}</StatusChip>
+          </View>
+          {detail ? (
+            <Text variant="body" tone="muted">
+              {detail}
+            </Text>
+          ) : null}
+          {a.note ? <Text variant="body">{a.note}</Text> : null}
+          {isOpen(a) ? (
+            <Button
+              tone="outline"
+              icon="checkmark-circle-outline"
+              fullWidth
+              accessibilityLabel={`I’m safe, close the alert sent ${when}`}
+              loading={close.isPending && close.variables?.id === a.id}
+              disabled={close.isPending}
+              onPress={() => setClosing(a)}
+            >
+              I’m safe — close this alert
+            </Button>
+          ) : null}
+        </Stack>
+      </Card>
+    );
+  };
+
+  let body;
+  if (query.isPending) {
+    body = [1, 2].map((i) => <Skeleton key={i} height={96} radius={radiusRoles.card} />);
+  } else if (query.isError && !query.data) {
+    body = (
+      <ErrorState
+        body="Your SOS history could not be loaded."
+        onRetry={() => void query.refetch()}
+      />
+    );
+  } else if (query.data.length === 0) {
+    body = (
+      <EmptyState
+        icon="shield-checkmark-outline"
+        title="No alerts sent"
+        body="If you ever send an SOS, it will be listed here."
+      />
+    );
+  } else {
+    const open = query.data.filter(isOpen);
+    const earlier = query.data.filter((a) => !isOpen(a));
+    body = (
+      <>
+        {open.length > 0 ? (
+          <Stack gap="sm" testID="sos-open">
+            <Text variant="headline" accessibilityRole="header">
+              Still open
+            </Text>
+            {open.map(card)}
+          </Stack>
+        ) : null}
+        {earlier.length > 0 ? (
+          <Stack gap="sm" testID="sos-earlier">
+            <Text variant="headline" accessibilityRole="header">
+              Earlier
+            </Text>
+            {earlier.map(card)}
+          </Stack>
+        ) : null}
+      </>
+    );
+  }
 
   return (
-    <View style={{ flex: 1, backgroundColor: palette.background }}>
-      <ScreenHeader title="SOS History" />
-
-      {isLoading ? (
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-          <ActivityIndicator color={t.textMuted} />
-        </View>
-      ) : isError && items.length === 0 ? (
-        <ErrorCard
-          message="Your SOS history couldn't be loaded. Please try again."
-          onRetry={() => refetch()}
+    <Screen
+      header={
+        <ScreenHeader
+          variant="large"
+          title="SOS history"
+          subtitle="Alerts you have sent, newest first."
+          onBack={back}
         />
-      ) : items.length === 0 ? (
-        <View
-          style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 }}
-        >
-          <Display size="lg" align="center">
-            No alerts yet
-          </Display>
-          <Text
-            style={{
-              textAlign: 'center',
-              color: t.textMuted,
-              fontSize: t.fontBase,
-              marginTop: 10,
-              lineHeight: t.fontBase * 1.5,
-            }}
-          >
-            SOS history will appear here if you ever send an alert.
-          </Text>
-        </View>
-      ) : (
-        <ScrollView
-          contentContainerStyle={{
-            paddingHorizontal: t.screenPadding,
-            paddingTop: 16,
-            paddingBottom: 24,
-          }}
-          showsVerticalScrollIndicator={false}
-        >
-          <SegmentedTabs
-            value={tab}
-            onChange={setTab}
-            options={[
-              { key: 'all', label: 'All' },
-              { key: 'active', label: 'Active' },
-              { key: 'past', label: 'Past' },
-            ]}
-            style={{ marginBottom: 18 }}
-          />
-          <View style={{ gap: 14 }}>
-            {filtered.map((item) => (
-              <RoundCard key={item.id} tone="white" padding={t.cardPaddingLg}>
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'flex-start',
-                    justifyContent: 'space-between',
-                  }}
-                >
-                  <View style={{ flex: 1, marginRight: 12 }}>
-                    <Text
-                      numberOfLines={1}
-                      style={{ fontSize: t.fontBase, fontWeight: '700', color: t.textPrimary }}
-                    >
-                      {item.title}
-                    </Text>
-                    <View
-                      style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8, gap: 6 }}
-                    >
-                      <Ionicons name="calendar-outline" size={14} color={t.textMuted} />
-                      <Text style={{ fontSize: t.fontSm, color: t.textMuted }}>{item.date}</Text>
-                      <Text style={{ color: t.textMuted }}>•</Text>
-                      <Ionicons name="time-outline" size={14} color={t.textMuted} />
-                      <Text style={{ fontSize: t.fontSm, color: t.textMuted }}>
-                        {item.duration}
-                      </Text>
-                    </View>
-                  </View>
-                  <StatusPill label={item.statusLabel} tone={item.status} />
-                </View>
-              </RoundCard>
-            ))}
-          </View>
-        </ScrollView>
-      )}
-
-      <SafeAreaView
-        edges={['bottom']}
-        style={{
-          backgroundColor: palette.background,
-          borderTopWidth: 1,
-          borderTopColor: rd.cardBorder,
+      }
+      footer={
+        <Button tone="outline" icon="alert-circle-outline" fullWidth onPress={toSos}>
+          Go to SOS
+        </Button>
+      }
+      onRefresh={() => void query.refetch()}
+      refreshing={query.isRefetching}
+    >
+      {body}
+      <ConfirmDialog
+        testID="close-sos-dialog"
+        visible={closing !== null}
+        title="Close this alert?"
+        body="Security will see that you are safe. Send a new SOS if you need help again."
+        confirmLabel="Close alert"
+        cancelLabel="Keep it open"
+        onConfirm={() => {
+          if (closing) close.mutate(closing);
+          setClosing(null);
         }}
-      >
-        <View style={{ paddingHorizontal: t.screenPadding, paddingTop: 12, paddingBottom: 6 }}>
-          <PillButton label="Back to SOS" tone="dark" onPress={() => router.back()} />
-        </View>
-      </SafeAreaView>
-    </View>
+        onCancel={() => setClosing(null)}
+      />
+    </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  flex1: { flex: 1 },
+});
