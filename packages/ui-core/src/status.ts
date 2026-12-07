@@ -141,8 +141,31 @@ export const REQUEST_STATUS_TONE: Record<RequestStatus, StatusTone> = {
   OVERDUE: 'danger',
 };
 
+/**
+ * A day on the staff attendance calendar: the backend's AttendanceStatus,
+ * plus LATE, which staff-app shows for a day with `isLate` whatever its
+ * status. Late and half days are warnings, not successes; leave is planned,
+ * so it is information, not a failure.
+ */
+export type AttendanceDayStatus = 'PRESENT' | 'LATE' | 'HALF_DAY' | 'ABSENT' | 'ON_LEAVE';
+
+export const ATTENDANCE_STATUS_TONE: Record<AttendanceDayStatus, StatusTone> = {
+  PRESENT: 'success',
+  LATE: 'warning',
+  HALF_DAY: 'warning',
+  ABSENT: 'danger',
+  ON_LEAVE: 'info',
+};
+
 /** Every domain the chip serves. */
-export type StatusDomain = 'task' | 'visitor' | 'shift' | 'notice' | 'priority' | 'request';
+export type StatusDomain =
+  | 'task'
+  | 'visitor'
+  | 'shift'
+  | 'notice'
+  | 'priority'
+  | 'request'
+  | 'attendance';
 
 const DOMAINS = {
   task: TASK_STATUS_TONE,
@@ -151,6 +174,7 @@ const DOMAINS = {
   notice: NOTICE_CATEGORY_TONE,
   priority: PRIORITY_TONE,
   request: REQUEST_STATUS_TONE,
+  attendance: ATTENDANCE_STATUS_TONE,
 } as const satisfies Record<StatusDomain, Record<string, StatusTone>>;
 
 /**

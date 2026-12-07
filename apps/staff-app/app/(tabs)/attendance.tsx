@@ -25,13 +25,9 @@ import { MonthGrid } from '../../src/components/attendance/MonthGrid';
 import { AppHeader } from '../../src/components/ui/AppHeader';
 import { useAttendance } from '../../src/hooks/useAttendance';
 import i18nInstance from '../../src/lib/i18n';
+import { localeTag } from '../../src/lib/locale-tag';
 
 type DayRecord = Parameters<ComponentProps<typeof MonthGrid>['onTapDay']>[1];
-
-/** en-IN, hi-IN…; before i18n has a language, en-IN (`undefined-IN` throws). */
-function localeTag(lang: string | undefined) {
-  return !lang || lang === 'en' ? 'en-IN' : `${lang}-IN`;
-}
 
 const LOCATION_COPY: Record<string, { title: string; body: string }> = {
   blocked: {

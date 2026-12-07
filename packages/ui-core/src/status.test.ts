@@ -7,6 +7,7 @@
  */
 
 import {
+  ATTENDANCE_STATUS_TONE,
   PRIORITY_TONE,
   REQUEST_STATUS_TONE,
   SHIFT_STATUS_TONE,
@@ -20,7 +21,15 @@ import {
 
 const TONES: StatusTone[] = ['info', 'progress', 'success', 'warning', 'danger', 'neutral'];
 
-const DOMAINS: StatusDomain[] = ['task', 'visitor', 'shift', 'notice', 'priority', 'request'];
+const DOMAINS: StatusDomain[] = [
+  'task',
+  'visitor',
+  'shift',
+  'notice',
+  'priority',
+  'request',
+  'attendance',
+];
 
 describe('statusToTone', () => {
   it('only ever returns one of the six tones in @marzi/tokens', () => {
@@ -121,6 +130,9 @@ describe('the mappings themselves', () => {
         'DENIED',
       ],
       shift: ['SCHEDULED', 'COMPLETED', 'MISSED'],
+      // The backend's AttendanceStatus, plus LATE: staff-app shows a day
+      // with `isLate` as late whatever its status.
+      attendance: ['PRESENT', 'LATE', 'HALF_DAY', 'ABSENT', 'ON_LEAVE'],
       notice: ['WELFARE', 'POLICY', 'SAFETY', 'SCHEDULE'],
       priority: ['LOW', 'MEDIUM', 'HIGH', 'URGENT'],
       request: [
@@ -139,5 +151,15 @@ describe('the mappings themselves', () => {
     for (const domain of DOMAINS) {
       expect(knownStatuses(domain).sort()).toEqual([...shipped[domain]].sort());
     }
+  });
+});
+
+describe('attendance days', () => {
+  it('tells a late or half day apart from a present one, and an absence from leave', () => {
+    expect(ATTENDANCE_STATUS_TONE.PRESENT).toBe('success');
+    expect(ATTENDANCE_STATUS_TONE.LATE).toBe('warning');
+    expect(ATTENDANCE_STATUS_TONE.HALF_DAY).toBe('warning');
+    expect(ATTENDANCE_STATUS_TONE.ABSENT).toBe('danger');
+    expect(ATTENDANCE_STATUS_TONE.ON_LEAVE).toBe('info');
   });
 });
