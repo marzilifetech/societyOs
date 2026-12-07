@@ -36,8 +36,11 @@ export default [
       // over a group or over plain text is a <p>. An unlabelled field is now
       // an error, except on the payments pages below.
       'jsx-a11y/label-has-associated-control': 'error',
-      'jsx-a11y/click-events-have-key-events': 'warn',
-      'jsx-a11y/no-static-element-interactions': 'warn',
+      // Done too: hand-rolled modals (a click-to-close backdrop <div>) are
+      // ui-web Dialog / ConfirmDialog, which trap focus, close on Escape and
+      // hand focus back. A clickable <div> is now an error outside payments.
+      'jsx-a11y/click-events-have-key-events': 'error',
+      'jsx-a11y/no-static-element-interactions': 'error',
       'jsx-a11y/interactive-supports-focus': 'warn',
 
       // 167. Status-to-label and status-to-badge chains. They become lookup
@@ -69,10 +72,15 @@ export default [
     },
   },
   {
-    // Payments: the last browser confirm and the last unlabelled fields.
+    // Payments: the last browser confirm, unlabelled fields and hand-rolled modal.
     // Changing them is a payments-area edit, which waits for the owner's
     // approval (AGENTS.md, stop-and-ask 2).
     files: ['src/app/(authed)/maintenance/**', 'src/app/(authed)/wallet/**'],
-    rules: { 'no-alert': 'warn', 'jsx-a11y/label-has-associated-control': 'warn' },
+    rules: {
+      'no-alert': 'warn',
+      'jsx-a11y/label-has-associated-control': 'warn',
+      'jsx-a11y/click-events-have-key-events': 'warn',
+      'jsx-a11y/no-static-element-interactions': 'warn',
+    },
   },
 ];
