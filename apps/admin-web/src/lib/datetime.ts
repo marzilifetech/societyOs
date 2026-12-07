@@ -116,6 +116,25 @@ export function formatDate(
   });
 }
 
+/**
+ * Today's date as YYYY-MM-DD on the society's calendar. `toISOString()` gives
+ * the UTC day, which is yesterday in India until 05:30.
+ */
+export function societyDay(date: Date = new Date(), timeZone: string = SOCIETY_TIME_ZONE): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone }).format(date);
+}
+
+/** Clock time in society time, e.g. "12:30 pm"; blank when there is none. */
+export function formatTime(
+  iso: string | Date | null | undefined,
+  timeZone: string = SOCIETY_TIME_ZONE,
+): string {
+  if (!iso) return '';
+  const d = iso instanceof Date ? iso : new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleTimeString('en-IN', { timeZone, hour: '2-digit', minute: '2-digit' });
+}
+
 /** Formats a rupee amount, tolerating null/undefined instead of throwing. */
 export function formatCurrency(amount: number | null | undefined): string {
   const n = Number(amount);

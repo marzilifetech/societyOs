@@ -1,14 +1,28 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { Star, MessageSquare } from 'lucide-react';
+import { MessageSquare, Star } from 'lucide-react';
 import { useState } from 'react';
 
-import { Dialog } from '@marzi/ui-web';
+import { resolveAsyncState } from '@marzi/ui-core';
+import {
+  AsyncState,
+  Button,
+  Card,
+  DataTable,
+  DateField,
+  Dialog,
+  PageHeader,
+  SegmentedControl,
+  Skeleton,
+  Text,
+  type DataColumn,
+} from '@marzi/ui-web';
 
-import { ErrorState } from '@/components/ui/ErrorState';
 import { api } from '@/lib/api';
-import { cn } from '@/lib/cn';
+import { MEAL_TYPES } from '@/lib/canteen';
+import { formatDate } from '@/lib/datetime';
+import { humanizeEnum, plural } from '@/lib/display';
 
 interface DishRating {
   dishId: string;
@@ -31,202 +45,171 @@ interface DishReviews {
   avg: number;
 }
 
-const MEAL_TYPES = ['ALL', 'BREAKFAST', 'LUNCH', 'SNACKS', 'DINNER'];
+type MealFilter = 'ALL' | (typeof MEAL_TYPES)[number];
 
-function StarDisplay({ rating }: { rating: number }) {
+/** "4.3 of 5" — a number, not a row of coloured stars. */
+function Rating({ value }: { value: number }) {
   return (
-    <span className="flex items-center gap-0.5">
-      {[1, 2, 3, 4, 5].map((s) => (
-        <Star
-          key={s}
-          className={cn(
-            'h-4 w-4',
-            s <= Math.round(rating) ? 'fill-amber-400 text-amber-400' : 'text-gray-300',
-          )}
-        />
-      ))}
-      <span className="ml-1 text-xs text-gray-500">{rating.toFixed(1)}</span>
+    <span className="inline-flex items-center gap-1 whitespace-nowrap">
+      <Star aria-hidden="true" className="size-4" />
+      {value.toFixed(1)} of 5
     </span>
   );
 }
 
-export default function RatingsPage() {
-  const [mealFilter, setMealFilter] = useState('ALL');
-  const [fromDate, setFromDate] = useState('');
-  const [toDate, setToDate] = useState('');
-  const [selectedDish, setSelectedDish] = useState<DishRating | null>(null);
-
-  // One row per rated dish (GET /canteen/admin/canteen/ratings). Every meal
-  // comes back; the meal filter applies here.
-  // The page renders an empty state until that endpoint ships.
-  const {
-    data: ratings,
-    isLoading,
-    isError,
-    refetch,
-  } = useQuery({
-    queryKey: ['canteen-ratings', mealFilter, fromDate, toDate],
-    queryFn: () => {
-      const p = new URLSearchParams();
-      if (mealFilter !== 'ALL') p.set('mealType', mealFilter);
-      if (fromDate) p.set('from', fromDate);
-      if (toDate) p.set('to', toDate);
-      return api.get<DishRating[]>(`/canteen/admin/canteen/ratings?${p.toString()}`);
-    },
-    retry: false,
+function ReviewsDialog({ dish, onClose }: { dish: DishRating; onClose: () => void }) {
+  const query = useQuery({
+    queryKey: ['canteen-dish-reviews', dish.dishId],
+    queryFn: () => api.get<DishReviews>(`/canteen/admin/canteen/dishes/${dish.dishId}/reviews`),
   });
-
-  const visibleRatings = (ratings ?? []).filter(
-    (r) => mealFilter === 'ALL' || r.mealType === mealFilter,
-  );
-
-  const { data: dishReviews } = useQuery({
-    queryKey: ['canteen-dish-reviews', selectedDish?.dishId],
-    queryFn: () =>
-      api.get<DishReviews>(`/canteen/admin/canteen/dishes/${selectedDish!.dishId}/reviews`),
-    enabled: !!selectedDish,
-    retry: false,
-  });
+  const reviews = query.data?.items ?? [];
 
   return (
-    <div className="p-6 lg:p-8">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Dish Ratings</h1>
-        <p className="mt-1 text-sm text-gray-500">Ranked by average resident rating</p>
-      </div>
-
-      <div className="mb-6 flex flex-wrap gap-3">
-        {MEAL_TYPES.map((mt) => (
-          <button
-            key={mt}
-            onClick={() => setMealFilter(mt)}
-            className={cn(
-              'rounded-xl px-4 py-2 text-sm font-medium transition-colors',
-              mealFilter === mt
-                ? 'bg-primary-500 text-white'
-                : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50',
-            )}
-          >
-            {mt === 'ALL' ? 'All Meals' : mt.charAt(0) + mt.slice(1).toLowerCase()}
-          </button>
-        ))}
-        <div className="ml-auto flex gap-2">
-          <input
-            type="date"
-            value={fromDate}
-            onChange={(e) => setFromDate(e.target.value)}
-            className="rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none"
-          />
-          <input
-            type="date"
-            value={toDate}
-            onChange={(e) => setToDate(e.target.value)}
-            className="rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none"
-          />
-        </div>
-      </div>
-
-      <div className="overflow-x-auto rounded-2xl border border-gray-100 bg-white shadow-sm">
-        {isLoading ? (
-          <div className="py-16 text-center text-gray-400">Loading…</div>
-        ) : isError ? (
-          <ErrorState
-            onRetry={refetch}
-            message="Ratings information couldn't be loaded. Your data is safe — please try again."
-          />
-        ) : !visibleRatings.length ? (
-          <div className="py-16 text-center">
-            <MessageSquare className="mx-auto mb-3 h-10 w-10 text-gray-300" />
-            <p className="font-medium text-gray-700">No ratings yet</p>
-            <p className="mt-1 text-sm text-gray-400">Resident dish ratings will appear here.</p>
+    <Dialog
+      open
+      onClose={onClose}
+      size="md"
+      title={dish.dishName}
+      description={`${humanizeEnum(dish.mealType)} · ${dish.avgRating.toFixed(1)} of 5 from ${plural(dish.reviewCount, 'rating')}`}
+    >
+      <AsyncState
+        state={resolveAsyncState(query, { isEmpty: () => reviews.length === 0 })}
+        loading={
+          <div className="flex flex-col gap-3">
+            {[1, 2].map((i) => (
+              <Skeleton key={i} height={72} />
+            ))}
           </div>
-        ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-gray-100">
-                {['Rank', 'Dish', 'Meal', 'Avg Rating', 'Reviews', ''].map((h) => (
-                  <th
-                    key={h}
-                    className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500"
-                  >
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-50">
-              {visibleRatings.map((r, i) => (
-                <tr key={r.dishId} className="hover:bg-gray-50">
-                  <td className="px-5 py-3">
-                    <span
-                      className={cn(
-                        'flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold',
-                        i === 0
-                          ? 'bg-amber-100 text-amber-600'
-                          : i === 1
-                            ? 'bg-gray-100 text-gray-600'
-                            : i === 2
-                              ? 'bg-orange-100 text-orange-600'
-                              : 'text-gray-500',
-                      )}
-                    >
-                      {i + 1}
-                    </span>
-                  </td>
-                  <td className="px-5 py-3 font-medium text-gray-900">{r.dishName}</td>
-                  <td className="px-5 py-3">
-                    <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs text-gray-600">
-                      {r.mealType}
-                    </span>
-                  </td>
-                  <td className="px-5 py-3">
-                    <StarDisplay rating={r.avgRating} />
-                  </td>
-                  <td className="px-5 py-3 text-gray-600">{r.reviewCount}</td>
-                  <td className="px-5 py-3">
-                    <button
-                      onClick={() => setSelectedDish(r)}
-                      className="text-xs text-primary-500 hover:underline"
-                    >
-                      View reviews
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
-
-      {selectedDish && (
-        <Dialog open onClose={() => setSelectedDish(null)} title={selectedDish.dishName} size="md">
-          <div className="mb-4">
-            <StarDisplay rating={selectedDish.avgRating} />
-          </div>
-          {!dishReviews?.items?.length ? (
-            <p className="py-8 text-center text-sm text-gray-400">No individual reviews</p>
-          ) : (
-            <div className="space-y-3">
-              {dishReviews.items.map((rev) => (
-                <div key={rev.id} className="rounded-xl border border-gray-100 p-4">
-                  <div className="mb-2 flex items-center justify-between">
-                    <span className="text-sm font-medium text-gray-900">{rev.residentName}</span>
-                    <StarDisplay rating={rev.rating} />
-                  </div>
-                  {rev.comment && <p className="text-sm text-gray-600">{rev.comment}</p>}
-                  <p className="mt-2 text-xs text-gray-400">
-                    {new Date(rev.createdAt).toLocaleDateString('en-IN', {
-                      day: 'numeric',
-                      month: 'short',
-                      year: 'numeric',
-                    })}
-                  </p>
+        }
+        onRetry={() => void query.refetch()}
+        empty={{
+          icon: <MessageSquare aria-hidden="true" />,
+          title: 'No written reviews',
+          body: 'Residents rated this dish without leaving a comment.',
+        }}
+      >
+        <ul className="flex flex-col gap-3">
+          {reviews.map((r) => (
+            <li key={r.id}>
+              <Card variant="flat" padding="sm" className="flex flex-col gap-1">
+                <div className="flex items-center justify-between gap-3">
+                  <Text variant="bodyStrong">{r.residentName}</Text>
+                  <Rating value={r.rating} />
                 </div>
-              ))}
-            </div>
-          )}
-        </Dialog>
-      )}
+                {r.comment ? <Text>{r.comment}</Text> : null}
+                <Text variant="caption" tone="muted">
+                  {formatDate(r.createdAt)}
+                </Text>
+              </Card>
+            </li>
+          ))}
+        </ul>
+      </AsyncState>
+    </Dialog>
+  );
+}
+
+export default function RatingsPage() {
+  const [meal, setMeal] = useState<MealFilter>('ALL');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [open, setOpen] = useState<DishRating | null>(null);
+
+  // One row per rated dish, every meal, best first. The meal filter applies
+  // here; the API takes only the dates.
+  const query = useQuery({
+    queryKey: ['canteen-ratings', from, to],
+    queryFn: () => {
+      const p = new URLSearchParams();
+      if (from) p.set('from', from);
+      if (to) p.set('to', to);
+      return api.get<DishRating[]>(`/canteen/admin/canteen/ratings?${p.toString()}`);
+    },
+  });
+  const rows = (query.data ?? []).filter((r) => meal === 'ALL' || r.mealType === meal);
+  const filtered = meal !== 'ALL' || Boolean(from) || Boolean(to);
+
+  const columns: DataColumn<DishRating>[] = [
+    { key: 'rank', header: 'Rank', numeric: true, cell: (r) => rows.indexOf(r) + 1 },
+    { key: 'dish', header: 'Dish', cell: (r) => r.dishName },
+    { key: 'meal', header: 'Meal', cell: (r) => humanizeEnum(r.mealType) || '—' },
+    { key: 'rating', header: 'Average', cell: (r) => <Rating value={r.avgRating} /> },
+    { key: 'count', header: 'Ratings', numeric: true, cell: (r) => r.reviewCount },
+    {
+      key: 'actions',
+      header: 'Actions',
+      hideHeader: true,
+      cell: (r) => (
+        <Button
+          size="sm"
+          tone="ghost"
+          accessibilityLabel={`Reviews of ${r.dishName}`}
+          onPress={() => setOpen(r)}
+        >
+          Reviews
+        </Button>
+      ),
+    },
+  ];
+
+  return (
+    <div className="flex flex-col gap-6 p-6 lg:p-8">
+      <PageHeader title="Dish ratings" description="Best-rated first, from residents’ ratings." />
+
+      <SegmentedControl<MealFilter>
+        accessibilityLabel="Meal"
+        value={meal}
+        onChange={setMeal}
+        options={[
+          { value: 'ALL', label: 'All meals' },
+          ...MEAL_TYPES.map((m) => ({ value: m, label: humanizeEnum(m) })),
+        ]}
+      />
+      <div className="flex flex-wrap items-end gap-4">
+        <DateField label="From" value={from} onChangeText={setFrom} max={to || undefined} />
+        <DateField label="To" value={to} onChangeText={setTo} min={from || undefined} />
+        {filtered ? (
+          <Button
+            tone="ghost"
+            onPress={() => {
+              setMeal('ALL');
+              setFrom('');
+              setTo('');
+            }}
+          >
+            Clear filters
+          </Button>
+        ) : null}
+      </div>
+
+      <AsyncState
+        state={resolveAsyncState(query, { isEmpty: () => rows.length === 0 })}
+        loading={
+          <div className="flex flex-col gap-3">
+            {[1, 2, 3].map((i) => (
+              <Skeleton key={i} height={56} />
+            ))}
+          </div>
+        }
+        onRetry={() => void query.refetch()}
+        empty={{
+          icon: <MessageSquare aria-hidden="true" />,
+          title: filtered ? 'No ratings match' : 'No ratings yet',
+          body: filtered
+            ? 'Clear the filters or choose other dates.'
+            : 'Dish ratings residents leave will appear here.',
+        }}
+      >
+        <DataTable
+          caption="Dish ratings"
+          density="compact"
+          columns={columns}
+          rows={rows}
+          rowKey={(r) => r.dishId}
+        />
+      </AsyncState>
+
+      {open ? <ReviewsDialog dish={open} onClose={() => setOpen(null)} /> : null}
     </div>
   );
 }
