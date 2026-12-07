@@ -236,23 +236,33 @@ export class VisitorService {
    */
   /**
    * The rest of the household's open apps drop the waiting visitor as soon as
-   * one member decides. Best-effort, like every realtime emission.
+   * one member decides, and the guard who logged it sees the answer on the
+   * screen they are waiting on. Best-effort, like every realtime emission
+   * (RealtimeGateway.emit never throws).
    */
   private announceDecision(
     societyId: string,
     visitor: {
       id: string;
       approvalStatus: string;
+      createdByStaffId?: string | null;
       resident?: { userId?: string | null; flatId?: string | null } | null;
     },
   ): void {
+    const decided = { visitorId: visitor.id, approvalStatus: visitor.approvalStatus };
+    // The guard who logged it is waiting on a screen at the gate.
+    if (visitor.createdByStaffId) {
+      this.visitorGateway.emitToStaff(
+        societyId,
+        visitor.createdByStaffId,
+        'visitor:decided',
+        decided,
+      );
+    }
     if (!visitor.resident) return;
     void this.householdUserIds(visitor.resident)
       .then((userIds) =>
-        this.visitorGateway.emitToHousehold(societyId, userIds, 'visitor:decided', {
-          visitorId: visitor.id,
-          approvalStatus: visitor.approvalStatus,
-        }),
+        this.visitorGateway.emitToHousehold(societyId, userIds, 'visitor:decided', decided),
       )
       .catch((err) =>
         this.logger.warn(`decision not announced for ${visitor.id}: ${(err as Error).message}`),

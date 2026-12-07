@@ -31,4 +31,13 @@ export class VisitorGateway {
       payload,
     );
   }
+
+  /**
+   * To one staff member's open app, in the room their connection joins
+   * (`society:<societyId>:staff:<userId>`) — the guard who logged an entry
+   * is told of its decision there.
+   */
+  emitToStaff(societyId: string, staffUserId: string, event: string, payload: unknown) {
+    this.realtime.emit(`society:${societyId}:staff:${staffUserId}`, event, payload);
+  }
 }

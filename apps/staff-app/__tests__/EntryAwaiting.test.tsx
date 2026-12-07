@@ -4,7 +4,8 @@
  * What would make these fail: an answer not shown in words (colour alone);
  * the guard left with a spinner and no way out when the check fails; no
  * call-the-resident fallback once they have waited a while; the next-step
- * buttons going to the wrong place; light-only colours at night.
+ * buttons going to the wrong place; light-only colours at night; the answer
+ * waiting for the next poll when the server has already announced it.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
@@ -24,6 +25,13 @@ jest.mock('nativewind', () => ({ useColorScheme: () => mockScheme }));
 const mockGet = jest.fn();
 jest.mock('../src/lib/api', () => ({
   api: { get: (...args: unknown[]) => mockGet(...args) },
+}));
+const mockLive = new Map<string, (data: unknown) => void>();
+jest.mock('../src/lib/socket', () => ({
+  subscribe: (event: string, listener: (data: unknown) => void) => {
+    mockLive.set(event, listener);
+    return () => mockLive.delete(event);
+  },
 }));
 
 import AwaitingDecisionScreen from '../app/entry/awaiting/[id]';
@@ -134,4 +142,23 @@ it('draws from the dark palette at night', async () => {
     screen.getByTestId('staff-entry-awaiting').props.style,
   ).backgroundColor;
   expect(bg).toBe(palettes.dark.background);
+});
+
+it('shows the answer the moment the server announces it, not on the next check', async () => {
+  jest.useFakeTimers();
+  mockGet.mockResolvedValueOnce(visitor('PENDING')).mockResolvedValue(visitor('REJECTED'));
+  renderAwaiting();
+  await act(async () => {
+    await jest.advanceTimersByTimeAsync(0);
+  });
+  expect(screen.getByText('Waiting for resident…')).toBeTruthy();
+
+  await act(async () => {
+    mockLive.get('visitor:decided')?.({ visitorId: 'v1', approvalStatus: 'REJECTED' });
+    await jest.advanceTimersByTimeAsync(0);
+  });
+
+  expect(screen.getByText('Rejected')).toBeTruthy();
+  // One load and one refetch on the event: no poll had come round yet.
+  expect(mockGet).toHaveBeenCalledTimes(2);
 });

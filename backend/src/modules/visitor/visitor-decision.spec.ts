@@ -9,7 +9,11 @@ const mockPrisma = {
   visitor: { updateMany: jest.fn(), findUnique: jest.fn() },
   resident: { findMany: jest.fn().mockResolvedValue([]) },
 };
-const mockGateway = { emitVisitorArrived: jest.fn(), emitToHousehold: jest.fn() };
+const mockGateway = {
+  emitVisitorArrived: jest.fn(),
+  emitToHousehold: jest.fn(),
+  emitToStaff: jest.fn(),
+};
 const mockPush = { send: jest.fn() };
 
 describe('VisitorService.decide — idempotent / race-safe', () => {
@@ -163,5 +167,45 @@ describe('VisitorService.decide — idempotent / race-safe', () => {
     await new Promise((r) => setImmediate(r));
 
     expect(mockGateway.emitToHousehold).not.toHaveBeenCalled();
+    expect(mockGateway.emitToStaff).not.toHaveBeenCalled();
+  });
+
+  /*
+   * The guard who logged the entry is watching a "waiting for the resident"
+   * screen at the gate; it updates the moment the answer lands, instead of on
+   * its next poll.
+   */
+  it('tells the guard who logged the entry, in their own room', async () => {
+    mockPrisma.visitor.updateMany.mockResolvedValue({ count: 1 });
+    mockPrisma.visitor.findUnique.mockResolvedValue({
+      id: 'v1',
+      approvalStatus: 'REJECTED',
+      type: 'GUEST',
+      name: 'A guest',
+      createdByStaffId: 'g1',
+      resident: { userId: 'u1', flatId: 'f1' },
+    });
+
+    await service.decide('v1', 'soc1', 'u1', 'REJECT');
+
+    expect(mockGateway.emitToStaff).toHaveBeenCalledTimes(1);
+    expect(mockGateway.emitToStaff).toHaveBeenCalledWith('soc1', 'g1', 'visitor:decided', {
+      visitorId: 'v1',
+      approvalStatus: 'REJECTED',
+    });
+  });
+
+  it('has no guard to tell for a pre-approved visitor', async () => {
+    mockPrisma.visitor.updateMany.mockResolvedValue({ count: 1 });
+    mockPrisma.visitor.findUnique.mockResolvedValue({
+      id: 'v1',
+      approvalStatus: 'APPROVED',
+      createdByStaffId: null,
+      resident: { userId: 'u1', flatId: 'f1' },
+    });
+
+    await service.decide('v1', 'soc1', 'u1', 'APPROVE');
+
+    expect(mockGateway.emitToStaff).not.toHaveBeenCalled();
   });
 });
