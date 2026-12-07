@@ -302,7 +302,12 @@ export class ResidentService {
         deletedAt: null,
         isAnonymised: false,
       },
-      include: { user: true, flat: true },
+      // The three fields it shows, not every resident's whole user row.
+      select: {
+        id: true,
+        user: { select: { name: true, phone: true } },
+        flat: { select: { block: true, number: true } },
+      },
       orderBy: { createdAt: 'asc' },
     });
 
