@@ -13,7 +13,7 @@ require "json"
 require "tmpdir"
 
 APP_ID = "com.societyos.resident"
-VERSION = "1.0.17"
+VERSION = "1.0.19"
 STORE_DIR = File.expand_path("../store/ios", __dir__)
 
 # Returns the api_key hash fastlane actions accept, and sets the Spaceship token.
@@ -151,6 +151,53 @@ platform :ios do
     UI.user_error!("No processed (VALID) build #{VERSION}#{want ? " (#{want})" : ''} yet") unless build
     v.select_build(build_id: build.id)
     UI.success("Attached build #{build.app_version} (#{build.version}) to version #{v.version_string}")
+  end
+
+  # Waits for App Store Connect to finish processing the uploaded build,
+  # creates (or reuses) the editable version, sends the listing text with
+  # "What's New" (metadata/LOCALE/release_notes.txt), attaches the build and
+  # submits it for review. Released automatically once approved, as a phased
+  # release over seven days. Screenshots are left as they are.
+  desc "Submit VERSION for review with build:<number> (waits for processing; phased release)"
+  lane :submit do |options|
+    build_number = (options[:build] || UI.user_error!("Pass build:<number>")).to_s
+    app = connect!
+    deadline = Time.now + 45 * 60
+    loop do
+      build = Spaceship::ConnectAPI::Build.all(app_id: app.id, version: VERSION, build_number: build_number, limit: 5).first
+      state = build&.processing_state
+      UI.message("Build #{VERSION} (#{build_number}): #{state || 'not visible yet'}")
+      break if state == "VALID"
+      UI.user_error!("Build #{VERSION} (#{build_number}) is #{state}") if %w[FAILED INVALID].include?(state)
+      UI.user_error!("Build #{VERSION} (#{build_number}) still not processed after 45 minutes") if Time.now > deadline
+      sleep 60
+    end
+
+    locale = app.primary_locale
+    Dir.mktmpdir do |tmp|
+      meta = File.join(tmp, "metadata")
+      FileUtils.cp_r(File.join(STORE_DIR, "deliver/metadata"), meta)
+      FileUtils.mv(File.join(meta, "LOCALE"), File.join(meta, locale))
+      deliver(
+        api_key: api_key!,
+        app_identifier: APP_ID,
+        platform: "ios",
+        app_version: VERSION,
+        build_number: build_number,
+        metadata_path: meta,
+        app_rating_config_path: File.join(STORE_DIR, "deliver/age_rating.json"),
+        skip_binary_upload: true,
+        skip_screenshots: true,
+        skip_app_version_update: false,
+        submit_for_review: true,
+        automatic_release: true,
+        phased_release: true,
+        submission_information: { add_id_info_uses_idfa: false },
+        run_precheck_before_submit: false,
+        force: true
+      )
+    end
+    UI.success("#{VERSION} (#{build_number}) submitted for review; it releases in phases once approved")
   end
 
   desc "Upload listing text, categories, age rating, review info and screenshots (no binary, no submission)"
