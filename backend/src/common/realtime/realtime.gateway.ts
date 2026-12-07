@@ -131,6 +131,12 @@ export class RealtimeGateway {
 
   // ── Society-scoped emit helpers ──────────────────────────────────────────────
 
+  /**
+   * Every connection in the society — residents, staff, admins, and accounts
+   * still awaiting approval. Only for announcements meant for everyone (the
+   * emergency broadcast); never a record about one person, which goes to that
+   * person's own room.
+   */
   emitToSociety(societyId: string, event: string, data: unknown) {
     this.emit(`society:${societyId}`, event, data);
   }
@@ -151,21 +157,5 @@ export class RealtimeGateway {
       event,
       data,
     );
-  }
-
-  emitVisitorArrival(societyId: string, visitor: unknown) {
-    this.emitToSociety(societyId, 'visitor:arrived', visitor);
-  }
-
-  emitServiceRequestUpdate(societyId: string, sr: unknown) {
-    this.emitToSociety(societyId, 'service-request:updated', sr);
-  }
-
-  emitComplaintUpdate(societyId: string, complaint: unknown) {
-    this.emitToSociety(societyId, 'complaint:updated', complaint);
-  }
-
-  emitMaintenanceDue(societyId: string, bill: unknown) {
-    this.emitToSociety(societyId, 'maintenance:due', bill);
   }
 }
