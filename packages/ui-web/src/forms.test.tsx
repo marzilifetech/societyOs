@@ -1,6 +1,6 @@
 /**
- * Form controls on the web: TextField, Select, SegmentedControl, ChipGroup,
- * SwitchRow and Checkbox.
+ * Form controls on the web: TextField, DateField, Select, SegmentedControl,
+ * ChipGroup, SwitchRow and Checkbox.
  *
  * The rules being pinned: every control is named by a VISIBLE label (a
  * placeholder vanishes as you type); hints, errors and a "+91" prefix are the
@@ -10,7 +10,7 @@
  * reader already know how to use it; every row keeps a 48px target.
  */
 
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -27,6 +27,7 @@ import type {
 
 import { Checkbox } from './Checkbox';
 import { ChipGroup } from './ChipGroup';
+import { DateField } from './DateField';
 import { SegmentedControl } from './SegmentedControl';
 import { Select } from './Select';
 import { SwitchRow } from './SwitchRow';
@@ -290,5 +291,71 @@ describe('SwitchRow and Checkbox', () => {
     expect(box).toBeChecked();
     await userEvent.click(box);
     expect(onValueChange).toHaveBeenCalledWith(false);
+  });
+});
+
+describe('DateField', () => {
+  // The browser's own picker, as Select uses the browser's own dropdown: a 50+
+  // reader has met it before, and it works with their accessibility settings.
+  it.each([
+    ['date', 'date'],
+    ['time', 'time'],
+    ['datetime', 'datetime-local'],
+  ] as const)("mode %s is the browser's %s picker, named by its label", (mode, type) => {
+    render(<DateField label="Arrives" mode={mode} value="" onChangeText={vi.fn()} />);
+    const input = screen.getByLabelText('Arrives');
+    expect(input).toHaveAttribute('type', type);
+    expect(screen.getByText('Arrives').tagName).toBe('LABEL');
+  });
+
+  it("is a date by default, and keeps the browser's value as it is", () => {
+    const onChangeText = vi.fn();
+    render(<DateField label="Visit date" value="2026-12-07" onChangeText={onChangeText} />);
+    const input = screen.getByLabelText('Visit date');
+    expect(input).toHaveAttribute('type', 'date');
+    expect(input).toHaveValue('2026-12-07');
+    fireEvent.change(input, { target: { value: '2026-12-25' } });
+    expect(onChangeText).toHaveBeenLastCalledWith('2026-12-25');
+  });
+
+  it('passes the earliest and latest it allows to the picker', () => {
+    render(
+      <DateField
+        label="Leave from"
+        value=""
+        onChangeText={vi.fn()}
+        min="2026-12-07"
+        max="2027-01-31"
+      />,
+    );
+    const input = screen.getByLabelText('Leave from');
+    expect(input).toHaveAttribute('min', '2026-12-07');
+    expect(input).toHaveAttribute('max', '2027-01-31');
+  });
+
+  it('a hint describes it; an error replaces the hint, marks it invalid and is announced', () => {
+    const { rerender } = render(
+      <DateField label="Arrives" value="" onChangeText={vi.fn()} hint="Optional." />,
+    );
+    const input = screen.getByLabelText('Arrives');
+    expect(input).toHaveAccessibleDescription('Optional.');
+    expect(input).not.toHaveAttribute('aria-invalid');
+    rerender(
+      <DateField
+        label="Arrives"
+        value=""
+        onChangeText={vi.fn()}
+        hint="Optional."
+        error="Choose a time after now."
+      />,
+    );
+    expect(input).toHaveAccessibleDescription('Choose a time after now.');
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('keeps a 48px target and can be turned off', () => {
+    render(<DateField label="Arrives" value="" onChangeText={vi.fn()} disabled testID="when" />);
+    expect(screen.getByTestId('when-box')).toHaveClass('min-h-12');
+    expect(screen.getByLabelText('Arrives')).toBeDisabled();
   });
 });
