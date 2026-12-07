@@ -284,12 +284,18 @@ One choice from a list, as the browser's own `<select>` — on a phone in `/care
 that is the system picker a resident already knows, at their text size. `value`
 is `null` until chosen (the `placeholder` shows). Same label/hint/error rules.
 
-### DateField — native
+### DateField — web · native
 
 A date, time or both (`mode`), through the platform picker. `mode="date"`
 returns the **local** calendar date as `YYYY-MM-DD` — never a UTC instant that
 shifts the day across midnight. `timeAsHHMM` stores `HH:MM` (medication
 reminders).
+
+On the web it is the browser's own `date` / `time` / `datetime-local` input,
+with TextField's label, edge, hint and error. `value` is the browser's string
+as it is (`''` when empty); `min`/`max` bound the picker. A `datetime` value is
+wall-clock time in the reader's zone — convert it with
+`fromDateTimeLocalValue` before it reaches the API.
 
 ### OtpField — native
 

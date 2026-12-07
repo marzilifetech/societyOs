@@ -5,6 +5,8 @@
  * `resident.unit`. Read through these helpers instead of guessing keys.
  */
 
+import type { StatusTone } from '@marzi/ui-core';
+
 type FlatLike = { block?: string | null; number?: string | null } | null | undefined;
 type PersonLike =
   | { name?: string | null; user?: { name?: string | null } | null }
@@ -130,14 +132,14 @@ export function actorLabel(entry: {
   return role ? `${name} · ${role}` : name;
 }
 
-const SERVICE_REQUEST_STATUS: Record<string, { label: string; color: string }> = {
-  PENDING: { label: 'Pending', color: 'bg-blue-100 text-blue-700' },
-  ASSIGNED: { label: 'Assigned', color: 'bg-purple-100 text-purple-700' },
-  IN_PROGRESS: { label: 'In progress', color: 'bg-amber-100 text-amber-700' },
-  COMPLETED: { label: 'Completed', color: 'bg-green-100 text-green-700' },
-  REJECTED: { label: 'Rejected', color: 'bg-red-100 text-red-700' },
-  CLOSED: { label: 'Closed', color: 'bg-gray-100 text-gray-600' },
-  CANCELLED: { label: 'Cancelled', color: 'bg-gray-100 text-gray-600' },
+const SERVICE_REQUEST_STATUS: Record<string, { label: string; tone: StatusTone }> = {
+  PENDING: { label: 'Pending', tone: 'info' },
+  ASSIGNED: { label: 'Assigned', tone: 'info' },
+  IN_PROGRESS: { label: 'In progress', tone: 'progress' },
+  COMPLETED: { label: 'Completed', tone: 'success' },
+  REJECTED: { label: 'Rejected', tone: 'danger' },
+  CLOSED: { label: 'Closed', tone: 'neutral' },
+  CANCELLED: { label: 'Cancelled', tone: 'neutral' },
 };
 
 /**
@@ -147,12 +149,14 @@ const SERVICE_REQUEST_STATUS: Record<string, { label: string; color: string }> =
  */
 export function serviceRequestStatus(status: string | null | undefined): {
   label: string;
-  color: string;
+  /** For a StatusChip. */
+  tone: StatusTone;
 } {
   return (
     SERVICE_REQUEST_STATUS[status ?? ''] ?? {
       label: humanizeEnum(status) || '—',
-      color: 'bg-gray-100 text-gray-600',
+
+      tone: 'neutral',
     }
   );
 }

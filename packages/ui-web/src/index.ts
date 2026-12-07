@@ -28,6 +28,7 @@ export { AsyncState } from './AsyncState';
 export { ToastHost, showToast, useToast } from './Toast';
 export { TextField, type TextFieldProps } from './TextField';
 export { Select, type SelectProps } from './Select';
+export { DateField, type DateFieldProps } from './DateField';
 export { SegmentedControl } from './SegmentedControl';
 export { ChipGroup } from './ChipGroup';
 export { SwitchRow } from './SwitchRow';

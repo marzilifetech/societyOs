@@ -35,6 +35,7 @@ import { Card } from './Card';
 import { Checkbox } from './Checkbox';
 import { ChipGroup } from './ChipGroup';
 import { ConfirmDialog } from './ConfirmDialog';
+import { DateField } from './DateField';
 import { DataTable } from './DataTable';
 import { Dialog } from './Dialog';
 import { EmptyState } from './EmptyState';
@@ -274,6 +275,14 @@ function Forms() {
         placeholder="Choose a tower"
       />
       <Select label="Wing" value="a" onChange={noop} options={CHOICES} error="Choose your wing." />
+      <DateField label="Visit date" mode="date" value="" onChangeText={noop} hint="Any day." />
+      <DateField
+        label="Arrives at"
+        mode="datetime"
+        value="2026-12-07T10:30"
+        onChangeText={noop}
+        error="Choose a time after now."
+      />
       <SegmentedControl accessibilityLabel="Period" value="a" onChange={noop} options={CHOICES} />
       <ChipGroup accessibilityLabel="Status" value={['a']} onChange={noop} options={CHOICES} />
       <ChipGroup

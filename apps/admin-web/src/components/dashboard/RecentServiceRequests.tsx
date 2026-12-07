@@ -3,7 +3,7 @@
 import { Wrench } from 'lucide-react';
 import Link from 'next/link';
 
-import { formatWhen, resolveAsyncState, statusToTone } from '@marzi/ui-core';
+import { formatWhen, resolveAsyncState } from '@marzi/ui-core';
 import { AsyncState, Card, Heading, Skeleton, StatusChip, Text, TextLink } from '@marzi/ui-web';
 
 import { useRecentServiceRequests } from '@/components/dashboard/queries';
@@ -53,7 +53,7 @@ export function RecentServiceRequests() {
                   ) : null}
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-3">
-                  <StatusChip tone={statusToTone('request', sr.status)}>
+                  <StatusChip tone={serviceRequestStatus(sr.status).tone}>
                     {serviceRequestStatus(sr.status).label}
                   </StatusChip>
                   <Text as="span" variant="caption" tone="muted">

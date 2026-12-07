@@ -115,6 +115,22 @@ describe('serviceRequestStatus', () => {
   it('humanizes a status it does not know rather than calling it Pending', () => {
     expect(serviceRequestStatus('ON_HOLD').label).toBe('On hold');
   });
+
+  // The StatusChip tone. In progress is amber everywhere (plan §0 default);
+  // a rejected request reads as a problem; closed and cancelled are finished
+  // with nothing owed, so neutral.
+  it('gives every status a tone, and an unknown one neutral', () => {
+    expect(SERVICE_REQUEST_STATUSES.map((s) => [s, serviceRequestStatus(s).tone])).toEqual([
+      ['PENDING', 'info'],
+      ['ASSIGNED', 'info'],
+      ['IN_PROGRESS', 'progress'],
+      ['COMPLETED', 'success'],
+      ['REJECTED', 'danger'],
+      ['CLOSED', 'neutral'],
+      ['CANCELLED', 'neutral'],
+    ]);
+    expect(serviceRequestStatus('ON_HOLD').tone).toBe('neutral');
+  });
 });
 
 // The backend's LaundryBookingStatus. The page used PENDING / CONFIRMED /

@@ -1,90 +1,65 @@
 'use client';
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { ClipboardList, Trash2, Star } from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ClipboardList, Download, Plus, Star, Trash2 } from 'lucide-react';
 import Link from 'next/link';
-import { useState, useRef, useId } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 
-import { useConfirm } from '@marzi/ui-web';
+import { formatWhen, resolveAsyncState } from '@marzi/ui-core';
+import {
+  AsyncState,
+  Badge,
+  Button,
+  Checkbox,
+  ChipGroup,
+  DataTable,
+  DateField,
+  Dialog,
+  IconButton,
+  PageHeader,
+  Select,
+  Skeleton,
+  StatusChip,
+  Text,
+  TextField,
+  useConfirm,
+  type DataColumn,
+} from '@marzi/ui-web';
 
-import { ErrorState } from '@/components/ui/ErrorState';
 import { api, downloadAdminFile } from '@/lib/api';
-import { cn } from '@/lib/cn';
-import { fromDateTimeLocalValue, formatDateTime } from '@/lib/datetime';
+import { formatDateTime, fromDateTimeLocalValue } from '@/lib/datetime';
 import { flatLabel, personName, plural, serviceRequestStatus } from '@/lib/display';
+import {
+  filterByTab,
+  isDisputed,
+  nextStatuses,
+  parseTags,
+  waitingFlag,
+  type ServiceRequestRow,
+  type ServiceRequestTab,
+} from '@/lib/service-requests';
 
-const NEXT_STATUS: Record<string, string[]> = {
-  PENDING: ['ASSIGNED', 'REJECTED'],
-  ASSIGNED: ['IN_PROGRESS'],
-  IN_PROGRESS: ['COMPLETED'],
-};
+// ─── Shapes ──────────────────────────────────────────────────────────────────
 
-const TAG_COLORS = [
-  'bg-sky-100 text-sky-700',
-  'bg-emerald-100 text-emerald-700',
-  'bg-fuchsia-100 text-fuchsia-700',
-  'bg-amber-100 text-amber-700',
-  'bg-rose-100 text-rose-700',
-  'bg-indigo-100 text-indigo-700',
+type ServiceRequest = ServiceRequestRow;
+type Person = NonNullable<ServiceRequestRow['resident']>;
+type Tab = ServiceRequestTab;
+
+interface StaffOption {
+  id: string;
+  name: string;
+  designation: string;
+  categories: string[];
+}
+
+const TABS: { key: Tab; label: string }[] = [
+  { key: 'ALL', label: 'All' },
+  { key: 'CREATED', label: 'New' },
+  { key: 'SCHEDULED', label: 'Scheduled' },
+  { key: 'COMPLETED', label: 'Completed' },
 ];
 
-function tagColor(tag: string) {
-  let h = 0;
-  for (let i = 0; i < tag.length; i++) h = (h * 31 + tag.charCodeAt(i)) & 0xffff;
-  return TAG_COLORS[h % TAG_COLORS.length];
-}
-
-function StarRating({ value }: { value: number }) {
-  const full = Math.round(value);
-  return (
-    <span className="inline-flex items-center gap-0.5">
-      {[1, 2, 3, 4, 5].map((i) => (
-        <Star
-          key={i}
-          className={cn(
-            'h-3.5 w-3.5',
-            i <= full ? 'fill-amber-400 text-amber-400' : 'text-gray-200',
-          )}
-        />
-      ))}
-      <span className="ml-1 text-xs text-gray-500">{value.toFixed(1)}</span>
-    </span>
-  );
-}
-
-function getAgeHours(createdAt: string): number {
-  return (Date.now() - new Date(createdAt).getTime()) / 3600000;
-}
-
-function AgeBadge({ createdAt }: { createdAt: string }) {
-  const age = getAgeHours(createdAt);
-  if (age > 96) {
-    return (
-      <span className="ml-1.5 rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">
-        Critical
-      </span>
-    );
-  }
-  if (age > 48) {
-    return (
-      <span className="ml-1.5 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-700">
-        Urgent
-      </span>
-    );
-  }
-  return null;
-}
-
-/**
- * Full export, produced server-side.
- *
- * This used to build the CSV in the browser from `displayRequests` — only the
- * rows currently loaded AND currently filtered, across 10 columns that omitted
- * the description, assigned staff, every timestamp past creation, the SLA
- * deadline and the resolution. `GET /service-requests/export` returns the whole
- * result set with the complete record and IST timestamps.
- */
 /** Tab -> the statuses the server should include, so the file matches the view. */
 const TAB_EXPORT_STATUSES: Record<Tab, string | undefined> = {
   ALL: undefined,
@@ -93,6 +68,11 @@ const TAB_EXPORT_STATUSES: Record<Tab, string | undefined> = {
   COMPLETED: 'COMPLETED,CLOSED',
 };
 
+/**
+ * Full export, produced server-side: `GET /service-requests/export` returns
+ * the whole result set with the complete record and IST timestamps, not just
+ * the rows on screen.
+ */
 async function exportCSV(tab: Tab) {
   const params = new URLSearchParams();
   const statuses = TAB_EXPORT_STATUSES[tab];
@@ -104,116 +84,222 @@ async function exportCSV(tab: Tab) {
   );
 }
 
-function isDisputed(sr: any): boolean {
-  return sr.status === 'COMPLETED' && sr.rating != null && Number(sr.rating) <= 2;
+const QUERY_KEY = ['admin-service-requests'];
+
+function refName(sr: ServiceRequest): string {
+  return `#${sr.id.slice(0, 8)}`;
 }
 
-// ─── Tab definitions ──────────────────────────────────────────────────────────
-
-type Tab = 'ALL' | 'CREATED' | 'SCHEDULED' | 'COMPLETED';
-
-const TABS: { key: Tab; label: string }[] = [
-  { key: 'ALL', label: 'All' },
-  { key: 'CREATED', label: 'Created' },
-  { key: 'SCHEDULED', label: 'Scheduled' },
-  { key: 'COMPLETED', label: 'Completed' },
-];
-
-function filterByTab(requests: any[], tab: Tab): any[] {
-  if (tab === 'ALL') return requests;
-  if (tab === 'CREATED') return requests.filter((r) => r.status === 'PENDING');
-  if (tab === 'SCHEDULED')
-    return requests.filter(
-      (r) => (r.status === 'ASSIGNED' || r.status === 'IN_PROGRESS') && r.scheduledTime,
-    );
-  if (tab === 'COMPLETED')
-    return requests.filter((r) => r.status === 'COMPLETED' || r.status === 'CLOSED');
-  return requests;
+/** "Plumbing request from Asha Rao" — names a row's buttons for a screen reader. */
+function describe(sr: ServiceRequest): string {
+  return `${sr.category} request from ${personName(sr.resident)}`;
 }
 
-// ─── Inline tag editor ────────────────────────────────────────────────────────
+// ─── Assign ──────────────────────────────────────────────────────────────────
 
-function TagEditor({
-  id,
-  initialTags,
-  onSave,
-}: {
-  id: string;
-  initialTags: string[];
-  onSave: (tags: string[]) => void;
-}) {
-  const [tags, setTags] = useState<string[]>(initialTags ?? []);
-  const [input, setInput] = useState('');
-  const inputRef = useRef<HTMLInputElement>(null);
+function AssignDialog({ request, onClose }: { request: ServiceRequest; onClose: () => void }) {
+  const qc = useQueryClient();
+  const [staffIds, setStaffIds] = useState<string[]>([]);
+  const [arrival, setArrival] = useState('');
 
-  function addTag() {
-    const trimmed = input.trim();
-    if (!trimmed || tags.includes(trimmed)) {
-      setInput('');
-      return;
-    }
-    const next = [...tags, trimmed];
-    setTags(next);
-    setInput('');
-    onSave(next);
-  }
+  const staffQuery = useQuery({
+    queryKey: ['admin-staff'],
+    queryFn: () => api.get<StaffOption[]>('/admin/staff'),
+    staleTime: 60_000,
+  });
 
-  function removeTag(t: string) {
-    const next = tags.filter((x) => x !== t);
-    setTags(next);
-    onSave(next);
-  }
+  const assign = useMutation({
+    mutationFn: () =>
+      api.patch(`/service-requests/${request.id}/assign`, {
+        staffIds,
+        // The picker's wall-clock time as a real instant; sent as-is, the
+        // server read "2026-09-05T16:30" in ITS zone.
+        scheduledTime: fromDateTimeLocalValue(arrival) ?? undefined,
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: QUERY_KEY });
+      toast.success(`Assigned ${plural(staffIds.length, 'person', 'people')}`);
+      onClose();
+    },
+    onError: (err: Error & { code?: string }) =>
+      toast.error(
+        err.code === 'STAFF_OVERLOADED'
+          ? (err.message ?? 'That person already has 3 or more jobs open.')
+          : (err.message ?? 'Staff were not assigned. Please try again.'),
+      ),
+  });
+
+  const staff = staffQuery.data ?? [];
 
   return (
-    <div className="mt-1 flex flex-wrap items-center gap-1">
-      {tags.map((t) => (
-        <span
-          key={t}
-          className={cn(
-            'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium',
-            tagColor(t),
-          )}
-        >
-          {t}
-          <button
-            type="button"
-            onClick={() => removeTag(t)}
-            className="leading-none hover:opacity-70"
+    <Dialog
+      open
+      onClose={onClose}
+      title="Assign staff"
+      description={`${describe(request)}, ${flatLabel(request.resident?.flat)}.`}
+      footer={
+        <>
+          <Button tone="ghost" onPress={onClose}>
+            Cancel
+          </Button>
+          <Button
+            loading={assign.isPending}
+            disabled={staffIds.length === 0}
+            onPress={() => assign.mutate()}
           >
-            &times;
-          </button>
-        </span>
-      ))}
-      <input
-        ref={inputRef}
-        className="w-20 rounded-full border border-gray-200 px-2 py-0.5 text-xs outline-none focus:border-primary-400"
-        placeholder="+ tag"
-        value={input}
-        onChange={(e) => setInput(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ',') {
-            e.preventDefault();
-            addTag();
-          }
-        }}
-        onBlur={addTag}
-      />
-    </div>
+            Assign
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-5">
+        <fieldset className="flex flex-col gap-1">
+          <legend className="mb-2 text-label text-foreground">Staff — choose one or more</legend>
+          {staffQuery.isLoading ? <Skeleton height={144} /> : null}
+          {staffQuery.isError ? (
+            <Text tone="destructive">Staff could not be loaded. Close this and try again.</Text>
+          ) : null}
+          {staffQuery.isSuccess && staff.length === 0 ? (
+            <Text tone="muted">No staff yet. Add staff first, then assign them here.</Text>
+          ) : null}
+          <div className="max-h-72 overflow-y-auto">
+            {staff.map((s) => (
+              <Checkbox
+                key={s.id}
+                label={s.name || s.designation}
+                description={s.name ? s.designation : undefined}
+                value={staffIds.includes(s.id)}
+                onValueChange={(on) =>
+                  setStaffIds((prev) => (on ? [...prev, s.id] : prev.filter((x) => x !== s.id)))
+                }
+              />
+            ))}
+          </div>
+        </fieldset>
+        <DateField
+          label="Arrival time (optional)"
+          mode="datetime"
+          value={arrival}
+          onChangeText={setArrival}
+          hint="When the staff should reach the flat."
+        />
+      </div>
+    </Dialog>
   );
 }
 
-// ─── New request modal ────────────────────────────────────────────────────────
+// ─── Resolve a dispute ───────────────────────────────────────────────────────
 
-interface StaffOption {
-  id: string;
-  name: string;
-  designation: string;
-  categories: string[];
+function DisputeDialog({ request, onClose }: { request: ServiceRequest; onClose: () => void }) {
+  const qc = useQueryClient();
+  const [note, setNote] = useState('');
+
+  const resolve = useMutation({
+    mutationFn: () =>
+      api.patch(`/service-requests/${request.id}/status`, {
+        status: 'CLOSED',
+        adminNote: note.trim(),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: QUERY_KEY });
+      toast.success('Dispute resolved and the request closed');
+      onClose();
+    },
+    onError: (err: Error) => toast.error(err.message || 'Not resolved. Please try again.'),
+  });
+
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title="Resolve dispute"
+      description={`${describe(request)}. Say how it was settled; the request closes with this note.`}
+      footer={
+        <>
+          <Button tone="ghost" onPress={onClose}>
+            Cancel
+          </Button>
+          <Button
+            loading={resolve.isPending}
+            disabled={!note.trim()}
+            onPress={() => resolve.mutate()}
+          >
+            Mark resolved
+          </Button>
+        </>
+      }
+    >
+      {request.disputeReason ? (
+        <Text tone="muted" className="mb-4">
+          The resident said: “{request.disputeReason}”
+        </Text>
+      ) : null}
+      <TextField
+        label="Resolution note"
+        multiline
+        rows={4}
+        value={note}
+        onChangeText={setNote}
+        placeholder="What was agreed with the resident"
+      />
+    </Dialog>
+  );
 }
 
-function NewRequestModal({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
-  // Ties each label to its field, so a screen reader names it.
-  const fieldId = useId();
+// ─── Tags ────────────────────────────────────────────────────────────────────
+
+function TagsDialog({ request, onClose }: { request: ServiceRequest; onClose: () => void }) {
+  const qc = useQueryClient();
+  const [text, setText] = useState((request.tags ?? []).join(', '));
+
+  const save = useMutation({
+    mutationFn: () => api.patch(`/admin/service-requests/${request.id}`, { tags: parseTags(text) }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: QUERY_KEY });
+      toast.success('Tags saved');
+      onClose();
+    },
+    onError: (err: Error) => toast.error(err.message || 'Tags were not saved. Please try again.'),
+  });
+
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      size="sm"
+      title="Edit tags"
+      description={describe(request)}
+      footer={
+        <>
+          <Button tone="ghost" onPress={onClose}>
+            Cancel
+          </Button>
+          <Button loading={save.isPending} onPress={() => save.mutate()}>
+            Save tags
+          </Button>
+        </>
+      }
+    >
+      <TextField
+        label="Tags"
+        value={text}
+        onChangeText={setText}
+        placeholder="urgent, lift, block A"
+        hint="Separate tags with commas. Leave empty to remove them all."
+      />
+    </Dialog>
+  );
+}
+
+// ─── New request ─────────────────────────────────────────────────────────────
+
+const UNASSIGNED = 'UNASSIGNED';
+
+function NewRequestDialog({ onClose }: { onClose: () => void }) {
+  const qc = useQueryClient();
+  const formId = useId();
+  const [tried, setTried] = useState(false);
+  const [residentSearch, setResidentSearch] = useState('');
   const [form, setForm] = useState({
     residentId: '',
     category: '',
@@ -221,835 +307,541 @@ function NewRequestModal({ onClose, onCreated }: { onClose: () => void; onCreate
     scheduledTime: '',
     isPaid: false,
     reminderMinutes: '',
-    tags: [] as string[],
-    staffId: '',
+    tags: '',
+    staffId: UNASSIGNED,
   });
-  const [tagInput, setTagInput] = useState('');
-  const [residentSearch, setResidentSearch] = useState('');
+  const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) =>
+    setForm((f) => ({ ...f, [key]: value }));
 
-  const { data: residents } = useQuery({
+  const { data: residents = [] } = useQuery({
     queryKey: ['admin-residents-search'],
-    queryFn: () => api.get<any[]>('/admin/residents'),
+    queryFn: () => api.get<Person[]>('/admin/residents'),
   });
 
-  const { data: allStaff = [] } = useQuery<StaffOption[]>({
+  const { data: allStaff = [] } = useQuery({
     queryKey: ['admin-staff'],
     queryFn: () => api.get<StaffOption[]>('/admin/staff'),
     staleTime: 60_000,
   });
 
-  const filtered =
-    residents?.filter((r: any) => {
-      const q = residentSearch.toLowerCase();
-      return (
-        !q ||
-        r.name?.toLowerCase().includes(q) ||
-        flatLabel(r.flat).toLowerCase().includes(q) ||
-        r.user?.name?.toLowerCase().includes(q)
-      );
-    }) ?? [];
+  const q = residentSearch.trim().toLowerCase();
+  const matches =
+    q && !form.residentId
+      ? residents
+          .filter(
+            (r) =>
+              personName(r, '').toLowerCase().includes(q) ||
+              flatLabel(r.flat).toLowerCase().includes(q),
+          )
+          .slice(0, 10)
+      : [];
+  const selected = residents.find((r) => r.id === form.residentId);
 
-  // Filter staff by category match — same logic as auto-assign
-  const cat = form.category.toUpperCase();
-  const relevantStaff = cat
+  // Staff whose categories match come first, as auto-assign would pick them.
+  const cat = form.category.trim().toUpperCase();
+  const suggested = cat
     ? allStaff.filter((s) => s.categories.some((c) => c.toUpperCase() === cat))
     : [];
-  const otherStaff = cat
-    ? allStaff.filter((s) => !s.categories.some((c) => c.toUpperCase() === cat))
-    : allStaff;
+  const others = allStaff.filter((s) => !suggested.includes(s));
+  const staffOptions = [
+    { value: UNASSIGNED, label: 'Unassigned' },
+    ...suggested.map((s) => ({ value: s.id, label: `${s.name} — ${s.designation} (suggested)` })),
+    ...others.map((s) => ({ value: s.id, label: `${s.name} — ${s.designation}` })),
+  ];
 
-  const assignMutation = useMutation({
-    mutationFn: ({ srId, staffId }: { srId: string; staffId: string }) =>
-      api.patch(`/service-requests/${srId}/assign`, { staffIds: [staffId] }),
-  });
+  const reminder = form.reminderMinutes.trim();
+  const reminderValid = !reminder || (/^\d+$/.test(reminder) && Number(reminder) > 0);
+  const errors = {
+    resident: form.residentId ? undefined : 'Choose a resident from the list.',
+    category: form.category.trim() ? undefined : 'Say what kind of work this is.',
+    description: form.description.trim() ? undefined : 'Describe the problem.',
+    reminder: reminderValid ? undefined : 'Enter minutes as a whole number, like 30.',
+  };
+  const shown = (e: string | undefined) => (tried ? e : undefined);
 
-  const createMutation = useMutation({
-    mutationFn: (data: any) => api.post<any>('/admin/service-requests', data),
-    onSuccess: async (sr) => {
-      if (form.staffId && sr?.id) {
-        try {
-          await assignMutation.mutateAsync({ srId: sr.id, staffId: form.staffId });
-        } catch {
-          toast.error('Request created but staff assignment failed — assign manually.');
-        }
+  const create = useMutation({
+    mutationFn: async () => {
+      const tags = parseTags(form.tags);
+      const sr = await api.post<{ id?: string }>('/admin/service-requests', {
+        residentId: form.residentId,
+        category: form.category.trim(),
+        description: form.description.trim(),
+        ...(form.scheduledTime && {
+          scheduledTime: fromDateTimeLocalValue(form.scheduledTime) ?? undefined,
+        }),
+        isPaid: form.isPaid,
+        ...(reminder && { reminderMinutes: Number(reminder) }),
+        ...(tags.length && { tags }),
+      });
+      if (form.staffId === UNASSIGNED || !sr?.id) return { assignFailed: false };
+      try {
+        await api.patch(`/service-requests/${sr.id}/assign`, { staffIds: [form.staffId] });
+        return { assignFailed: false };
+      } catch {
+        return { assignFailed: true };
       }
-      toast.success('Service request created');
-      onCreated();
+    },
+    onSuccess: ({ assignFailed }) => {
+      void qc.invalidateQueries({ queryKey: QUERY_KEY });
+      if (assignFailed) {
+        toast.error('Request created, but staff were not assigned. Assign them from the list.');
+      } else {
+        toast.success('Service request created');
+      }
       onClose();
     },
-    onError: (err: Error) => toast.error(err.message ?? 'Failed to create'),
+    onError: (err: Error) => toast.error(err.message || 'Not created. Please try again.'),
   });
 
-  function addTag() {
-    const t = tagInput.trim();
-    if (t && !form.tags.includes(t)) setForm((f) => ({ ...f, tags: [...f.tags, t] }));
-    setTagInput('');
-  }
-
-  function submit(e: React.FormEvent) {
+  function submit(e: FormEvent) {
     e.preventDefault();
-    if (!form.residentId || !form.category || !form.description) {
-      toast.error('Resident, category and description are required');
-      return;
-    }
-    createMutation.mutate({
-      residentId: form.residentId,
-      category: form.category,
-      description: form.description,
-      ...(form.scheduledTime && {
-        scheduledTime: fromDateTimeLocalValue(form.scheduledTime) ?? undefined,
-      }),
-      isPaid: form.isPaid,
-      ...(form.reminderMinutes && { reminderMinutes: Number(form.reminderMinutes) }),
-      ...(form.tags.length && { tags: form.tags }),
-    });
+    setTried(true);
+    if (Object.values(errors).some(Boolean)) return;
+    create.mutate();
   }
-
-  const selectedResident = residents?.find((r: any) => r.id === form.residentId);
-  const busy = createMutation.isPending || assignMutation.isPending;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
-        <h2 className="mb-4 text-lg font-bold text-gray-900">New Service Request</h2>
-        <form onSubmit={submit} className="space-y-4">
-          {/* Resident search */}
-          <div>
-            <label
-              htmlFor={`${fieldId}-resident`}
-              className="mb-1 block text-xs font-medium text-gray-600"
+    <Dialog
+      open
+      onClose={onClose}
+      size="lg"
+      title="New service request"
+      description="Raise a request on a resident’s behalf."
+      footer={
+        <>
+          <Button tone="ghost" onPress={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" form={formId} loading={create.isPending}>
+            Create request
+          </Button>
+        </>
+      }
+    >
+      <form id={formId} onSubmit={submit} noValidate className="flex flex-col gap-5">
+        <div>
+          <TextField
+            label="Resident"
+            value={residentSearch}
+            onChangeText={(t) => {
+              setResidentSearch(t);
+              if (form.residentId) set('residentId', '');
+            }}
+            placeholder="Type a name or flat, like A-101"
+            hint={
+              selected ? `Chosen: ${personName(selected)}, ${flatLabel(selected.flat)}` : undefined
+            }
+            error={shown(errors.resident)}
+          />
+          {matches.length > 0 ? (
+            <ul
+              aria-label="Matching residents"
+              className="mt-2 max-h-56 overflow-y-auto rounded-control border border-border"
             >
-              Resident *
-            </label>
-            <input
-              id={`${fieldId}-resident`}
-              className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-50"
-              placeholder="Search by name or flat..."
-              value={residentSearch}
-              onChange={(e) => {
-                setResidentSearch(e.target.value);
-                if (form.residentId) setForm((f) => ({ ...f, residentId: '' }));
-              }}
-            />
-            {residentSearch && !form.residentId && filtered.length > 0 && (
-              <div className="mt-1 max-h-40 divide-y divide-gray-50 overflow-y-auto rounded-xl border border-gray-200">
-                {filtered.slice(0, 10).map((r: any) => (
-                  <button
-                    key={r.id}
-                    type="button"
-                    className="w-full px-3 py-2 text-left text-sm hover:bg-gray-50"
-                    onClick={() => {
-                      setForm((f) => ({ ...f, residentId: r.id }));
+              {matches.map((r) => (
+                <li key={r.id}>
+                  <Button
+                    tone="ghost"
+                    fullWidth
+                    className="justify-start rounded-none"
+                    onPress={() => {
+                      set('residentId', r.id);
                       setResidentSearch(`${personName(r, '')} — ${flatLabel(r.flat)}`);
                     }}
                   >
-                    <span className="font-medium">{personName(r)}</span>
-                    <span className="ml-2 text-gray-400">{flatLabel(r.flat)}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-            {selectedResident && (
-              <p className="mt-1 text-xs text-primary-600">
-                Selected: {personName(selectedResident)} — {flatLabel(selectedResident.flat)}
-              </p>
-            )}
-          </div>
-
-          {/* Category */}
-          <div>
-            <label
-              htmlFor={`${fieldId}-category`}
-              className="mb-1 block text-xs font-medium text-gray-600"
-            >
-              Category *
-            </label>
-            <input
-              id={`${fieldId}-category`}
-              className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-50"
-              placeholder="e.g. Plumbing, Electrical..."
-              value={form.category}
-              onChange={(e) => setForm((f) => ({ ...f, category: e.target.value, staffId: '' }))}
-            />
-          </div>
-
-          {/* Assign To */}
-          <div>
-            <label className="mb-1 block text-xs font-medium text-gray-600">
-              Assign To
-              {relevantStaff.length > 0 && (
-                <span className="ml-1.5 font-normal text-primary-500">
-                  {relevantStaff.length} suggested for {form.category}
-                </span>
-              )}
-            </label>
-            <select
-              className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-50"
-              value={form.staffId}
-              onChange={(e) => setForm((f) => ({ ...f, staffId: e.target.value }))}
-            >
-              <option value="">Unassigned</option>
-              {relevantStaff.length > 0 && (
-                <optgroup label={`Suggested — ${form.category}`}>
-                  {relevantStaff.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name} — {s.designation}
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-              <optgroup label={relevantStaff.length > 0 ? 'Other staff' : 'All staff'}>
-                {otherStaff.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name} — {s.designation}
-                  </option>
-                ))}
-              </optgroup>
-            </select>
-          </div>
-
-          {/* Description */}
-          <div>
-            <label
-              htmlFor={`${fieldId}-description`}
-              className="mb-1 block text-xs font-medium text-gray-600"
-            >
-              Description *
-            </label>
-            <textarea
-              id={`${fieldId}-description`}
-              className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-50"
-              rows={3}
-              placeholder="Describe the issue..."
-              value={form.description}
-              onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-            />
-          </div>
-
-          {/* Scheduled time */}
-          <div>
-            <label
-              htmlFor={`${fieldId}-scheduled-time`}
-              className="mb-1 block text-xs font-medium text-gray-600"
-            >
-              Scheduled Time
-            </label>
-            <input
-              id={`${fieldId}-scheduled-time`}
-              type="datetime-local"
-              className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-50"
-              value={form.scheduledTime}
-              onChange={(e) => setForm((f) => ({ ...f, scheduledTime: e.target.value }))}
-            />
-          </div>
-
-          {/* Remind before */}
-          <div>
-            <label
-              htmlFor={`${fieldId}-remind-before-minutes`}
-              className="mb-1 block text-xs font-medium text-gray-600"
-            >
-              Remind before (minutes)
-            </label>
-            <input
-              id={`${fieldId}-remind-before-minutes`}
-              type="number"
-              min={1}
-              className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-50"
-              placeholder="e.g. 30"
-              value={form.reminderMinutes}
-              onChange={(e) => setForm((f) => ({ ...f, reminderMinutes: e.target.value }))}
-            />
-          </div>
-
-          {/* Tags */}
-          <div>
-            <p className="mb-1 block text-xs font-medium text-gray-600">Tags</p>
-            <div className="flex flex-wrap items-center gap-1">
-              {form.tags.map((t) => (
-                <span
-                  key={t}
-                  className={cn(
-                    'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium',
-                    tagColor(t),
-                  )}
-                >
-                  {t}
-                  <button
-                    type="button"
-                    aria-label={`Remove tag ${t}`}
-                    onClick={() => setForm((f) => ({ ...f, tags: f.tags.filter((x) => x !== t) }))}
-                    className="hover:opacity-70"
-                  >
-                    &times;
-                  </button>
-                </span>
+                    {personName(r)} · {flatLabel(r.flat)}
+                  </Button>
+                </li>
               ))}
-              <input
-                aria-label="Add a tag"
-                className="w-24 rounded-full border border-gray-200 px-2 py-0.5 text-xs outline-none focus:border-primary-400"
-                placeholder="+ add tag"
-                value={tagInput}
-                onChange={(e) => setTagInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ',') {
-                    e.preventDefault();
-                    addTag();
-                  }
-                }}
-                onBlur={addTag}
-              />
-            </div>
-          </div>
+            </ul>
+          ) : null}
+          {q && !form.residentId && matches.length === 0 ? (
+            <Text variant="caption" tone="muted" className="mt-1.5">
+              No resident matches “{residentSearch.trim()}”.
+            </Text>
+          ) : null}
+        </div>
 
-          {/* isPaid toggle */}
-          <label className="flex cursor-pointer items-center gap-2">
-            <input
-              type="checkbox"
-              className="rounded"
-              checked={form.isPaid}
-              onChange={(e) => setForm((f) => ({ ...f, isPaid: e.target.checked }))}
-            />
-            <span className="text-sm text-gray-700">Paid request</span>
-          </label>
+        <TextField
+          label="Category"
+          value={form.category}
+          onChangeText={(t) => setForm((f) => ({ ...f, category: t, staffId: UNASSIGNED }))}
+          placeholder="Plumbing, Electrical…"
+          error={shown(errors.category)}
+        />
 
-          <div className="flex gap-2 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 rounded-xl border border-gray-200 py-2 text-sm"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={busy}
-              className="flex-1 rounded-xl bg-primary-500 py-2 text-sm font-semibold text-white disabled:opacity-50"
-            >
-              {busy ? 'Creating…' : 'Create Request'}
-            </button>
-          </div>
-        </form>
+        <Select
+          label="Assign to"
+          value={form.staffId}
+          onChange={(v) => set('staffId', v)}
+          options={staffOptions}
+          hint={
+            suggested.length
+              ? `${plural(suggested.length, 'person', 'people')} suggested for ${form.category.trim()}.`
+              : undefined
+          }
+        />
+
+        <TextField
+          label="Description"
+          multiline
+          rows={3}
+          value={form.description}
+          onChangeText={(t) => set('description', t)}
+          placeholder="What needs fixing, and where"
+          error={shown(errors.description)}
+        />
+
+        <div className="grid gap-5 sm:grid-cols-2">
+          <DateField
+            label="Scheduled time (optional)"
+            mode="datetime"
+            value={form.scheduledTime}
+            onChangeText={(t) => set('scheduledTime', t)}
+          />
+          <TextField
+            label="Remind before, in minutes (optional)"
+            keyboardType="number-pad"
+            value={form.reminderMinutes}
+            onChangeText={(t) => set('reminderMinutes', t)}
+            placeholder="30"
+            error={shown(errors.reminder)}
+          />
+        </div>
+
+        <TextField
+          label="Tags (optional)"
+          value={form.tags}
+          onChangeText={(t) => set('tags', t)}
+          placeholder="urgent, lift"
+          hint="Separate tags with commas."
+        />
+
+        <Checkbox
+          label="Paid request"
+          description="The resident pays for this service."
+          value={form.isPaid}
+          onValueChange={(v) => set('isPaid', v)}
+        />
+      </form>
+    </Dialog>
+  );
+}
+
+// ─── The list ────────────────────────────────────────────────────────────────
+
+function RequestCell({ sr, now }: { sr: ServiceRequest; now: number }) {
+  const age = waitingFlag(sr, now);
+  const tags = sr.tags ?? [];
+  return (
+    <div className="flex max-w-sm flex-col gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <Link
+          href={`/service-requests/${sr.id}`}
+          className="text-bodyStrong text-link underline-offset-4 hover:underline"
+        >
+          {sr.category}
+        </Link>
+        <Text as="span" variant="caption" tone="muted" className="font-mono">
+          {refName(sr)}
+        </Text>
       </div>
+      <Text variant="caption" tone="muted" numberOfLines={2}>
+        {sr.description}
+      </Text>
+      <div className="flex flex-wrap gap-1">
+        {age ? <Badge tone={age.tone}>{age.label}</Badge> : null}
+        <Badge tone={sr.isPaid ? 'primary' : 'neutral'}>{sr.isPaid ? 'Paid' : 'Free'}</Badge>
+        {isDisputed(sr) ? <Badge tone="warning">Disputed</Badge> : null}
+        {sr.status === 'COMPLETED' && !sr.confirmedAt ? (
+          <Badge tone="info">Awaiting confirmation</Badge>
+        ) : null}
+        {sr.autoAssigned ? <Badge tone="neutral">Auto-assigned</Badge> : null}
+        {tags.map((t) => (
+          <Badge key={t} tone="neutral">
+            #{t}
+          </Badge>
+        ))}
+      </div>
+      {sr.status === 'COMPLETED' && sr.rating != null ? (
+        <span className="inline-flex items-center gap-1 text-caption text-muted-foreground">
+          <Star aria-hidden="true" className="size-4 fill-current text-tone-progress-ink" />
+          Rated {Number(sr.rating).toFixed(1)} of 5
+        </span>
+      ) : null}
     </div>
   );
 }
 
-// ─── Main page ────────────────────────────────────────────────────────────────
+function WhenCell({ sr }: { sr: ServiceRequest }) {
+  return (
+    <div className="flex flex-col gap-0.5">
+      <Text variant="caption">Raised {formatWhen(new Date(sr.createdAt))}</Text>
+      {sr.scheduledTime ? (
+        <Text variant="caption" tone="primary">
+          Scheduled {formatDateTime(sr.scheduledTime)}
+        </Text>
+      ) : null}
+      {sr.preferredTime && !sr.scheduledTime ? (
+        <Text variant="caption" tone="muted">
+          Prefers {sr.preferredTime}
+        </Text>
+      ) : null}
+      {sr.reminderMinutes != null ? (
+        <Text variant="caption" tone="muted">
+          Reminder {sr.reminderMinutes} min before
+        </Text>
+      ) : null}
+    </div>
+  );
+}
+
+/** The verb on a status button: "Mark in progress", or "Reject". */
+function actionLabel(status: string): string {
+  if (status === 'REJECTED') return 'Reject';
+  return `Mark ${serviceRequestStatus(status).label.toLowerCase()}`;
+}
 
 export default function ServiceRequestsPage() {
   const [confirm, confirmDialog] = useConfirm();
   const qc = useQueryClient();
   const [tab, setTab] = useState<Tab>('ALL');
-  const [assigningId, setAssigningId] = useState<string | null>(null);
-  const [selectedStaffIds, setSelectedStaffIds] = useState<string[]>([]);
-  const [scheduledTime, setScheduledTime] = useState('');
-  const [disputeId, setDisputeId] = useState<string | null>(null);
-  const [disputeNote, setDisputeNote] = useState('');
-  const [showNewModal, setShowNewModal] = useState(false);
+  const [assignFor, setAssignFor] = useState<ServiceRequest | null>(null);
+  const [disputeFor, setDisputeFor] = useState<ServiceRequest | null>(null);
+  const [tagsFor, setTagsFor] = useState<ServiceRequest | null>(null);
+  const [creating, setCreating] = useState(false);
 
-  const {
-    data: allRequests,
-    isLoading,
-    isError,
-    refetch,
-  } = useQuery({
-    queryKey: ['admin-service-requests', 'ALL'],
-    queryFn: () => api.get<any[]>('/service-requests'),
+  const query = useQuery({
+    queryKey: [...QUERY_KEY, 'ALL'],
+    queryFn: () => api.get<ServiceRequest[]>('/service-requests'),
   });
 
-  const requests = allRequests;
+  const invalidate = () => void qc.invalidateQueries({ queryKey: QUERY_KEY });
 
-  const { data: staff } = useQuery({
-    queryKey: ['admin-staff'],
-    queryFn: () => api.get<any[]>('/admin/staff'),
-    enabled: assigningId !== null,
-  });
-
-  const updateMutation = useMutation({
-    mutationFn: ({ id, newStatus }: { id: string; newStatus: string }) =>
-      api.patch(`/service-requests/${id}/status`, { status: newStatus }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['admin-service-requests'] });
-      toast.success('Status updated');
+  const updateStatus = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: string }) =>
+      api.patch(`/service-requests/${id}/status`, { status }),
+    onSuccess: (_data, { status }) => {
+      invalidate();
+      toast.success(`Marked ${serviceRequestStatus(status).label.toLowerCase()}`);
     },
-    onError: (err: Error) => toast.error(err.message ?? 'Failed to update status'),
+    onError: (err: Error) => toast.error(err.message || 'Status not changed. Please try again.'),
   });
 
-  const assignMutation = useMutation({
-    mutationFn: ({
-      id,
-      staffIds,
-      scheduledTime,
-    }: {
-      id: string;
-      staffIds: string[];
-      scheduledTime?: string;
-    }) =>
-      api.patch(`/service-requests/${id}/assign`, {
-        staffIds,
-        scheduledTime: scheduledTime || undefined,
-      }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['admin-service-requests'] });
-      setAssigningId(null);
-      setSelectedStaffIds([]);
-      setScheduledTime('');
-      toast.success('Staff assigned successfully');
-    },
-    onError: (err: any) => {
-      if ((err as any).code === 'STAFF_OVERLOADED') {
-        toast.error(err.message ?? 'Staff member already has 3 or more active assignments.');
-      } else {
-        toast.error(err?.message ?? 'Failed to assign staff');
-      }
-    },
-  });
-
-  const autoAssignMutation = useMutation({
+  const autoAssign = useMutation({
     mutationFn: (id: string) => api.post(`/service-requests/${id}/auto-assign`, {}),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['admin-service-requests'] });
-      toast.success('Auto-assigned to available staff');
+      invalidate();
+      toast.success('Assigned to available staff');
     },
-    onError: (err: any) => toast.error(err?.message ?? 'Auto-assign failed'),
+    onError: (err: Error) => toast.error(err.message || 'Auto-assign failed. Assign by hand.'),
   });
 
-  const resolveMutation = useMutation({
-    mutationFn: ({ id, note }: { id: string; note: string }) =>
-      api.patch(`/service-requests/${id}/status`, { status: 'CLOSED', adminNote: note }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['admin-service-requests'] });
-      setDisputeId(null);
-      setDisputeNote('');
-      toast.success('Dispute resolved');
-    },
-    onError: (err: Error) => toast.error(err.message),
-  });
-
-  const tagsMutation = useMutation({
-    mutationFn: ({ id, tags }: { id: string; tags: string[] }) =>
-      api.patch(`/admin/service-requests/${id}`, { tags }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-service-requests'] }),
-    onError: (err: Error) => toast.error(err.message ?? 'Failed to update tags'),
-  });
-
-  const deleteMutation = useMutation({
+  const remove = useMutation({
     mutationFn: (id: string) => api.delete(`/admin/service-requests/${id}`),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['admin-service-requests'] });
+      invalidate();
       toast.success('Request deleted');
     },
-    onError: (err: Error) => toast.error(err.message ?? 'Failed to delete'),
+    onError: (err: Error) => toast.error(err.message || 'Not deleted. Please try again.'),
   });
 
-  const displayRequests = filterByTab(requests ?? [], tab);
-
-  function countFor(t: Tab) {
-    if (!allRequests) return null;
-    return filterByTab(allRequests, t).length;
+  async function changeStatus(sr: ServiceRequest, status: string) {
+    if (
+      status === 'REJECTED' &&
+      !(await confirm({
+        title: 'Reject this service request?',
+        body: `${describe(sr)}. The resident will see it was rejected.`,
+        confirmLabel: 'Reject',
+        destructive: true,
+      }))
+    ) {
+      return;
+    }
+    updateStatus.mutate({ id: sr.id, status });
   }
 
-  return (
-    <div className="p-6 lg:p-8">
-      {confirmDialog}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Service Requests</h1>
-          <p className="mt-1 text-sm text-gray-500">{plural(displayRequests.length, 'request')}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button
-            className="rounded-xl bg-primary-500 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-600"
-            onClick={() => setShowNewModal(true)}
-          >
-            + New Request
-          </button>
-          <button
-            className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:border-gray-300"
-            onClick={() =>
-              exportCSV(tab).catch(() => toast.error('Export failed. Please try again.'))
-            }
-            disabled={!displayRequests.length}
-          >
-            Export CSV
-          </button>
-        </div>
-      </div>
+  async function deleteRequest(sr: ServiceRequest) {
+    const ok = await confirm({
+      title: 'Delete this service request?',
+      body: `${describe(sr)}. This cannot be undone.`,
+      confirmLabel: 'Delete',
+      destructive: true,
+    });
+    if (ok) remove.mutate(sr.id);
+  }
 
-      {/* Tab filters */}
-      <div className="mb-6 flex flex-wrap gap-2">
-        {TABS.map(({ key, label }) => {
-          const count = countFor(key);
-          return (
-            <button
-              key={key}
-              className={cn(
-                'flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors',
-                tab === key
-                  ? 'border-primary-500 bg-primary-500 text-white'
-                  : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300',
-              )}
-              onClick={() => setTab(key)}
+  const all = query.data ?? [];
+  const rows = filterByTab(all, tab);
+  const state = resolveAsyncState(query, {
+    isEmpty: (data) => filterByTab(data as ServiceRequest[], tab).length === 0,
+  });
+  const now = Date.now();
+
+  const columns: DataColumn<ServiceRequest>[] = [
+    { key: 'request', header: 'Request', cell: (sr) => <RequestCell sr={sr} now={now} /> },
+    {
+      key: 'resident',
+      header: 'Resident',
+      cell: (sr) => (
+        <div className="flex flex-col">
+          <Text variant="bodyStrong">{personName(sr.resident)}</Text>
+          <Text variant="caption" tone="muted">
+            {flatLabel(sr.resident?.flat)}
+          </Text>
+        </div>
+      ),
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      cell: (sr) => {
+        const meta = serviceRequestStatus(sr.status);
+        return <StatusChip tone={meta.tone}>{meta.label}</StatusChip>;
+      },
+    },
+    { key: 'when', header: 'When', cell: (sr) => <WhenCell sr={sr} /> },
+    {
+      key: 'actions',
+      header: 'Actions',
+      hideHeader: true,
+      cell: (sr) => (
+        <div className="flex flex-wrap items-center gap-2">
+          {sr.status === 'PENDING' ? (
+            <>
+              <Button
+                size="sm"
+                accessibilityLabel={`Assign staff to the ${describe(sr)}`}
+                onPress={() => setAssignFor(sr)}
+              >
+                Assign
+              </Button>
+              <Button
+                size="sm"
+                tone="outline"
+                loading={autoAssign.isPending && autoAssign.variables === sr.id}
+                accessibilityLabel={`Auto-assign the ${describe(sr)}`}
+                onPress={() => autoAssign.mutate(sr.id)}
+              >
+                Auto-assign
+              </Button>
+            </>
+          ) : null}
+          {isDisputed(sr) ? (
+            <Button
+              size="sm"
+              tone="outline"
+              accessibilityLabel={`Resolve the dispute on the ${describe(sr)}`}
+              onPress={() => setDisputeFor(sr)}
             >
-              {label}
-              {count !== null && (
-                <span
-                  className={cn(
-                    'rounded-full px-1.5 py-0.5 text-xs font-semibold',
-                    tab === key ? 'bg-white text-primary-600' : 'bg-gray-100 text-gray-600',
-                  )}
-                >
-                  {count}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-        {isLoading ? (
-          <div className="py-16 text-center text-gray-400">Loading…</div>
-        ) : isError ? (
-          <div className="p-6">
-            <ErrorState
-              onRetry={refetch}
-              message="Service requests couldn't be loaded. Your data is safe — please try again."
-            />
-          </div>
-        ) : !displayRequests.length ? (
-          <div className="flex flex-col items-center py-16 text-center">
-            <ClipboardList className="mb-3 h-10 w-10 text-gray-300" />
-            <p className="font-medium text-gray-500">No service requests</p>
-            <p className="mt-1 text-sm text-gray-400">
-              {tab === 'ALL'
-                ? 'New requests from residents will show up here.'
-                : `No ${tab.toLowerCase()} requests.`}
-            </p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-gray-50">
-                <tr>
-                  {[
-                    'ID',
-                    'Category / Tags',
-                    'Resident',
-                    'Unit',
-                    'Status',
-                    'Created / Scheduled',
-                    'Actions',
-                  ].map((h) => (
-                    <th
-                      key={h}
-                      className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500"
-                    >
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-50">
-                {displayRequests.map((sr) => {
-                  const meta = serviceRequestStatus(sr.status);
-                  const nextActions = NEXT_STATUS[sr.status] ?? [];
-                  const disputed =
-                    isDisputed(sr) || (sr.status === 'IN_PROGRESS' && sr.disputeReason);
-                  const awaitingConfirm = sr.status === 'COMPLETED' && !sr.confirmedAt;
-                  const residentName = personName(sr.resident);
-                  const flatNumber = flatLabel(sr.resident?.flat);
-                  const tags: string[] = sr.tags ?? [];
-                  return (
-                    <tr key={sr.id} className="hover:bg-gray-50">
-                      <td className="px-4 py-3 font-mono text-xs text-gray-400">
-                        <Link
-                          href={`/service-requests/${sr.id}`}
-                          className="hover:text-primary-600 hover:underline"
-                        >
-                          #{sr.id.slice(0, 8)}
-                        </Link>
-                      </td>
-                      <td className="max-w-[240px] px-4 py-3">
-                        <div className="flex flex-wrap items-center gap-1">
-                          <p className="text-sm font-medium text-gray-900">{sr.category}</p>
-                          <AgeBadge createdAt={sr.createdAt} />
-                          {/* Paid / Free badge */}
-                          {sr.isPaid ? (
-                            <span className="ml-1 rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-700">
-                              Paid
-                            </span>
-                          ) : (
-                            <span className="ml-1 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-500">
-                              Free
-                            </span>
-                          )}
-                          {disputed && (
-                            <span className="ml-1 rounded-full bg-orange-100 px-2 py-0.5 text-xs font-semibold text-orange-700">
-                              Disputed
-                            </span>
-                          )}
-                          {awaitingConfirm && (
-                            <span className="ml-1 rounded-full bg-teal-100 px-2 py-0.5 text-xs font-semibold text-teal-700">
-                              Awaiting Confirm
-                            </span>
-                          )}
-                          {sr.autoAssigned && (
-                            <span className="ml-1 rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-700">
-                              Auto
-                            </span>
-                          )}
-                        </div>
-                        <p className="mt-0.5 truncate text-xs text-gray-400">{sr.description}</p>
-                        {/* Tags inline editor */}
-                        <TagEditor
-                          id={sr.id}
-                          initialTags={tags}
-                          onSave={(newTags) => tagsMutation.mutate({ id: sr.id, tags: newTags })}
-                        />
-                        {/* Rating for completed */}
-                        {sr.status === 'COMPLETED' && sr.rating != null && (
-                          <div className="mt-1">
-                            <StarRating value={Number(sr.rating)} />
-                          </div>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-sm text-gray-700">{residentName}</td>
-                      <td className="px-4 py-3 text-sm text-gray-500">{flatNumber}</td>
-                      <td className="px-4 py-3">
-                        <span
-                          className={cn('rounded-full px-2.5 py-1 text-xs font-medium', meta.color)}
-                        >
-                          {meta.label}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-xs text-gray-400">
-                        <div>
-                          {new Date(sr.createdAt).toLocaleDateString('en-IN', {
-                            day: 'numeric',
-                            month: 'short',
-                          })}
-                        </div>
-                        {sr.scheduledTime && (
-                          <div className="mt-0.5 font-medium text-primary-600">
-                            Sched: {formatDateTime(sr.scheduledTime)}
-                          </div>
-                        )}
-                        {sr.preferredTime && !sr.scheduledTime && (
-                          <div className="mt-0.5 text-gray-400">Pref: {sr.preferredTime}</div>
-                        )}
-                        {sr.reminderMinutes != null && (
-                          <div className="mt-0.5 text-gray-400">
-                            Remind: {sr.reminderMinutes}m before
-                          </div>
-                        )}
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex flex-wrap items-start gap-1.5">
-                          {sr.status === 'PENDING' && (
-                            <>
-                              <button
-                                className="rounded-lg bg-primary-50 px-2.5 py-1 text-xs text-primary-600 transition-colors hover:bg-primary-100"
-                                onClick={() => {
-                                  setAssigningId(sr.id);
-                                  setSelectedStaffIds([]);
-                                  setScheduledTime('');
-                                }}
-                              >
-                                Assign
-                              </button>
-                              <button
-                                className="rounded-lg bg-violet-50 px-2.5 py-1 text-xs text-violet-700 transition-colors hover:bg-violet-100"
-                                onClick={() => autoAssignMutation.mutate(sr.id)}
-                                disabled={autoAssignMutation.isPending}
-                              >
-                                Auto-Assign
-                              </button>
-                            </>
-                          )}
-                          {disputed && (
-                            <button
-                              className="rounded-lg bg-orange-50 px-2.5 py-1 text-xs text-orange-700 transition-colors hover:bg-orange-100"
-                              onClick={() => {
-                                setDisputeId(sr.id);
-                                setDisputeNote('');
-                              }}
-                            >
-                              Resolve Dispute
-                            </button>
-                          )}
-                          {nextActions.map((action) => (
-                            <button
-                              key={action}
-                              className="rounded-lg bg-gray-100 px-2.5 py-1 text-xs text-gray-700 transition-colors hover:bg-gray-200"
-                              onClick={async () => {
-                                if (
-                                  action === 'REJECTED' &&
-                                  !(await confirm({
-                                    title: 'Reject this service request?',
-                                    confirmLabel: 'Reject',
-                                    destructive: true,
-                                  }))
-                                )
-                                  return;
-                                updateMutation.mutate({ id: sr.id, newStatus: action });
-                              }}
-                            >
-                              → {serviceRequestStatus(action).label}
-                            </button>
-                          ))}
-                          {/* Delete button */}
-                          <button
-                            className="rounded-lg bg-red-50 p-1 text-xs text-red-600 transition-colors hover:bg-red-100"
-                            title="Delete request"
-                            onClick={async () => {
-                              if (
-                                await confirm({
-                                  title: 'Delete this service request?',
-                                  body: 'This cannot be undone.',
-                                  confirmLabel: 'Delete',
-                                  destructive: true,
-                                })
-                              ) {
-                                deleteMutation.mutate(sr.id);
-                              }
-                            }}
-                            disabled={deleteMutation.isPending}
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                        {assigningId === sr.id && (
-                          <div className="mt-2 space-y-2 rounded-lg bg-gray-50 p-3">
-                            <p className="text-xs font-medium text-gray-500">
-                              Select staff (multiple allowed)
-                            </p>
-                            <div className="max-h-32 space-y-1 overflow-y-auto rounded border border-gray-200 bg-white p-2">
-                              {staff?.map((s: any) => (
-                                <label
-                                  key={s.id}
-                                  className="flex cursor-pointer items-center gap-2 text-sm"
-                                >
-                                  <input
-                                    type="checkbox"
-                                    checked={selectedStaffIds.includes(s.id)}
-                                    onChange={(e) => {
-                                      setSelectedStaffIds((prev) =>
-                                        e.target.checked
-                                          ? [...prev, s.id]
-                                          : prev.filter((x) => x !== s.id),
-                                      );
-                                    }}
-                                  />
-                                  {s.name ?? s.designation}
-                                </label>
-                              ))}
-                            </div>
-                            <div>
-                              <label
-                                htmlFor={`arrival-${sr.id}`}
-                                className="mb-1 block text-xs text-gray-500"
-                              >
-                                Scheduled arrival (optional)
-                              </label>
-                              <input
-                                id={`arrival-${sr.id}`}
-                                type="datetime-local"
-                                className="w-full rounded border p-1 text-sm"
-                                value={scheduledTime}
-                                onChange={(e) => setScheduledTime(e.target.value)}
-                              />
-                            </div>
-                            <div className="flex gap-2">
-                              <button
-                                className="flex-1 rounded bg-primary-500 py-1.5 text-xs font-medium text-white disabled:opacity-50"
-                                onClick={() => {
-                                  if (selectedStaffIds.length) {
-                                    // Convert the local wall-clock value to a
-                                    // real instant. Sending "2026-09-05T16:30"
-                                    // as-is let the server parse it in ITS zone.
-                                    assignMutation.mutate({
-                                      id: sr.id,
-                                      staffIds: selectedStaffIds,
-                                      scheduledTime:
-                                        fromDateTimeLocalValue(scheduledTime) ?? undefined,
-                                    });
-                                  }
-                                }}
-                                disabled={!selectedStaffIds.length || assignMutation.isPending}
-                              >
-                                {assignMutation.isPending ? 'Assigning…' : 'Confirm'}
-                              </button>
-                              <button
-                                className="flex-1 rounded bg-gray-200 py-1.5 text-xs text-gray-700"
-                                onClick={() => {
-                                  setAssigningId(null);
-                                  setSelectedStaffIds([]);
-                                  setScheduledTime('');
-                                }}
-                              >
-                                Cancel
-                              </button>
-                            </div>
-                          </div>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
-      {/* Dispute modal */}
-      {disputeId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6">
-            <h2 className="mb-2 text-lg font-bold">Resolve Dispute</h2>
-            <p className="mb-4 text-sm text-gray-500">
-              Provide an admin resolution note for this disputed service request.
-            </p>
-            <textarea
-              value={disputeNote}
-              onChange={(e) => setDisputeNote(e.target.value)}
-              rows={4}
-              placeholder="Describe how the dispute was resolved..."
-              className="mb-4 w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm text-gray-800 outline-none transition-colors focus:border-primary-400 focus:ring-2 focus:ring-primary-50"
-            />
-            <div className="flex gap-2">
-              <button
-                onClick={() => {
-                  setDisputeId(null);
-                  setDisputeNote('');
-                }}
-                className="flex-1 rounded-xl border border-gray-200 py-2 text-sm"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={() =>
-                  disputeId && resolveMutation.mutate({ id: disputeId, note: disputeNote })
-                }
-                disabled={!disputeNote.trim() || resolveMutation.isPending}
-                className="flex-1 rounded-xl bg-primary-500 py-2 text-sm font-semibold text-white disabled:opacity-50"
-              >
-                {resolveMutation.isPending ? 'Resolving…' : 'Mark Resolved'}
-              </button>
-            </div>
-          </div>
+              Resolve dispute
+            </Button>
+          ) : null}
+          {nextStatuses(sr.status).map((status) => (
+            <Button
+              key={status}
+              size="sm"
+              tone={status === 'REJECTED' ? 'destructive' : 'outline'}
+              loading={
+                updateStatus.isPending &&
+                updateStatus.variables?.id === sr.id &&
+                updateStatus.variables.status === status
+              }
+              accessibilityLabel={`${actionLabel(status)}: ${describe(sr)}`}
+              onPress={() => void changeStatus(sr, status)}
+            >
+              {actionLabel(status)}
+            </Button>
+          ))}
+          <Button
+            size="sm"
+            tone="ghost"
+            accessibilityLabel={`Edit the tags on the ${describe(sr)}`}
+            onPress={() => setTagsFor(sr)}
+          >
+            Tags
+          </Button>
+          <IconButton
+            icon={<Trash2 />}
+            tone="destructive"
+            disabled={remove.isPending && remove.variables === sr.id}
+            accessibilityLabel={`Delete the ${describe(sr)}`}
+            onPress={() => void deleteRequest(sr)}
+          />
         </div>
-      )}
+      ),
+    },
+  ];
 
-      {/* New request modal */}
-      {showNewModal && (
-        <NewRequestModal
-          onClose={() => setShowNewModal(false)}
-          onCreated={() => qc.invalidateQueries({ queryKey: ['admin-service-requests'] })}
+  return (
+    <div className="flex flex-col gap-6 p-6 lg:p-8">
+      {confirmDialog}
+      <PageHeader
+        title="Service requests"
+        description={query.data ? plural(rows.length, 'request') : 'Jobs residents have asked for.'}
+        actions={
+          <>
+            <Button icon={<Plus />} onPress={() => setCreating(true)}>
+              New request
+            </Button>
+            <Button
+              tone="outline"
+              icon={<Download />}
+              disabled={!rows.length}
+              onPress={() =>
+                void exportCSV(tab).catch(() => toast.error('Export failed. Please try again.'))
+              }
+            >
+              Export CSV
+            </Button>
+          </>
+        }
+      />
+
+      <ChipGroup<Tab>
+        accessibilityLabel="Show service requests"
+        value={[tab]}
+        onChange={(v) => setTab(v[0] ?? 'ALL')}
+        options={TABS.map(({ key, label }) => ({
+          value: key,
+          label: query.data ? `${label} (${filterByTab(all, key).length})` : label,
+        }))}
+      />
+
+      <AsyncState
+        state={state}
+        loading={
+          <div className="flex flex-col gap-3">
+            {[1, 2, 3, 4].map((i) => (
+              <Skeleton key={i} height={96} />
+            ))}
+          </div>
+        }
+        onRetry={() => void query.refetch()}
+        empty={{
+          icon: <ClipboardList aria-hidden="true" />,
+          title: tab === 'ALL' ? 'No service requests yet' : 'None here',
+          body:
+            tab === 'ALL'
+              ? 'Requests residents raise will appear here.'
+              : 'Choose another filter to see the rest.',
+        }}
+      >
+        <DataTable
+          caption="Service requests"
+          density="compact"
+          columns={columns}
+          rows={rows}
+          rowKey={(sr) => sr.id}
         />
-      )}
+      </AsyncState>
+
+      {assignFor ? <AssignDialog request={assignFor} onClose={() => setAssignFor(null)} /> : null}
+      {disputeFor ? (
+        <DisputeDialog request={disputeFor} onClose={() => setDisputeFor(null)} />
+      ) : null}
+      {tagsFor ? <TagsDialog request={tagsFor} onClose={() => setTagsFor(null)} /> : null}
+      {creating ? <NewRequestDialog onClose={() => setCreating(false)} /> : null}
     </div>
   );
 }
