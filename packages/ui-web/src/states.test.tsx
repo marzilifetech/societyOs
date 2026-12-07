@@ -162,6 +162,38 @@ describe('EmptyState and ErrorState', () => {
     expect(document.querySelector('svg')?.closest('[aria-hidden="true"]')).not.toBeNull();
   });
 
+  // A dense page (the admin dashboard) has many sections; a 64 px picture in
+  // each empty one turned a new society's first screen into blank space.
+  it('a compact empty state is one row, and keeps its words, its action and a decorative icon', async () => {
+    const onPress = vi.fn();
+    render(
+      <EmptyState
+        compact
+        testID="quiet"
+        title="No service requests yet"
+        body="Requests from residents appear here."
+        action={{ label: 'Open requests', onPress }}
+      />,
+    );
+    const root = screen.getByTestId('quiet');
+    expect(root.className).toMatch(/\bflex-row\b/);
+    expect(root.className).not.toMatch(/\bpy-8\b/);
+    expect(screen.getByText('No service requests yet')).toBeInTheDocument();
+    expect(screen.getByText('Requests from residents appear here.')).toBeInTheDocument();
+    expect(root.querySelector('svg')?.closest('[aria-hidden="true"]')).not.toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Open requests' }));
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('AsyncState passes a compact empty state through', () => {
+    render(
+      <AsyncState state="empty" empty={{ title: 'Nothing yet', compact: true, testID: 'e' }}>
+        <List />
+      </AsyncState>,
+    );
+    expect(screen.getByTestId('e').className).toMatch(/\bflex-row\b/);
+  });
+
   it('an error state takes the screen’s own words when it has them', () => {
     render(<ErrorState title="Couldn’t load your bills" body="Pull down to try again." />);
     expect(screen.getByText('Couldn’t load your bills')).toBeInTheDocument();

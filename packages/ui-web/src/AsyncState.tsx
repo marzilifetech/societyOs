@@ -5,7 +5,7 @@ import {
 } from '@marzi/ui-core';
 
 import { Banner } from './Banner';
-import { EmptyState } from './EmptyState';
+import { EmptyState, type EmptyStateWebProps } from './EmptyState';
 import { ErrorState } from './ErrorState';
 import { SpinnerGlyph } from './Spinner';
 import { Text } from './Text';
@@ -46,7 +46,7 @@ export function AsyncState({
   onRetry,
   testID,
   className,
-}: AsyncStateProps) {
+}: Omit<AsyncStateProps, 'empty'> & { empty: EmptyStateWebProps }) {
   let body;
   switch (state) {
     case 'loading':
