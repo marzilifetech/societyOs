@@ -1,13 +1,26 @@
 'use client';
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Shirt } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
-import { ErrorState } from '@/components/ui/ErrorState';
+import { resolveAsyncState } from '@marzi/ui-core';
+import {
+  AsyncState,
+  Button,
+  ChipGroup,
+  DataTable,
+  DateField,
+  PageHeader,
+  Skeleton,
+  StatusChip,
+  Text,
+  type DataColumn,
+} from '@marzi/ui-web';
+
 import { api } from '@/lib/api';
-import { cn } from '@/lib/cn';
+import { formatDate } from '@/lib/datetime';
 import {
   flatLabel,
   humanizeEnum,
@@ -15,6 +28,7 @@ import {
   laundryStatus,
   onIstDay,
   personName,
+  plural,
 } from '@/lib/display';
 
 type LaundryBooking = {
@@ -42,193 +56,135 @@ const STATUSES = [
   'DELIVERED',
   'CANCELLED',
 ] as const;
+type StatusFilter = (typeof STATUSES)[number];
 
 export default function LaundryBookingsPage() {
   const qc = useQueryClient();
-  const [status, setStatus] = useState<(typeof STATUSES)[number]>('ALL');
-  const [dateFilter, setDateFilter] = useState('');
+  const [status, setStatus] = useState<StatusFilter>('ALL');
+  const [day, setDay] = useState('');
 
-  const buildQuery = (s: (typeof STATUSES)[number]) => {
-    const params = new URLSearchParams();
-    if (s !== 'ALL') params.set('status', s);
-    const qs = params.toString();
-    return `/laundry/admin/laundry/bookings${qs ? `?${qs}` : ''}`;
-  };
-
-  const { data: allBookings } = useQuery({
-    queryKey: ['admin-laundry', 'ALL', ''],
+  // One request. The list is uncapped, so the counts and every filter come
+  // from it; the page used to fetch it twice, once per status tab.
+  const query = useQuery({
+    queryKey: ['admin-laundry'],
     queryFn: () => api.get<LaundryBooking[]>('/laundry/admin/laundry/bookings'),
   });
+  const all = query.data ?? [];
+  // The picked day, in India time. The API has no date filter.
+  const rows = all.filter(
+    (b) => (status === 'ALL' || b.status === status) && (!day || onIstDay(b.date, day)),
+  );
+  const filtered = status !== 'ALL' || Boolean(day);
 
-  const {
-    data: statusBookings,
-    isLoading,
-    isError,
-    refetch,
-  } = useQuery({
-    queryKey: ['admin-laundry', status],
-    queryFn: () => api.get<LaundryBooking[]>(buildQuery(status)),
-  });
-  // The picked day, in India time. The API has no date filter (it ignored
-  // ?date=), so the picker filtered nothing; the page holds every booking.
-  const bookings = dateFilter
-    ? statusBookings?.filter((b) => onIstDay(b.date, dateFilter))
-    : statusBookings;
-
-  const updateMutation = useMutation({
-    mutationFn: ({ id, newStatus }: { id: string; newStatus: string }) =>
-      api.patch(`/laundry/admin/laundry/bookings/${id}/status`, { status: newStatus }),
+  const advance = useMutation({
+    mutationFn: ({ id, next }: { id: string; next: string }) =>
+      api.patch(`/laundry/admin/laundry/bookings/${id}/status`, { status: next }),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['admin-laundry'] });
-      toast.success('Status updated');
+      void qc.invalidateQueries({ queryKey: ['admin-laundry'] });
+      toast.success('Booking updated');
     },
-    onError: (err: Error) => {
-      toast.error(err.message ?? 'Failed to update status');
-    },
+    onError: (err: Error) => toast.error(err.message || 'Not updated. Please try again.'),
   });
 
-  const countFor = (s: (typeof STATUSES)[number]) => {
-    if (!allBookings) return null;
-    if (s === 'ALL') return allBookings.length;
-    return allBookings.filter((b) => b.status === s).length;
-  };
+  const countFor = (s: StatusFilter) =>
+    s === 'ALL' ? all.length : all.filter((b) => b.status === s).length;
+
+  const columns: DataColumn<LaundryBooking>[] = [
+    { key: 'resident', header: 'Resident', cell: (b) => personName(b.resident) },
+    { key: 'flat', header: 'Flat', cell: (b) => flatLabel(b.resident?.flat) },
+    { key: 'date', header: 'Date', cell: (b) => formatDate(b.date) || '—' },
+    { key: 'slot', header: 'Time', cell: (b) => b.timeSlot || '—' },
+    { key: 'type', header: 'Service', cell: (b) => humanizeEnum(b.type) || '—' },
+    {
+      key: 'status',
+      header: 'Status',
+      cell: (b) => {
+        const view = laundryStatus(b.status);
+        return <StatusChip tone={view.tone}>{view.label}</StatusChip>;
+      },
+    },
+    {
+      key: 'action',
+      header: 'Next step',
+      hideHeader: true,
+      cell: (b) => {
+        const next = laundryNextStep(b.status);
+        return next ? (
+          <Button
+            size="sm"
+            tone="outline"
+            loading={advance.isPending && advance.variables?.id === b.id}
+            disabled={advance.isPending}
+            accessibilityLabel={`${next.label}: ${personName(b.resident)}’s booking`}
+            onPress={() => advance.mutate({ id: b.id, next: next.status })}
+          >
+            {next.label}
+          </Button>
+        ) : null;
+      },
+    },
+  ];
 
   return (
-    <div className="p-6 lg:p-8">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Laundry Bookings</h1>
-        <p className="mt-1 text-sm text-gray-500">Manage laundry slot bookings</p>
-      </div>
+    <div className="flex flex-col gap-6 p-6 lg:p-8">
+      <PageHeader
+        title="Laundry bookings"
+        description={query.data ? plural(all.length, 'booking') : 'Laundry slots residents book.'}
+      />
 
-      <div className="mb-6 flex flex-wrap items-center gap-4">
-        <input
-          type="date"
-          value={dateFilter}
-          onChange={(e) => setDateFilter(e.target.value)}
-          className="rounded-xl border border-gray-200 px-3 py-1.5 text-sm outline-none focus:border-primary-400"
+      <div className="flex flex-col gap-2">
+        <Text variant="label">Status</Text>
+        <ChipGroup<StatusFilter>
+          accessibilityLabel="Status"
+          value={[status]}
+          onChange={(v) => setStatus(v[0] ?? 'ALL')}
+          options={STATUSES.map((s) => ({
+            value: s,
+            label: `${s === 'ALL' ? 'All' : laundryStatus(s).label}${query.data ? ` (${countFor(s)})` : ''}`,
+          }))}
         />
-        {dateFilter && (
-          <button
-            className="text-xs text-gray-400 transition-colors hover:text-gray-600"
-            onClick={() => setDateFilter('')}
+      </div>
+      <div className="flex flex-wrap items-end gap-4">
+        <DateField label="Day" value={day} onChangeText={setDay} />
+        {filtered ? (
+          <Button
+            tone="ghost"
+            onPress={() => {
+              setStatus('ALL');
+              setDay('');
+            }}
           >
-            Clear date
-          </button>
-        )}
+            Clear filters
+          </Button>
+        ) : null}
       </div>
 
-      <div className="mb-6 flex flex-wrap gap-2">
-        {STATUSES.map((s) => {
-          const count = countFor(s);
-          return (
-            <button
-              key={s}
-              onClick={() => setStatus(s)}
-              className={cn(
-                'flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors',
-                status === s
-                  ? 'border-primary-500 bg-primary-500 text-white'
-                  : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300',
-              )}
-            >
-              {s === 'ALL' ? 'All' : laundryStatus(s).label}
-              {count !== null && (
-                <span
-                  className={cn(
-                    'rounded-full px-1.5 py-0.5 text-xs font-semibold',
-                    status === s ? 'bg-white text-primary-600' : 'bg-gray-100 text-gray-600',
-                  )}
-                >
-                  {count}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="overflow-x-auto rounded-2xl border border-gray-100 bg-white shadow-sm">
-        {isLoading ? (
-          <div className="py-16 text-center text-gray-400">Loading…</div>
-        ) : isError ? (
-          <ErrorState
-            onRetry={refetch}
-            message="Laundry bookings couldn't be loaded. Your data is safe — please try again."
-          />
-        ) : !bookings?.length ? (
-          <div className="py-16 text-center">
-            <Shirt className="mx-auto mb-3 h-10 w-10 text-gray-300" />
-            <p className="font-medium text-gray-700">No laundry bookings</p>
-            <p className="mt-1 text-sm text-gray-400">
-              Resident bookings will appear here as they&apos;re scheduled.
-            </p>
+      <AsyncState
+        state={resolveAsyncState(query, { isEmpty: () => rows.length === 0 })}
+        loading={
+          <div className="flex flex-col gap-3">
+            {[1, 2, 3].map((i) => (
+              <Skeleton key={i} height={56} />
+            ))}
           </div>
-        ) : (
-          <table className="w-full">
-            <thead className="bg-gray-50">
-              <tr>
-                {['Resident', 'Flat', 'Date', 'Time Slot', 'Type', 'Status', 'Actions'].map((h) => (
-                  <th
-                    key={h}
-                    className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500"
-                  >
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-50">
-              {bookings.map((booking) => {
-                const meta = laundryStatus(booking.status);
-                const next = laundryNextStep(booking.status);
-                return (
-                  <tr key={booking.id} className="hover:bg-gray-50">
-                    <td className="px-4 py-3 text-sm text-gray-700">
-                      {personName(booking.resident)}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-gray-500">
-                      {flatLabel(booking.resident?.flat)}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-gray-700">
-                      {new Date(booking.date).toLocaleDateString('en-IN', {
-                        day: 'numeric',
-                        month: 'short',
-                        year: 'numeric',
-                      })}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-gray-700">{booking.timeSlot}</td>
-                    <td className="px-4 py-3 text-sm font-medium text-gray-900">
-                      {humanizeEnum(booking.type)}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={cn('rounded-full px-2.5 py-1 text-xs font-medium', meta.color)}
-                      >
-                        {meta.label}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex gap-1.5">
-                        {next && (
-                          <button
-                            className="rounded-lg bg-primary-50 px-2.5 py-1 text-xs text-primary-600 transition-colors hover:bg-primary-100"
-                            onClick={() =>
-                              updateMutation.mutate({ id: booking.id, newStatus: next.status })
-                            }
-                            disabled={updateMutation.isPending}
-                          >
-                            {next.label}
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        )}
-      </div>
+        }
+        onRetry={() => void query.refetch()}
+        empty={{
+          icon: <Shirt aria-hidden="true" />,
+          title: filtered ? 'No bookings match' : 'No laundry bookings yet',
+          body: filtered
+            ? 'Clear the filters or choose another day.'
+            : 'Bookings residents make will appear here.',
+        }}
+      >
+        <DataTable
+          caption="Laundry bookings"
+          density="compact"
+          columns={columns}
+          rows={rows}
+          rowKey={(b) => b.id}
+        />
+      </AsyncState>
     </div>
   );
 }

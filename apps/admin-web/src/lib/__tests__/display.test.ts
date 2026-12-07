@@ -157,6 +157,18 @@ describe('laundryStatus / laundryNextStep', () => {
     ]);
   });
 
+  it('tones each status: waiting, under way, ready, done', () => {
+    expect(LAUNDRY_STATUSES.map((s) => laundryStatus(s).tone)).toEqual([
+      'info',
+      'progress',
+      'progress',
+      'success',
+      'neutral',
+      'neutral',
+    ]);
+    expect(laundryStatus('LOST')).toEqual({ label: 'Lost', tone: 'neutral' });
+  });
+
   it('offers the next step of the lifecycle, and none at the end', () => {
     expect(laundryNextStep('SCHEDULED')).toEqual({ status: 'PICKED_UP', label: 'Mark picked up' });
     expect(laundryNextStep('PICKED_UP')).toEqual({ status: 'IN_PROGRESS', label: 'Start washing' });
