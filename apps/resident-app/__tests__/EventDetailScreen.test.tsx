@@ -10,6 +10,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
+import { Alert } from 'react-native';
+
+import { ToastHost } from '@marzi/ui-native';
 
 jest.unmock('@tanstack/react-query');
 
@@ -160,4 +163,21 @@ it('goes back to the Events tab when opened from a notification', async () => {
 
   fireEvent.press(await screen.findByLabelText('Go back'));
   expect(mockReplace).toHaveBeenCalledWith('/(tabs)/events');
+});
+
+// In a toast, not an Alert that blocks the screen until it is dismissed.
+it('says so when a registration fails', async () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  mockGet.mockResolvedValue(event());
+  mockPost.mockRejectedValue(new Error('Registration closed'));
+  renderWithClient(
+    <ToastHost>
+      <EventDetailScreen />
+    </ToastHost>,
+  );
+
+  fireEvent.press(await screen.findByLabelText('Register for Yoga in the park'));
+  expect(await screen.findByText('Couldn’t register you. Registration closed')).toBeTruthy();
+  expect(alert).not.toHaveBeenCalled();
+  alert.mockRestore();
 });

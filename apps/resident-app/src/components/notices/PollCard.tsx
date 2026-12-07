@@ -1,11 +1,20 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { radiusRoles } from '@marzi/tokens/native';
 import { plural } from '@marzi/ui-core';
-import { Badge, Button, Card, StatusChip, Tappable, Text, useDesignSystem } from '@marzi/ui-native';
+import {
+  Badge,
+  Button,
+  Card,
+  StatusChip,
+  Tappable,
+  Text,
+  useDesignSystem,
+  useToast,
+} from '@marzi/ui-native';
 
 import { api } from '../../lib/api';
 import { closesIn, pollResults, type Poll } from '../../lib/notice-board';
@@ -106,6 +115,7 @@ function Result({
 export function PollCard({ poll }: { poll: Poll }) {
   const ds = useDesignSystem();
   const qc = useQueryClient();
+  const toast = useToast();
   const [selectedId, setSelectedId] = useState<string | null>(poll.votedOptionId);
   const [votedId, setVotedId] = useState<string | null>(poll.votedOptionId);
   const myVote = poll.votedOptionId ?? votedId;
@@ -130,7 +140,10 @@ export function PollCard({ poll }: { poll: Poll }) {
       if (err.status === 410 || err.code === 'POLL_CLOSED') {
         void qc.invalidateQueries({ queryKey: ['polls'] });
       }
-      Alert.alert('Vote not submitted', err.message || 'Please try again.');
+      toast.show({
+        message: `Your vote wasn’t submitted. ${err.message || 'Please try again.'}`,
+        tone: 'danger',
+      });
     },
   });
 
