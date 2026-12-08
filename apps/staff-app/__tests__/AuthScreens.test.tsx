@@ -9,7 +9,7 @@
  * leaving no way forward; and the sign-in card keeping a light-only colour in
  * dark mode (night duty), which is what the old palette classes did.
  */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
@@ -139,6 +139,25 @@ describe('Find your society', () => {
     renderAuth(<SocietySelectScreen />);
     fireEvent.press(await screen.findByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('Green Acres')).toBeTruthy();
+  });
+
+  // The phone's reachability check said "no internet" (a stale DNS did it on
+  // an emulator), react-query paused the request, and the first screen of the
+  // app said "No societies yet — ask your society admin": wrong, and a dead end.
+  describe('when the phone reports no internet', () => {
+    afterEach(() => onlineManager.setOnline(true));
+
+    it('still asks, and offers Try again instead of claiming there are no societies', async () => {
+      onlineManager.setOnline(false);
+      (getUnwrappedArray as jest.Mock)
+        .mockRejectedValueOnce(new Error('Could not reach the server.'))
+        .mockResolvedValue(societies);
+      renderAuth(<SocietySelectScreen />);
+
+      fireEvent.press(await screen.findByRole('button', { name: 'Try again' }));
+      expect(screen.queryByText('No societies yet')).toBeNull();
+      expect(await screen.findByText('Green Acres')).toBeTruthy();
+    });
   });
 });
 

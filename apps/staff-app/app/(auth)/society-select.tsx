@@ -65,6 +65,11 @@ export default function SocietySelectScreen() {
   } = useQuery<Society[]>({
     queryKey: ['societies'],
     queryFn: () => getUnwrappedArray<Society>('/societies'),
+    // Always ask. When the phone's reachability check says "no internet",
+    // react-query pauses the request instead of failing it, and with nothing
+    // cached this first screen fell through to "No societies yet — ask your
+    // society admin". A real attempt either loads or lands on Try again.
+    networkMode: 'always',
   });
 
   // `city` can be missing; reading it as text crashed this first screen once.

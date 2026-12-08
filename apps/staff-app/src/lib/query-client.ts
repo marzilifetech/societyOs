@@ -76,9 +76,11 @@ export function startQueryLifecycle(): () => void {
 
   onlineManager.setEventListener((setOnline) =>
     NetInfo.addEventListener((state) => {
-      // `isInternetReachable` is null while unknown — treat unknown as online
-      // so a slow reachability probe never blocks requests.
-      setOnline(!!state.isConnected && state.isInternetReachable !== false);
+      // Connectivity only, as the resident app does. Android's reachability
+      // probe asks Google, so it reads "no internet" on networks that block
+      // it (and on a stale DNS) while our API answers; trusting it paused
+      // every request, and the first screen said there were no societies.
+      setOnline(state.isConnected !== false);
     }),
   );
 
