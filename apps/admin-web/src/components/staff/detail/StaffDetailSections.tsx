@@ -176,7 +176,10 @@ export function StaffFacts({ staff, age }: { staff: StaffSummaryRecord; age: num
           {new Date(staff.leavingDate).toLocaleDateString('en-IN')}
         </Fact>
       )}
-      {staff?.salary && <Fact label="Monthly Salary">₹{staff.salary.toLocaleString('en-IN')}</Fact>}
+      {/* `!= null`, not `&&`: a salary of 0 printed a bare "0" and no row. */}
+      {staff?.salary != null ? (
+        <Fact label="Monthly Salary">₹{staff.salary.toLocaleString('en-IN')}</Fact>
+      ) : null}
     </dl>
   );
 }
