@@ -252,11 +252,14 @@ function documentLabel(doc: StaffDocument): string {
 function DocumentRow({
   doc,
   canWrite,
+  verifying,
   onVerify,
   onDelete,
 }: {
   doc: StaffDocument;
   canWrite: boolean;
+  /** This row's Verify is saving. */
+  verifying: boolean;
   onVerify: (docId: string) => void;
   onDelete: (docId: string) => void;
 }) {
@@ -296,6 +299,7 @@ function DocumentRow({
             size="sm"
             tone="outline"
             accessibilityLabel={`Verify ${label}`}
+            loading={verifying}
             onPress={() => onVerify(docId)}
           >
             Verify
@@ -322,6 +326,7 @@ export function StaffDocumentList({
   failed,
   onRetry,
   canWrite,
+  verifyingId,
   onVerify,
   onDelete,
 }: {
@@ -329,6 +334,8 @@ export function StaffDocumentList({
   failed: boolean;
   onRetry: () => void;
   canWrite: boolean;
+  /** The document whose Verify is saving, if any. */
+  verifyingId?: string;
   onVerify: (docId: string) => void;
   onDelete: (docId: string) => void;
 }) {
@@ -348,6 +355,7 @@ export function StaffDocumentList({
           key={doc.id ?? i}
           doc={doc}
           canWrite={canWrite}
+          verifying={!!doc.id && doc.id === verifyingId}
           onVerify={onVerify}
           onDelete={onDelete}
         />
