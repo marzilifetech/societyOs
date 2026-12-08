@@ -105,9 +105,9 @@ notifications inbox, settings and profile.
   notifications only, and `/readyz` says so.
 - **Every notification reaches the inbox**, whatever happened to the push.
   A push that failed for a temporary reason is retried, and a sweeper
-  re-sends ones that were stranded. Redis is configured to keep its queue
-  across a restart; that takes effect when the production container is
-  recreated (still open, below).
+  re-sends ones that were stranded. Production Redis keeps its queue, and the
+  record of signed-out sessions, across a restart (append-only file on a
+  volume, live since 6 Dec).
 - **Reminders** are sent once, bounded, in India time. Building admins hear
   about new sign-ups.
 - **Live connections** go only to approved accounts.
@@ -137,4 +137,3 @@ notifications inbox, settings and profile.
 | admin-web reading the lists page by page      | not started; the backend already supports it                         |
 | Staff app's unused old UI kit                 | approval to drop its snapshot entries                                |
 | Staff offline queue (no screen uses it)       | a decision to wire it up or delete it                                |
-| Redis keeping its queue on production         | recreating the container at a quiet hour (a production change)       |
