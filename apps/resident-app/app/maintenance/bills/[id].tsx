@@ -27,6 +27,7 @@ import {
   billStatus,
   daysOverdue,
   isBillDue,
+  receiptPayment,
   type ResidentBill,
 } from '../../../src/utils/maintenance';
 
@@ -74,7 +75,7 @@ export default function BillDetailScreen() {
   }
 
   const downloadReceipt = async () => {
-    const paymentId = bill.payments?.[0]?.id;
+    const paymentId = receiptPayment(bill.payments)?.id;
     if (!paymentId) {
       toast.show({ tone: 'danger', message: 'No completed payment found for this bill.' });
       return;

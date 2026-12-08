@@ -102,3 +102,21 @@ export function daysOverdue(dueDate: string | undefined, now: Date = new Date())
 export function newestFirst<T extends { month: string }>(bills: T[]): T[] {
   return [...bills].sort((a, b) => b.month.localeCompare(a.month));
 }
+
+type BillPayment = { id: string; status?: string; paidAt?: string | null };
+
+/**
+ * The payment a paid bill's receipt is for: the latest one that went
+ * through. The server lists a bill's payments in no fixed order, and a
+ * failed or refunded attempt has no receipt worth opening. A successful
+ * payment with no date sorts after the dated ones.
+ */
+export function receiptPayment<T extends BillPayment>(payments: T[] | undefined): T | undefined {
+  const when = (p: T) => {
+    const t = p.paidAt ? new Date(p.paidAt).getTime() : Number.NaN;
+    return Number.isNaN(t) ? Number.NEGATIVE_INFINITY : t;
+  };
+  return (payments ?? [])
+    .filter((p) => p.status === 'SUCCESS')
+    .sort((a, b) => when(b) - when(a))[0];
+}

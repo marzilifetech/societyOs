@@ -173,13 +173,28 @@ describe('A bill', () => {
     expect(screen.queryByRole('button', { name: 'Download receipt' })).toBeNull();
   });
 
-  it('a paid bill opens the receipt of its payment', async () => {
+  it('a paid bill opens the receipt of the payment that went through', async () => {
     mockGet.mockImplementation((path: string) =>
       Promise.resolve(
         path === '/maintenance/receipt/pay1'
           ? { url: 'https://example.test/r.pdf' }
           : bill('b1', 'SUCCESS', {
-              payments: [{ id: 'pay1', amount: 2500, paidAt: '2026-11-08T05:00:00.000Z' }],
+              // The server lists payments in no fixed order; a failed
+              // attempt first used to open the wrong receipt.
+              payments: [
+                {
+                  id: 'fail1',
+                  amount: 2500,
+                  paidAt: '2026-11-09T05:00:00.000Z',
+                  status: 'FAILED',
+                },
+                {
+                  id: 'pay1',
+                  amount: 2500,
+                  paidAt: '2026-11-08T05:00:00.000Z',
+                  status: 'SUCCESS',
+                },
+              ],
             }),
       ),
     );
