@@ -29,7 +29,8 @@ An app does not change its call sites. Its existing component file becomes a
 re-export:
 
 ```ts
-// apps/staff-app/src/components/ui/Tappable.tsx
+// an app's src/components/ui/Tappable.tsx (staff-app's, until its screens
+// imported @marzi/ui-native directly and the shim was deleted)
 export { Tappable, type TappableProps } from '@marzi/ui-native';
 ```
 
