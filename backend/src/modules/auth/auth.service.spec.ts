@@ -166,6 +166,59 @@ describe('AuthService app activation', () => {
     });
   });
 
+  // Google Play's reviewer signs in to the staff app with this number; it is
+  // the demo society's guard (prisma/seed-app-review.ts). Without it the
+  // reviewer gets a real SMS they cannot read, and Play rejects the app.
+  describe('staff reviewer number (9999999002 → 0000)', () => {
+    const staffReviewer = {
+      id: 'u-staff-review',
+      phone: '+919999999002',
+      role: UserRole.STAFF,
+      status: UserStatus.ACTIVE,
+      societyId: 'soc-1',
+      totpEnabled: false,
+    };
+
+    it('sendOtp does not dispatch an SMS', async () => {
+      await service.sendOtp({ phone: '9999999002', societyId: 'soc-1' } as any);
+      expect(mockOtp.sendOtp).not.toHaveBeenCalled();
+    });
+
+    it('signs in to the staff app with 0000, without the OTP service', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue(staffReviewer);
+      mockPrisma.resident.findUnique.mockResolvedValue(null);
+
+      const res: any = await service.verifyOtp({
+        phone: '9999999002',
+        otp: '0000',
+        societyId: 'soc-1',
+        client: 'staff',
+      } as any);
+
+      expect(res.accessToken).toBe('at');
+      expect(mockOtp.verifyOtp).not.toHaveBeenCalled();
+    });
+
+    it('rejects any other code', async () => {
+      await expect(
+        service.verifyOtp({ phone: '9999999002', otp: '1234', societyId: 'soc-1' }),
+      ).rejects.toThrow(UnauthorizedException);
+      expect(mockOtp.verifyOtp).not.toHaveBeenCalled();
+    });
+
+    it('is still only staff where the society added it', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue(null);
+      await expect(
+        service.verifyOtp({
+          phone: '9999999002',
+          otp: '0000',
+          societyId: 'soc-other',
+          client: 'staff',
+        } as any),
+      ).rejects.toMatchObject({ response: expect.objectContaining({ code: 'NOT_REGISTERED' }) });
+    });
+  });
+
   // Society lifecycle gate — added 2026-05.
   describe('society status gate', () => {
     it('sendOtp throws SOCIETY_SUSPENDED when society is suspended', async () => {

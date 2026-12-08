@@ -1,6 +1,6 @@
 /**
  * APP REVIEW seed — a self-contained demo society so Apple's (or Google's)
- * reviewer can sign in to the resident app on PRODUCTION.
+ * reviewer can sign in to the resident and staff apps on PRODUCTION.
  *
  * The resident app is OTP-only. 9999999001 is already a hardcoded test number
  * in auth.service.ts (TEST_OTP_NUMBERS): it never receives an SMS and accepts
@@ -9,6 +9,8 @@
  *
  *   Society   Marzi Demo Residency (App Review) — Bengaluru
  *   Resident  9999999001 / OTP 0000 — "App Reviewer", flat A-101
+ *   Staff     9999999002 / OTP 0000 — "App Reviewer (Staff)", security guard
+ *             (the staff app; 9999999002 is a test number too)
  *   Data      notices, events, a poll, maintenance bills, 45 days of canteen
  *             menus, visitor history, one visitor waiting at the gate, and a
  *             service request in progress.
@@ -16,9 +18,10 @@
  * Safety:
  *   - Touches ONLY rows in the demo society (fixed ids below). It never reads
  *     or modifies another society's data.
- *   - The society's only staff is a demo gate guard that nobody can sign in
- *     as, and it has no admins, so an SOS raised by the reviewer alerts nobody
- *     real (SOS fans out to the raising society only).
+ *   - The society's staff are a demo gate guard that nobody can sign in as
+ *     and the staff reviewer, and it has no admins, so an SOS raised by the
+ *     reviewer alerts nobody real (SOS fans out to the raising society only).
+ *   - It has no geofence, so the staff reviewer can check in from anywhere.
  *   - It is listed in the pre-login society directory, because the reviewer
  *     must pick it. Real residents will see it there too; hide it after
  *     approval with the super-admin "Show in directory" toggle, and turn it
@@ -44,6 +47,7 @@ const prisma = new PrismaClient();
 const SOCIETY_ID = 'a9900000-0000-4000-a000-000000000001';
 const FLAT_ID = 'a9900000-0000-4000-a000-000000000002';
 const REVIEWER_PHONE = '9999999001';
+const STAFF_REVIEWER_PHONE = '9999999002';
 
 // Fixed ids so re-runs update instead of duplicating.
 const id = (n: number) => `a9900000-0000-4000-a000-${String(n).padStart(12, '0')}`;
@@ -326,6 +330,62 @@ async function main(): Promise<void> {
     },
   });
 
+  // ─── Staff reviewer: Google Play's sign-in for the staff app ────────────
+  // 9999999002 is a hardcoded test number in auth.service.ts (OTP 0000, no
+  // SMS). As security staff here it sees this society's gate, visitors and
+  // SOS, and nothing else: staff sign-in needs the society to have added it.
+  const staffReviewerPhone = normalizeIndianPhone(STAFF_REVIEWER_PHONE);
+  const staffReviewer = await prisma.user.upsert({
+    where: { phone_societyId: { phone: staffReviewerPhone, societyId: society.id } },
+    update: { role: 'STAFF', status: 'ACTIVE' },
+    create: {
+      phone: staffReviewerPhone,
+      name: 'App Reviewer (Staff)',
+      role: 'STAFF',
+      status: 'ACTIVE',
+      societyId: society.id,
+    },
+  });
+  const staffProfile = {
+    societyId: society.id,
+    designation: 'Security Guard',
+    department: 'Security',
+    categories: ['SECURITY'],
+    deletedAt: null,
+  };
+  const staffMember = await prisma.staffMember.upsert({
+    where: { userId: staffReviewer.id },
+    update: staffProfile,
+    create: { userId: staffReviewer.id, joiningDate: new Date('2024-06-01'), ...staffProfile },
+  });
+
+  // Two weeks of duty, so the attendance calendar has something in it: on
+  // time most days, one late, one half day, one on leave, Sundays off. Today
+  // is left open for the reviewer to check in.
+  const IST_HOUR = 60 * 60 * 1000;
+  const workdays = Array.from({ length: 14 }, (_, i) => istDay(-(i + 1))).filter(
+    (d) => d.getUTCDay() !== 0,
+  );
+  for (const [n, date] of workdays.entries()) {
+    const status = n === 3 ? 'HALF_DAY' : n === 6 ? 'ON_LEAVE' : 'PRESENT';
+    const isLate = n === 1;
+    const worked = status !== 'ON_LEAVE';
+    // `date` is midnight UTC of the IST day; 09:00 IST is 03:30 UTC.
+    const day = {
+      status: status as 'PRESENT' | 'HALF_DAY' | 'ON_LEAVE',
+      isLate,
+      checkIn: worked ? new Date(date.getTime() + (isLate ? 3.75 : 3.5) * IST_HOUR) : null,
+      checkOut: worked
+        ? new Date(date.getTime() + (status === 'HALF_DAY' ? 7.5 : 12.5) * IST_HOUR)
+        : null,
+    };
+    await prisma.staffAttendance.upsert({
+      where: { staffId_date: { staffId: staffMember.id, date } },
+      update: day,
+      create: { staffId: staffMember.id, date, ...day },
+    });
+  }
+
   // ─── Visitors: history, an expected guest, and one waiting at the gate ───
   const visitors = [
     {
@@ -399,7 +459,9 @@ async function main(): Promise<void> {
     create: { id: id(60), ...request },
   });
 
-  console.log(`Ready: "${society.name}" — sign in with ${REVIEWER_PHONE}, OTP 0000.`);
+  console.log(
+    `Ready: "${society.name}" — resident app ${REVIEWER_PHONE}, staff app ${STAFF_REVIEWER_PHONE}; OTP 0000 for both.`,
+  );
 }
 
 main()

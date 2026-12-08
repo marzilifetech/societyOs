@@ -47,7 +47,12 @@ const CARE_HANDOFF_TTL_SECONDS = 2 * 60;
  * a login bypass and must never contain a real user's number.
  */
 const TEST_OTP_NUMBERS: Record<string, string> = {
+  // App Review resident ("App Reviewer", flat A-101), prisma/seed-app-review.ts.
   '9999999001': '0000',
+  // App Review staff member: the demo society's guard, for Google Play's
+  // reviewer of the staff app. Staff sign-in still needs the society to have
+  // added the number, so this opens nothing outside the demo society.
+  '9999999002': '0000',
 };
 
 /** Returns the fixed OTP for a hardcoded test number, or undefined. */
