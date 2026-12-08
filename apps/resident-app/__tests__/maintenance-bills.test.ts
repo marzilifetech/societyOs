@@ -6,7 +6,8 @@
  * blank); a paid or waived bill counted in what is owed; "Due" showing the
  * latest of several unpaid bills instead of the one due first; a month read
  * as UTC midnight and so shown as the month before west of Greenwich; a
- * "days overdue" that goes negative before the due date.
+ * "days overdue" that goes negative before the due date; a receipt opened
+ * for a failed or older payment instead of the latest successful one.
  */
 import {
   billMonth,
@@ -15,6 +16,7 @@ import {
   duesSummary,
   isBillDue,
   newestFirst,
+  receiptPayment,
 } from '../src/utils/maintenance';
 
 const bill = (id: string, status: string, extra: Record<string, unknown> = {}) => ({
@@ -127,5 +129,38 @@ describe('newestFirst', () => {
     ];
     expect(newestFirst(input).map((b) => b.id)).toEqual(['b', 'a']);
     expect(input.map((b) => b.id)).toEqual(['a', 'b']);
+  });
+});
+
+describe('receiptPayment', () => {
+  const pay = (id: string, status: string, paidAt?: string | null) => ({
+    id,
+    amount: 1250,
+    status,
+    paidAt,
+  });
+
+  it('is the latest successful payment, whatever order they arrive in', () => {
+    expect(
+      receiptPayment([
+        pay('failed-latest', 'FAILED', '2026-11-20T05:00:00.000Z'),
+        pay('first-half', 'SUCCESS', '2026-11-05T05:00:00.000Z'),
+        pay('second-half', 'SUCCESS', '2026-11-12T05:00:00.000Z'),
+        pay('refunded', 'REFUNDED', '2026-11-25T05:00:00.000Z'),
+      ])?.id,
+    ).toBe('second-half');
+  });
+
+  it('puts a successful payment with no date after the dated ones', () => {
+    expect(
+      receiptPayment([pay('undated', 'SUCCESS', null), pay('dated', 'SUCCESS', '2026-11-05')])?.id,
+    ).toBe('dated');
+    expect(receiptPayment([pay('undated', 'SUCCESS')])?.id).toBe('undated');
+  });
+
+  it('is nothing when no payment went through', () => {
+    expect(receiptPayment([pay('p', 'PENDING'), pay('f', 'FAILED')])).toBeUndefined();
+    expect(receiptPayment([])).toBeUndefined();
+    expect(receiptPayment(undefined)).toBeUndefined();
   });
 });
