@@ -683,7 +683,11 @@ export default function StaffDetailPage() {
         failed={documentsFailed}
         onRetry={() => refetchDocuments()}
         canWrite={canWrite}
-        onVerify={(docId) => verifyDocMutation.mutate(docId)}
+        // One verify at a time: a second press while it saves is ignored.
+        onVerify={(docId) => {
+          if (!verifyDocMutation.isPending) verifyDocMutation.mutate(docId);
+        }}
+        verifyingId={verifyDocMutation.isPending ? verifyDocMutation.variables : undefined}
         onDelete={async (docId) => {
           if (
             await confirm({
@@ -705,17 +709,20 @@ export default function StaffDetailPage() {
       id="staff-family"
       title="Family Details"
       action={
-        <Button
-          size="sm"
-          tone="outline"
-          icon={<Plus />}
-          onPress={() => {
-            setFamilyMembers((m) => [...m, { name: '', relation: '', phone: '' }]);
-            setFamilyEdited(true);
-          }}
-        >
-          Add Member
-        </Button>
+        // Like Verify and Delete on documents: only for a role that can save.
+        canWrite ? (
+          <Button
+            size="sm"
+            tone="outline"
+            icon={<Plus />}
+            onPress={() => {
+              setFamilyMembers((m) => [...m, { name: '', relation: '', phone: '' }]);
+              setFamilyEdited(true);
+            }}
+          >
+            Add Member
+          </Button>
+        ) : undefined
       }
     >
       {familyMembers.length === 0 ? (
@@ -735,15 +742,17 @@ export default function StaffDetailPage() {
                 <Text as="span" variant="overline" tone="muted">
                   Member {i + 1}
                 </Text>
-                <IconButton
-                  icon={<Trash2 />}
-                  tone="destructive"
-                  accessibilityLabel={`Remove member ${i + 1}`}
-                  onPress={() => {
-                    setFamilyMembers((m) => m.filter((_, idx) => idx !== i));
-                    setFamilyEdited(true);
-                  }}
-                />
+                {canWrite ? (
+                  <IconButton
+                    icon={<Trash2 />}
+                    tone="destructive"
+                    accessibilityLabel={`Remove member ${i + 1}`}
+                    onPress={() => {
+                      setFamilyMembers((m) => m.filter((_, idx) => idx !== i));
+                      setFamilyEdited(true);
+                    }}
+                  />
+                ) : null}
               </div>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <TextField
