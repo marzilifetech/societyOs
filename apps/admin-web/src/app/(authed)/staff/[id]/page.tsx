@@ -1,25 +1,42 @@
 'use client';
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  ArrowLeft,
-  CalendarDays,
-  ArrowLeftRight,
-  Ban,
-  UserX,
-  Plus,
-  Trash2,
-  Clock,
-} from 'lucide-react';
+import { CalendarDays, ArrowLeftRight, Ban, UserX, Plus, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useParams } from 'next/navigation';
-import { useState, useEffect, useId } from 'react';
+import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 
-import { Dialog, ErrorState, useConfirm } from '@marzi/ui-web';
+import {
+  Button,
+  Card,
+  DateField,
+  Dialog,
+  EmptyState,
+  ErrorState,
+  IconButton,
+  PageHeader,
+  Select,
+  Tabs,
+  Text,
+  TextField,
+  TextLink,
+  useConfirm,
+  type TabItem,
+} from '@marzi/ui-web';
 
+import {
+  AmountField,
+  BackLink,
+  FileField,
+  LoadingStaffDetail,
+  SalarySlipList,
+  Section,
+  StaffChips,
+  StaffDocumentList,
+  StaffFacts,
+} from '@/components/staff/detail/StaffDetailSections';
 import { api } from '@/lib/api';
-import { cn } from '@/lib/cn';
 import { uploadViaMedia } from '@/lib/media-upload';
 import { PERMISSIONS } from '@/lib/permissions';
 import { useAccess } from '@/lib/useAccess';
@@ -53,13 +70,26 @@ const DEPT_LABELS: Record<string, string> = {
   MEDICAL: 'Medical',
 };
 
-const DEPT_COLORS: Record<string, string> = {
-  SECURITY: 'bg-blue-100 text-blue-700',
-  HOUSEKEEPING: 'bg-purple-100 text-purple-700',
-  MAINTENANCE: 'bg-orange-100 text-orange-700',
-  ADMIN: 'bg-gray-100 text-gray-700',
-  MEDICAL: 'bg-green-100 text-green-700',
-};
+// The same choices, in the same order, as the selects they replace. '' is
+// "none": the form keeps it, and the save sends it as before.
+const GENDER_OPTIONS = [
+  { value: '', label: 'Not specified' },
+  { value: 'MALE', label: 'Male' },
+  { value: 'FEMALE', label: 'Female' },
+  { value: 'OTHER', label: 'Other' },
+];
+
+const DEPARTMENT_OPTIONS = [
+  { value: '', label: 'Not assigned' },
+  ...Object.entries(DEPT_LABELS).map(([k, v]) => ({ value: k, label: v })),
+];
+
+const DOCUMENT_TYPE_OPTIONS = DOCUMENT_TYPES.map((dt) => ({
+  value: dt,
+  label: dt.replace('_', ' '),
+}));
+
+type StaffTab = 'overview' | 'documents' | 'salary' | 'family';
 
 function calcAge(dob: string): number | null {
   if (!dob) return null;
@@ -74,8 +104,6 @@ function calcAge(dob: string): number | null {
 type FamilyMember = { name: string; relation: string; phone: string };
 
 export default function StaffDetailPage() {
-  // Ties each label to its field, so a screen reader names it.
-  const fieldId = useId();
   const [confirm, confirmDialog] = useConfirm();
   const router = useRouter();
   const params = useParams();
@@ -396,7 +424,7 @@ export default function StaffDetailPage() {
   }, [showTransfer, showDeactivate, showDismiss]);
 
   if (isLoading) {
-    return <div className="p-8 text-center text-gray-400">Loading…</div>;
+    return <LoadingStaffDetail />;
   }
 
   if (isError)
@@ -409,866 +437,536 @@ export default function StaffDetailPage() {
 
   if (!staff) {
     return (
-      <div className="p-5 lg:px-8 lg:py-6">
-        <button
-          onClick={() => router.back()}
-          className="mb-4 inline-flex items-center gap-1.5 text-sm text-primary-500 hover:text-primary-600"
-        >
-          <ArrowLeft className="h-4 w-4" /> Back to Staff
-        </button>
-        <div className="rounded-2xl border border-gray-100 bg-white p-12 text-center text-gray-400 shadow-sm">
-          Staff member not found.
-        </div>
+      <div className="flex max-w-4xl flex-col gap-5 p-5 lg:px-8 lg:py-6">
+        <BackLink onPress={() => router.back()} />
+        <Card padding="lg">
+          <EmptyState icon={<UserX aria-hidden="true" />} title="Staff member not found." />
+        </Card>
       </div>
     );
   }
 
   const isExStaff = !!staff.leavingDate;
   const age = staff.dateOfBirth ? calcAge(staff.dateOfBirth) : null;
+  // Reactivate for an account that is not active; Deactivate otherwise.
+  const accountInactive = Boolean(staff?.status && staff.status !== 'ACTIVE');
+
+  const overview = (
+    <div className="flex flex-col gap-5">
+      <Section id="staff-edit-profile" title="Edit Profile">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Select
+            label="Gender"
+            value={editForm.gender}
+            onChange={(v) => {
+              setEditForm((f) => ({ ...f, gender: v }));
+              setProfileEdited(true);
+            }}
+            options={GENDER_OPTIONS}
+          />
+          <DateField
+            label="Date of Birth"
+            value={editForm.dateOfBirth}
+            onChangeText={(v) => {
+              setEditForm((f) => ({ ...f, dateOfBirth: v }));
+              setProfileEdited(true);
+            }}
+          />
+          <Select
+            label="Department"
+            value={editForm.department}
+            onChange={(v) => {
+              setEditForm((f) => ({ ...f, department: v }));
+              setProfileEdited(true);
+            }}
+            options={DEPARTMENT_OPTIONS}
+          />
+          <TextField
+            label="Designation"
+            value={editForm.designation}
+            onChangeText={(v) => {
+              setEditForm((f) => ({ ...f, designation: v }));
+              setProfileEdited(true);
+            }}
+            placeholder="e.g. Senior Electrician"
+          />
+          <DateField
+            label="Leaving Date"
+            value={editForm.leavingDate}
+            onChangeText={(v) => {
+              setEditForm((f) => ({ ...f, leavingDate: v }));
+              setProfileEdited(true);
+            }}
+          />
+        </div>
+        <div>
+          <Button
+            onPress={() => updateProfileMutation.mutate()}
+            disabled={!canWrite || !profileEdited}
+            loading={updateProfileMutation.isPending}
+          >
+            {updateProfileMutation.isPending ? 'Saving…' : 'Save Changes'}
+          </Button>
+        </div>
+      </Section>
+
+      {/* Shift assignment. Dropdown is populated from the society's
+          templates (Staff -> Shift Timings). If none exist yet, a one-line
+          nudge sends the admin there instead. */}
+      <Section id="staff-shift" title="Shift">
+        {shiftTemplates.length === 0 ? (
+          <Text variant="body" tone="muted">
+            No shift timings defined yet.{' '}
+            <TextLink asChild>
+              <Link href="/staff/shift-timings">Define them here</Link>
+            </TextLink>{' '}
+            first, then assign a shift to this staff member.
+          </Text>
+        ) : (
+          <>
+            <Select
+              label="Assigned shift"
+              value={shiftTemplateId}
+              onChange={(v) => {
+                setShiftTemplateId(v);
+                setShiftEdited(true);
+              }}
+              options={[
+                { value: '', label: 'No shift assigned' },
+                ...shiftTemplates.map((t) => ({
+                  value: t.id,
+                  label: `${t.name} (${t.startTime}–${t.endTime})`,
+                })),
+              ]}
+              className="sm:max-w-md"
+            />
+            <div className="flex flex-wrap items-center gap-4">
+              <Button
+                onPress={() => updateShiftMutation.mutate()}
+                disabled={!canWrite || !shiftEdited}
+                loading={updateShiftMutation.isPending}
+              >
+                {updateShiftMutation.isPending ? 'Saving…' : 'Save shift'}
+              </Button>
+              <TextLink asChild chevron className="min-h-12">
+                <Link href="/staff/shift-timings">Edit shift timings</Link>
+              </TextLink>
+            </div>
+          </>
+        )}
+      </Section>
+
+      <Section id="staff-emergency-contact" title="Emergency Contact">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <TextField
+            label="Name"
+            value={emergencyContact.name}
+            onChangeText={(v) => {
+              setEmergencyContact((c) => ({ ...c, name: v }));
+              setEcEdited(true);
+            }}
+          />
+          <TextField
+            label="Phone"
+            value={emergencyContact.phone}
+            onChangeText={(v) => {
+              setEmergencyContact((c) => ({ ...c, phone: v }));
+              setEcEdited(true);
+            }}
+          />
+          <TextField
+            label="Relation"
+            value={emergencyContact.relation}
+            onChangeText={(v) => {
+              setEmergencyContact((c) => ({ ...c, relation: v }));
+              setEcEdited(true);
+            }}
+          />
+        </div>
+        <div>
+          <Button
+            onPress={() => updateEmergencyContactMutation.mutate()}
+            disabled={!canWrite || !ecEdited}
+            loading={updateEmergencyContactMutation.isPending}
+          >
+            Save Emergency Contact
+          </Button>
+        </div>
+      </Section>
+
+      <div className="flex flex-wrap gap-3">
+        <Button asChild tone="outline">
+          <Link href={`/staff/${staffId}/attendance`}>
+            <CalendarDays aria-hidden="true" className="size-5" />
+            Attendance
+          </Link>
+        </Button>
+
+        {isSuperAdmin && (
+          <Button tone="outline" icon={<ArrowLeftRight />} onPress={() => setShowTransfer(true)}>
+            Transfer to Another Society
+          </Button>
+        )}
+
+        {canDeactivate && !isExStaff && (
+          <Button tone="outline" icon={<UserX />} onPress={() => setShowDismiss(true)}>
+            Mark as Left Society
+          </Button>
+        )}
+
+        {canDeactivate && accountInactive && (
+          <Button
+            tone="outline"
+            icon={<Ban />}
+            onPress={() => reactivateMutation.mutate()}
+            loading={reactivateMutation.isPending}
+          >
+            {reactivateMutation.isPending ? 'Reactivating…' : 'Reactivate Staff'}
+          </Button>
+        )}
+        {canDeactivate && !accountInactive && (
+          <Button tone="destructive" icon={<Ban />} onPress={() => setShowDeactivate(true)}>
+            Deactivate Staff
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+
+  const documentsPanel = (
+    <Section
+      id="staff-documents"
+      title="Documents"
+      action={
+        canWrite && (
+          <Button
+            size="sm"
+            tone="outline"
+            icon={<Plus />}
+            onPress={() => setShowDocUpload((v) => !v)}
+          >
+            Upload
+          </Button>
+        )
+      }
+    >
+      {canWrite && showDocUpload && (
+        <div className="flex flex-col gap-4 rounded-control border border-border bg-band-subtle p-4">
+          <Select
+            label="Document Type"
+            value={docForm.documentType}
+            onChange={(v) => setDocForm((f) => ({ ...f, documentType: v }))}
+            options={DOCUMENT_TYPE_OPTIONS}
+          />
+          <FileField
+            label="File"
+            accept=".pdf,.jpg,.jpeg,.png,.webp"
+            onChange={(file) => setDocForm((f) => ({ ...f, file }))}
+          />
+          <div className="flex flex-wrap gap-3">
+            <Button
+              onPress={() => uploadDocMutation.mutate()}
+              disabled={!docForm.file}
+              loading={uploadDocMutation.isPending}
+            >
+              {uploadDocMutation.isPending ? 'Uploading…' : 'Upload'}
+            </Button>
+            <Button tone="outline" onPress={() => setShowDocUpload(false)}>
+              Cancel
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <StaffDocumentList
+        documents={documents}
+        failed={documentsFailed}
+        onRetry={() => refetchDocuments()}
+        canWrite={canWrite}
+        onVerify={(docId) => verifyDocMutation.mutate(docId)}
+        onDelete={async (docId) => {
+          if (
+            await confirm({
+              title: 'Delete this document?',
+              body: 'This cannot be undone.',
+              confirmLabel: 'Delete',
+              destructive: true,
+            })
+          ) {
+            deleteDocMutation.mutate(docId);
+          }
+        }}
+      />
+    </Section>
+  );
+
+  const familyPanel = (
+    <Section
+      id="staff-family"
+      title="Family Details"
+      action={
+        <Button
+          size="sm"
+          tone="outline"
+          icon={<Plus />}
+          onPress={() => {
+            setFamilyMembers((m) => [...m, { name: '', relation: '', phone: '' }]);
+            setFamilyEdited(true);
+          }}
+        >
+          Add Member
+        </Button>
+      }
+    >
+      {familyMembers.length === 0 ? (
+        <Text variant="body" tone="muted">
+          No family details added.
+        </Text>
+      ) : (
+        <ul className="m-0 flex list-none flex-col gap-4 p-0">
+          {familyMembers.map((member, i) => (
+            <li
+              // Members carry no id; the index is what the list was keyed by.
+              // eslint-disable-next-line react/no-array-index-key
+              key={i}
+              className="flex flex-col gap-3 rounded-control border border-border bg-band-subtle p-4"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <Text as="span" variant="overline" tone="muted">
+                  Member {i + 1}
+                </Text>
+                <IconButton
+                  icon={<Trash2 />}
+                  tone="destructive"
+                  accessibilityLabel={`Remove member ${i + 1}`}
+                  onPress={() => {
+                    setFamilyMembers((m) => m.filter((_, idx) => idx !== i));
+                    setFamilyEdited(true);
+                  }}
+                />
+              </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <TextField
+                  label="Name"
+                  value={member.name}
+                  onChangeText={(v) => {
+                    setFamilyMembers((m) => m.map((x, idx) => (idx === i ? { ...x, name: v } : x)));
+                    setFamilyEdited(true);
+                  }}
+                  placeholder="Full name"
+                />
+                <TextField
+                  label="Relation"
+                  value={member.relation}
+                  onChangeText={(v) => {
+                    setFamilyMembers((m) =>
+                      m.map((x, idx) => (idx === i ? { ...x, relation: v } : x)),
+                    );
+                    setFamilyEdited(true);
+                  }}
+                  placeholder="e.g. Spouse"
+                />
+                <TextField
+                  label="Phone"
+                  keyboardType="phone-pad"
+                  value={member.phone}
+                  onChangeText={(v) => {
+                    setFamilyMembers((m) =>
+                      m.map((x, idx) => (idx === i ? { ...x, phone: v } : x)),
+                    );
+                    setFamilyEdited(true);
+                  }}
+                  placeholder="+91..."
+                />
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {familyEdited && (
+        <div>
+          <Button
+            onPress={() => updateFamilyMutation.mutate()}
+            disabled={!canWrite}
+            loading={updateFamilyMutation.isPending}
+          >
+            {updateFamilyMutation.isPending ? 'Saving…' : 'Save Family Details'}
+          </Button>
+        </div>
+      )}
+    </Section>
+  );
+
+  const salaryPanel = (
+    <div className="flex flex-col gap-5">
+      <Section id="staff-salary-structure" title="Salary Structure">
+        <div className="grid grid-cols-2 gap-4">
+          {SALARY_FIELDS.map(({ key, label }) => (
+            <AmountField
+              key={key}
+              label={label}
+              value={salaryForm[key]}
+              onChange={(v) => {
+                setSalaryForm((f) => ({ ...f, [key]: v }));
+                setSalaryEdited(true);
+              }}
+            />
+          ))}
+        </div>
+        {(() => {
+          const total = SALARY_FIELDS.reduce((sum, f) => {
+            const n = Number(salaryForm[f.key]);
+            return sum + (Number.isFinite(n) ? n : 0);
+          }, 0);
+          return total > 0 ? (
+            <Text variant="body" tone="muted">
+              Gross: ₹{total.toLocaleString('en-IN')}
+            </Text>
+          ) : null;
+        })()}
+        {canWrite && (
+          <div>
+            <Button
+              onPress={() => updateSalaryMutation.mutate()}
+              disabled={!salaryEdited}
+              loading={updateSalaryMutation.isPending}
+            >
+              {updateSalaryMutation.isPending ? 'Saving…' : 'Save Salary Structure'}
+            </Button>
+          </div>
+        )}
+      </Section>
+
+      <Section id="staff-salary-slips" title="Salary Slips">
+        <SalarySlipList
+          canSeePay={canSeePay}
+          slips={salarySlips}
+          failed={salarySlipsFailed}
+          onRetry={() => refetchSalarySlips()}
+        />
+      </Section>
+    </div>
+  );
+
+  const tabs: TabItem<StaffTab>[] = [
+    { value: 'overview', label: 'Overview', content: overview },
+    { value: 'documents', label: 'Documents', content: documentsPanel },
+    { value: 'salary', label: 'Salary', content: salaryPanel },
+    { value: 'family', label: 'Family', content: familyPanel },
+  ];
 
   return (
-    <div className="p-5 lg:px-8 lg:py-6">
+    <div className="flex max-w-4xl flex-col gap-6 p-5 lg:px-8 lg:py-6">
       {confirmDialog}
-      <button
-        onClick={() => router.back()}
-        className="mb-4 inline-flex items-center gap-1.5 text-sm text-primary-500 hover:text-primary-600"
-      >
-        <ArrowLeft className="h-4 w-4" /> Back to Staff
-      </button>
-
-      <div
-        className={cn(
-          'mb-4 rounded-2xl border border-gray-100 bg-white p-6',
-          isExStaff && 'opacity-75',
-        )}
-      >
-        <div className="mb-4 flex items-center gap-4">
-          <div
-            className={cn(
-              'flex h-16 w-16 items-center justify-center rounded-full',
-              isExStaff ? 'bg-gray-100' : 'bg-primary-50',
-            )}
-          >
-            <span
-              className={cn('text-2xl font-bold', isExStaff ? 'text-gray-400' : 'text-primary-600')}
-            >
-              {staff?.name?.charAt(0) || '?'}
-            </span>
-          </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl font-bold text-gray-900">{staff?.name || 'Unknown'}</h1>
-              {isExStaff && (
-                <span className="rounded-full bg-gray-200 px-2 py-0.5 text-xs font-medium text-gray-500">
-                  Ex-Staff
-                </span>
-              )}
-            </div>
-            <p className="text-sm text-gray-500">{staff?.designation || staff?.role}</p>
-            {staff?.department && (
-              <span
-                className={cn(
-                  'mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-medium',
-                  DEPT_COLORS[staff.department] ?? 'bg-gray-100 text-gray-600',
-                )}
-              >
-                {DEPT_LABELS[staff.department] ?? staff.department}
-              </span>
-            )}
-            {(staff?.pendingLoansCount ?? 0) > 0 && (
-              <span className="mt-1 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">
-                {staff.pendingLoansCount} pending loan{staff.pendingLoansCount === 1 ? '' : 's'}
-              </span>
-            )}
-          </div>
-        </div>
-
-        <div className="space-y-2.5 text-sm">
-          <div className="flex justify-between">
-            <span className="text-gray-500">Phone</span>
-            <span className="text-gray-900">{staff?.phone}</span>
-          </div>
-          {staff?.gender && (
-            <div className="flex justify-between">
-              <span className="text-gray-500">Gender</span>
-              <span className="capitalize text-gray-900">{staff.gender.toLowerCase()}</span>
-            </div>
-          )}
-          {age !== null && (
-            <div className="flex justify-between">
-              <span className="text-gray-500">Age</span>
-              <span className="text-gray-900">
-                {age} yrs{' '}
-                {staff.dateOfBirth
-                  ? `(${new Date(staff.dateOfBirth).toLocaleDateString('en-IN')})`
-                  : ''}
-              </span>
-            </div>
-          )}
-          <div className="flex justify-between">
-            <span className="text-gray-500">Categories</span>
-            <span className="text-gray-900">{staff?.categories?.join(', ') || '-'}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-gray-500">Joining Date</span>
-            <span className="text-gray-900">
-              {staff?.joiningDate ? new Date(staff.joiningDate).toLocaleDateString('en-IN') : '-'}
-            </span>
-          </div>
-          {staff?.leavingDate && (
-            <div className="flex justify-between">
-              <span className="text-gray-500">Leaving Date</span>
-              <span className="text-red-600">
-                {new Date(staff.leavingDate).toLocaleDateString('en-IN')}
-              </span>
-            </div>
-          )}
-          {staff?.salary && (
-            <div className="flex justify-between">
-              <span className="text-gray-500">Monthly Salary</span>
-              <span className="text-gray-900">₹{staff.salary.toLocaleString('en-IN')}</span>
-            </div>
-          )}
-        </div>
+      <div className="flex flex-col gap-3">
+        <PageHeader
+          back={<BackLink onPress={() => router.back()} />}
+          title={staff?.name || 'Unknown'}
+          description={staff?.designation || staff?.role}
+        />
+        <StaffChips
+          staff={staff}
+          isExStaff={isExStaff}
+          departmentLabel={
+            staff?.department ? (DEPT_LABELS[staff.department] ?? staff.department) : null
+          }
+        />
       </div>
 
-      {/* Tabs */}
-      <div className="mb-4 flex flex-wrap gap-2">
-        {(['overview', 'documents', 'salary', 'family'] as const).map((t) => (
-          <button
-            key={t}
-            onClick={() => setTab(t)}
-            className={cn(
-              'rounded-full border px-4 py-1.5 text-sm font-medium capitalize transition-colors',
-              tab === t
-                ? 'border-primary-500 bg-primary-500 text-white'
-                : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300',
-            )}
-          >
-            {t}
-          </button>
-        ))}
-      </div>
+      <Card padding="lg">
+        <StaffFacts staff={staff} age={age} />
+      </Card>
 
-      {tab === 'overview' && (
-        <div className="space-y-4">
-          {/* Edit profile fields */}
-          <div className="rounded-2xl border border-gray-100 bg-white p-5">
-            <h2 className="mb-4 font-semibold text-gray-900">Edit Profile</h2>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor={`${fieldId}-gender`} className="mb-1 block text-xs text-gray-500">
-                  Gender
-                </label>
-                <select
-                  id={`${fieldId}-gender`}
-                  value={editForm.gender}
-                  onChange={(e) => {
-                    setEditForm((f) => ({ ...f, gender: e.target.value }));
-                    setProfileEdited(true);
-                  }}
-                  className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm text-gray-800 outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-50"
-                >
-                  <option value="">Not specified</option>
-                  <option value="MALE">Male</option>
-                  <option value="FEMALE">Female</option>
-                  <option value="OTHER">Other</option>
-                </select>
-              </div>
-              <div>
-                <label
-                  htmlFor={`${fieldId}-date-of-birth`}
-                  className="mb-1 block text-xs text-gray-500"
-                >
-                  Date of Birth
-                </label>
-                <input
-                  id={`${fieldId}-date-of-birth`}
-                  type="date"
-                  value={editForm.dateOfBirth}
-                  onChange={(e) => {
-                    setEditForm((f) => ({ ...f, dateOfBirth: e.target.value }));
-                    setProfileEdited(true);
-                  }}
-                  className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm text-gray-800 outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-50"
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor={`${fieldId}-department`}
-                  className="mb-1 block text-xs text-gray-500"
-                >
-                  Department
-                </label>
-                <select
-                  id={`${fieldId}-department`}
-                  value={editForm.department}
-                  onChange={(e) => {
-                    setEditForm((f) => ({ ...f, department: e.target.value }));
-                    setProfileEdited(true);
-                  }}
-                  className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm text-gray-800 outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-50"
-                >
-                  <option value="">Not assigned</option>
-                  {Object.entries(DEPT_LABELS).map(([k, v]) => (
-                    <option key={k} value={k}>
-                      {v}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label
-                  htmlFor={`${fieldId}-designation`}
-                  className="mb-1 block text-xs text-gray-500"
-                >
-                  Designation
-                </label>
-                <input
-                  id={`${fieldId}-designation`}
-                  type="text"
-                  value={editForm.designation}
-                  onChange={(e) => {
-                    setEditForm((f) => ({ ...f, designation: e.target.value }));
-                    setProfileEdited(true);
-                  }}
-                  className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm text-gray-800 outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-50"
-                  placeholder="e.g. Senior Electrician"
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor={`${fieldId}-leaving-date`}
-                  className="mb-1 block text-xs text-gray-500"
-                >
-                  Leaving Date
-                </label>
-                <input
-                  id={`${fieldId}-leaving-date`}
-                  type="date"
-                  value={editForm.leavingDate}
-                  onChange={(e) => {
-                    setEditForm((f) => ({ ...f, leavingDate: e.target.value }));
-                    setProfileEdited(true);
-                  }}
-                  className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm text-gray-800 outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-50"
-                />
-              </div>
-            </div>
-            <button
-              onClick={() => updateProfileMutation.mutate()}
-              disabled={!canWrite || !profileEdited || updateProfileMutation.isPending}
-              className="mt-4 rounded-xl bg-primary-500 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-            >
-              {updateProfileMutation.isPending ? 'Saving…' : 'Save Changes'}
-            </button>
-          </div>
-
-          {/* Shift assignment. Dropdown is populated from the society's
-              templates (Staff -> Shift Timings). If none exist yet, the
-              select is disabled and a one-line nudge sends the admin there. */}
-          <div className="rounded-2xl border border-gray-100 bg-white p-5">
-            <div className="mb-3 flex items-center gap-2">
-              <Clock className="h-4 w-4 text-primary-600" />
-              <h2 className="font-semibold text-gray-900">Shift</h2>
-            </div>
-            {shiftTemplates.length === 0 ? (
-              <p className="text-sm text-gray-600">
-                No shift timings defined yet.{' '}
-                <Link
-                  href="/staff/shift-timings"
-                  className="font-medium text-primary-600 underline"
-                >
-                  Define them here
-                </Link>{' '}
-                first, then assign a shift to this staff member.
-              </p>
-            ) : (
-              <>
-                <label
-                  htmlFor={`${fieldId}-assigned-shift`}
-                  className="mb-1 block text-xs text-gray-500"
-                >
-                  Assigned shift
-                </label>
-                <select
-                  id={`${fieldId}-assigned-shift`}
-                  value={shiftTemplateId}
-                  onChange={(e) => {
-                    setShiftTemplateId(e.target.value);
-                    setShiftEdited(true);
-                  }}
-                  className="w-full min-w-[260px] rounded-xl border border-gray-200 px-3 py-2.5 text-sm text-gray-800 outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-50 sm:w-auto"
-                >
-                  <option value="">No shift assigned</option>
-                  {shiftTemplates.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name} ({t.startTime}–{t.endTime})
-                    </option>
-                  ))}
-                </select>
-                <div className="mt-4 flex items-center gap-3">
-                  <button
-                    onClick={() => updateShiftMutation.mutate()}
-                    disabled={!canWrite || !shiftEdited || updateShiftMutation.isPending}
-                    className="rounded-xl bg-primary-500 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-                  >
-                    {updateShiftMutation.isPending ? 'Saving…' : 'Save shift'}
-                  </button>
-                  <Link
-                    href="/staff/shift-timings"
-                    className="text-[12px] text-gray-500 hover:text-primary-600"
-                  >
-                    Edit shift timings →
-                  </Link>
-                </div>
-              </>
-            )}
-          </div>
-
-          <div className="mb-4 rounded-2xl border border-gray-100 bg-white p-5">
-            <h2 className="mb-3 font-semibold text-gray-900">Emergency Contact</h2>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <input
-                placeholder="Name"
-                value={emergencyContact.name}
-                onChange={(e) => {
-                  setEmergencyContact((c) => ({ ...c, name: e.target.value }));
-                  setEcEdited(true);
-                }}
-                className="rounded-xl border border-gray-200 px-3 py-2 text-sm"
-              />
-              <input
-                placeholder="Phone"
-                value={emergencyContact.phone}
-                onChange={(e) => {
-                  setEmergencyContact((c) => ({ ...c, phone: e.target.value }));
-                  setEcEdited(true);
-                }}
-                className="rounded-xl border border-gray-200 px-3 py-2 text-sm"
-              />
-              <input
-                placeholder="Relation"
-                value={emergencyContact.relation}
-                onChange={(e) => {
-                  setEmergencyContact((c) => ({ ...c, relation: e.target.value }));
-                  setEcEdited(true);
-                }}
-                className="rounded-xl border border-gray-200 px-3 py-2 text-sm"
-              />
-            </div>
-            <button
-              onClick={() => updateEmergencyContactMutation.mutate()}
-              disabled={!canWrite || !ecEdited || updateEmergencyContactMutation.isPending}
-              className="mt-3 rounded-xl bg-primary-500 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-            >
-              Save Emergency Contact
-            </button>
-          </div>
-
-          <Link
-            href={`/staff/${staffId}/attendance`}
-            className="flex w-full items-center gap-2.5 rounded-xl border border-gray-200 bg-white px-4 py-3 text-left text-sm text-gray-700 transition-colors hover:bg-gray-50"
-          >
-            <CalendarDays className="h-4 w-4 text-gray-500" /> Attendance
-          </Link>
-
-          {isSuperAdmin && (
-            <button
-              onClick={() => setShowTransfer(true)}
-              className="flex w-full items-center gap-2.5 rounded-xl border border-gray-200 bg-white px-4 py-3 text-left text-sm text-gray-700 transition-colors hover:bg-gray-50"
-            >
-              <ArrowLeftRight className="h-4 w-4 text-gray-500" /> Transfer to Another Society
-            </button>
-          )}
-
-          {canDeactivate && !isExStaff && (
-            <button
-              onClick={() => setShowDismiss(true)}
-              className="flex w-full items-center gap-2.5 rounded-xl border border-orange-200 bg-white px-4 py-3 text-left text-sm text-orange-600 transition-colors hover:bg-orange-50"
-            >
-              <UserX className="h-4 w-4" /> Mark as Left Society
-            </button>
-          )}
-
-          {!canDeactivate ? null : staff?.status && staff.status !== 'ACTIVE' ? (
-            <button
-              onClick={() => reactivateMutation.mutate()}
-              disabled={reactivateMutation.isPending}
-              className="flex w-full items-center gap-2.5 rounded-xl border border-green-200 bg-white px-4 py-3 text-left text-sm text-green-700 transition-colors hover:bg-green-50 disabled:opacity-50"
-            >
-              <Ban className="h-4 w-4" />
-              {reactivateMutation.isPending ? 'Reactivating…' : 'Reactivate Staff'}
-            </button>
-          ) : (
-            <button
-              onClick={() => setShowDeactivate(true)}
-              className="flex w-full items-center gap-2.5 rounded-xl border border-red-200 bg-white px-4 py-3 text-left text-sm text-red-600 transition-colors hover:bg-red-50"
-            >
-              <Ban className="h-4 w-4" /> Deactivate Staff
-            </button>
-          )}
-        </div>
-      )}
-
-      {tab === 'documents' && (
-        <div className="rounded-2xl border border-gray-100 bg-white p-5">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-semibold text-gray-900">Documents</h2>
-            {canWrite && (
-              <button
-                onClick={() => setShowDocUpload((v) => !v)}
-                className="flex items-center gap-1.5 text-sm font-medium text-primary-500 hover:text-primary-600"
-              >
-                <Plus className="h-4 w-4" /> Upload
-              </button>
-            )}
-          </div>
-
-          {canWrite && showDocUpload && (
-            <div className="mb-5 space-y-3 rounded-xl border border-gray-200 bg-gray-50 p-4">
-              <div>
-                <label
-                  htmlFor={`${fieldId}-document-type`}
-                  className="mb-1 block text-xs text-gray-500"
-                >
-                  Document Type
-                </label>
-                <select
-                  id={`${fieldId}-document-type`}
-                  value={docForm.documentType}
-                  onChange={(e) => setDocForm((f) => ({ ...f, documentType: e.target.value }))}
-                  className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-primary-400"
-                >
-                  {DOCUMENT_TYPES.map((dt) => (
-                    <option key={dt} value={dt}>
-                      {dt.replace('_', ' ')}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label htmlFor={`${fieldId}-file`} className="mb-1 block text-xs text-gray-500">
-                  File
-                </label>
-                <input
-                  id={`${fieldId}-file`}
-                  type="file"
-                  accept=".pdf,.jpg,.jpeg,.png,.webp"
-                  onChange={(e) => setDocForm((f) => ({ ...f, file: e.target.files?.[0] ?? null }))}
-                  className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400"
-                />
-              </div>
-              <div className="flex gap-2">
-                <button
-                  onClick={() => setShowDocUpload(false)}
-                  className="flex-1 rounded-xl border border-gray-200 py-2 text-sm"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={() => uploadDocMutation.mutate()}
-                  disabled={!docForm.file || uploadDocMutation.isPending}
-                  className="flex-1 rounded-xl bg-primary-500 py-2 text-sm text-white disabled:opacity-50"
-                >
-                  {uploadDocMutation.isPending ? 'Uploading…' : 'Upload'}
-                </button>
-              </div>
-            </div>
-          )}
-
-          {documentsFailed ? (
-            <ErrorState onRetry={() => refetchDocuments()} body="Documents couldn't be loaded." />
-          ) : !documents ? (
-            <p className="text-sm text-gray-400">Loading…</p>
-          ) : documents.length === 0 ? (
-            <p className="text-sm text-gray-400">No documents uploaded yet.</p>
-          ) : (
-            <div className="space-y-3">
-              {documents.map((doc: any, i: number) => (
-                <div
-                  key={doc.id ?? i}
-                  className="flex items-center justify-between border-b border-gray-50 py-2.5 last:border-0"
-                >
-                  <div className="flex flex-wrap items-center gap-3">
-                    <span className="rounded-full bg-indigo-100 px-2.5 py-1 text-xs font-medium text-indigo-700">
-                      {(doc.documentType ?? doc.type ?? '').replace('_', ' ')}
-                    </span>
-                    {doc.verifiedAt && (
-                      <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs text-green-700">
-                        Verified
-                      </span>
-                    )}
-                    {doc.uploadedAt && (
-                      <span className="text-xs text-gray-400">
-                        {new Date(doc.uploadedAt).toLocaleDateString('en-IN')}
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {/^https:\/\//i.test(doc.fileUrl ?? doc.url ?? '') ? (
-                      <a
-                        href={doc.fileUrl ?? doc.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-xs text-primary-500 hover:underline"
-                      >
-                        View
-                      </a>
-                    ) : (doc.fileUrl ?? doc.url) ? (
-                      // Private uploads (IDs) have no public address to open.
-                      <span className="text-xs text-gray-400">Stored securely</span>
-                    ) : null}
-                    {canWrite && doc.id && !doc.verifiedAt && (
-                      <button
-                        onClick={() => verifyDocMutation.mutate(doc.id)}
-                        className="text-xs text-green-600"
-                      >
-                        Verify
-                      </button>
-                    )}
-                    {canWrite && doc.id && (
-                      <button
-                        onClick={async () => {
-                          if (
-                            await confirm({
-                              title: 'Delete this document?',
-                              body: 'This cannot be undone.',
-                              confirmLabel: 'Delete',
-                              destructive: true,
-                            })
-                          ) {
-                            deleteDocMutation.mutate(doc.id);
-                          }
-                        }}
-                        className="text-xs text-red-600"
-                      >
-                        Delete
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {tab === 'family' && (
-        <div className="rounded-2xl border border-gray-100 bg-white p-5">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-semibold text-gray-900">Family Details</h2>
-            <button
-              onClick={() => {
-                setFamilyMembers((m) => [...m, { name: '', relation: '', phone: '' }]);
-                setFamilyEdited(true);
-              }}
-              className="flex items-center gap-1.5 text-sm font-medium text-primary-500 hover:text-primary-600"
-            >
-              <Plus className="h-4 w-4" /> Add Member
-            </button>
-          </div>
-
-          {familyMembers.length === 0 ? (
-            <p className="text-sm text-gray-400">No family details added.</p>
-          ) : (
-            <div className="space-y-4">
-              {familyMembers.map((member, i) => (
-                <div key={i} className="space-y-3 rounded-xl border border-gray-100 bg-gray-50 p-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                      Member {i + 1}
-                    </span>
-                    <button
-                      onClick={() => {
-                        setFamilyMembers((m) => m.filter((_, idx) => idx !== i));
-                        setFamilyEdited(true);
-                      }}
-                      className="text-red-400 hover:text-red-600"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                    <div>
-                      <label
-                        htmlFor={`${fieldId}-family-${i}-name`}
-                        className="mb-1 block text-xs text-gray-500"
-                      >
-                        Name
-                      </label>
-                      <input
-                        id={`${fieldId}-family-${i}-name`}
-                        type="text"
-                        value={member.name}
-                        onChange={(e) => {
-                          setFamilyMembers((m) =>
-                            m.map((x, idx) => (idx === i ? { ...x, name: e.target.value } : x)),
-                          );
-                          setFamilyEdited(true);
-                        }}
-                        placeholder="Full name"
-                        className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400"
-                      />
-                    </div>
-                    <div>
-                      <label
-                        htmlFor={`${fieldId}-family-${i}-relation`}
-                        className="mb-1 block text-xs text-gray-500"
-                      >
-                        Relation
-                      </label>
-                      <input
-                        id={`${fieldId}-family-${i}-relation`}
-                        type="text"
-                        value={member.relation}
-                        onChange={(e) => {
-                          setFamilyMembers((m) =>
-                            m.map((x, idx) => (idx === i ? { ...x, relation: e.target.value } : x)),
-                          );
-                          setFamilyEdited(true);
-                        }}
-                        placeholder="e.g. Spouse"
-                        className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400"
-                      />
-                    </div>
-                    <div>
-                      <label
-                        htmlFor={`${fieldId}-family-${i}-phone`}
-                        className="mb-1 block text-xs text-gray-500"
-                      >
-                        Phone
-                      </label>
-                      <input
-                        id={`${fieldId}-family-${i}-phone`}
-                        type="tel"
-                        value={member.phone}
-                        onChange={(e) => {
-                          setFamilyMembers((m) =>
-                            m.map((x, idx) => (idx === i ? { ...x, phone: e.target.value } : x)),
-                          );
-                          setFamilyEdited(true);
-                        }}
-                        placeholder="+91..."
-                        className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-400"
-                      />
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {familyEdited && (
-            <button
-              onClick={() => updateFamilyMutation.mutate()}
-              disabled={!canWrite || updateFamilyMutation.isPending}
-              className="mt-4 rounded-xl bg-primary-500 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-            >
-              {updateFamilyMutation.isPending ? 'Saving…' : 'Save Family Details'}
-            </button>
-          )}
-        </div>
-      )}
-
-      {tab === 'salary' && (
-        <div className="space-y-4">
-          <div className="rounded-2xl border border-gray-100 bg-white p-5">
-            <h2 className="mb-4 font-semibold text-gray-900">Salary Structure</h2>
-            <div className="mb-4 grid grid-cols-2 gap-4">
-              {SALARY_FIELDS.map(({ key, label }) => (
-                <div key={key}>
-                  <label className="mb-1 block text-xs text-gray-400">{label}</label>
-                  <input
-                    type="number"
-                    min={0}
-                    step="100"
-                    value={salaryForm[key]}
-                    onChange={(e) => {
-                      setSalaryForm((f) => ({ ...f, [key]: e.target.value }));
-                      setSalaryEdited(true);
-                    }}
-                    placeholder="0"
-                    className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm text-gray-800 outline-none transition-colors focus:border-primary-400 focus:ring-2 focus:ring-primary-50"
-                  />
-                </div>
-              ))}
-            </div>
-            {(() => {
-              const total = SALARY_FIELDS.reduce((sum, f) => {
-                const n = Number(salaryForm[f.key]);
-                return sum + (Number.isFinite(n) ? n : 0);
-              }, 0);
-              return total > 0 ? (
-                <p className="mb-4 text-sm text-gray-500">
-                  Gross: ₹{total.toLocaleString('en-IN')}
-                </p>
-              ) : null;
-            })()}
-            {canWrite && (
-              <button
-                onClick={() => updateSalaryMutation.mutate()}
-                disabled={!salaryEdited || updateSalaryMutation.isPending}
-                className="rounded-xl bg-primary-500 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-              >
-                {updateSalaryMutation.isPending ? 'Saving…' : 'Save Salary Structure'}
-              </button>
-            )}
-          </div>
-
-          <div className="rounded-2xl border border-gray-100 bg-white p-5">
-            <h2 className="mb-4 font-semibold text-gray-900">Salary Slips</h2>
-            {!canSeePay ? (
-              <p className="text-sm text-gray-400">Your role can&apos;t view salary slips.</p>
-            ) : salarySlipsFailed ? (
-              <ErrorState
-                onRetry={() => refetchSalarySlips()}
-                body="Salary slips couldn't be loaded."
-              />
-            ) : !salarySlips ? (
-              <p className="text-sm text-gray-400">Loading…</p>
-            ) : salarySlips.length === 0 ? (
-              <p className="text-sm text-gray-400">No salary slips generated yet.</p>
-            ) : (
-              <div className="space-y-2">
-                {salarySlips.map((slip: any) => (
-                  <div
-                    key={slip.id}
-                    className="flex items-center justify-between border-b border-gray-50 py-2 last:border-0"
-                  >
-                    <div>
-                      <p className="text-sm font-medium text-gray-900">{slip.period}</p>
-                      <p className="text-xs text-gray-400">
-                        Net: ₹{Number(slip.netPay).toLocaleString('en-IN')}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-xs text-gray-500">
-                        Gross: ₹{Number(slip.grossPay).toLocaleString('en-IN')}
-                      </p>
-                      {slip.fileUrl && (
-                        <a
-                          href={slip.fileUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-xs text-primary-500 hover:underline"
-                        >
-                          Download
-                        </a>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+      <Tabs<StaffTab>
+        accessibilityLabel={`${staff?.name || 'Staff member'}’s record`}
+        items={tabs}
+        value={tab}
+        onChange={setTab}
+      />
 
       {showTransfer && (
-        <Dialog open onClose={() => setShowTransfer(false)} title="Transfer Staff">
-          <div className="space-y-4">
-            <div>
-              <label
-                htmlFor={`${fieldId}-target-society-id`}
-                className="mb-1 block text-sm font-medium text-gray-700"
-              >
-                Target Society ID
-              </label>
-              <input
-                id={`${fieldId}-target-society-id`}
-                type="text"
-                value={transferForm.toSocietyId}
-                onChange={(e) =>
-                  setTransferForm((prev) => ({ ...prev, toSocietyId: e.target.value }))
-                }
-                className="w-full rounded-xl border border-gray-200 px-4 py-2"
-                placeholder="Enter society ID"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor={`${fieldId}-reason-optional`}
-                className="mb-1 block text-sm font-medium text-gray-700"
-              >
-                Reason (optional)
-              </label>
-              <textarea
-                id={`${fieldId}-reason-optional`}
-                value={transferForm.reason}
-                onChange={(e) => setTransferForm((prev) => ({ ...prev, reason: e.target.value }))}
-                className="w-full rounded-xl border border-gray-200 px-4 py-2"
-                rows={2}
-              />
-            </div>
-
-            <div className="flex gap-2">
-              <button
-                onClick={() => setShowTransfer(false)}
-                className="flex-1 rounded-xl border border-gray-200 py-2"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={() => transferMutation.mutate()}
-                disabled={!transferForm.toSocietyId || transferMutation.isPending}
-                className="flex-1 rounded-xl bg-primary-500 py-2 text-white"
+        <Dialog
+          open
+          onClose={() => setShowTransfer(false)}
+          title="Transfer Staff"
+          footer={
+            <>
+              <Button
+                onPress={() => transferMutation.mutate()}
+                disabled={!transferForm.toSocietyId}
+                loading={transferMutation.isPending}
               >
                 {transferMutation.isPending ? 'Transferring...' : 'Confirm'}
-              </button>
-            </div>
+              </Button>
+              <Button tone="outline" onPress={() => setShowTransfer(false)}>
+                Cancel
+              </Button>
+            </>
+          }
+        >
+          <div className="flex flex-col gap-4">
+            <TextField
+              label="Target Society ID"
+              value={transferForm.toSocietyId}
+              onChangeText={(v) => setTransferForm((prev) => ({ ...prev, toSocietyId: v }))}
+              placeholder="Enter society ID"
+            />
+            <TextField
+              label="Reason (optional)"
+              multiline
+              rows={2}
+              value={transferForm.reason}
+              onChangeText={(v) => setTransferForm((prev) => ({ ...prev, reason: v }))}
+            />
           </div>
         </Dialog>
       )}
 
       {showDeactivate && (
-        <Dialog open onClose={() => setShowDeactivate(false)} title="Deactivate Staff?">
-          <p className="mb-4 text-sm text-gray-500">
-            This will deactivate {staff?.name}&apos;s account. They will no longer be able to login.
-          </p>
-
-          <div className="flex gap-2">
-            <button
-              onClick={() => setShowDeactivate(false)}
-              className="flex-1 rounded-xl border border-gray-200 py-2"
-            >
-              Cancel
-            </button>
-            <button
-              onClick={() => deactivateMutation.mutate()}
-              disabled={deactivateMutation.isPending}
-              className="flex-1 rounded-xl bg-red-500 py-2 text-white disabled:opacity-50"
-            >
-              {deactivateMutation.isPending ? 'Deactivating…' : 'Deactivate'}
-            </button>
-          </div>
-        </Dialog>
+        <Dialog
+          open
+          onClose={() => setShowDeactivate(false)}
+          title="Deactivate Staff?"
+          description={`This will deactivate ${staff?.name ?? ''}'s account. They will no longer be able to login.`}
+          footer={
+            <>
+              <Button
+                tone="destructive"
+                onPress={() => deactivateMutation.mutate()}
+                loading={deactivateMutation.isPending}
+              >
+                {deactivateMutation.isPending ? 'Deactivating…' : 'Deactivate'}
+              </Button>
+              <Button tone="outline" onPress={() => setShowDeactivate(false)}>
+                Cancel
+              </Button>
+            </>
+          }
+        />
       )}
 
       {showDismiss && (
-        <Dialog open onClose={() => setShowDismiss(false)} title="Mark as Left Society?">
-          <p className="mb-4 text-sm text-gray-500">
-            This will set today as {staff?.name}&apos;s leaving date and suspend their account. This
-            action marks them as ex-staff.
-          </p>
-
-          <div className="flex gap-2">
-            <button
-              onClick={() => setShowDismiss(false)}
-              className="flex-1 rounded-xl border border-gray-200 py-2"
-            >
-              Cancel
-            </button>
-            <button
-              onClick={() => dismissMutation.mutate()}
-              disabled={dismissMutation.isPending}
-              className="flex-1 rounded-xl bg-orange-500 py-2 text-white disabled:opacity-50"
-            >
-              {dismissMutation.isPending ? 'Processing…' : 'Confirm'}
-            </button>
-          </div>
-        </Dialog>
+        <Dialog
+          open
+          onClose={() => setShowDismiss(false)}
+          title="Mark as Left Society?"
+          description={`This will set today as ${staff?.name ?? ''}'s leaving date and suspend their account. This action marks them as ex-staff.`}
+          footer={
+            <>
+              <Button
+                tone="destructive"
+                onPress={() => dismissMutation.mutate()}
+                loading={dismissMutation.isPending}
+              >
+                {dismissMutation.isPending ? 'Processing…' : 'Confirm'}
+              </Button>
+              <Button tone="outline" onPress={() => setShowDismiss(false)}>
+                Cancel
+              </Button>
+            </>
+          }
+        />
       )}
     </div>
   );

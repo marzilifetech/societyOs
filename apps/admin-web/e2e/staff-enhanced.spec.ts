@@ -54,8 +54,9 @@ test('Family tab visible in staff detail', async ({ page }) => {
   if (await link.count()) {
     await link.click();
     await page.waitForLoadState('networkidle');
-    const familyTab = page.getByRole('button', { name: /family/i });
-    if (await familyTab.count()) await expect(familyTab.first()).toBeVisible();
+    // The detail page always has the tab; asserting only "if it is there"
+    // let a role change (button → tab) make this check pass on nothing.
+    await expect(page.getByRole('tab', { name: /family/i })).toBeVisible();
   }
 });
 
