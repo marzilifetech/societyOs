@@ -42,7 +42,8 @@ Cancelling asks in the app's own dialog.
 **Payments (look only, office payment unchanged).** Maintenance shows the
 total outstanding, an overdue banner, and "Please pay at the society
 office"; each bill has a breakdown, its payments and, once paid, the
-receipt. Deliveries (newspaper, milk) can be added, paused, resumed and
+receipt — for the latest payment that went through, not whichever the
+server listed first. Deliveries (newspaper, milk) can be added, paused, resumed and
 stopped, with a confirmation before stopping.
 
 **Notifications.** The inbox lists everything sent, including pushes that
@@ -86,8 +87,8 @@ notifications inbox, settings and profile.
 ## Society office (admin-web)
 
 - **Every page on the design system**, in the Marzi look: maroon pill
-  actions, Bricolage type, warm surfaces. The one exception is the staff
-  detail page, which is waiting on a decision.
+  actions, Bricolage type, warm surfaces. The staff detail page was last;
+  it moved look-only, with its salary slips now a table.
 - **Dialogs.** Confirmations are the console's own dialogs, not browser boxes.
   Every form field is named by its label.
 - **Live updates.** List filters live in the URL, so Back, reload and a shared
@@ -128,12 +129,9 @@ notifications inbox, settings and profile.
 
 ## Still open
 
-| Item                                          | Waiting on                                                           |
-| --------------------------------------------- | -------------------------------------------------------------------- |
-| iPhone push                                   | the APNs `.p8` key and key ID                                        |
-| Store uploads (both apps, both stores)        | Play key, Xcode sign-in, the Marzi Staff record in App Store Connect |
-| Admin staff detail page on the design system  | a decision (it includes salary slips)                                |
-| A receipt for a bill paid in several payments | a payments decision (it shows the first)                             |
-| admin-web reading the lists page by page      | not started; the backend already supports it                         |
-| Staff app's unused old UI kit                 | approval to drop its snapshot entries                                |
-| Staff offline queue (no screen uses it)       | a decision to wire it up or delete it                                |
+| Item                                     | Waiting on                                                           |
+| ---------------------------------------- | -------------------------------------------------------------------- |
+| iPhone push                              | the APNs `.p8` key and key ID                                        |
+| Store uploads (both apps, both stores)   | Play key, Xcode sign-in, the Marzi Staff record in App Store Connect |
+| admin-web reading the lists page by page | server-side search first: the pages search and filter in the browser |
+| Staff offline queue (no screen uses it)  | a decision to wire it up or delete it                                |
