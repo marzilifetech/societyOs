@@ -102,6 +102,18 @@ describe('AppPolicyService', () => {
       expect(p.updateUrl).toBe('https://play.google.com/store/apps/details?id=com.marzi.resident');
     });
 
+    it('the staff update url comes from APP_VERSION_URL_STAFF_ANDROID when set', async () => {
+      // The Play build follows this URL; the direct-APK build always opens
+      // the /staff-app download page instead (staff AppUpdateGate).
+      configMap = { APP_VERSION_URL_STAFF_ANDROID: 'https://example.test/staff-app' };
+      const p = await service.getPolicy('staff', 'android', 5);
+      expect(p.updateUrl).toBe('https://example.test/staff-app');
+      const resident = await service.getPolicy('resident', 'android', 5);
+      expect(resident.updateUrl).toBe(
+        'https://play.google.com/store/apps/details?id=com.marzi.resident',
+      );
+    });
+
     it('returns level=none for staff app with current=1 and no config', async () => {
       const p = await service.getPolicy('staff', 'android', 1);
       // current=1 is above min=0 and rec=0 → none.

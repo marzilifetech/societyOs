@@ -33,3 +33,30 @@ describe('HEALTH_ENABLED follows the channel', () => {
     expect(healthFor(extra)).toBe(false);
   });
 });
+
+describe('DISTRIBUTION and the download page', () => {
+  function channelFor(extra: Record<string, unknown> | undefined): unknown {
+    let channel: unknown;
+    jest.isolateModules(() => {
+      jest.doMock('expo-constants', () => ({
+        __esModule: true,
+        default: { expoConfig: extra === undefined ? undefined : { extra } },
+      }));
+      channel = require('../src/lib/features').DISTRIBUTION;
+    });
+    jest.dontMock('expo-constants');
+    return channel;
+  }
+
+  it('is apk only for the apk build; anything else is play', () => {
+    expect(channelFor({ distribution: 'apk' })).toBe('apk');
+    expect(channelFor({ distribution: 'play' })).toBe('play');
+    expect(channelFor({})).toBe('play');
+    expect(channelFor(undefined)).toBe('play');
+  });
+
+  it('the download page is the public /staff-app page, over https', () => {
+    const { STAFF_APP_DOWNLOAD_URL } = require('../src/lib/features');
+    expect(STAFF_APP_DOWNLOAD_URL).toBe('https://society-admin-dev.marzitech.in/staff-app');
+  });
+});
