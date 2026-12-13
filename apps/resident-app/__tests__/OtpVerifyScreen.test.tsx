@@ -2,20 +2,49 @@
  * The OTP step: what a resident sees and can do after a wrong, expired or
  * locked-out code. A wrong code used to read "Unauthorized Exception" and
  * leave the keyboard closed.
+ *
+ * And after a right one: straight into the app. It used to stop and offer
+ * "Enable biometric login", which then put a fingerprint / phone-PIN prompt
+ * in front of every sign-in; residents asked for it to go.
  */
 
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { router } from 'expo-router';
+import * as SecureStore from 'expo-secure-store';
 import React from 'react';
-import { Keyboard, TextInput } from 'react-native';
+import { Alert, Keyboard, TextInput } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { tones } from '@marzi/tokens/native';
 
 const mockPost = jest.fn();
+const mockGet = jest.fn();
 jest.mock('../src/lib/api', () => {
   const actual = jest.requireActual('../src/lib/api');
-  return { ...actual, api: { post: (...a: unknown[]) => mockPost(...a), get: jest.fn() } };
+  return {
+    ...actual,
+    api: {
+      post: (...a: unknown[]) => mockPost(...a),
+      get: (...a: unknown[]) => mockGet(...a),
+    },
+  };
 });
+
+// A phone with a fingerprint enrolled, on the platform the offer used to
+// appear on — so "no offer" means the offer is gone, not that it was skipped.
+jest.mock(
+  'expo-local-authentication',
+  () => ({
+    hasHardwareAsync: jest.fn().mockResolvedValue(true),
+    isEnrolledAsync: jest.fn().mockResolvedValue(true),
+    authenticateAsync: jest.fn().mockResolvedValue({ success: true }),
+  }),
+  { virtual: true },
+);
+jest.mock('../src/lib/features', () => ({
+  ...jest.requireActual('../src/lib/features'),
+  BIOMETRIC_LOGIN_ENABLED: true,
+}));
 
 jest.mock('expo-router', () => ({
   router: { replace: jest.fn(), back: jest.fn(), push: jest.fn() },
@@ -144,5 +173,53 @@ describe('OTP verify — a code that does not work', () => {
     const first = screen.getByTestId('otp-box-0', { includeHiddenElements: true });
     const style = Object.assign({}, ...[first.props.style].flat(2).filter(Boolean));
     expect(style.borderColor).not.toBe(tones.danger.ink);
+  });
+});
+
+describe('OTP verify — a code that works', () => {
+  let alert: jest.SpyInstance;
+
+  beforeEach(() => {
+    mockPost.mockReset();
+    mockGet.mockReset().mockResolvedValue({ id: 'r1' });
+    (router.replace as jest.Mock).mockClear();
+    (SecureStore.setItemAsync as jest.Mock).mockClear();
+    alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    jest.spyOn(TextInput.prototype, 'focus').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('a correct code goes straight into the app, with no biometric offer', async () => {
+    mockPost.mockResolvedValueOnce({
+      accessToken: 'access',
+      refreshToken: 'refresh',
+      user: { id: 'u1', status: 'ACTIVE' },
+    });
+    renderScreen();
+    await typeCode('1234');
+
+    expect(router.replace).toHaveBeenCalledWith('/(tabs)');
+    const titles = alert.mock.calls.map((c) => String(c[0]));
+    expect(titles.filter((t) => /biometric|fingerprint|face id/i.test(t))).toEqual([]);
+  });
+
+  it('never writes the biometricEnabled flag', async () => {
+    mockPost.mockResolvedValueOnce({
+      accessToken: 'access',
+      user: { id: 'u1', status: 'ACTIVE' },
+    });
+    renderScreen();
+    await typeCode('1234');
+
+    // Even if an old build's prompt were still wired, "Enable" must not exist.
+    for (const call of alert.mock.calls) {
+      const buttons = (call[2] ?? []) as { text?: string; onPress?: () => void }[];
+      buttons.find((b) => b.text === 'Enable')?.onPress?.();
+    }
+    const keys = (SecureStore.setItemAsync as jest.Mock).mock.calls.map((c) => c[0]);
+    expect(keys).not.toContain('biometricEnabled');
   });
 });

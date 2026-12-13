@@ -34,6 +34,7 @@ import { NotificationOnboarding } from '../src/components/NotificationOnboarding
 import { NotificationProvider, useNotificationBanner } from '../src/contexts/NotificationContext';
 import { useRealtime } from '../src/hooks/useRealtime';
 import { primeReducedMotion } from '../src/hooks/useReducedMotion';
+import { clearLegacyBiometricFlag } from '../src/lib/legacy-cleanup';
 import { startOfflineDrainListener } from '../src/lib/offline-queue';
 import {
   setupNotificationHandler,
@@ -180,6 +181,8 @@ export default function RootLayout() {
     if (isHydrated) {
       const u = useAuthStore.getState() as { user?: { id?: string } | null };
       setSentryUser(u.user?.id ?? null);
+      // After the session is read, so it never competes with that Keystore read.
+      void clearLegacyBiometricFlag();
     }
   }, [isHydrated]);
 

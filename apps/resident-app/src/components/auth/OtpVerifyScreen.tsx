@@ -1,7 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
-import * as SecureStore from 'expo-secure-store';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Keyboard, Pressable, StyleSheet, type TextInput, View } from 'react-native';
 
@@ -19,7 +18,6 @@ import { Tappable } from '@/components/ui/Tappable';
 import { useSmsOtpAutoRead } from '@/hooks/useSmsOtpAutoRead';
 import { useTheme } from '@/hooks/useTheme';
 import { api, otpErrorMessage, type OtpErrorCopy } from '@/lib/api';
-import { BIOMETRIC_LOGIN_ENABLED } from '@/lib/features';
 import { useAuthStore } from '@/store/auth.store';
 
 import { AuthButton } from './AuthButton';
@@ -27,15 +25,6 @@ import { AuthMessage } from './AuthMessage';
 import { AuthScreen } from './AuthScreen';
 import { AuthSheet } from './AuthSheet';
 import { focusWithKeyboard, OtpCodeField } from './OtpCodeField';
-
-// requires: npx expo install expo-local-authentication
-let LocalAuthentication: typeof import('expo-local-authentication') | null = null;
-try {
-  LocalAuthentication = require('expo-local-authentication');
-} catch (err) {
-  // Without the module, the "use fingerprint next time" offer is skipped.
-  console.warn('[auth] biometric module unavailable', err);
-}
 
 export const OTP_LENGTH = 4;
 export const RESEND_SECONDS = 30;
@@ -130,7 +119,6 @@ export default function OtpVerifyScreen() {
         if (!token) throw new Error('Login response did not include a token.');
         buzz('success');
         await setAuth(token, res.refreshToken ?? null, res.user, societyId);
-        await offerBiometric();
 
         // Even with status=ACTIVE the user may not have a Resident row, so probe
         // /residents/me first and avoid a visible 404-then-redirect flicker.
@@ -357,31 +345,6 @@ function formatCountdown(seconds: number): string {
   const m = Math.floor(seconds / 60);
   const s = seconds % 60;
   return `${m}:${String(s).padStart(2, '0')}`;
-}
-
-/** After a first sign-in on this phone, offer the fingerprint next time. */
-async function offerBiometric(): Promise<void> {
-  if (!BIOMETRIC_LOGIN_ENABLED || !LocalAuthentication) return;
-  try {
-    const hasHardware = await LocalAuthentication.hasHardwareAsync();
-    const isEnrolled = await LocalAuthentication.isEnrolledAsync();
-    const alreadyEnabled = await SecureStore.getItemAsync('biometricEnabled');
-    if (!hasHardware || !isEnrolled || alreadyEnabled === 'true') return;
-    Alert.alert('Enable biometric login', 'Use Face ID / fingerprint to sign in next time?', [
-      { text: 'Not now', style: 'cancel' },
-      {
-        text: 'Enable',
-        onPress: () => {
-          SecureStore.setItemAsync('biometricEnabled', 'true').catch((err: unknown) =>
-            console.warn('[auth] could not save the biometric preference', err),
-          );
-        },
-      },
-    ]);
-  } catch (err) {
-    // Not critical: sign-in has already succeeded.
-    console.warn('[auth] biometric offer skipped', err);
-  }
 }
 
 const styles = StyleSheet.create({
