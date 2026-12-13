@@ -38,6 +38,18 @@ export class MarziEventsController {
     return this.events.detail(user.sub, id);
   }
 
+  /**
+   * A one-time link that opens this event's register page on the Marzi
+   * website already signed in, for paid events. The phone is the caller's
+   * own (from their token); nothing in the request can choose it.
+   */
+  @Post(':id/booking-link')
+  @HttpCode(201)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  bookingLink(@CurrentUser() user: JwtPayload, @Param('id', ParseUUIDPipe) id: string) {
+    return this.events.bookingLink({ sub: user.sub, phone: user.phone }, id);
+  }
+
   /** Books one seat at a free event. Paid events are booked on the Marzi website. */
   @Post(':id/bookings')
   @HttpCode(201)

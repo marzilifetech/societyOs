@@ -11448,6 +11448,34 @@
         ]
       }
     },
+    "/v1/marzi-events/{id}/booking-link": {
+      "post": {
+        "operationId": "MarziEventsController_bookingLink_v1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "marzi-events"
+        ]
+      }
+    },
     "/v1/marzi-events/{id}/bookings": {
       "post": {
         "operationId": "MarziEventsController_book_v1",

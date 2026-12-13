@@ -7,6 +7,7 @@
  */
 import { ParseUUIDPipe } from '@nestjs/common';
 import { GUARDS_METADATA, ROUTE_ARGS_METADATA } from '@nestjs/common/constants';
+import { RouteParamtypes } from '@nestjs/common/enums/route-paramtypes.enum';
 
 import { MarziEventsController } from './marzi-events.controller';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -18,6 +19,7 @@ function setup() {
     list: jest.fn().mockResolvedValue({ events: [], page: 1, hasNext: false }),
     detail: jest.fn().mockResolvedValue({ id: 'e1' }),
     book: jest.fn().mockResolvedValue({ bookingRef: 'SCM-1', status: 'CONFIRMED' }),
+    bookingLink: jest.fn(),
   };
   return { service, controller: new MarziEventsController(service as any) };
 }
@@ -49,4 +51,42 @@ it('takes the event id only as a UUID', () => {
       true,
     );
   }
+});
+
+describe('booking-link', () => {
+  it("mints for the caller's own id and phone, never a body", async () => {
+    const { service, controller } = setup();
+    service.bookingLink = jest
+      .fn()
+      .mockResolvedValue({ url: 'https://marzi.life/login/whatsapp#code=x', expiresAt: null });
+    const caller = { sub: 'user-1', phone: '+919876543210', role: 'RESIDENT' } as any;
+
+    await expect(controller.bookingLink(caller, 'e1')).resolves.toEqual({
+      url: 'https://marzi.life/login/whatsapp#code=x',
+      expiresAt: null,
+    });
+    expect(service.bookingLink).toHaveBeenCalledWith(
+      { sub: 'user-1', phone: '+919876543210' },
+      'e1',
+    );
+    // No @Body() — nothing from the request can choose whose link it is.
+    const args = Reflect.getMetadata(ROUTE_ARGS_METADATA, MarziEventsController, 'bookingLink');
+    expect(Object.keys(args ?? {}).some((k) => k.startsWith(`${RouteParamtypes.BODY}:`))).toBe(
+      false,
+    );
+  });
+
+  it('takes the event id only as a UUID', () => {
+    const args = Reflect.getMetadata(ROUTE_ARGS_METADATA, MarziEventsController, 'bookingLink');
+    const pipes = Object.values(args ?? {}).flatMap((a: any) => a.pipes ?? []);
+    expect(pipes.some((p: unknown) => p === ParseUUIDPipe || p instanceof ParseUUIDPipe)).toBe(
+      true,
+    );
+  });
+
+  it('is throttled to 10 a minute per caller', () => {
+    const handler = MarziEventsController.prototype.bookingLink;
+    expect(Reflect.getMetadata('THROTTLER:LIMITdefault', handler)).toBe(10);
+    expect(Reflect.getMetadata('THROTTLER:TTLdefault', handler)).toBe(60_000);
+  });
 });
