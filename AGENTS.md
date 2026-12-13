@@ -152,6 +152,11 @@ including the live dev `societyos`. Do not weaken that guard.
 - **NativeWind drops a `Pressable`'s function `style`.**
   `style={({ pressed }) => …}` is never applied under NativeWind 4.1. Use
   `Tappable` from `@marzi/ui-native`.
+- **NativeWind drops a `ref` on a phone, not in Jest.** Its JSX wrapper turns
+  `ref` into `undefined` on RN 0.81's `TextInput`, `ScrollView`, `View`, `Text`
+  and the Touchables, so `ref.current?.focus()` silently does nothing — the
+  PIN keyboard never came back. Put `cssInterop={false}` on the element and
+  style it with `style`; `marzi/ref-needs-css-interop-off` enforces it.
 - **`next dev` caches Tailwind output and routes.** After changing
   `tailwind.config.ts` or adding a route, restart it (and clear
   `apps/admin-web/.next/cache` if the CSS looks stale) before trusting a

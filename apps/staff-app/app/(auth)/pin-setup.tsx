@@ -150,6 +150,9 @@ export default function PinSetupScreen() {
 
           <TextInput
             ref={hidden}
+            // NativeWind's JSX wrapper drops a ref on RN 0.81's TextInput, so focus()
+            // silently did nothing on a phone. Opt out: this field is styled with `style`.
+            cssInterop={false}
             value={value}
             onChangeText={handleChange}
             keyboardType="number-pad"
