@@ -66,7 +66,8 @@ const DOC_STATUS: Record<DocsStatus, { label: string; tone: StatusTone }> = {
 const LINKS: { icon: IoniconName; label: string; route: string }[] = [
   { icon: 'card-outline', label: 'Maintenance & dues', route: '/maintenance' },
   { icon: 'restaurant-outline', label: 'Canteen menu', route: '/canteen' },
-  { icon: 'sparkles-outline', label: 'Events', route: '/events' },
+  // Marzi's own events: the app no longer lists the society's.
+  { icon: 'calendar-outline', label: 'Events', route: '/(tabs)/marzi' },
   // Gated by HEALTH_ENABLED (Play health policy) — see src/lib/features.ts.
   ...(HEALTH_ENABLED
     ? [{ icon: 'medkit-outline' as const, label: 'Medical appointments', route: '/medical' }]

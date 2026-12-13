@@ -10,12 +10,37 @@ const mockPush = {
   sendToSociety: jest.fn(),
 };
 const mockPrisma: Record<string, any> = {
-  event: { create: jest.fn(), findFirst: jest.fn(), update: jest.fn(), delete: jest.fn() },
-  eventRegistration: { findMany: jest.fn().mockResolvedValue([]), deleteMany: jest.fn() },
+  event: {
+    create: jest.fn(),
+    findFirst: jest.fn(),
+    findMany: jest.fn(),
+    update: jest.fn(),
+    delete: jest.fn(),
+  },
+  eventRegistration: {
+    findMany: jest.fn().mockResolvedValue([]),
+    findFirst: jest.fn(),
+    delete: jest.fn(),
+    update: jest.fn(),
+    deleteMany: jest.fn(),
+  },
   eventFeedback: { deleteMany: jest.fn() },
+  resident: { findUnique: jest.fn() },
 };
 
-describe('EventService notifications', () => {
+/** Lets the fire-and-forget fan-outs run before asserting nothing went out. */
+const settle = () => new Promise((r) => setImmediate(r));
+
+/**
+ * The resident app shows Marzi's events only (Dec 2026). Society events are
+ * still run by the society's admin, but a push about one would open a screen
+ * residents no longer have — so none is sent.
+ *
+ * What would make these fail: any push.send / push.sendToSociety coming back
+ * on create, cancel or waitlist promotion; or the event itself no longer
+ * being created, cancelled, promoted or listed.
+ */
+describe('EventService sends residents no society-event pushes', () => {
   let service: EventService;
 
   beforeEach(async () => {
@@ -32,7 +57,7 @@ describe('EventService notifications', () => {
     mockPush.sendToSociety.mockResolvedValue({ sent: 0, failed: 0, cleaned: 0 });
   });
 
-  it('create sends EVENT_CREATED push to society residents', async () => {
+  it('creating a society event sends no resident push', async () => {
     mockPrisma.event.create.mockResolvedValue({
       id: 'e1',
       title: 'Diwali Bash',
@@ -42,14 +67,63 @@ describe('EventService notifications', () => {
     });
 
     await service.create('s1', { title: 'Diwali Bash', date: '2026-11-01' });
-    await new Promise((r) => setImmediate(r));
+    await settle();
 
-    expect(mockPush.sendToSociety).toHaveBeenCalledWith(
-      's1',
-      'RESIDENT',
-      expect.objectContaining({ category: 'community' }),
-      expect.objectContaining({ type: 'EVENT_CREATED' }),
+    expect(mockPush.sendToSociety).not.toHaveBeenCalled();
+    expect(mockPush.send).not.toHaveBeenCalled();
+  });
+
+  it('cancelling sends no resident push, even to those registered', async () => {
+    mockPrisma.event.findFirst.mockResolvedValue({ id: 'e1', societyId: 's1', title: 'Yoga' });
+    mockPrisma.event.update.mockResolvedValue({ id: 'e1', status: 'CANCELLED' });
+    mockPrisma.eventRegistration.findMany.mockResolvedValue([
+      { resident: { userId: 'u1' } },
+      { resident: { userId: 'u2' } },
+    ]);
+
+    const cancelled = await service.cancelEvent('e1', 's1');
+    await settle();
+
+    expect(cancelled).toEqual(expect.objectContaining({ status: 'CANCELLED' }));
+    expect(mockPush.send).not.toHaveBeenCalled();
+    expect(mockPush.sendToSociety).not.toHaveBeenCalled();
+  });
+
+  it('waitlist promotion still promotes, and sends no resident push', async () => {
+    mockPrisma.resident.findUnique.mockResolvedValue({ id: 'r1', userId: 'u1' });
+    mockPrisma.eventRegistration.delete.mockResolvedValue({ id: 'g1', waitlisted: false });
+    mockPrisma.eventRegistration.findFirst.mockResolvedValue({ id: 'g2', waitlisted: true });
+    mockPrisma.eventRegistration.update.mockResolvedValue({
+      id: 'g2',
+      waitlisted: false,
+      resident: { userId: 'u2' },
+      event: { title: 'Yoga' },
+    });
+
+    await service.cancelRegistration('e1', 'u1');
+    await settle();
+
+    expect(mockPrisma.eventRegistration.update).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 'g2' }, data: { waitlisted: false } }),
     );
+    expect(mockPush.send).not.toHaveBeenCalled();
+  });
+
+  it('the event is still created and listed for admin', async () => {
+    mockPrisma.event.create.mockResolvedValue({ id: 'e1', title: 'Yoga', date: new Date() });
+    await service.create('s1', { title: 'Yoga', date: '2026-11-01', venue: 'Lawn' });
+    expect(mockPrisma.event.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ societyId: 's1', title: 'Yoga', status: 'PUBLISHED' }),
+    });
+
+    mockPrisma.event.findMany.mockResolvedValue([
+      { id: 'e1', title: 'Yoga', date: new Date(), category: null, _count: { registrations: 0 } },
+    ]);
+    const listed = await service.getEvents('s1');
+    expect(mockPrisma.event.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { societyId: 's1', status: 'PUBLISHED' } }),
+    );
+    expect(listed.map((e) => e.id)).toEqual(['e1']);
   });
 });
 

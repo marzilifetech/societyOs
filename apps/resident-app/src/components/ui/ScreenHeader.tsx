@@ -26,9 +26,8 @@ export function ScreenHeader({ title, subtitle, onBack, trailing }: ScreenHeader
   // and the chevron would either sit there doing nothing or yank the user out
   // of the tab they just opened. The segment check is the deterministic test.
   //
-  // Screens like app/events/index.tsx are rendered BOTH as a tab and as a
-  // pushed route from Home, so this has to be decided at runtime rather than
-  // hard-coded per screen.
+  // A screen can be rendered BOTH as a tab and as a pushed route from Home, so
+  // this has to be decided at runtime rather than hard-coded per screen.
   const isTabRoot = segments[0] === '(tabs)';
   const showBack =
     onBack === null

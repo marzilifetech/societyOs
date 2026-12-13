@@ -108,6 +108,15 @@ it('shows who is signed in, and opens their details from there', async () => {
   expect(mockPush).toHaveBeenCalledWith('/profile/edit');
 });
 
+it('the Events row opens Marzi events', async () => {
+  renderProfile();
+  await screen.findByText('Asha Rao');
+  fireEvent.press(screen.getByText('Events'));
+  // The app shows Marzi's events only; the society list is gone.
+  expect(mockPush).toHaveBeenCalledWith('/(tabs)/marzi');
+  expect(mockPush).not.toHaveBeenCalledWith('/events');
+});
+
 it('a profile that did not load says so and offers a retry', async () => {
   profile = () => Promise.reject(new Error('Network Error'));
   renderProfile();

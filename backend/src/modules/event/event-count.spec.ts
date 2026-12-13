@@ -25,7 +25,7 @@ function setup() {
     },
     resident: { findFirst: jest.fn().mockResolvedValue(null), findUnique: jest.fn() },
   };
-  const service = new EventService(prisma as any, {} as any);
+  const service = new EventService(prisma as any);
   return { prisma, service };
 }
 

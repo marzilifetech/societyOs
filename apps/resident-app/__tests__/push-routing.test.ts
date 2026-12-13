@@ -112,8 +112,12 @@ describe('hrefForNotification', () => {
     ],
     ['amenity cancelled', { type: 'AMENITY_BOOKING_CANCELLED' }, '/amenities/bookings'],
     ['housekeeping', { type: 'HOUSEKEEPING_SCHEDULED', entityId: 'h1' }, '/housekeeping'],
-    ['event', { type: 'EVENT_CREATED', entityId: 'e1' }, '/(tabs)/events'],
-    ['event waitlist', { type: 'EVENT_WAITLIST_PROMOTED' }, '/(tabs)/events'],
+    // The app shows Marzi's events only: a society event push (one already on
+    // a phone, or an inbox row) opens Marzi events, not a screen that is gone.
+    ['event created', { type: 'EVENT_CREATED', entityId: 'e1' }, '/(tabs)/marzi'],
+    ['event cancelled', { type: 'EVENT_CANCELLED', entityId: 'e1' }, '/(tabs)/marzi'],
+    ['event waitlist', { type: 'EVENT_WAITLIST_PROMOTED' }, '/(tabs)/marzi'],
+    ['event reminder', { type: 'EVENT_REMINDER', entityId: 'e1' }, '/(tabs)/marzi'],
     ['AGM meeting', { type: 'AGM_MEETING_CREATED', entityId: 'm1', meetingId: 'm1' }, '/agm/m1'],
     ['AGM meeting without id', { type: 'AGM_MEETING_CREATED' }, '/agm'],
     ['legacy notice', { type: 'NOTICE_PUBLISHED' }, '/(tabs)/notices'],

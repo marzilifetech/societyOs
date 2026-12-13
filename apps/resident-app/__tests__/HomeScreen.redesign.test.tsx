@@ -1,11 +1,13 @@
 /**
  * Home, action first (plan §5): what needs the resident comes before what
- * they might browse. Open requests sit above the quick actions; then what is
- * coming up in the society; then Marzi's own events, as on the website.
+ * they might browse. Open requests sit above the quick actions; then Marzi's
+ * own events, as on the website. The app shows Marzi's events only — society
+ * events stay with the society's admin — so Home never asks for them.
  *
  * What would make these fail: the requests sliding back under the tile grid,
- * a past event listed as coming up, the Marzi rail drawing an empty or broken
- * band when Marzi is unreachable, or its "See all" going nowhere.
+ * Home fetching or showing society events again, the Events tile opening
+ * anything but Marzi events, the Marzi rail drawing an empty or broken band
+ * when Marzi is unreachable, or its "See all" going nowhere.
  */
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
@@ -19,11 +21,16 @@ jest.mock('../src/lib/care-portal', () => ({ openCarePortal: jest.fn() }));
 
 type QueryState = { data?: unknown; isPending: boolean; isError?: boolean };
 const mockQueries: Record<string, QueryState> = {};
+/** Every query Home asked for, by its first key. */
+const mockAsked: string[] = [];
 jest.mock('@tanstack/react-query', () => ({
-  useQuery: ({ queryKey }: { queryKey: string[] }) => ({
-    ...(mockQueries[queryKey[0]] ?? { data: undefined, isPending: false }),
-    refetch: jest.fn(),
-  }),
+  useQuery: ({ queryKey }: { queryKey: string[] }) => {
+    mockAsked.push(queryKey[0]);
+    return {
+      ...(mockQueries[queryKey[0]] ?? { data: undefined, isPending: false }),
+      refetch: jest.fn(),
+    };
+  },
   useMutation: () => ({ mutate: jest.fn(), isPending: false }),
   useQueryClient: () => ({ invalidateQueries: jest.fn() }),
   QueryClient: jest.fn(() => ({ clear: jest.fn() })),
@@ -72,6 +79,7 @@ const headers = () => screen.getAllByRole('header').map((h) => String(h.props.ch
 
 beforeEach(() => {
   Object.keys(mockQueries).forEach((k) => delete mockQueries[k]);
+  mockAsked.length = 0;
   (router.push as jest.Mock).mockClear();
   useAuthStore.setState({
     user: { id: 'u1', phone: '+91', role: 'RESIDENT', status: 'ACTIVE', name: 'Asha Rao' },
@@ -118,40 +126,28 @@ it('keeps the SOS button on Home', () => {
   expect(screen.getByLabelText('Emergency SOS - alert security and responders')).toBeTruthy();
 });
 
-describe('coming up in the society', () => {
-  it('lists upcoming events soonest first and leaves past ones out', () => {
-    mockQueries.events = {
-      isPending: false,
-      data: [
-        { id: 'e0', title: 'Diwali Mela', category: 'FESTIVAL', eventDate: inDays(-3) },
-        { id: 'e1', title: 'Yoga in the park', category: 'SPORTS', eventDate: inDays(2) },
-        { id: 'e2', title: 'Book club', category: 'SOCIAL', eventDate: inDays(9) },
-      ],
-    };
+describe('events are Marzi events', () => {
+  it('never requests GET /events', () => {
     renderHome();
-    expect(headers()).toContain('Coming up');
-    expect(screen.getByText('Yoga in the park')).toBeTruthy();
-    expect(screen.getByText('Book club')).toBeTruthy();
-    expect(screen.queryByText('Diwali Mela')).toBeNull();
+    expect(mockAsked).toContain('marzi-events');
+    expect(mockAsked).not.toContain('events');
   });
 
-  it('opens the event when tapped', () => {
+  it('the Events tile opens /(tabs)/marzi', () => {
+    renderHome();
+    fireEvent.press(screen.getByLabelText('Events'));
+    expect(router.push).toHaveBeenCalledWith('/(tabs)/marzi');
+  });
+
+  it("no 'Coming up' band, even if society events are in the cache", () => {
     mockQueries.events = {
       isPending: false,
       data: [{ id: 'e1', title: 'Yoga in the park', category: 'SPORTS', eventDate: inDays(2) }],
     };
     renderHome();
-    fireEvent.press(screen.getByText('Yoga in the park'));
-    expect(router.push).toHaveBeenCalledWith('/events/e1');
-  });
-
-  it('is left out when nothing is coming up', () => {
-    mockQueries.events = {
-      isPending: false,
-      data: [{ id: 'e0', title: 'Diwali Mela', category: 'FESTIVAL', eventDate: inDays(-3) }],
-    };
-    renderHome();
     expect(headers()).not.toContain('Coming up');
+    expect(screen.queryByText('Yoga in the park')).toBeNull();
+    expect(screen.queryByText('See all events')).toBeNull();
   });
 });
 

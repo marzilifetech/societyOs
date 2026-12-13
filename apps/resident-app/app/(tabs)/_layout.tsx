@@ -22,14 +22,15 @@ interface TabIconProps {
 }
 
 /** Tabs in the bar. Each icon takes an equal share of the screen, at most 64dp. */
-const TAB_COUNT = 6;
+const TAB_COUNT = 5;
 const TAB_MAX_WIDTH = 64;
 /** The smallest text the design system draws. A label may shrink to fit, never below it. */
 const MIN_LABEL_PX = 12;
 
 function TabIcon({ focused, name, label }: TabIconProps) {
   const ds = useDesignSystem();
-  // Six tabs at a fixed 64dp need 384dp — wider than a 360dp phone.
+  // Five tabs at a fixed 64dp need 320dp — wider than a small phone, or a
+  // 360dp one with the display size turned up.
   const { width } = useWindowDimensions();
   const itemWidth = Math.min(TAB_MAX_WIDTH, Math.floor(width / TAB_COUNT));
   const color = focused ? ds.colors.primary : ds.colors['muted-foreground'];
@@ -127,18 +128,8 @@ export default function TabsLayout() {
             ),
           }}
         />
-        <Tabs.Screen
-          name="events"
-          options={{
-            tabBarIcon: ({ focused }: { focused: boolean }) => (
-              <TabIcon
-                focused={focused}
-                name={focused ? 'calendar' : 'calendar-outline'}
-                label="Events"
-              />
-            ),
-          }}
-        />
+        {/* Events are Marzi's own events. Society events stay with the society's
+            admin; the resident app no longer lists them. */}
         <Tabs.Screen
           name="marzi"
           options={{
@@ -146,8 +137,8 @@ export default function TabsLayout() {
             tabBarIcon: ({ focused }: { focused: boolean }) => (
               <TabIcon
                 focused={focused}
-                name={focused ? 'ticket' : 'ticket-outline'}
-                label="Marzi"
+                name={focused ? 'calendar' : 'calendar-outline'}
+                label="Events"
               />
             ),
           }}
@@ -178,6 +169,8 @@ export default function TabsLayout() {
         />
         {/* Visitors moved out of the tab bar per the Figma nav (still routable at /visitors). */}
         <Tabs.Screen name="visitors" options={{ href: null }} />
+        {/* The old society events tab: kept only so old links redirect to Marzi events. */}
+        <Tabs.Screen name="events" options={{ href: null }} />
       </Tabs>
       {/*
       Guard-logged entry requests need an in-app surface.

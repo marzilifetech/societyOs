@@ -572,7 +572,9 @@ function hrefForType(
   }
   if (type.startsWith('AMENITY_BOOKING_')) return '/amenities/bookings';
   if (type.startsWith('HOUSEKEEPING_')) return '/housekeeping';
-  if (type.startsWith('EVENT_')) return '/(tabs)/events';
+  // Society events are no longer in the app: an old EVENT_* push or inbox row
+  // opens Marzi's events instead of a screen that is gone.
+  if (type.startsWith('EVENT_')) return '/(tabs)/marzi';
 
   switch (type) {
     // ── Category registry keys ──────────────────────────────────────────

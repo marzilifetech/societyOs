@@ -11,9 +11,7 @@ import {
   Button,
   Card,
   ConfirmDialog,
-  ListRow,
   MediaCard,
-  Section,
   Skeleton,
   StatusChip,
   Tappable,
@@ -28,7 +26,6 @@ import { SeniorModePrompt } from '../../src/components/home/SeniorModePrompt';
 import { useCancelServiceRequest } from '../../src/hooks/useServiceRequest';
 import { api } from '../../src/lib/api';
 import { openCarePortal } from '../../src/lib/care-portal';
-import { eventCategoryMeta, splitEvents } from '../../src/lib/events';
 import {
   CARE_PORTAL_ENABLED,
   HEALTH_ENABLED,
@@ -52,7 +49,6 @@ type ServiceRequestSummary = {
   assignedTo?: { user?: { name?: string } } | null;
 };
 type PinnedNotice = { id: string; title: string; body: string; isPinned: boolean };
-type SocietyEvent = { id: string; title: string; category: string; eventDate: string };
 
 const DISMISSED_PINNED_KEY = 'dismissed_pinned_notice_ids';
 
@@ -89,7 +85,8 @@ const ALL_QUICK_ACTIONS: QuickAction[] = [
   { icon: 'home', label: 'Property', route: '/property', look: 'danger', soon: true },
   { icon: 'help-circle', label: 'Concierge', route: '/help-requests', look: 'info' },
   { icon: 'construct', label: 'Services', route: '/(tabs)/services', look: 'warning' },
-  { icon: 'calendar', label: 'Events', route: '/(tabs)/events', look: 'brand' },
+  // Marzi's own events: the app no longer lists the society's.
+  { icon: 'calendar', label: 'Events', route: '/(tabs)/marzi', look: 'brand' },
   { icon: 'megaphone', label: 'Notices', route: '/(tabs)/notices', look: 'info' },
   { icon: 'stats-chart', label: 'Polls', route: '/(tabs)/notices?tab=polls', look: 'success' },
 ];
@@ -106,8 +103,6 @@ const SR_STATUS: Record<string, { label: string; tone: StatusTone }> = {
 };
 const ACTIVE_STATUSES = Object.keys(SR_STATUS);
 
-/** How many upcoming society events Home lists before "See all". */
-const COMING_UP_COUNT = 3;
 /** How many Marzi events the rail carries. */
 const MARZI_RAIL_COUNT = 6;
 
@@ -235,11 +230,6 @@ export default function HomeScreen() {
     queryFn: () => api.get<{ count: number }>('/notifications/unread-count'),
     refetchInterval: 60_000,
   });
-  // The Events tab's own query, so both read one cache.
-  const { data: societyEvents, refetch: refetchEvents } = useQuery<SocietyEvent[]>({
-    queryKey: ['events'],
-    queryFn: () => api.get<SocietyEvent[]>('/events'),
-  });
   // Marzi's events are a bonus on Home: when Marzi can't be reached the rail
   // is simply left out, and the Marzi tab says what went wrong.
   const { data: marzi, refetch: refetchMarzi } = useQuery<MarziEventPage>({
@@ -274,7 +264,7 @@ export default function HomeScreen() {
 
   const handleRefresh = async () => {
     setRefreshing(true);
-    await Promise.all([refetchProfile(), refetchRequests(), refetchEvents(), refetchMarzi()]);
+    await Promise.all([refetchProfile(), refetchRequests(), refetchMarzi()]);
     setRefreshing(false);
   };
 
@@ -285,7 +275,6 @@ export default function HomeScreen() {
   const activeRequests = (recentRequests ?? [])
     .filter((r) => ACTIVE_STATUSES.includes(r.status))
     .slice(0, 3);
-  const comingUp = splitEvents(societyEvents ?? []).upcoming.slice(0, COMING_UP_COUNT);
   const marziEvents = (marzi?.events ?? []).slice(0, MARZI_RAIL_COUNT);
 
   return (
@@ -576,55 +565,6 @@ export default function HomeScreen() {
             </View>
           </HomeSection>
 
-          {/* Coming up in the society — a cream band, as on the website */}
-          {comingUp.length > 0 ? (
-            <Section
-              surface="band"
-              title="Coming up"
-              action={{
-                label: 'See all events',
-                onPress: () => router.push('/(tabs)/events'),
-              }}
-            >
-              <Card padding="none">
-                {comingUp.map((e, i) => {
-                  const meta = eventCategoryMeta(e.category);
-                  return (
-                    <View
-                      key={e.id}
-                      style={
-                        i > 0
-                          ? {
-                              borderTopWidth: StyleSheet.hairlineWidth,
-                              borderTopColor: ds.colors.border,
-                            }
-                          : null
-                      }
-                    >
-                      <ListRow
-                        title={e.title}
-                        subtitle={[relativeDay(e.eventDate), eventWhen(e.eventDate)]
-                          .filter(Boolean)
-                          .join(' · ')}
-                        leading={
-                          <View style={[styles.eventIcon, { backgroundColor: meta.iconBg }]}>
-                            <Ionicons
-                              name={meta.icon as IoniconName}
-                              size={ds.sizes.iconMd}
-                              color={ds.colors['primary-ink']}
-                            />
-                          </View>
-                        }
-                        trailing="chevron"
-                        onPress={() => router.push(`/events/${e.id}`)}
-                      />
-                    </View>
-                  );
-                })}
-              </Card>
-            </Section>
-          ) : null}
-
           {/* From Marzi — Marzi's own events, as cards from the website */}
           {marziEvents.length > 0 ? (
             <HomeSection
@@ -740,13 +680,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 999,
-  },
-  eventIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   rail: { paddingBottom: 8 },
   railCard: { width: 280 },
