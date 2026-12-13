@@ -1,7 +1,15 @@
 # Store Submission Guide — SocietyOS Resident & Staff Apps
 
-Tailored checklist + step-by-step for getting **resident-app** (`com.societyos.resident`) and
-**staff-app** (`com.societyos.staff`) approved on the **Apple App Store** and **Google Play**.
+Tailored checklist + step-by-step for getting **resident-app** and **staff-app** approved on the
+**Apple App Store** and **Google Play**.
+
+| App      | Android package (Play) | iOS bundle ID            |
+| -------- | ---------------------- | ------------------------ |
+| Resident | `com.marzi.resident`   | `com.societyos.resident` |
+| Staff    | `com.marzi.staff`      | `com.marzi.staff`        |
+
+The staff app is also handed out as a direct APK download — see
+[apps/staff-app/store/android/apk-distribution.md](../apps/staff-app/store/android/apk-distribution.md).
 
 Last updated: 2026-06-17.
 
@@ -147,7 +155,7 @@ Sentry for crash reports. All transmitted over HTTPS (encrypted in transit).
 > App Store Connect: https://appstoreconnect.apple.com — once per app.
 
 1. **Apps → +** → New App. Platform iOS, name, primary language, bundle ID
-   (`com.societyos.resident` / `com.societyos.staff`), SKU.
+   (`com.societyos.resident` / `com.marzi.staff`), SKU.
 2. **App Privacy** (left nav → _App Privacy_):
    - _Privacy Policy URL:_ `https://marzi.life/privacy-policy`.
    - _Get Started_ on Data Collection → add each data type from §3.
