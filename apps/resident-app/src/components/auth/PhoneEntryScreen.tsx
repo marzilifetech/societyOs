@@ -1,6 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import * as SecureStore from 'expo-secure-store';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
@@ -12,23 +11,12 @@ import { formatIndianMobile, toAsciiDigits } from '@societyos/mobile-core';
 import { requestPhoneNumberHint } from '@/hooks/useSmsOtpAutoRead';
 import { useTheme } from '@/hooks/useTheme';
 import { api, otpErrorMessage } from '@/lib/api';
-import { BIOMETRIC_LOGIN_ENABLED } from '@/lib/features';
 import { callNumber } from '@/lib/links';
-import { useAuthStore } from '@/store/auth.store';
 
 import { AuthButton } from './AuthButton';
 import { AuthMessage } from './AuthMessage';
 import { AuthScreen } from './AuthScreen';
 import { AuthSheet } from './AuthSheet';
-
-// requires: npx expo install expo-local-authentication
-let LocalAuthentication: typeof import('expo-local-authentication') | null = null;
-try {
-  LocalAuthentication = require('expo-local-authentication');
-} catch (err) {
-  // Without the module, the fingerprint shortcut is simply not offered.
-  console.warn('[auth] biometric module unavailable', err);
-}
 
 const SUPPORT_PHONE = '+918047188888';
 const MOBILE_LENGTH = 10;
@@ -50,35 +38,6 @@ export default function PhoneEntryScreen() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<TextInput | null>(null);
-
-  useEffect(() => {
-    // On app open: if biometric login is enabled and a token exists, offer it.
-    const tryBiometric = async () => {
-      if (!BIOMETRIC_LOGIN_ENABLED || !LocalAuthentication) return;
-      try {
-        const biometricEnabled = await SecureStore.getItemAsync('biometricEnabled');
-        const token = await SecureStore.getItemAsync('auth_token');
-        if (biometricEnabled !== 'true' || !token) return;
-
-        const result = await LocalAuthentication.authenticateAsync({
-          promptMessage: 'Sign in to One Community',
-          fallbackLabel: 'Use PIN',
-          cancelLabel: 'Use phone number',
-        });
-        if (!result.success) return;
-        // The fingerprint only unlocks the stored session; it is not one. If
-        // launch gave up reading it (slow Keystore) the store is empty, and
-        // Home would open signed out, every request failing. Read it again,
-        // and if it still isn't there, stay here for the OTP sign-in.
-        const signedIn = await useAuthStore.getState().restoreSession();
-        if (signedIn) router.replace('/(tabs)');
-      } catch (err) {
-        // Not critical: the phone-number sign-in below still works.
-        console.warn('[auth] biometric sign-in skipped', err);
-      }
-    };
-    void tryBiometric();
-  }, []);
 
   // Android: offer the system phone-number picker once, so the common case is
   // "tap your own number" instead of typing ten digits. Delayed so it does not
