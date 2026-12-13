@@ -24,7 +24,7 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { router } from 'expo-router';
 import React from 'react';
-import { BackHandler, StyleSheet } from 'react-native';
+import { BackHandler, StyleSheet, TextInput } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { palette, tones } from '@marzi/tokens/native';
@@ -50,6 +50,24 @@ function renderLock() {
 beforeEach(() => {
   jest.clearAllMocks();
   useLockStore.setState({ locked: true, hasPin: true });
+});
+
+// Android keeps the hidden PIN field focused after its keyboard is closed
+// (Back, a swipe), and focus() on a focused field does nothing: tapping the
+// dots never brought the keyboard back, and a guard was locked out of the app.
+it('brings the keyboard back when the dots are tapped after it was closed', async () => {
+  const input = TextInput.prototype as unknown as Record<'isFocused' | 'blur' | 'focus', jest.Mock>;
+  input.isFocused.mockReturnValue(true);
+  try {
+    const screen = renderLock();
+    input.blur.mockClear();
+    input.focus.mockClear();
+    fireEvent.press(screen.getByRole('button', { name: 'Edit PIN' }));
+    expect(input.blur).toHaveBeenCalled();
+    await waitFor(() => expect(input.focus).toHaveBeenCalled());
+  } finally {
+    input.isFocused.mockReset();
+  }
 });
 
 it('swallows Android Back while locked', async () => {

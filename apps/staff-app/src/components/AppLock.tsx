@@ -13,7 +13,14 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Banner, Button, Tappable, Text, useDesignSystem } from '@marzi/ui-native';
+import {
+  Banner,
+  Button,
+  focusWithKeyboard,
+  Tappable,
+  Text,
+  useDesignSystem,
+} from '@marzi/ui-native';
 
 import { swallow } from '@societyos/mobile-core';
 
@@ -140,7 +147,7 @@ export function AppLock() {
       setError(
         `Incorrect PIN. ${left} ${left === 1 ? 'try' : 'tries'} left before you have to sign in again.`,
       );
-      hidden.current?.focus();
+      focusWithKeyboard(hidden);
     } finally {
       submitting.current = false;
       setChecking(false);
@@ -205,7 +212,7 @@ export function AppLock() {
             />
 
             <Tappable
-              onPress={() => hidden.current?.focus()}
+              onPress={() => focusWithKeyboard(hidden)}
               accessibilityRole="button"
               accessibilityLabel="Edit PIN"
               style={[styles.dots, { minHeight: ds.sizes.touchTarget }]}

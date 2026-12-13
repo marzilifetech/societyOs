@@ -14,7 +14,15 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { radiusRoles } from '@marzi/tokens/native';
-import { Banner, Button, IconButton, Tappable, Text, useDesignSystem } from '@marzi/ui-native';
+import {
+  Banner,
+  Button,
+  focusWithKeyboard,
+  IconButton,
+  Tappable,
+  Text,
+  useDesignSystem,
+} from '@marzi/ui-native';
 
 import { swallow } from '@societyos/mobile-core';
 
@@ -53,7 +61,7 @@ export default function PinSetupScreen() {
     if (step === 'create') {
       setStep('confirm');
       setConfirm('');
-      hidden.current?.focus();
+      focusWithKeyboard(hidden);
       return;
     }
     if (confirm !== pin) {
@@ -62,7 +70,7 @@ export default function PinSetupScreen() {
       setError('Those PINs are different. Enter the second one again.');
       setConfirm('');
       void swallow(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error));
-      hidden.current?.focus();
+      focusWithKeyboard(hidden);
       return;
     }
     setSaving(true);
@@ -84,7 +92,7 @@ export default function PinSetupScreen() {
     setStep('create');
     setConfirm('');
     setError(null);
-    hidden.current?.focus();
+    focusWithKeyboard(hidden);
   };
 
   // A signed-in session must have a PIN, so Back cannot leave this screen (it
@@ -153,7 +161,7 @@ export default function PinSetupScreen() {
           />
 
           <Tappable
-            onPress={() => hidden.current?.focus()}
+            onPress={() => focusWithKeyboard(hidden)}
             accessibilityRole="button"
             accessibilityLabel="Edit PIN"
             style={[styles.dots, { minHeight: ds.sizes.touchTargetLg }]}

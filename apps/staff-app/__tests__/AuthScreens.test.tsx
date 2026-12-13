@@ -13,7 +13,7 @@ import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, TextInput } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { palettes } from '@marzi/tokens/native';
@@ -315,6 +315,29 @@ describe('PIN setup', () => {
     });
     expect(setPin).toHaveBeenCalledWith('2580');
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/(tabs)'));
+  });
+
+  // Android keeps the hidden field focused after its keyboard is closed, and
+  // focus() on a focused field does nothing: on the confirm step the dots
+  // could not bring the keyboard back, and sign-in could not be finished.
+  it('brings the keyboard back when the dots are tapped after it was closed', async () => {
+    const input = TextInput.prototype as unknown as Record<
+      'isFocused' | 'blur' | 'focus',
+      jest.Mock
+    >;
+    renderAuth(<PinSetupScreen />);
+    await enter('Choose a 4-digit PIN', '2580');
+    fireEvent.press(screen.getByRole('button', { name: 'Next' }));
+    input.isFocused.mockReturnValue(true);
+    try {
+      input.blur.mockClear();
+      input.focus.mockClear();
+      fireEvent.press(screen.getByRole('button', { name: 'Edit PIN' }));
+      expect(input.blur).toHaveBeenCalled();
+      await waitFor(() => expect(input.focus).toHaveBeenCalled());
+    } finally {
+      input.isFocused.mockReset();
+    }
   });
 
   it('does not save a second PIN that differs', async () => {
