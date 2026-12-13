@@ -1,10 +1,10 @@
 /**
- * The Marzi tab is the sixth tab in the bar. Six tabs at the old fixed 64dp
- * need 384dp — wider than a 360dp Android phone — so each tab now takes an
- * equal share of the screen, at most 64dp.
+ * Marzi's events are the app's Events tab, the third of five. Each tab takes
+ * an equal share of the screen, at most 64dp, so the bar still fits a narrow
+ * phone (or a 360dp one with the display size turned up, ~300dp).
  *
- * What would make these fail: the Marzi tab missing or out of order; a tab
- * icon wider than its share, overlapping its neighbour on a small phone.
+ * What would make these fail: the Events tab missing, out of order or not
+ * Marzi's; a tab icon wider than its share, overlapping its neighbour.
  */
 import { render } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
@@ -28,31 +28,28 @@ jest.mock('../src/components/PendingVisitorsPill', () => ({ PendingVisitorsPill:
 jest.mock('../src/lib/api', () => ({ api: { get: jest.fn() } }));
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
-  default: () => ({ width: 360, height: 780, scale: 3, fontScale: 1 }),
+  default: () => ({ width: 300, height: 640, scale: 3, fontScale: 1 }),
 }));
 
 import TabsLayout from '../app/(tabs)/_layout';
 
-it('shows Marzi as the fourth of six tabs', () => {
-  render(<TabsLayout />);
-  const visible = mockScreens.filter((s) => s.options?.tabBarIcon);
-  expect(visible.map((s) => s.name)).toEqual([
-    'index',
-    'services',
-    'events',
-    'marzi',
-    'notices',
-    'profile',
-  ]);
+beforeEach(() => {
+  mockScreens.length = 0;
 });
 
-it('each tab fits its share of a 360dp phone', () => {
+it('shows Marzi events as the third of five tabs', () => {
+  render(<TabsLayout />);
+  const visible = mockScreens.filter((s) => s.options?.tabBarIcon);
+  expect(visible.map((s) => s.name)).toEqual(['index', 'services', 'marzi', 'notices', 'profile']);
+});
+
+it('each tab fits its share of a 300dp screen', () => {
   render(<TabsLayout />);
   const visible = mockScreens.filter((s) => s.options?.tabBarIcon);
   const marzi = visible.find((s) => s.name === 'marzi')!;
   const icon = render(marzi.options!.tabBarIcon!({ focused: true }));
 
-  expect(icon.getByText('Marzi')).toBeTruthy();
-  const { width } = StyleSheet.flatten(icon.getByTestId('tab-icon-marzi').props.style);
-  expect(width * 6).toBeLessThanOrEqual(360);
+  expect(icon.getByText('Events')).toBeTruthy();
+  const { width } = StyleSheet.flatten(icon.getByTestId('tab-icon-events').props.style);
+  expect(width * visible.length).toBeLessThanOrEqual(300);
 });

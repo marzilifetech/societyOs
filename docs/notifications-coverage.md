@@ -40,10 +40,10 @@ Category keys: `visitors_gate`, `deliveries`, `daily_help`, `family_vehicle`, `c
 | amenity          | booking confirmed              | 🆕     | community                  | AMENITY_BOOKING_CONFIRMED  |                                                              |
 | amenity          | booking cancelled              | 🆕     | community                  | AMENITY_BOOKING_CANCELLED  |                                                              |
 | amenity          | booking reminder               | ❌     | community                  | —                          | no scheduler — needs cron                                    |
-| event            | created                        | 🆕     | community                  | EVENT_CREATED              | society RESIDENT broadcast                                   |
-| event            | cancelled                      | 🆕     | community                  | EVENT_CANCELLED            | loops registrations                                          |
-| event            | waitlist promoted              | 🆕     | community                  | EVENT_WAITLIST_PROMOTED    | was silent                                                   |
-| event            | reminder                       | ❌     | community                  | —                          | no scheduler — needs cron                                    |
+| event            | created                        | ❌     | community                  | EVENT_CREATED              | off since Dec 2026 — the app shows Marzi events only         |
+| event            | cancelled                      | ❌     | community                  | EVENT_CANCELLED            | off since Dec 2026 — the app shows Marzi events only         |
+| event            | waitlist promoted              | ❌     | community                  | EVENT_WAITLIST_PROMOTED    | off since Dec 2026 — the app shows Marzi events only         |
+| event            | reminder                       | ❌     | community                  | —                          | not needed — society events are not in the resident app      |
 | medical          | appointment confirmed          | 🆕     | community                  | APPOINTMENT_CONFIRMED      |                                                              |
 | medical          | appointment cancelled          | 🆕     | community                  | APPOINTMENT_CANCELLED      |                                                              |
 | medical          | appointment rescheduled        | 🆕     | community                  | APPOINTMENT_RESCHEDULED    |                                                              |
