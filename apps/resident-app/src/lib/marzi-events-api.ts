@@ -14,6 +14,22 @@ export function fetchMarziEvent(id: string): Promise<MarziEventDetail> {
   return api.get<MarziEventDetail>(`/marzi-events/${encodeURIComponent(id)}`);
 }
 
+/** A one-time link that opens the event's register page on marzi.life, signed in. */
+export interface MarziBookingLink {
+  url: string;
+  expiresAt: string | null;
+}
+
+/**
+ * Asks the backend for a signed link to a paid event's register page, so the
+ * resident pays on the Marzi website without typing their number and an OTP
+ * again. The link is a sign-in credential for ten minutes: open it, never
+ * store or log it.
+ */
+export function getBookingLink(id: string): Promise<MarziBookingLink> {
+  return api.post<MarziBookingLink>(`/marzi-events/${encodeURIComponent(id)}/booking-link`);
+}
+
 function errorCode(err: unknown): string | undefined {
   const code = (err as { code?: unknown } | null)?.code;
   return typeof code === 'string' ? code : undefined;

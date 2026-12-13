@@ -205,8 +205,10 @@ describe('Marzi tab — an event', () => {
     expect(screen.getByText('GST included')).toBeTruthy();
     fireEvent.press(screen.getByText('Book on Marzi website'));
 
+    // (No signed link here — mockPost answers undefined — so the plain page opens.)
     await waitFor(() => expect(mockOpenWebPage).toHaveBeenCalledWith(BOOKING_URL));
-    expect(mockPost).not.toHaveBeenCalled();
+    // It may ask for a sign-in link; it never books.
+    expect(mockPost).not.toHaveBeenCalledWith('/marzi-events/e1/bookings');
   });
 
   it('shows a booked event as booked, with its reference', async () => {
