@@ -72,6 +72,10 @@ function native(options = {}) {
         // expo-constants 18 removed `isDevice`; a check on it is always false on
         // a real phone and once kept every guard from registering for push.
         'marzi/no-constants-is-device': 'error',
+        // NativeWind's JSX wrapper drops a ref on RN 0.81's TextInput, ScrollView,
+        // View…, so `ref.current` is null on a phone while every test passes. It
+        // stopped the PIN keyboard ever coming back. Opt out with cssInterop={false}.
+        'marzi/ref-needs-css-interop-off': 'error',
 
         // === The DOM does not exist here ===
         // `document.getElementById` is a crash on device. The globals list

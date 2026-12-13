@@ -88,6 +88,9 @@ export function AuthFrame({
       <StatusBar style="light" />
       <ScrollView
         ref={scrollRef}
+        // NativeWind's JSX wrapper drops a ref on RN 0.81, so scrollToEnd() never
+        // ran on a phone and the keyboard covered the field. Styled with `style`.
+        cssInterop={false}
         contentContainerStyle={[
           styles.grow,
           {

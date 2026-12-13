@@ -163,6 +163,9 @@ export default function PhoneEntryScreen() {
           </View>
           <TextInput
             ref={inputRef}
+            // NativeWind's JSX wrapper drops a ref on RN 0.81's TextInput, so focus()
+            // silently did nothing on a phone. Opt out: this field is styled with `style`.
+            cssInterop={false}
             value={formatIndianMobile(phone)}
             onChangeText={handleChange}
             onFocus={() => setFocused(true)}
