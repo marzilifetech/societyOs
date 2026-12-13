@@ -1,6 +1,7 @@
 import { HttpModule } from '@nestjs/axios';
 import { Module } from '@nestjs/common';
 
+import { MarziBookingLinkClient } from './marzi-booking-link.client';
 import { MarziEventsClient } from './marzi-events.client';
 import { MarziEventsController } from './marzi-events.controller';
 import { MarziEventsService } from './marzi-events.service';
@@ -12,6 +13,6 @@ import { MarziEventsService } from './marzi-events.service';
 @Module({
   imports: [HttpModule], // outbound HTTP to the Marzi events API
   controllers: [MarziEventsController],
-  providers: [MarziEventsClient, MarziEventsService],
+  providers: [MarziEventsClient, MarziBookingLinkClient, MarziEventsService],
 })
 export class MarziEventsModule {}

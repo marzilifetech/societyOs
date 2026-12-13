@@ -34,6 +34,10 @@ export const envValidationSchema = Joi.object({
   MARZI_TENANT_NAME: Joi.string().allow('').default('Marzi'),
   // The Marzi website, where residents book and pay for paid Marzi events.
   MARZI_WEBSITE_URL: Joi.string().uri().default('https://marzi.life'),
+  // Marzi's WhatsApp-channel key (a secret). With it, a paid Marzi event opens
+  // on the website already signed in; without it the app opens the plain
+  // booking page, so the server boots either way.
+  MARZI_CHANNEL_KEY: Joi.string().allow('').optional(),
   AWS_S3_BUCKET: Joi.string().optional(),
   AWS_ACCESS_KEY_ID: Joi.string().allow('').optional(),
   AWS_SECRET_ACCESS_KEY: Joi.string().allow('').optional(),

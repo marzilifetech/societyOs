@@ -14,7 +14,7 @@
  * with the old token; a resident who cannot book here left with no way on.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 
 jest.unmock('@tanstack/react-query');
@@ -172,4 +172,96 @@ it('if the reconnect cannot help, says so and offers the website — one retry, 
   expect(screen.getByText('Book on Marzi website')).toBeTruthy();
   expect(calls.filter((c) => c.path === '/marzi-events/e1/bookings')).toHaveLength(2);
   expect(calls.filter((c) => c.path === '/auth/refresh')).toHaveLength(1);
+});
+
+/**
+ * A paid event is booked and paid for on marzi.life. The app asks the backend
+ * for a one-time link that signs the resident in there, on the event's
+ * register page, so they do not type their number and an OTP a second time.
+ * Any failure falls back to the plain register page: they can still book.
+ */
+describe('paid events open the Marzi website already signed in', () => {
+  const SIGNED = 'https://marzi.life/login/whatsapp#code=one-time';
+  const paidEvent = { ...freeEvent, free: false, priceRupees: 499 };
+
+  it('paid Book mints a signed link and opens it', async () => {
+    const calls = network({
+      'GET /marzi-events/e1': [{ status: 200, body: envelope(paidEvent) }],
+      'POST /marzi-events/e1/booking-link': [
+        { status: 201, body: envelope({ url: SIGNED, expiresAt: '2026-12-04T10:10:00Z' }) },
+      ],
+    });
+    renderScreen(<MarziEventDetailScreen />);
+
+    fireEvent.press(await screen.findByText('Book on Marzi website'));
+
+    await waitFor(() => expect(mockOpenWebPage).toHaveBeenCalledWith(SIGNED));
+    expect(mockOpenWebPage).toHaveBeenCalledTimes(1);
+    expect(calls.filter((c) => c.path === '/marzi-events/e1/booking-link')).toHaveLength(1);
+  });
+
+  it.each([
+    ['the link is unavailable', 503, 'BOOKING_LINK_UNAVAILABLE'],
+    ['the resident is refused a link', 403, 'BOOKING_LINK_REFUSED'],
+    ['too many links', 429, 'TOO_MANY_LINKS'],
+  ])('if minting fails (%s), it opens the plain booking page', async (_label, status, code) => {
+    network({
+      'GET /marzi-events/e1': [{ status: 200, body: envelope(paidEvent) }],
+      'POST /marzi-events/e1/booking-link': [{ status, body: failure(code) }],
+    });
+    renderScreen(<MarziEventDetailScreen />);
+
+    fireEvent.press(await screen.findByText('Book on Marzi website'));
+
+    await waitFor(() => expect(mockOpenWebPage).toHaveBeenCalledWith(BOOKING_URL));
+    expect(mockOpenWebPage).toHaveBeenCalledTimes(1);
+    // A fallback is not an error: nothing to dismiss.
+    expect(screen.queryByText('Something went wrong. Please try again.')).toBeNull();
+  });
+
+  it('a double tap mints once', async () => {
+    const calls = network({
+      'GET /marzi-events/e1': [{ status: 200, body: envelope(paidEvent) }],
+      'POST /marzi-events/e1/booking-link': [
+        { status: 201, body: envelope({ url: SIGNED, expiresAt: null }) },
+      ],
+    });
+    renderScreen(<MarziEventDetailScreen />);
+
+    const button = await screen.findByText('Book on Marzi website');
+    fireEvent.press(button);
+    fireEvent.press(button);
+
+    await waitFor(() => expect(mockOpenWebPage).toHaveBeenCalledWith(SIGNED));
+    expect(calls.filter((c) => c.path === '/marzi-events/e1/booking-link')).toHaveLength(1);
+    expect(mockOpenWebPage).toHaveBeenCalledTimes(1);
+  });
+
+  it('a free event books in-app without minting', async () => {
+    const calls = network({
+      'GET /marzi-events/e1': [{ status: 200, body: envelope(freeEvent) }],
+      'POST /marzi-events/e1/bookings': [
+        { status: 201, body: envelope({ bookingRef: 'SCM-1', status: 'CONFIRMED' }) },
+      ],
+    });
+    renderScreen(<MarziEventDetailScreen />);
+
+    fireEvent.press(await screen.findByText('Book my seat'));
+    fireEvent.press(await screen.findByText('Yes, book my seat'));
+
+    expect(await screen.findByText('Booking confirmed')).toBeTruthy();
+    expect(calls.some((c) => c.path.endsWith('/booking-link'))).toBe(false);
+    expect(mockOpenWebPage).not.toHaveBeenCalled();
+  });
+
+  it('shows the already-signed-in caption on paid events', async () => {
+    network({ 'GET /marzi-events/e1': [{ status: 200, body: envelope(paidEvent) }] });
+    renderScreen(<MarziEventDetailScreen />);
+
+    expect(
+      await screen.findByText(
+        "You'll pay securely on the Marzi website. You're already signed in.",
+      ),
+    ).toBeTruthy();
+  });
 });

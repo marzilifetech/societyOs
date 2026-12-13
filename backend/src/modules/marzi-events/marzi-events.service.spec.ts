@@ -44,7 +44,7 @@ function setup(token: string | null = 'marzi-token', refresh: string | null = 'm
   const config = {
     get: (key: string) => (key === 'MARZI_WEBSITE_URL' ? 'https://marzi.life' : undefined),
   };
-  const svc = new MarziEventsService(client as any, redis as any, config as any);
+  const svc = new MarziEventsService(client as any, redis as any, config as any, {} as any);
   return { svc, client, redis };
 }
 
@@ -255,5 +255,83 @@ describe('book', () => {
         response: { code },
       });
     }
+  });
+});
+
+describe('bookingLink', () => {
+  const caller = { sub: 'user-1', phone: '+919876543210' };
+
+  function withLinks(
+    token: string | null = 'marzi-token',
+    refresh: string | null = 'marzi-refresh',
+  ) {
+    const ctx = setup(token, refresh);
+    const links = {
+      mint: jest.fn().mockResolvedValue({
+        url: 'https://marzi.life/login/whatsapp#code=abc',
+        expiresAt: '2026-12-04T10:10:00Z',
+      }),
+    };
+    const config = {
+      get: (key: string) => (key === 'MARZI_WEBSITE_URL' ? 'https://marzi.life' : undefined),
+    };
+    const svc = new MarziEventsService(
+      ctx.client as any,
+      ctx.redis as any,
+      config as any,
+      links as any,
+    );
+    return { ...ctx, svc, links };
+  }
+
+  it("mints a link for the caller's own phone, never a phone from the request", async () => {
+    const { svc, links } = withLinks();
+    const out = await svc.bookingLink(caller, EVENT_ID);
+    expect(links.mint).toHaveBeenCalledWith('+919876543210', EVENT_ID);
+    expect(out).toEqual({
+      url: 'https://marzi.life/login/whatsapp#code=abc',
+      expiresAt: '2026-12-04T10:10:00Z',
+    });
+  });
+
+  it.each(['+919999999001', '+919999999002', '9999999001'])(
+    'refuses the test number %s (its OTP is fixed, so Marzi never verified it)',
+    async (phone) => {
+      const { svc, links } = withLinks();
+      await expect(svc.bookingLink({ sub: 'user-1', phone }, EVENT_ID)).rejects.toMatchObject({
+        status: 403,
+        response: { code: 'BOOKING_LINK_REFUSED' },
+      });
+      expect(links.mint).not.toHaveBeenCalled();
+    },
+  );
+
+  it('refuses a resident Marzi has not verified (no Marzi session)', async () => {
+    const { svc, links } = withLinks(null, null);
+    await expect(svc.bookingLink(caller, EVENT_ID)).rejects.toMatchObject({
+      status: 403,
+      response: { code: 'BOOKING_LINK_REFUSED' },
+    });
+    expect(links.mint).not.toHaveBeenCalled();
+  });
+
+  it('a lapsed access token is still a verified resident (refresh token parked)', async () => {
+    const { svc, links } = withLinks(null, 'marzi-refresh');
+    await svc.bookingLink(caller, EVENT_ID);
+    expect(links.mint).toHaveBeenCalled();
+  });
+
+  it.each([
+    [new MarziApiError(429, 'TOO_MANY_LINKS', 'x'), 429, 'TOO_MANY_LINKS'],
+    [new MarziApiError(403, 'ACCOUNT_BLOCKED', 'x'), 403, 'ACCOUNT_BLOCKED'],
+    [new MarziApiError(503, 'BOOKING_LINK_UNAVAILABLE', 'x'), 503, 'BOOKING_LINK_UNAVAILABLE'],
+    [new MarziApiError(400, 'INVALID_EVENT_ID', 'x'), 400, 'INVALID_EVENT_ID'],
+  ])('passes Marzi’s %s on as %i %s', async (err, status, code) => {
+    const { svc, links } = withLinks();
+    links.mint.mockRejectedValue(err);
+    await expect(svc.bookingLink(caller, EVENT_ID)).rejects.toMatchObject({
+      status,
+      response: { code },
+    });
   });
 });

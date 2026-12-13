@@ -15,6 +15,7 @@ import { SendOtpDto, VerifyOtpDto } from './dto/auth.dto';
 import { MarziAuthClient, MarziTokenPair } from './marzi-auth.client';
 import { OtpService } from './otp.service';
 import { AuthRedis } from './redis.client';
+import { testOtpFor } from './test-otp-numbers';
 import { TokenService } from './token.service';
 import { TotpService } from './totp.service';
 import { normalizeIndianPhone } from '../../common/utils/phone';
@@ -37,30 +38,6 @@ const REAUTH_TOKEN_TTL_SECONDS = 5 * 60;
  * + opaque (not a JWT) so a leaked link is useless after ~2 min / one use.
  */
 const CARE_HANDOFF_TTL_SECONDS = 2 * 60;
-
-/**
- * Hardcoded QA test numbers. These bypass the SMS OTP entirely: `sendOtp` does
- * NOT dispatch a code (no SMS, no Marzi call), and `verifyOtp` accepts ONLY the
- * fixed code below — nothing else. Keyed by the 10-digit national number and
- * matched against the trailing 10 digits of the normalized phone, so it works
- * regardless of +91 prefixing. Keep this list tiny and obvious: every entry is
- * a login bypass and must never contain a real user's number.
- */
-const TEST_OTP_NUMBERS: Record<string, string> = {
-  // App Review resident ("App Reviewer", flat A-101), prisma/seed-app-review.ts.
-  '9999999001': '0000',
-  // App Review staff member: the demo society's guard, for Google Play's
-  // reviewer of the staff app. Staff sign-in still needs the society to have
-  // added the number, so this opens nothing outside the demo society.
-  '9999999002': '0000',
-};
-
-/** Returns the fixed OTP for a hardcoded test number, or undefined. */
-function testOtpFor(phone: string): string | undefined {
-  const digits = phone.replace(/\D/g, '');
-  const national = digits.length > 10 ? digits.slice(-10) : digits;
-  return TEST_OTP_NUMBERS[national];
-}
 
 @Injectable()
 export class AuthService {

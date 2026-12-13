@@ -35,6 +35,7 @@ import {
   bookMarziEvent,
   bookingProblem,
   fetchMarziEvent,
+  getBookingLink,
   type BookingProblem,
 } from '../../src/lib/marzi-events-api';
 
@@ -134,6 +135,10 @@ export default function MarziEventDetailScreen() {
   const [booking, setBooking] = useState<MarziBooking | null>(null);
   const [problem, setProblem] = useState<BookingProblem | null>(null);
   const [aboutOpen, setAboutOpen] = useState(false);
+  // A paid event's signed link is being asked for. The ref stops a second tap
+  // before the busy state has rendered.
+  const [minting, setMinting] = useState(false);
+  const mintingRef = useRef(false);
 
   const query = useQuery({
     queryKey: ['marzi-event', id],
@@ -225,6 +230,33 @@ export default function MarziEventDetailScreen() {
     }
   };
 
+  /**
+   * A paid event: its register page on marzi.life, already signed in. If the
+   * signed link can't be had (no key, a test number, Marzi down) the plain
+   * register page still books — the resident signs in there.
+   */
+  const openSignedIn = async () => {
+    if (mintingRef.current) return;
+    mintingRef.current = true;
+    setMinting(true);
+    let url = event.bookingUrl;
+    try {
+      const link = await getBookingLink(event.id);
+      if (link.url.startsWith('https://')) url = link.url;
+    } catch (err) {
+      // Never the link itself: it signs the resident in.
+      console.warn('[marzi-events] no signed booking link; opening the plain page', {
+        code: (err as { code?: unknown } | null)?.code,
+      });
+    }
+    try {
+      await openWebsite(url);
+    } finally {
+      mintingRef.current = false;
+      setMinting(false);
+    }
+  };
+
   const openMaps = (url: string) => {
     Linking.openURL(url).catch(() =>
       setProblem({
@@ -244,7 +276,11 @@ export default function MarziEventDetailScreen() {
       </Button>
     );
   } else if (action === 'book-on-website') {
-    actionButton = <Button onPress={() => void openWebsite()}>Book on Marzi website</Button>;
+    actionButton = (
+      <Button onPress={() => void openSignedIn()} loading={minting}>
+        Book on Marzi website
+      </Button>
+    );
   } else if (action === 'sold-out') {
     actionButton = (
       <Button onPress={() => undefined} disabled>
@@ -295,7 +331,7 @@ export default function MarziEventDetailScreen() {
         </View>
         {action === 'book-on-website' ? (
           <Text variant="caption" tone="muted" style={styles.center}>
-            You&apos;ll book and pay securely on the Marzi website.
+            You&apos;ll pay securely on the Marzi website. You&apos;re already signed in.
           </Text>
         ) : null}
       </>

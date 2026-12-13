@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  ForbiddenException,
   HttpException,
   Injectable,
   NotFoundException,
@@ -7,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
+import { type MarziBookingLink, MarziBookingLinkClient } from './marzi-booking-link.client';
 import {
   bookingUrlFor,
   type MarziEventDetailView,
@@ -17,6 +19,7 @@ import {
 } from './marzi-event.mapper';
 import { MarziApiError, MarziEventsClient } from './marzi-events.client';
 import { AuthRedis } from '../auth/redis.client';
+import { isTestOtpNumber } from '../auth/test-otp-numbers';
 
 const PAGE_SIZE = 50;
 
@@ -61,6 +64,7 @@ export class MarziEventsService {
     private readonly client: MarziEventsClient,
     private readonly redis: AuthRedis,
     config: ConfigService,
+    private readonly links: MarziBookingLinkClient,
   ) {
     this.websiteUrl = config.get<string>('MARZI_WEBSITE_URL') || 'https://marzi.life';
   }
@@ -91,6 +95,33 @@ export class MarziEventsService {
     if (!isListed(row)) throw this.notFound();
     const bookingRef = row.is_booked === true && token ? await this.bookingRef(token, id) : null;
     return toEventDetailView(row, this.websiteUrl, bookingRef);
+  }
+
+  /**
+   * A one-time link that signs the resident in on the Marzi website, on this
+   * event's register page — so paying for a paid event takes no second phone
+   * number and OTP. Marzi's WhatsApp channel mints it for whoever holds the
+   * number, so it is only asked for a resident Marzi itself verified by OTP:
+   * one with a Marzi session parked (access or refresh token), never a
+   * fixed-code test number. The phone is the caller's own, from their token.
+   */
+  async bookingLink(caller: { sub: string; phone: string }, id: string): Promise<MarziBookingLink> {
+    if (isTestOtpNumber(caller.phone)) throw this.linkRefused();
+    const [access, refresh] = await Promise.all([
+      this.redis.get(marziAccessKey(caller.sub)),
+      this.redis.get(marziRefreshKey(caller.sub)),
+    ]);
+    if (!access && !refresh) throw this.linkRefused();
+
+    try {
+      return await this.links.mint(caller.phone, id);
+    } catch (err) {
+      // The link client's codes are already the ones the app acts on.
+      if (err instanceof MarziApiError) {
+        throw new HttpException({ code: err.code, message: err.message }, err.status);
+      }
+      throw err;
+    }
   }
 
   /** Books one seat at a free event as the resident. */
@@ -213,6 +244,13 @@ export class MarziEventsService {
       code: 'PAYMENT_ON_WEBSITE',
       message: 'This event is booked and paid for on the Marzi website.',
       details: { bookingUrl },
+    });
+  }
+
+  private linkRefused(): ForbiddenException {
+    return new ForbiddenException({
+      code: 'BOOKING_LINK_REFUSED',
+      message: 'Please sign in on the Marzi website to book this event.',
     });
   }
 
