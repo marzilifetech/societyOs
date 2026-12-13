@@ -65,9 +65,23 @@ const extraProguardRules = `
 -dontwarn com.reactnativecommunity.webview.**
 `;
 
+/**
+ * Where this build is handed out: Google Play (default) or the direct APK
+ * download. Baked in as extra.distribution; src/lib/features.ts reads it (the
+ * doctor portal ships in the APK only — see HEALTH_ENABLED).
+ */
+function distributionChannel(): 'play' | 'apk' {
+  const channel = process.env.STAFF_DISTRIBUTION ?? 'play';
+  if (channel !== 'play' && channel !== 'apk') {
+    throw new Error(`STAFF_DISTRIBUTION must be "play" or "apk", not "${channel}"`);
+  }
+  return channel;
+}
+
 export default ({ config }: ConfigContext): ExpoConfig => {
   const variant = process.env.APP_VARIANT ?? 'development';
   const apsEnvironment = variant === 'production' ? 'production' : 'development';
+  const distribution = distributionChannel();
 
   return {
     ...(config as ExpoConfig),
@@ -91,6 +105,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       // android/ folder, where every `expo prebuild` silently reverted it to
       // the debug keystore. Credentials stay out of git — see the plugin.
       './plugins/withAndroidReleaseSigning',
+      // Per-CPU release APKs (arm64-v8a, armeabi-v7a) for the direct APK
+      // download, each under the BRD's 30 MB. The Play AAB is unaffected.
+      './plugins/withAbiSplits',
       [
         'expo-build-properties',
         {
@@ -120,6 +137,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       // traffic. Falls back to expo-camera when absent — see the plugin.
       './plugins/withNativeQrScanner',
     ],
+    extra: { ...(config.extra ?? {}), distribution },
     ios: {
       ...(config.ios ?? {}),
       bundleIdentifier: (config.ios as any)?.bundleIdentifier ?? 'com.societyos.staff',

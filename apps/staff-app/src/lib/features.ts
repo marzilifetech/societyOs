@@ -1,3 +1,5 @@
+import Constants from 'expo-constants';
+
 /**
  * Build-time feature flags.
  *
@@ -17,7 +19,11 @@
  * (apps/resident-app/src/lib/features.ts) so both apps present the same
  * Health-policy posture to Google Play.
  *
- * Flip to `true` ONLY in a build where the Health Apps Declaration has been
- * completed and the Data Safety form declares health-data collection.
+ * It follows the distribution channel (app.config.ts → extra.distribution):
+ * ON only in the direct APK download, which is not distributed through Google
+ * Play; OFF for the Play build and for any build that does not name a channel.
+ * Turning it on for Play needs the Health Apps Declaration completed and the
+ * Data Safety form declaring health-data collection first.
  */
-export const HEALTH_ENABLED = false;
+export const HEALTH_ENABLED =
+  (Constants.expoConfig?.extra as { distribution?: unknown } | undefined)?.distribution === 'apk';
