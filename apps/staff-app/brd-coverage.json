@@ -565,7 +565,7 @@
     },
     "4.5.2": {
       "status": "partial",
-      "reason": "Timestamped: proof photos carry takenAt. Not yet geotagged: ServicePhoto already has lat/lng and the photo route accepts them, but the app does not send a position. Queued as W2.4.",
+      "reason": "Timestamped: proof photos carry takenAt. Not geotagged, by decision: ServicePhoto has lat/lng and the photo route accepts them, but the Play review notes declare location is used only at check-in, so sending it with photos needs that declaration changed first. Before/after photos are also written inside a $transaction, which is stop-and-ask.",
       "tests": [
         {
           "file": "apps/staff-app/__tests__/TaskDetail.test.tsx",
@@ -792,8 +792,7 @@
       ]
     },
     "4.8.data": {
-      "status": "partial",
-      "reason": "Every photo is compressed under 1 MB before upload. The Data saver switch in Settings is stored but nothing reads it yet; queued as W6.4.",
+      "status": "done",
       "tests": [
         {
           "file": "apps/staff-app/__tests__/upload-compress.test.ts",
@@ -801,7 +800,11 @@
         },
         {
           "file": "apps/staff-app/__tests__/upload-compress.test.ts",
-          "name": "keeps trying smaller when the size cannot be read"
+          "name": "aims under 250 KB, starting smaller, and still never re-compresses"
+        },
+        {
+          "file": "apps/staff-app/__tests__/Settings.test.tsx",
+          "name": "Data saver is a switch that states its value and turns smaller photos on"
         }
       ]
     },

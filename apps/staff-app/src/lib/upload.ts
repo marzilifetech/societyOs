@@ -1,6 +1,8 @@
 // Photo upload helpers — presigned-URL flow + image compression.
 import * as FileSystem from 'expo-file-system/legacy';
 import * as ImageManipulator from 'expo-image-manipulator';
+
+import { useSettingsStore } from '../store/settings.store';
 // SDK 54: getInfoAsync lives in the legacy API surface.
 
 export type CompressOpts = {
@@ -40,27 +42,45 @@ export async function fileSize(uri: string): Promise<number | null> {
   }
 }
 
+/**
+ * Settings → Data saver (BRD 4.8 "low data mode for photo compression"): task
+ * photos aim at a quarter of the normal size. A 1024 px JPEG still shows a
+ * leak or a finished repair clearly; on 2G it is seconds instead of minutes.
+ */
+export const DATA_SAVER_IMAGE_BYTES = 250_000;
+
 const SHRINK_STEPS: CompressOpts[] = [
   { maxWidth: 1600, quality: 0.7 },
   { maxWidth: 1280, quality: 0.6 },
   { maxWidth: 1024, quality: 0.5 },
 ];
 
+const DATA_SAVER_STEPS: CompressOpts[] = [
+  { maxWidth: 1024, quality: 0.5 },
+  { maxWidth: 800, quality: 0.45 },
+  { maxWidth: 640, quality: 0.4 },
+];
+
 /**
  * JPEG-compress, stepping size and quality down until the file is under
  * `maxBytes`. Resolves with the last attempt and its size (null if unknown);
  * the caller decides what to do if even that is too big.
+ *
+ * With no `maxBytes`, the limit follows Data saver. A caller that names its
+ * own limit (a document scan, which must stay legible) is never shrunk harder.
  */
 export async function compressImageUnder(
   uri: string,
-  maxBytes = MAX_IMAGE_BYTES,
+  maxBytes?: number,
 ): Promise<{ uri: string; size: number | null }> {
+  const saving = maxBytes === undefined && useSettingsStore.getState().dataSaver;
+  const limit = maxBytes ?? (saving ? DATA_SAVER_IMAGE_BYTES : MAX_IMAGE_BYTES);
   let out = { uri, size: null as number | null };
-  for (const step of SHRINK_STEPS) {
+  for (const step of saving ? DATA_SAVER_STEPS : SHRINK_STEPS) {
     // Always from the original: re-compressing a compressed JPEG compounds the loss.
     const compressed = await compressImage(uri, step);
     out = { uri: compressed, size: await fileSize(compressed) };
-    if (out.size !== null && out.size <= maxBytes) break;
+    if (out.size !== null && out.size <= limit) break;
   }
   return out;
 }

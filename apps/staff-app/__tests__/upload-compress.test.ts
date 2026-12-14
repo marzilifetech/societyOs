@@ -7,7 +7,13 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import * as ImageManipulator from 'expo-image-manipulator';
 
-import { compressImage, compressImageUnder, MAX_IMAGE_BYTES } from '../src/lib/upload';
+import {
+  compressImage,
+  compressImageUnder,
+  DATA_SAVER_IMAGE_BYTES,
+  MAX_IMAGE_BYTES,
+} from '../src/lib/upload';
+import { useSettingsStore } from '../src/store/settings.store';
 
 jest.mock('expo-image-manipulator', () => ({
   manipulateAsync: jest.fn(),
@@ -20,6 +26,7 @@ const getInfo = FileSystem.getInfoAsync as jest.Mock;
 
 beforeEach(() => {
   jest.clearAllMocks();
+  useSettingsStore.setState({ dataSaver: false });
   jest.spyOn(console, 'warn').mockImplementation(() => {});
   // Each attempt writes a new file named after its width.
   manipulate.mockImplementation(
@@ -104,6 +111,40 @@ describe('compressImageUnder', () => {
     await expect(compressImageUnder('file:///camera.jpg', 200_000)).resolves.toEqual({
       uri: 'file:///shrunk-1024.jpg',
       size: 150_000,
+    });
+  });
+});
+
+/** BRD 4.8 "low data mode for photo compression": the Settings switch. */
+describe('with Data saver on', () => {
+  beforeEach(() => useSettingsStore.setState({ dataSaver: true }));
+
+  it('aims under 250 KB, starting smaller, and still never re-compresses', async () => {
+    expect(DATA_SAVER_IMAGE_BYTES).toBe(250_000);
+    sizesByWidth({ 1024: 400_000, 800: 240_000, 640: 150_000 });
+    await expect(compressImageUnder('file:///camera.jpg')).resolves.toEqual({
+      uri: 'file:///shrunk-800.jpg',
+      size: 240_000,
+    });
+    expect(manipulate.mock.calls.map(([uri, actions, opts]) => [uri, actions, opts])).toEqual([
+      ['file:///camera.jpg', [{ resize: { width: 1024 } }], { compress: 0.5, format: 'jpeg' }],
+      ['file:///camera.jpg', [{ resize: { width: 800 } }], { compress: 0.45, format: 'jpeg' }],
+    ]);
+  });
+
+  it('hands back the smallest attempt when even that is over', async () => {
+    sizesByWidth({ 1024: 900_000, 800: 600_000, 640: 300_000 });
+    await expect(compressImageUnder('file:///camera.jpg')).resolves.toEqual({
+      uri: 'file:///shrunk-640.jpg',
+      size: 300_000,
+    });
+  });
+
+  it('leaves a document scan, which asks for its own limit, readable', async () => {
+    sizesByWidth({ 1600: 900_000 });
+    await expect(compressImageUnder('file:///id-card.jpg', MAX_IMAGE_BYTES)).resolves.toEqual({
+      uri: 'file:///shrunk-1600.jpg',
+      size: 900_000,
     });
   });
 });

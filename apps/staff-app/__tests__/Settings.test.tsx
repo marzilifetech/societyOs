@@ -172,6 +172,14 @@ describe('settings', () => {
     expect(actions.setLargeText).toHaveBeenCalledWith(true);
   });
 
+  it('Data saver is a switch that states its value and turns smaller photos on', () => {
+    renderScreen(SettingsScreen);
+    const saver = screen.getByRole('switch', { name: 'settings.dataSaver' });
+    expect(saver.props.accessibilityState).toMatchObject({ checked: false });
+    fireEvent.press(saver);
+    expect(actions.setDataSaver).toHaveBeenCalledWith(true);
+  });
+
   it('draws from the dark palette at night', () => {
     mockScheme.colorScheme = 'dark';
     renderScreen(SettingsScreen);

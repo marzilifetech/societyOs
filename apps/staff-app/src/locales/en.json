@@ -185,7 +185,7 @@
     "helpRequests": "Help Requests",
     "on": "On",
     "off": "Off",
-    "dataSaverHint": "Compress images, manual load",
+    "dataSaverHint": "Sends smaller photos, to save mobile data",
     "alwaysOn": "Always on",
     "notificationUpdateFailed": "Could not update notification settings. Please try again."
   },
