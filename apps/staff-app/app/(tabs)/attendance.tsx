@@ -21,6 +21,7 @@ import {
 
 import { DayDetailSheet } from '../../src/components/attendance/DayDetailSheet';
 import { DistanceChip } from '../../src/components/attendance/DistanceChip';
+import { HoursWorkedCard } from '../../src/components/attendance/HoursWorkedCard';
 import { MonthGrid } from '../../src/components/attendance/MonthGrid';
 import { AppHeader } from '../../src/components/ui/AppHeader';
 import { useAttendance } from '../../src/hooks/useAttendance';
@@ -255,6 +256,7 @@ export default function AttendanceScreen() {
 
         {monthCalendarOpen ? (
           <View style={styles.gap}>
+            <HoursWorkedCard />
             <View style={styles.between}>
               <IconButton
                 icon="chevron-back"

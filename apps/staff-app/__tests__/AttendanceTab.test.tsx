@@ -51,6 +51,13 @@ jest.mock('../src/hooks/useAttendance', () => ({
 }));
 jest.mock('../src/components/attendance/MonthGrid', () => ({ MonthGrid: () => null }));
 jest.mock('../src/components/attendance/DayDetailSheet', () => ({ DayDetailSheet: () => null }));
+jest.mock('../src/components/attendance/HoursWorkedCard', () => ({
+  HoursWorkedCard: () => {
+    const { createElement } = jest.requireActual('react');
+    const { Text } = jest.requireActual('react-native');
+    return createElement(Text, null, 'hours-card');
+  },
+}));
 
 import AttendanceScreen from '../app/(tabs)/attendance';
 import { DesignSystemRoot } from '../src/components/DesignSystemRoot';
@@ -88,6 +95,13 @@ it('checks in from the first card, without opening the calendar', () => {
   expect(mockAttendance.checkIn).toHaveBeenCalled();
   // The calendar's history is not fetched until it is opened.
   expect(mockUseAttendance).toHaveBeenLastCalledWith(expect.any(Number), expect.any(Number), false);
+});
+
+it('shows hours worked once the calendar is opened, not before', () => {
+  renderDuty();
+  expect(screen.queryByText('hours-card')).toBeNull();
+  fireEvent.press(screen.getByRole('button', { name: 'duty.monthlyCalendar' }));
+  expect(screen.getByText('hours-card')).toBeTruthy();
 });
 
 it('says why location blocks check-in, and offers the fix', () => {
