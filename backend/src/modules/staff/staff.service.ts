@@ -461,6 +461,37 @@ export class StaffService {
     return R * c;
   }
 
+  /**
+   * Why the staff member left before their shift ended. The server decides
+   * "early" at check-out (isEarlyDeparture); this adds the reason to their
+   * latest check-out — today's, or yesterday's for a night shift.
+   */
+  async submitEarlyReason(userId: string, reason: string) {
+    const staffId = await this.resolveStaffId(userId);
+    const today = istDateOf(new Date());
+    const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000);
+    const record = await this.prisma.staffAttendance.findFirst({
+      where: { staffId, date: { gte: yesterday, lte: today }, checkOut: { not: null } },
+      orderBy: { checkOut: 'desc' },
+    });
+    if (!record) {
+      throw new NotFoundException({
+        code: 'NOT_CHECKED_OUT',
+        message: 'Check out before adding a reason for leaving early.',
+      });
+    }
+    if (!record.isEarlyDeparture) {
+      throw new ConflictException({
+        code: 'NOT_EARLY_DEPARTURE',
+        message: 'Your last check-out was not before the end of your shift.',
+      });
+    }
+    return this.prisma.staffAttendance.update({
+      where: { id: record.id },
+      data: { earlyReason: reason },
+    });
+  }
+
   async submitLateReason(userId: string, reason: string) {
     const staffId = await this.resolveStaffId(userId);
     const record = await this.prisma.staffAttendance.findUnique({

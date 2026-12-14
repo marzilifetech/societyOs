@@ -9,6 +9,7 @@ import {
   AttendanceQueryDto,
   CheckInDto,
   CheckOutDto,
+  EarlyReasonDto,
   LateReasonDto,
   ShiftRangeDto,
   HolidayQueryDto,
@@ -99,6 +100,13 @@ export class StaffController {
   @Roles(UserRole.STAFF)
   submitLateReason(@CurrentUser() user: JwtPayload, @Body() dto: LateReasonDto) {
     return this.staffService.submitLateReason(user.sub, dto.reason);
+  }
+
+  /** Why the staff member left before their shift ended (after an early check-out). */
+  @Post('check-out/early-reason')
+  @Roles(UserRole.STAFF)
+  submitEarlyReason(@CurrentUser() user: JwtPayload, @Body() dto: EarlyReasonDto) {
+    return this.staffService.submitEarlyReason(user.sub, dto.reason);
   }
 
   @Post('check-out')

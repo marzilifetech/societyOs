@@ -1,6 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   IsString,
   IsOptional,
@@ -11,6 +11,7 @@ import {
   Min,
   Max,
   MaxLength,
+  MinLength,
   IsBoolean,
   IsObject,
   IsIn,
@@ -167,6 +168,16 @@ export class CheckOutDto {
   @IsOptional()
   @IsNumber()
   lng?: number;
+}
+
+/** Why the staff member left before their shift ended, for their supervisor. */
+export class EarlyReasonDto {
+  @ApiProperty({ minLength: 5, maxLength: 300 })
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString()
+  @MinLength(5)
+  @MaxLength(300)
+  reason!: string;
 }
 
 export class LateReasonDto {
