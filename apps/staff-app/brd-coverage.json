@@ -49,8 +49,7 @@
       ]
     },
     "3.1.1.d": {
-      "status": "partial",
-      "reason": "Guard side done: deliveries logged at the gate with their partner, parcels logged with a photo and handed over. Missed-delivery alerts go to residents and are not built.",
+      "status": "done",
       "tests": [
         {
           "file": "apps/staff-app/__tests__/Parcels.test.tsx",
@@ -63,6 +62,26 @@
         {
           "file": "apps/staff-app/__tests__/EntryAwaiting.test.tsx",
           "name": "names a delivery’s partner and a leave-at-security answer"
+        },
+        {
+          "file": "backend/src/modules/visitor/missed-delivery.spec.ts",
+          "name": "looks only at deliveries logged at the gate and still unanswered 30 minutes on, from the last two hours"
+        },
+        {
+          "file": "backend/src/modules/visitor/missed-delivery.spec.ts",
+          "name": "tells everyone in the flat who came, from where and when, and opens the request"
+        },
+        {
+          "file": "backend/src/modules/visitor/missed-delivery.spec.ts",
+          "name": "never alerts twice for one delivery: not after a restart, not on the next sweep"
+        },
+        {
+          "file": "backend/src/modules/visitor/missed-delivery.spec.ts",
+          "name": "leaves the visitor as it is, so the guard can still check them in"
+        },
+        {
+          "file": "apps/resident-app/__tests__/push-routing.test.ts",
+          "name": "a missed delivery opens its request, which can still be answered"
         }
       ]
     },
