@@ -48,6 +48,16 @@ const ASSIGNED_STAFF_SELECT = {
 /** Most reminders one sweep sends; the rest wait for the next minute. */
 const REMINDER_BATCH = 200;
 
+/** A task note as the task screen shows it: what was written, when, and by whom. */
+const TASK_NOTE_SELECT = {
+  id: true,
+  body: true,
+  voiceUrl: true,
+  createdAt: true,
+  staffId: true,
+  staff: { select: { user: { select: { name: true } } } },
+} as const;
+
 @Injectable()
 export class ServiceRequestService {
   private readonly logger = new Logger(ServiceRequestService.name);
@@ -68,7 +78,7 @@ export class ServiceRequestService {
         // The task screen shows the notes history; it was never included.
         notes: {
           orderBy: { createdAt: 'asc' },
-          select: { id: true, body: true, voiceUrl: true, createdAt: true, staffId: true },
+          select: TASK_NOTE_SELECT,
         },
       },
     });
@@ -1261,6 +1271,7 @@ export class ServiceRequestService {
         body,
         voiceUrl: voiceUrl ? this.s3.publicUrlFor(voiceUrl) : undefined,
       },
+      select: TASK_NOTE_SELECT,
     });
   }
 

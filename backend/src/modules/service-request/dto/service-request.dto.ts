@@ -1,6 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { ServiceRequestStatus } from '@prisma/client';
+import { Transform } from 'class-transformer';
 import {
+  IsNotEmpty,
   IsString,
   IsOptional,
   IsEnum,
@@ -234,8 +236,12 @@ export class ConfirmServicePhotoDto {
 }
 
 export class AddServiceTaskNoteDto {
-  @ApiProperty()
+  /** What happened on the job, in the staff member's words. */
+  @ApiProperty({ maxLength: 1000 })
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()
+  @IsNotEmpty()
+  @MaxLength(1000)
   body: string;
 
   @ApiPropertyOptional({ description: 'S3 object key after voice-upload-url flow' })
