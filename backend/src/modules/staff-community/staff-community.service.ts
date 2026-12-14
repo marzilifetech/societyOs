@@ -1,5 +1,11 @@
-import { Injectable, ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 
+import { SendKudosDto } from './dto/staff-community.dto';
 import { COLLEAGUE_SELECT } from '../../common/prisma-selects';
 import { RealtimeGateway } from '../../common/realtime/realtime.gateway';
 import { S3Service } from '../../common/storage/s3.service';
@@ -150,8 +156,30 @@ export class StaffCommunityService {
     }));
   }
 
-  async sendKudos(userId: string, societyId: string, dto: { staffId: string; message: string }) {
+  /**
+   * Kudos for a colleague. The colleague must be staff of the same society:
+   * the id was written as given, so another society's staff member could be
+   * put on this board, their name shown to every colleague here. Kudos to
+   * yourself is refused.
+   */
+  async sendKudos(userId: string, societyId: string, dto: SendKudosDto) {
     const fromStaffId = await this.resolveStaffId(userId);
+    if (dto.staffId === fromStaffId) {
+      throw new BadRequestException({
+        code: 'KUDOS_TO_SELF',
+        message: 'Kudos are for a colleague. Pick someone else.',
+      });
+    }
+    const colleague = await this.prisma.staffMember.findFirst({
+      where: { id: dto.staffId, societyId },
+      select: { id: true },
+    });
+    if (!colleague) {
+      throw new NotFoundException({
+        code: 'STAFF_NOT_FOUND',
+        message: 'That colleague is not on the staff of this society.',
+      });
+    }
     return this.prisma.recognition.create({
       data: {
         societyId,

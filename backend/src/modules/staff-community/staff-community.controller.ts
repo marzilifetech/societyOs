@@ -2,6 +2,7 @@ import { Controller, Get, Post, Body, Param, Query, UseGuards } from '@nestjs/co
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
 
+import { SendKudosDto } from './dto/staff-community.dto';
 import { StaffCommunityService } from './staff-community.service';
 import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
@@ -65,7 +66,7 @@ export class StaffCommunityController {
   sendKudos(
     @CurrentUser() user: JwtPayload,
     @SocietyId() societyId: string,
-    @Body() dto: { staffId: string; message: string },
+    @Body() dto: SendKudosDto,
   ) {
     return this.community.sendKudos(user.sub, societyId, dto);
   }
