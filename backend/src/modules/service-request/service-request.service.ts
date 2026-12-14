@@ -947,14 +947,90 @@ export class ServiceRequestService {
       });
     }
 
-    return this.prisma.serviceRequest.update({
+    const ratedAt = new Date();
+    // Only the first rating becomes a review. Claimed with a conditional
+    // write, so two taps at once cannot both see "not yet rated".
+    const firstRating =
+      !req.ratedAt &&
+      (
+        await this.prisma.serviceRequest.updateMany({
+          where: { id, ratedAt: null },
+          data: { ratedAt },
+        })
+      ).count === 1;
+
+    const updated = await this.prisma.serviceRequest.update({
       where: { id },
       data: {
         rating: dto.rating,
         ratingNote: dto.note,
-        ratedAt: new Date(),
+        ratedAt,
       },
     });
+
+    if (firstRating) await this.reviewAssignedStaff(req, resident, societyId, dto);
+    return updated;
+  }
+
+  /**
+   * A resident's rating is a review of the staff who did the work (BRD 4.3).
+   * The staff app's Reviews screen, its performance score and the admin
+   * leaderboard read StaffReview, which nothing wrote before. Staff of another
+   * society are never reviewed or told, whatever assignedToIds says. A failure
+   * is logged, not thrown: the resident's rating is already saved.
+   */
+  private async reviewAssignedStaff(
+    req: { id: string; category: string; assignedToIds?: string[] },
+    resident: {
+      id: string;
+      user?: { name?: string | null } | null;
+      flat?: { block?: string | null; number?: string | null } | null;
+    },
+    societyId: string,
+    dto: RateServiceRequestDto,
+  ): Promise<void> {
+    const ids = req.assignedToIds ?? [];
+    if (!ids.length) return;
+    try {
+      const staff = await this.prisma.staffMember.findMany({
+        where: { id: { in: ids }, societyId },
+        select: { id: true, userId: true },
+      });
+      if (!staff.length) return;
+      const comment = dto.note?.trim() || null;
+      await this.prisma.staffReview.createMany({
+        data: staff.map((s) => ({
+          staffId: s.id,
+          residentId: resident.id,
+          rating: dto.rating,
+          comment,
+        })),
+      });
+
+      const who = resident.user?.name?.trim() || 'A resident';
+      const flat = [resident.flat?.block, resident.flat?.number].filter(Boolean).join('-');
+      const what = flat ? `${req.category}, ${flat}` : req.category;
+      for (const s of staff) {
+        if (!s.userId) continue;
+        void this.push
+          .send(
+            s.userId,
+            {
+              title: `${who} rated your work ${dto.rating} out of 5`,
+              body: comment ? `“${comment}” · ${what}` : `${what} · Open Reviews to see it`,
+              category: 'staff_tasks',
+              collapseKey: `review:${req.id}`,
+            },
+            // 'review' is the type the staff app opens its Reviews screen for.
+            { type: 'review', entityId: req.id, serviceRequestId: req.id },
+          )
+          .catch((e) =>
+            this.logger.warn(`review push failed request=${req.id}: ${e?.message ?? e}`),
+          );
+      }
+    } catch (e) {
+      this.logger.error(`staff reviews not written for request=${req.id}: ${(e as Error).message}`);
+    }
   }
 
   async confirmCompletion(id: string, userId: string, societyId: string) {
