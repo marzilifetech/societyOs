@@ -10,6 +10,8 @@ import {
   IsIn,
 } from 'class-validator';
 
+import { GATE_ENTRY_KINDS, type GateEntryKind } from '../gate-entry-kind';
+
 export class CreateVisitorDto {
   // Trimmed first, so a name of only spaces is refused too: a blank name made
   // a nameless gate pass.
@@ -146,4 +148,14 @@ export class CreateAtGateVisitorDto {
   @IsString()
   @IsOptional()
   deliveryPartner?: string;
+
+  /**
+   * A cab, a service visit or daily help. Stored as a GUEST whose purpose
+   * leads with the kind, so `purpose` carries the company, trade or role
+   * ("Uber" → "Cab · Uber"). Refused together with type=DELIVERY.
+   */
+  @ApiPropertyOptional({ enum: GATE_ENTRY_KINDS })
+  @IsOptional()
+  @IsIn(GATE_ENTRY_KINDS)
+  entryKind?: GateEntryKind;
 }

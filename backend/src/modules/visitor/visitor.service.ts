@@ -11,6 +11,7 @@ import { Prisma, UserStatus, VisitorStatus, VisitorType } from '@prisma/client';
 import { randomBytes } from 'crypto';
 
 import { CreateAtGateVisitorDto, CreateVisitorDto, CheckInVisitorDto } from './dto/visitor.dto';
+import { entryKindPurpose, entryKindTitle } from './gate-entry-kind';
 import { VisitorGateway } from './visitor.gateway';
 import { PushService, type PushNotification } from '../../common/notification/push.service';
 import { RESIDENT_BRIEF } from '../../common/prisma-selects';
@@ -170,8 +171,13 @@ export class VisitorService {
    * The decide() endpoint is idempotent — duplicate taps and multi-device fan-
    * out collapse safely. Best-effort: never blocks visitor creation.
    */
-  private notifyResidentPendingApproval(visitor: PendingApprovalVisitor, societyId: string): void {
-    void this.sendPendingApproval(visitor, societyId).catch(() => {
+  private notifyResidentPendingApproval(
+    visitor: PendingApprovalVisitor,
+    societyId: string,
+    /** "Cab (Uber) at the gate" for a cab, service or daily-help walk-in. */
+    kindTitle?: string,
+  ): void {
+    void this.sendPendingApproval(visitor, societyId, kindTitle).catch(() => {
       /* best-effort; the gate flow must not depend on push delivery */
     });
   }
@@ -179,6 +185,7 @@ export class VisitorService {
   private async sendPendingApproval(
     visitor: PendingApprovalVisitor,
     societyId: string,
+    kindTitle?: string,
   ): Promise<void> {
     if (!visitor.resident) return;
     const userIds = await this.householdUserIds(visitor.resident);
@@ -192,12 +199,17 @@ export class VisitorService {
     const partner = deliveryPartnerLabel(visitor.deliveryPartner);
     const purpose = visitor.purpose?.trim();
 
-    const title = isDelivery ? `${partner ?? 'Delivery'} at the gate` : 'Visitor at the gate';
-    const body = isDelivery
-      ? `${visitor.name} is at the gate with a delivery. What should we do?`
-      : purpose
-        ? `${visitor.name} (${purpose}) is at the gate. Approve entry?`
-        : `${visitor.name} is at the gate. Approve entry?`;
+    const title = isDelivery
+      ? `${partner ?? 'Delivery'} at the gate`
+      : (kindTitle ?? 'Visitor at the gate');
+    let body = `${visitor.name} is at the gate. Approve entry?`;
+    if (isDelivery) {
+      body = `${visitor.name} is at the gate with a delivery. What should we do?`;
+    } else if (purpose && !kindTitle) {
+      // A kind's title already says what the visit is; repeating the stored
+      // purpose ("Cab · Uber") in the body would say it twice.
+      body = `${visitor.name} (${purpose}) is at the gate. Approve entry?`;
+    }
 
     const actions = isDelivery
       ? [
@@ -449,6 +461,13 @@ export class VisitorService {
    * Check-in is blocked until that decision lands.
    */
   async createAtGate(guardUserId: string, societyId: string, dto: CreateAtGateVisitorDto) {
+    if (dto.entryKind && dto.type === 'DELIVERY') {
+      throw new BadRequestException({
+        code: 'ENTRY_KIND_WITH_DELIVERY',
+        message: 'A delivery cannot also be a cab, service or daily help entry.',
+      });
+    }
+
     const resident = await this.prisma.resident.findFirst({
       where: { id: dto.residentId, flat: { societyId } },
       include: { flat: true, user: true },
@@ -491,7 +510,7 @@ export class VisitorService {
         residentId: resident.id,
         name: dto.name,
         phone: dto.phone,
-        purpose: dto.purpose,
+        purpose: dto.entryKind ? entryKindPurpose(dto.entryKind, dto.purpose) : dto.purpose,
         vehicleNo: dto.vehicleNo,
         photoUrl: dto.photoUrl,
         type,
@@ -506,7 +525,11 @@ export class VisitorService {
       include: { resident: RESIDENT_BRIEF },
     });
 
-    this.notifyResidentPendingApproval(created, societyId);
+    this.notifyResidentPendingApproval(
+      created,
+      societyId,
+      dto.entryKind ? entryKindTitle(dto.entryKind, dto.purpose) : undefined,
+    );
 
     return created;
   }
