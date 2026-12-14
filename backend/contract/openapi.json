@@ -501,6 +501,14 @@
           "deliveryPartner": {
             "type": "string"
           },
+          "entryKind": {
+            "enum": [
+              "CAB",
+              "SERVICE",
+              "DAILY_HELP"
+            ],
+            "type": "string"
+          },
           "name": {
             "type": "string"
           },
