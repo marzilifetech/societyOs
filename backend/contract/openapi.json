@@ -312,6 +312,15 @@
         },
         "type": "object"
       },
+      "CompleteRoundDto": {
+        "properties": {
+          "notes": {
+            "maxLength": 1000,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "CompleteServiceRequestDto": {
         "properties": {
           "notes": {
@@ -2545,6 +2554,24 @@
         "required": [
           "status"
         ],
+        "type": "object"
+      },
+      "UpdateIncidentDto": {
+        "properties": {
+          "resolution": {
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "OPEN",
+              "INVESTIGATING",
+              "RESOLVED",
+              "CLOSED"
+            ],
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "UpdateLeaveStatusDto": {
@@ -14358,6 +14385,16 @@
       "post": {
         "operationId": "SecurityController_reportIncident_v1",
         "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportIncidentDto"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "201": {
             "description": ""
@@ -14381,6 +14418,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateIncidentDto"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": ""
@@ -14441,6 +14488,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteRoundDto"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": ""
