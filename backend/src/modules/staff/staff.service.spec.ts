@@ -153,12 +153,31 @@ describe('StaffService', () => {
       });
       mockVisitorService.listForSociety.mockResolvedValue([{ id: 'v1' }]);
 
-      const rows = await service.getVisitorsForGate('user-1', 'soc-1', 'PENDING');
+      const rows = await service.getVisitorsForGate('user-1', 'soc-1', {
+        approvalStatus: 'PENDING',
+      });
 
       expect(rows).toHaveLength(1);
       expect(mockVisitorService.listForSociety).toHaveBeenCalledWith('soc-1', {
         approvalStatus: 'PENDING',
         date: 'today',
+      });
+    });
+
+    it('getVisitorsForGate passes the gate-log view to the visitor service', async () => {
+      mockPrisma.staffMember.findUnique.mockResolvedValue({
+        id: 's1',
+        categories: ['SECURITY'],
+        department: 'SECURITY',
+      });
+      mockVisitorService.listForSociety.mockResolvedValue([]);
+
+      await service.getVisitorsForGate('user-1', 'soc-1', { view: 'inside' });
+
+      expect(mockVisitorService.listForSociety).toHaveBeenCalledWith('soc-1', {
+        approvalStatus: undefined,
+        date: 'today',
+        view: 'inside',
       });
     });
 

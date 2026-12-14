@@ -7,13 +7,14 @@ import {
   ConflictException,
   Logger,
 } from '@nestjs/common';
-import { UserStatus, VisitorStatus, VisitorType } from '@prisma/client';
+import { Prisma, UserStatus, VisitorStatus, VisitorType } from '@prisma/client';
 import { randomBytes } from 'crypto';
 
 import { CreateAtGateVisitorDto, CreateVisitorDto, CheckInVisitorDto } from './dto/visitor.dto';
 import { VisitorGateway } from './visitor.gateway';
 import { PushService, type PushNotification } from '../../common/notification/push.service';
 import { RESIDENT_BRIEF } from '../../common/prisma-selects';
+import { istDayBounds } from '../../common/utils/ist-time.util';
 import { requireResidentByUserId } from '../../common/utils/resident-context';
 import { PrismaService } from '../../prisma/prisma.service';
 
@@ -708,18 +709,51 @@ export class VisitorService {
     });
   }
 
-  async listForSociety(societyId: string, opts?: { approvalStatus?: string; date?: string }) {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+  /**
+   * The society's visitors for the gate. `view` picks the guard's gate log
+   * tab; without it, `date: 'today'` keeps the list installed builds read.
+   *
+   *   inside   — checked in and not out, whenever they came (yesterday too)
+   *   today    — arrived since IST midnight
+   *   expected — EXPECTED passes whose window covers today and has not ended
+   *
+   * "Today" is the IST day: the server clock is UTC, and its midnight
+   * (05:30 IST) dropped every visitor between midnight and 05:30.
+   */
+  async listForSociety(
+    societyId: string,
+    opts?: { approvalStatus?: string; date?: string; view?: 'inside' | 'today' | 'expected' },
+    now: Date = new Date(),
+  ) {
+    const istToday = istDayBounds(
+      new Date(now.getTime() + IST_OFFSET_MS).toISOString().slice(0, 10),
+    ) as { gte: Date; lt: Date };
+
+    let viewWhere: Prisma.VisitorWhereInput = {};
+    let orderBy: Prisma.VisitorOrderByWithRelationInput = { createdAt: 'desc' };
+    if (opts?.view === 'inside') {
+      viewWhere = { status: VisitorStatus.CHECKED_IN, exitAt: null };
+      orderBy = { entryAt: 'desc' };
+    } else if (opts?.view === 'expected') {
+      viewWhere = {
+        status: VisitorStatus.EXPECTED,
+        AND: [
+          { OR: [{ validFrom: null }, { validFrom: { lt: istToday.lt } }] },
+          { OR: [{ validUntil: null }, { validUntil: { gte: now } }] },
+        ],
+      };
+    } else if (opts?.view === 'today' || opts?.date === 'today') {
+      viewWhere = { createdAt: istToday };
+    }
 
     const visitors = await this.prisma.visitor.findMany({
       where: {
         resident: { flat: { societyId } },
         ...(opts?.approvalStatus ? { approvalStatus: opts.approvalStatus } : {}),
-        ...(opts?.date === 'today' ? { createdAt: { gte: today } } : {}),
+        ...viewWhere,
       },
       include: { resident: RESIDENT_BRIEF },
-      orderBy: { createdAt: 'desc' },
+      orderBy,
       take: 100,
     });
 
@@ -727,6 +761,7 @@ export class VisitorService {
       id: v.id,
       name: v.name,
       phone: v.phone,
+      type: v.type,
       purpose: v.purpose,
       vehicleNumber: v.vehicleNo,
       status: v.status === 'EXPECTED' ? 'PENDING' : v.status,

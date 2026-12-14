@@ -13,6 +13,7 @@ import {
   MaxLength,
   IsBoolean,
   IsObject,
+  IsIn,
 } from 'class-validator';
 
 export enum LeaveType {
@@ -287,4 +288,25 @@ export class LeaderboardQueryDto {
   @IsOptional()
   @IsEnum(LeaderboardPeriod)
   period?: LeaderboardPeriod;
+}
+
+/** The guard's gate log views (GET /staff/visitors?view=). */
+export const GATE_VISITOR_VIEWS = ['inside', 'today', 'expected'] as const;
+export type GateVisitorView = (typeof GATE_VISITOR_VIEWS)[number];
+
+export class GateVisitorsQueryDto {
+  @ApiPropertyOptional({
+    enum: GATE_VISITOR_VIEWS,
+    description:
+      'inside = checked in, not out (any day); today = arrived since IST midnight; expected = passes valid today, not yet used',
+  })
+  @IsOptional()
+  @IsIn(GATE_VISITOR_VIEWS)
+  view?: GateVisitorView;
+
+  @ApiPropertyOptional({ description: 'Filter by approval status, e.g. PENDING' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  approvalStatus?: string;
 }

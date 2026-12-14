@@ -17,6 +17,7 @@ import {
   EmergencyContactDto,
   DocumentUploadDto,
   LeaderboardQueryDto,
+  GateVisitorsQueryDto,
 } from './dto/staff.dto';
 import { StaffService } from './staff.service';
 import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
@@ -307,9 +308,9 @@ export class StaffController {
   getVisitorsForGate(
     @CurrentUser() user: JwtPayload,
     @SocietyId() societyId: string,
-    @Query('approvalStatus') approvalStatus?: string,
+    @Query() query: GateVisitorsQueryDto,
   ) {
-    return this.staffService.getVisitorsForGate(user.sub, societyId, approvalStatus);
+    return this.staffService.getVisitorsForGate(user.sub, societyId, query);
   }
 
   @Patch('visitors/:id/approve')

@@ -8,6 +8,7 @@ import {
 import type { StaffMember } from '@prisma/client';
 
 import { istDateOf, isEarlyCheckOut, isLateCheckIn, resolveShift } from './attendance-time';
+import type { GateVisitorView } from './dto/staff.dto';
 import { RESIDENT_BRIEF } from '../../common/prisma-selects';
 import { RealtimeGateway } from '../../common/realtime/realtime.gateway';
 import { S3Service } from '../../common/storage/s3.service';
@@ -923,11 +924,16 @@ export class StaffService {
     return staff;
   }
 
-  async getVisitorsForGate(userId: string, societyId: string, approvalStatus?: string) {
+  async getVisitorsForGate(
+    userId: string,
+    societyId: string,
+    query: { approvalStatus?: string; view?: GateVisitorView } = {},
+  ) {
     await this.requireSecurityStaff(userId);
     return this.visitorService.listForSociety(societyId, {
-      approvalStatus,
+      approvalStatus: query.approvalStatus,
       date: 'today',
+      ...(query.view ? { view: query.view } : {}),
     });
   }
 
