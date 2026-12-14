@@ -1,227 +1,262 @@
-// Local security round timer; server status from GET /staff/rounds (checklist when enabled).
-
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { View, TouchableOpacity, ScrollView, Alert } from 'react-native';
+import { useEffect, useState } from 'react';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Text } from '@marzi/ui-native';
+import { radiusRoles } from '@marzi/tokens/native';
+import {
+  Banner,
+  Button,
+  Card,
+  EmptyState,
+  Skeleton,
+  Text,
+  TextField,
+  useDesignSystem,
+  useToast,
+} from '@marzi/ui-native';
+
+import { unwrapApiEnvelope } from '@societyos/api-client';
 
 import { ErrorCard } from '../../src/components/ErrorCard';
-import { AppHeader, Card, EmptyState } from '../../src/components/ui';
+import { AppHeader } from '../../src/components/ui/AppHeader';
 import { api } from '../../src/lib/api';
+import { roundClock, roundStartLabel, tookWords } from '../../src/lib/round-clock';
+import { getUnwrapped } from '../../src/lib/unwrapped-get';
 
-type StaffRoundsResponse = { items: unknown[]; message?: string };
-
-interface RoundEntry {
+/** A patrol round as GET /staff/rounds returns it. */
+interface Round {
   id: string;
-  startedAt: Date;
-  completedAt: Date;
-  durationSec: number;
+  status: 'IN_PROGRESS' | 'COMPLETED' | 'ABANDONED';
+  startedAt: string;
+  completedAt: string | null;
+  durationMin: number | null;
+  notes: string | null;
 }
 
-function formatTime(date: Date) {
-  return date.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
-}
+const ROUNDS_KEY = ['staff-rounds'] as const;
+const MAX_NOTES = 1000;
 
-function formatDuration(sec: number) {
-  const m = Math.floor(sec / 60);
-  const s = sec % 60;
-  return `${m}m ${s}s`;
-}
+const errorText = (err: unknown, fallback: string) =>
+  err instanceof Error && err.message ? err.message : fallback;
 
-function formatDate(date: Date) {
-  return date.toLocaleDateString('en-IN', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
-}
+const statusOf = (err: unknown) => (err as { status?: number } | null)?.status;
 
+/**
+ * Patrol rounds (BRD §3.1.2): start one when you begin walking, close it
+ * with what you found. Saved on the server as it happens, so the clock
+ * survives the app closing and the office sees every round.
+ */
 export default function RoundsScreen() {
-  const [rounds, setRounds] = useState<RoundEntry[]>([]);
-  const [activeStart, setActiveStart] = useState<Date | null>(null);
-  const [elapsed, setElapsed] = useState(0);
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const ds = useDesignSystem();
+  const toast = useToast();
+  const qc = useQueryClient();
+  const [notes, setNotes] = useState('');
 
   const {
-    data: roundsMeta,
-    isError: roundsError,
-    refetch: refetchRounds,
+    data: rounds = [],
+    isLoading,
+    isError,
+    isRefetching,
+    refetch,
   } = useQuery({
-    queryKey: ['staff-rounds'],
-    queryFn: () => api.get<StaffRoundsResponse>('/staff/rounds'),
+    queryKey: ROUNDS_KEY,
+    queryFn: async () => (await getUnwrapped<{ items?: Round[] }>('/staff/rounds'))?.items ?? [],
   });
 
-  const today = new Date();
+  const open = rounds.find((r) => r.status === 'IN_PROGRESS') ?? null;
+  const history = rounds.filter((r) => r.status === 'COMPLETED');
 
-  // Detect shift from time-of-day
-  const shiftLabel = (() => {
-    const h = today.getHours();
-    if (h < 8) return 'Night Shift';
-    if (h < 16) return 'Morning Shift';
-    return 'Evening Shift';
-  })();
-
+  // The running clock: ticks once a second while a round is open.
+  const [now, setNow] = useState(() => new Date());
   useEffect(() => {
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-    };
-  }, []);
+    if (!open) return undefined;
+    setNow(new Date());
+    const timer = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, [open]);
 
-  function handleStartRound() {
-    if (activeStart) return;
-    const start = new Date();
-    setActiveStart(start);
-    setElapsed(0);
-    timerRef.current = setInterval(() => {
-      setElapsed((prev) => prev + 1);
-    }, 1000);
+  const start = useMutation({
+    mutationFn: async () =>
+      unwrapApiEnvelope<Round>(await api.post<object>('/security/rounds/start', {})),
+    onSuccess: (round) => {
+      qc.setQueryData<Round[]>(ROUNDS_KEY, (prev = []) => [round, ...prev]);
+    },
+    onError: (err) => {
+      if (statusOf(err) === 409) {
+        // Started on another phone, or a tap the server already took.
+        toast.show({ message: 'You already have a round in progress', tone: 'warning' });
+        void refetch();
+        return;
+      }
+      toast.show({
+        message: `Could not start the round. ${errorText(err, 'Please try again.')}`,
+        tone: 'danger',
+      });
+    },
+  });
+
+  const complete = useMutation({
+    mutationFn: async (round: Round) => {
+      const text = notes.trim();
+      const raw = await api.patch<object>(
+        `/security/rounds/${encodeURIComponent(round.id)}/complete`,
+        text ? { notes: text } : {},
+      );
+      return { ...round, ...unwrapApiEnvelope<Partial<Round>>(raw) };
+    },
+    onSuccess: (done) => {
+      qc.setQueryData<Round[]>(ROUNDS_KEY, (prev = []) =>
+        prev.map((r) => (r.id === done.id ? done : r)),
+      );
+      setNotes('');
+      toast.show({ message: 'Round completed', tone: 'success' });
+    },
+  });
+
+  let current;
+  if (open) {
+    current = (
+      <Card testID="round-in-progress">
+        <View style={styles.gap}>
+          <Text variant="label" tone="primary">
+            Round in progress
+          </Text>
+          <Text
+            variant="display"
+            accessibilityRole="timer"
+            style={[styles.clock, { color: ds.colors.foreground }]}
+          >
+            {roundClock(open.startedAt, now)}
+          </Text>
+          <Text variant="caption" tone="muted">
+            Started {roundStartLabel(open.startedAt)}
+          </Text>
+          <TextField
+            label="Notes (optional)"
+            value={notes}
+            onChangeText={setNotes}
+            placeholder="Anything you found: an open gate, a light out"
+            multiline
+            lines={3}
+            maxLength={MAX_NOTES}
+          />
+          {complete.isError ? (
+            <Banner
+              tone="danger"
+              title="Round not completed"
+              body={errorText(complete.error, 'Please try again.')}
+            />
+          ) : null}
+          <Button
+            size="lg"
+            fullWidth
+            icon="checkmark-circle-outline"
+            loading={complete.isPending}
+            disabled={complete.isPending}
+            onPress={() => complete.mutate(open)}
+          >
+            Complete round
+          </Button>
+        </View>
+      </Card>
+    );
+  } else {
+    current = (
+      <Card>
+        <View style={styles.gap}>
+          <Text variant="headline">Ready for a round?</Text>
+          <Text variant="body" tone="muted">
+            Start when you begin walking. The clock keeps going if you close the app.
+          </Text>
+          <Button
+            size="lg"
+            fullWidth
+            icon="walk-outline"
+            loading={start.isPending}
+            disabled={start.isPending}
+            onPress={() => start.mutate()}
+          >
+            Start round
+          </Button>
+        </View>
+      </Card>
+    );
   }
 
-  function handleCompleteRound() {
-    if (!activeStart) return;
-    if (timerRef.current) {
-      clearInterval(timerRef.current);
-      timerRef.current = null;
-    }
-    const now = new Date();
-    const dur = Math.floor((now.getTime() - activeStart.getTime()) / 1000);
-    const entry: RoundEntry = {
-      id: String(Date.now()),
-      startedAt: activeStart,
-      completedAt: now,
-      durationSec: dur,
-    };
-    setRounds((prev) => [entry, ...prev]);
-    setActiveStart(null);
-    setElapsed(0);
+  let body;
+  if (isLoading) {
+    body = (
+      <View testID="rounds-loading" style={styles.gap}>
+        <Skeleton height={160} radius={radiusRoles.card} />
+        <Skeleton height={80} radius={radiusRoles.card} />
+        <Skeleton height={80} radius={radiusRoles.card} />
+      </View>
+    );
+  } else if (isError) {
+    body = <ErrorCard message="Could not load your rounds." onRetry={() => void refetch()} />;
+  } else {
+    body = (
+      <>
+        {current}
+        <Text variant="headline" accessibilityRole="header">
+          Last 30 days
+        </Text>
+        {history.length === 0 ? (
+          <Card padding="none">
+            <EmptyState
+              icon="walk-outline"
+              title="No rounds yet"
+              body="Rounds you complete appear here."
+            />
+          </Card>
+        ) : (
+          history.map((r) => {
+            const took = tookWords(r.durationMin);
+            return (
+              <Card key={r.id}>
+                <View style={styles.gapTight}>
+                  <Text variant="bodyStrong">{roundStartLabel(r.startedAt)}</Text>
+                  {took ? (
+                    <Text variant="body" tone="muted">
+                      {took}
+                    </Text>
+                  ) : null}
+                  {r.notes ? <Text variant="body">{r.notes}</Text> : null}
+                </View>
+              </Card>
+            );
+          })
+        )}
+      </>
+    );
   }
-
-  function handleCancelRound() {
-    Alert.alert('Cancel Round?', 'This round will not be logged.', [
-      { text: 'Keep Going', style: 'cancel' },
-      {
-        text: 'Cancel Round',
-        style: 'destructive',
-        onPress: () => {
-          if (timerRef.current) {
-            clearInterval(timerRef.current);
-            timerRef.current = null;
-          }
-          setActiveStart(null);
-          setElapsed(0);
-        },
-      },
-    ]);
-  }
-
-  const isActive = !!activeStart;
 
   return (
-    <SafeAreaView className="flex-1 bg-gray-50" edges={['top']}>
+    <SafeAreaView
+      testID="staff-rounds"
+      edges={['top']}
+      style={[styles.fill, { backgroundColor: ds.colors.background }]}
+    >
       <Stack.Screen options={{ headerShown: false }} />
-
-      <AppHeader title="Security Rounds" />
-
+      <AppHeader title="Patrol rounds" subtitle="Walk the premises, log each round" />
       <ScrollView
-        className="flex-1"
-        contentContainerClassName="p-5 gap-4"
-        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[styles.gap, { padding: ds.sizes.screenPadding }]}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={
+          <RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} />
+        }
       >
-        {roundsError ? (
-          <ErrorCard
-            message="Round details couldn't be loaded. You can still log rounds below."
-            onRetry={() => refetchRounds()}
-          />
-        ) : roundsMeta?.message ? (
-          <View className="bg-amber-50 border border-amber-200 rounded-2xl p-4">
-            <Text className="text-amber-900 text-sm">{roundsMeta.message}</Text>
-          </View>
-        ) : null}
-
-        {/* Date & Shift Info */}
-        <View className="bg-white rounded-2xl p-4 shadow-sm">
-          <Text className="text-xs text-gray-400 uppercase font-semibold tracking-wide">Today</Text>
-          <Text className="text-base font-semibold text-gray-900 mt-1">{formatDate(today)}</Text>
-          <View className="mt-2 self-start bg-blue-100 rounded-full px-3 py-1">
-            <Text className="text-xs font-semibold text-blue-700">{shiftLabel}</Text>
-          </View>
-        </View>
-
-        {/* Active Round / Timer Card */}
-        {isActive ? (
-          <View className="bg-white rounded-2xl p-5 shadow-sm items-center">
-            <Text className="text-xs text-gray-400 uppercase font-semibold tracking-wide mb-2">
-              Round in Progress
-            </Text>
-            <Text className="text-5xl font-bold text-primary-500 tracking-tight">
-              {formatDuration(elapsed)}
-            </Text>
-            <Text className="text-xs text-gray-400 mt-1">
-              Started at {formatTime(activeStart!)}
-            </Text>
-            <View className="flex-row gap-3 mt-5 w-full">
-              <TouchableOpacity
-                onPress={handleCompleteRound}
-                className="flex-1 bg-green-500 rounded-xl py-3 items-center"
-              >
-                <Text className="text-white font-bold text-sm">Complete Round</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                onPress={handleCancelRound}
-                className="bg-gray-100 rounded-xl py-3 px-4 items-center"
-              >
-                <Text className="text-gray-600 font-semibold text-sm">Cancel</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        ) : (
-          <TouchableOpacity
-            onPress={handleStartRound}
-            className="bg-green-500 rounded-2xl py-5 items-center shadow-sm"
-          >
-            <Text className="text-white font-bold text-base">Start Round</Text>
-          </TouchableOpacity>
-        )}
-
-        {/* Completed Rounds Today */}
-        <View>
-          <Text className="text-sm font-semibold text-gray-700 mb-2">
-            Completed Today ({rounds.length})
-          </Text>
-          {rounds.length === 0 ? (
-            <Card padding="none">
-              <EmptyState icon="walk-outline" title="No rounds logged yet" />
-            </Card>
-          ) : (
-            <View className="gap-3">
-              {rounds.map((r, i) => (
-                <View
-                  key={r.id}
-                  className="bg-white rounded-2xl p-4 shadow-sm flex-row items-center justify-between"
-                >
-                  <View>
-                    <Text className="text-sm font-semibold text-gray-900">
-                      Round {rounds.length - i}
-                    </Text>
-                    <Text className="text-xs text-gray-400 mt-0.5">
-                      {formatTime(r.startedAt)} – {formatTime(r.completedAt)}
-                    </Text>
-                  </View>
-                  <View className="bg-green-100 rounded-full px-3 py-1">
-                    <Text className="text-xs font-semibold text-green-700">
-                      {formatDuration(r.durationSec)}
-                    </Text>
-                  </View>
-                </View>
-              ))}
-            </View>
-          )}
-        </View>
+        {body}
       </ScrollView>
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  gap: { gap: 12 },
+  gapTight: { gap: 4 },
+  clock: { fontVariant: ['tabular-nums'] },
+});
