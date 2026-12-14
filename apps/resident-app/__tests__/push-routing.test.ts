@@ -112,6 +112,16 @@ describe('hrefForNotification', () => {
     ],
     ['amenity cancelled', { type: 'AMENITY_BOOKING_CANCELLED' }, '/amenities/bookings'],
     ['housekeeping', { type: 'HOUSEKEEPING_SCHEDULED', entityId: 'h1' }, '/housekeeping'],
+    [
+      'daily help let in at the gate opens that helper',
+      { type: 'DOMESTIC_HELP_ARRIVED', entityId: 'dh1' },
+      '/domestic-help/dh1',
+    ],
+    [
+      'daily help let in, without the helper id, opens the list',
+      { type: 'DOMESTIC_HELP_ARRIVED' },
+      '/domestic-help',
+    ],
     // The app shows Marzi's events only: a society event push (one already on
     // a phone, or an inbox row) opens Marzi events, not a screen that is gone.
     ['event created', { type: 'EVENT_CREATED', entityId: 'e1' }, '/(tabs)/marzi'],

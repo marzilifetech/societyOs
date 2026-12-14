@@ -640,6 +640,9 @@ function hrefForType(
       return '/medical/sos';
     case 'SOS_RESOLVED':
       return '/medical/sos-history';
+    // The guard let a helper in at the gate (staff app → Daily help).
+    case 'DOMESTIC_HELP_ARRIVED':
+      return id ? `/domestic-help/${id}` : '/domestic-help';
     default:
       return undefined;
   }
