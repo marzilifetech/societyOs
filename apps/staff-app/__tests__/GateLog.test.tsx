@@ -115,6 +115,20 @@ describe('states', () => {
   });
 });
 
+it('a cab, service or daily-help entry shows its kind, not "Guest"', async () => {
+  mockList.mockResolvedValue([
+    { ...RAVI, id: 'c1', name: 'Cab driver', purpose: 'Cab · Uber' },
+    { ...RAVI, id: 's1', name: 'Plumber', purpose: 'Service' },
+    { ...RAVI, id: 'd1', name: 'Lakshmi', purpose: 'Daily help · Cook' },
+  ]);
+  renderLog();
+  await screen.findByText('Cab driver');
+  expect(screen.getByText('Cab')).toBeTruthy();
+  expect(screen.getByText('Service')).toBeTruthy();
+  expect(screen.getByText('Daily help')).toBeTruthy();
+  expect(screen.queryByText('Guest')).toBeNull();
+});
+
 describe('tabs', () => {
   it('opens on Inside now and switching tabs requests the right view', async () => {
     renderLog();

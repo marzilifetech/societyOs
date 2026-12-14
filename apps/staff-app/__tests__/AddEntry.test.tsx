@@ -137,13 +137,16 @@ it('finds a flat by the resident’s name and logs the entry', async () => {
     photoUrl: 'https://cdn.example/entry.jpg',
   });
   expect(router.replace).toHaveBeenCalledWith('/entry/awaiting/v9');
+  // A guest is still a plain guest: no kind, no vehicle.
+  expect(mockPost.mock.calls[0][1].entryKind).toBeUndefined();
+  expect(mockPost.mock.calls[0][1].vehicleNo).toBeUndefined();
 });
 
 it('sends a courier not on the list as "Other"', async () => {
   renderForm();
   await pickFlat('204', 'Flat B-204, Asha Rao');
   fireEvent.changeText(screen.getByLabelText('Visitor name'), 'Delivery person');
-  fireEvent.press(screen.getByRole('tab', { name: 'Delivery' }));
+  fireEvent.press(screen.getByRole('radio', { name: 'Delivery' }));
   fireEvent.press(screen.getByRole('button', { name: 'Pick a delivery partner' }));
   const sheet = await screen.findByTestId('partner-sheet');
   fireEvent.press(within(sheet).getByRole('radio', { name: 'Other' }));
@@ -192,4 +195,79 @@ it('draws from the dark palette at night', () => {
   renderForm();
   const bg = StyleSheet.flatten(screen.getByTestId('staff-add-entry').props.style).backgroundColor;
   expect(bg).toBe(palettes.dark.background);
+});
+
+describe('cab, service and daily help', () => {
+  async function startEntry(kind: string) {
+    renderForm();
+    await pickFlat('sharma', 'Flat A-302, Rohit Sharma');
+    fireEvent.changeText(screen.getByLabelText('Visitor name'), 'Ravi Verma');
+    fireEvent.press(screen.getByRole('radio', { name: kind }));
+    await takePhoto();
+  }
+  async function submit() {
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Submit entry' }));
+    });
+  }
+
+  it('offers all five kinds of visit', () => {
+    renderForm();
+    for (const kind of ['Guest', 'Delivery', 'Cab', 'Service', 'Daily help']) {
+      expect(screen.getByRole('radio', { name: kind })).toBeTruthy();
+    }
+  });
+
+  it('Cab asks for the vehicle number (and the company), and sends them', async () => {
+    await startEntry('Cab');
+    expect(screen.queryByLabelText('Purpose of visit (optional)')).toBeNull();
+    expect(screen.getByText('Still needed: vehicle number')).toBeTruthy();
+    fireEvent.changeText(screen.getByLabelText('Cab company (optional)'), ' Uber ');
+    fireEvent.changeText(screen.getByLabelText('Vehicle number'), 'ka 01 ab 1234');
+    await submit();
+    expect(mockPost).toHaveBeenCalledWith(
+      '/visitors/at-gate',
+      expect.objectContaining({
+        type: 'GUEST',
+        entryKind: 'CAB',
+        purpose: 'Uber',
+        vehicleNo: 'KA01AB1234',
+        deliveryPartner: undefined,
+      }),
+    );
+  });
+
+  it('Service asks what the service is, and sends it', async () => {
+    await startEntry('Service');
+    expect(screen.getByText('Still needed: what service')).toBeTruthy();
+    fireEvent.changeText(screen.getByLabelText('What service?'), 'Plumber');
+    await submit();
+    expect(mockPost).toHaveBeenCalledWith(
+      '/visitors/at-gate',
+      expect.objectContaining({ type: 'GUEST', entryKind: 'SERVICE', purpose: 'Plumber' }),
+    );
+  });
+
+  it('Daily help asks for their role, and sends it', async () => {
+    await startEntry('Daily help');
+    expect(screen.getByText('Still needed: their role')).toBeTruthy();
+    fireEvent.changeText(screen.getByLabelText('Their role'), 'Cook');
+    await submit();
+    expect(mockPost).toHaveBeenCalledWith(
+      '/visitors/at-gate',
+      expect.objectContaining({ type: 'GUEST', entryKind: 'DAILY_HELP', purpose: 'Cook' }),
+    );
+  });
+
+  it('a purpose typed before switching to a kind is not sent as the company or role', async () => {
+    renderForm();
+    await pickFlat('sharma', 'Flat A-302, Rohit Sharma');
+    fireEvent.changeText(screen.getByLabelText('Visitor name'), 'Ravi Verma');
+    fireEvent.changeText(screen.getByLabelText('Purpose of visit (optional)'), 'Party');
+    fireEvent.press(screen.getByRole('radio', { name: 'Cab' }));
+    fireEvent.changeText(screen.getByLabelText('Vehicle number'), 'KA01AB1234');
+    await takePhoto();
+    await submit();
+    expect(mockPost.mock.calls[0][1].purpose).toBeUndefined();
+  });
 });

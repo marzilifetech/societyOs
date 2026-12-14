@@ -70,7 +70,12 @@ const KIND: Record<string, string> = {
   DOMESTIC_HELP: 'Daily help',
 };
 
-function kindLabel(type: string | null | undefined): string {
+/** Kinds the server stores as a GUEST with the kind leading the purpose ("Cab · Uber"). */
+const PURPOSE_KINDS = ['Cab', 'Service', 'Daily help'];
+
+function kindLabel(type: string | null | undefined, purpose?: string | null): string {
+  const byPurpose = PURPOSE_KINDS.find((k) => purpose === k || purpose?.startsWith(`${k} · `));
+  if (byPurpose) return byPurpose;
   if (!type) return 'Visitor';
   const key = type.toUpperCase();
   return KIND[key] ?? key.charAt(0) + key.slice(1).toLowerCase().replace(/_/g, ' ');
@@ -192,7 +197,7 @@ export default function GateLogScreen() {
                 </Text>
               ) : null}
             </View>
-            <Badge tone="neutral">{kindLabel(v.type)}</Badge>
+            <Badge tone="neutral">{kindLabel(v.type, v.purpose)}</Badge>
           </View>
           {view === 'inside' ? (
             <View style={{ marginTop: ds.sizes.sectionGap }}>

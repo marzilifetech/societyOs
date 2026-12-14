@@ -21,8 +21,8 @@ import {
   Banner,
   BottomSheet,
   Button,
+  ChipGroup,
   Divider,
-  SegmentedControl,
   Skeleton,
   Tappable,
   Text,
@@ -39,6 +39,7 @@ import { api } from '../../src/lib/api';
 import { ensurePermission } from '../../src/lib/permissions';
 import { uploadViaMedia } from '../../src/lib/photo-upload';
 import { compressImage } from '../../src/lib/upload';
+import { isPlausiblePlate, normalisePlate } from '../../src/lib/vehicle-plate';
 
 type FlatRow = {
   flatId: string;
@@ -63,7 +64,20 @@ type VisitorLookup = {
   deliveryPartner: string | null;
 };
 
-type VisitorType = 'GUEST' | 'DELIVERY';
+/**
+ * What the guard picks. The server stores CAB, SERVICE and DAILY_HELP as a
+ * GUEST with the kind leading the purpose ("Cab · Uber"), so `purpose` carries
+ * each kind's own answer: the cab company, the service, the role.
+ */
+type VisitKind = 'GUEST' | 'DELIVERY' | 'CAB' | 'SERVICE' | 'DAILY_HELP';
+
+const KINDS: { value: VisitKind; label: string }[] = [
+  { value: 'GUEST', label: 'Guest' },
+  { value: 'DELIVERY', label: 'Delivery' },
+  { value: 'CAB', label: 'Cab' },
+  { value: 'SERVICE', label: 'Service' },
+  { value: 'DAILY_HELP', label: 'Daily help' },
+];
 
 const PARTNERS = [...DELIVERY_PARTNERS, 'Other'];
 const PHOTO_HEIGHT = 200;
@@ -74,7 +88,7 @@ const errorText = (err: unknown, fallback: string) =>
 /**
  * Staff "+ Add Entry" form.
  *
- * Primary path: flat picker → type toggle → photo → submit.
+ * Primary path: flat picker → kind of visit → photo → submit.
  * Fallback path: resident phone → auto-resolves flat.
  *
  * All form state lives in useState; nothing is persisted across navigations
@@ -97,7 +111,11 @@ export default function AddEntryScreen() {
   const [visitorName, setVisitorName] = useState('');
   const [visitorPhone, setVisitorPhone] = useState('');
   const [purpose, setPurpose] = useState('');
-  const [type, setType] = useState<VisitorType>('GUEST');
+  const [kind, setKind] = useState<VisitKind>('GUEST');
+  const [cabCompany, setCabCompany] = useState('');
+  const [vehicleNo, setVehicleNo] = useState('');
+  const [service, setService] = useState('');
+  const [role, setRole] = useState('');
   const [partner, setPartner] = useState<string>('');
   const [otherPartner, setOtherPartner] = useState('');
   const [photoUri, setPhotoUri] = useState<string | null>(null);
@@ -157,7 +175,7 @@ export default function AddEntryScreen() {
     },
     onSuccess: (data) => {
       if (!visitorName && data.name) setVisitorName(data.name);
-      if (data.type === 'DELIVERY' && type === 'GUEST') setType('DELIVERY');
+      if (data.type === 'DELIVERY' && kind === 'GUEST') setKind('DELIVERY');
       if (data.deliveryPartner && !partner) setPartner(data.deliveryPartner);
     },
   });
@@ -178,7 +196,21 @@ export default function AddEntryScreen() {
       if (!visitorName.trim()) throw new Error('Visitor name is required');
       if (!photoUploadedUrl) throw new Error('Take a photo before submitting');
       let finalPartner: string | undefined;
-      if (type === 'DELIVERY') {
+      let finalPurpose = purpose.trim() || undefined;
+      const plate = normalisePlate(vehicleNo);
+      if (kind === 'CAB') {
+        if (!isPlausiblePlate(plate)) throw new Error('Type the cab’s vehicle number');
+        finalPurpose = cabCompany.trim() || undefined;
+      }
+      if (kind === 'SERVICE') {
+        if (!service.trim()) throw new Error('Say what the service is');
+        finalPurpose = service.trim();
+      }
+      if (kind === 'DAILY_HELP') {
+        if (!role.trim()) throw new Error('Say what their role is');
+        finalPurpose = role.trim();
+      }
+      if (kind === 'DELIVERY') {
         if (!partner) throw new Error('Pick a delivery partner');
         if (partner === 'Other' && !otherPartner.trim()) throw new Error('Type the courier name');
         finalPartner = partner === 'Other' ? `Other: ${otherPartner.trim()}` : partner;
@@ -187,10 +219,12 @@ export default function AddEntryScreen() {
         residentId,
         name: visitorName.trim(),
         phone: visitorPhone.trim() || undefined,
-        purpose: purpose.trim() || undefined,
-        type,
+        purpose: finalPurpose,
+        type: kind === 'DELIVERY' ? 'DELIVERY' : 'GUEST',
         deliveryPartner: finalPartner,
         photoUrl: photoUploadedUrl,
+        entryKind: kind === 'CAB' || kind === 'SERVICE' || kind === 'DAILY_HELP' ? kind : undefined,
+        vehicleNo: kind === 'CAB' ? plate : undefined,
       });
       return unwrapApiEnvelope<{ id: string }>(raw);
     },
@@ -262,10 +296,15 @@ export default function AddEntryScreen() {
   const missing: string[] = [];
   if (!residentId) missing.push(selectedFlat ? 'a flat with a resident' : 'flat');
   if (!visitorName.trim()) missing.push('visitor name');
-  if (type === 'DELIVERY' && !partner) missing.push('delivery partner');
-  if (type === 'DELIVERY' && partner === 'Other' && !otherPartner.trim()) {
+  if (kind === 'DELIVERY' && !partner) missing.push('delivery partner');
+  if (kind === 'DELIVERY' && partner === 'Other' && !otherPartner.trim()) {
     missing.push('courier name');
   }
+  if (kind === 'CAB' && !isPlausiblePlate(normalisePlate(vehicleNo))) {
+    missing.push('vehicle number');
+  }
+  if (kind === 'SERVICE' && !service.trim()) missing.push('what service');
+  if (kind === 'DAILY_HELP' && !role.trim()) missing.push('their role');
   if (!photoUploadedUrl) missing.push('photo');
   const canSubmit = missing.length === 0 && !createEntry.isPending;
 
@@ -371,27 +410,67 @@ export default function AddEntryScreen() {
               keyboardType="phone-pad"
               hint={lookupVisitorPhone.isPending ? 'Checking past visits…' : undefined}
             />
-            <TextField
-              label="Purpose of visit (optional)"
-              value={purpose}
-              onChangeText={setPurpose}
-              placeholder="e.g. Delivery, Guest, Housekeeping"
-            />
+            {/* A cab, service or daily help answers its own question below. */}
+            {kind === 'GUEST' || kind === 'DELIVERY' ? (
+              <TextField
+                label="Purpose of visit (optional)"
+                value={purpose}
+                onChangeText={setPurpose}
+                placeholder="e.g. Birthday party, meeting"
+              />
+            ) : null}
           </Section>
 
-          {/* Section 3 — type toggle */}
-          <Section title="3. Guest or delivery?">
-            <SegmentedControl<VisitorType>
-              accessibilityLabel="Visitor type"
-              options={[
-                { value: 'GUEST', label: 'Guest' },
-                { value: 'DELIVERY', label: 'Delivery' },
-              ]}
-              value={type}
-              onChange={setType}
+          {/* Section 3 — kind of visit */}
+          <Section title="3. What kind of visit?">
+            <ChipGroup<VisitKind>
+              accessibilityLabel="Kind of visit"
+              options={KINDS}
+              value={[kind]}
+              onChange={(picked) => {
+                if (picked[0]) setKind(picked[0]);
+              }}
             />
 
-            {type === 'DELIVERY' ? (
+            {kind === 'CAB' ? (
+              <>
+                <TextField
+                  label="Vehicle number"
+                  value={vehicleNo}
+                  onChangeText={setVehicleNo}
+                  placeholder="KA 01 AB 1234"
+                  maxLength={16}
+                  hint="Spaces and dashes are fine."
+                />
+                <TextField
+                  label="Cab company (optional)"
+                  value={cabCompany}
+                  onChangeText={setCabCompany}
+                  placeholder="Uber, Ola, Rapido"
+                  maxLength={40}
+                />
+              </>
+            ) : null}
+            {kind === 'SERVICE' ? (
+              <TextField
+                label="What service?"
+                value={service}
+                onChangeText={setService}
+                placeholder="Plumber, electrician, AC repair"
+                maxLength={40}
+              />
+            ) : null}
+            {kind === 'DAILY_HELP' ? (
+              <TextField
+                label="Their role"
+                value={role}
+                onChangeText={setRole}
+                placeholder="Cook, maid, driver, nurse"
+                maxLength={40}
+              />
+            ) : null}
+
+            {kind === 'DELIVERY' ? (
               <>
                 <Tappable
                   onPress={() => setPartnerPickerOpen(true)}
