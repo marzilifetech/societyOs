@@ -1667,6 +1667,37 @@
         ],
         "type": "object"
       },
+      "LogPackageDto": {
+        "properties": {
+          "courierName": {
+            "example": "Amazon",
+            "maxLength": 80,
+            "type": "string"
+          },
+          "description": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "photoUrl": {
+            "description": "The /media upload of the parcel photo.",
+            "type": "string"
+          },
+          "residentId": {
+            "description": "Resident.id the parcel is for.",
+            "type": "string"
+          },
+          "trackingNumber": {
+            "maxLength": 64,
+            "type": "string"
+          }
+        },
+        "required": [
+          "residentId",
+          "courierName",
+          "photoUrl"
+        ],
+        "type": "object"
+      },
       "LogSalaryPaymentDto": {
         "properties": {
           "amount": {
@@ -13330,7 +13361,42 @@
     "/v1/packages": {
       "get": {
         "operationId": "PackageController_bySociety_v1",
-        "parameters": [],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "description": "Leave out for every parcel.",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "PENDING",
+                "COLLECTED"
+              ],
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": ""
@@ -13348,6 +13414,16 @@
       "post": {
         "operationId": "PackageController_logArrival_v1",
         "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogPackageDto"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "201": {
             "description": ""
