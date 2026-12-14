@@ -2193,6 +2193,24 @@
         },
         "type": "object"
       },
+      "SendKudosDto": {
+        "properties": {
+          "message": {
+            "maxLength": 500,
+            "minLength": 5,
+            "type": "string"
+          },
+          "staffId": {
+            "description": "The colleague (StaffMember id), in the same society",
+            "type": "string"
+          }
+        },
+        "required": [
+          "staffId",
+          "message"
+        ],
+        "type": "object"
+      },
       "SendOtpDto": {
         "properties": {
           "phone": {
@@ -16377,6 +16395,16 @@
       "post": {
         "operationId": "StaffCommunityController_sendKudos_v1",
         "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendKudosDto"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "201": {
             "description": ""
