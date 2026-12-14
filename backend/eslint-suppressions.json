@@ -41,7 +41,7 @@
   },
   "src/modules/medical/medical.controller.ts": {
     "no-restricted-syntax": {
-      "count": 6
+      "count": 5
     }
   },
   "src/modules/notice/notice.controller.ts": {

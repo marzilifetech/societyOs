@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { AppointmentStatus } from '@prisma/client';
 
+import type { SetDoctorSlotsDto } from './dto/medical.dto';
 import { PushService } from '../../common/notification/push.service';
 import { requireResidentByUserId } from '../../common/utils/resident-context';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -281,6 +282,30 @@ export class MedicalService {
     return found;
   }
 
+  /**
+   * The signed-in doctor's own record, for the staff app's portal: whether
+   * they take bookings, and the days and slots they chose — none invented
+   * (getDoctors' Mon/Wed/Fri default is for residents browsing, not for a
+   * form the doctor saves back).
+   */
+  async getMyDoctorProfile(userId: string) {
+    const staff = await this.findMedicalStaffByUserId(userId);
+    const schedule =
+      typeof staff.schedule === 'object' && staff.schedule && !Array.isArray(staff.schedule)
+        ? (staff.schedule as Record<string, unknown>)
+        : {};
+    const strings = (v: unknown) =>
+      Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+    return {
+      id: staff.id,
+      name: staff.name,
+      designation: staff.designation,
+      isAvailable: staff.isAvailable,
+      availableDays: strings(schedule.availableDays),
+      timeSlots: strings(schedule.timeSlots),
+    };
+  }
+
   async getDoctorAppointments(userId: string) {
     const staff = await this.findMedicalStaffByUserId(userId);
     const today = new Date();
@@ -291,7 +316,15 @@ export class MedicalService {
         date: { gte: today },
         status: { not: 'CANCELLED' },
       },
-      include: { resident: { include: { user: true } } },
+      // The patient's name and flat — not their whole user record.
+      include: {
+        resident: {
+          select: {
+            user: { select: { name: true } },
+            flat: { select: { block: true, number: true } },
+          },
+        },
+      },
       orderBy: [{ date: 'asc' }, { timeSlot: 'asc' }],
     });
   }
@@ -304,7 +337,7 @@ export class MedicalService {
     });
   }
 
-  async setDoctorSlots(userId: string, dto: { availableDays: string[]; timeSlots: string[] }) {
+  async setDoctorSlots(userId: string, dto: SetDoctorSlotsDto) {
     const staff = await this.findMedicalStaffByUserId(userId);
     const existing =
       typeof staff.schedule === 'object' && staff.schedule && !Array.isArray(staff.schedule)

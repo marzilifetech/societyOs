@@ -13,7 +13,7 @@ import {
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { AppointmentStatus, UserRole } from '@prisma/client';
 
-import { CreateAppointmentDto } from './dto/medical.dto';
+import { CreateAppointmentDto, SetDoctorSlotsDto } from './dto/medical.dto';
 import { MedicalService } from './medical.service';
 import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
@@ -107,6 +107,12 @@ export class MedicalController {
 
   // ── Doctor endpoints ─────────────────────────────────────────────────────────
 
+  /** The signed-in doctor's own availability and schedule (404 for anyone else). */
+  @Get('doctor/me')
+  getMyDoctorProfile(@CurrentUser() user: JwtPayload) {
+    return this.medicalService.getMyDoctorProfile(user.sub);
+  }
+
   @Get('doctor/my-appointments')
   getDoctorAppointments(@CurrentUser() user: JwtPayload) {
     return this.medicalService.getDoctorAppointments(user.sub);
@@ -118,10 +124,7 @@ export class MedicalController {
   }
 
   @Post('doctor/slots')
-  setDoctorSlots(
-    @CurrentUser() user: JwtPayload,
-    @Body() dto: { availableDays: string[]; timeSlots: string[] },
-  ) {
+  setDoctorSlots(@CurrentUser() user: JwtPayload, @Body() dto: SetDoctorSlotsDto) {
     return this.medicalService.setDoctorSlots(user.sub, dto);
   }
 
