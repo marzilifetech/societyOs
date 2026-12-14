@@ -241,15 +241,15 @@ export class StaffController {
     return this.staffService.getNotices(user.sub);
   }
 
-  /** Placeholder until patrol/rounds backend is scoped per society. */
+  /**
+   * The guard's own patrol rounds in this society: any still in progress
+   * first, then the last 30 days. Started and completed through
+   * /security/rounds. (Was an empty placeholder.)
+   */
   @Get('rounds')
   @Roles(UserRole.STAFF)
-  getPatrolRounds() {
-    return {
-      items: [] as unknown[],
-      message:
-        'No patrol rounds configured. When enabled, society admins will publish checkpoints here.',
-    };
+  getPatrolRounds(@CurrentUser() user: JwtPayload, @SocietyId() societyId: string) {
+    return this.staffService.getMyRounds(user.sub, societyId);
   }
 
   // ─── Presigned URL helpers ──────────────────────────────────

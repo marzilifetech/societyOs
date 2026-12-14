@@ -80,6 +80,39 @@ export class StaffService {
     private visitorService: VisitorService,
   ) {}
 
+  /**
+   * GET /staff/rounds — this guard's rounds in this society: any in
+   * progress (however old, so a forgotten one can still be closed) and
+   * everything started in the last 30 days; the open one first.
+   */
+  async getMyRounds(userId: string, societyId: string) {
+    const staff = await this.prisma.staffMember.findUnique({
+      where: { userId },
+      select: { id: true, societyId: true },
+    });
+    if (!staff || staff.societyId !== societyId) return { items: [] };
+    const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    const rounds = await this.prisma.securityRound.findMany({
+      where: {
+        societyId,
+        staffId: staff.id,
+        OR: [{ status: 'IN_PROGRESS' }, { startedAt: { gte: since } }],
+      },
+      select: {
+        id: true,
+        status: true,
+        startedAt: true,
+        completedAt: true,
+        durationMin: true,
+        notes: true,
+      },
+      orderBy: { startedAt: 'desc' },
+      take: 200,
+    });
+    const open = rounds.filter((r) => r.status === 'IN_PROGRESS');
+    return { items: [...open, ...rounds.filter((r) => r.status !== 'IN_PROGRESS')] };
+  }
+
   private async resolveStaffId(userId: string): Promise<string> {
     const staff = await this.prisma.staffMember.findUnique({ where: { userId } });
     if (!staff) throw new NotFoundException('Staff profile not found');

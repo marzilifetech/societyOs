@@ -1,4 +1,10 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { IncidentSeverity, Prisma, UserRole } from '@prisma/client';
 
 import type { ReportIncidentDto, UpdateIncidentDto } from './dto/security.dto';
@@ -149,17 +155,53 @@ export class SecurityService {
       where: { userId: staffId, societyId },
     });
     if (!staff) throw new NotFoundException('Staff member not found');
+    // One open round per guard. (Two taps racing can still both pass this
+    // check; the app disables Start while the first is in flight.)
+    const open = await this.prisma.securityRound.findFirst({
+      where: { societyId, staffId: staff.id, status: 'IN_PROGRESS' },
+    });
+    if (open) {
+      throw new ConflictException({
+        code: 'ROUND_IN_PROGRESS',
+        message: 'You already have a round in progress. Complete it first.',
+      });
+    }
     return this.prisma.securityRound.create({
       data: { societyId, staffId: staff.id, status: 'IN_PROGRESS' },
     });
   }
 
-  async completeRound(roundId: string, societyId: string, staffUserId: string, notes?: string) {
+  /**
+   * Close a round in progress. A guard closes only their own; an admin may
+   * close any in their society (one left open by a guard who went home).
+   */
+  async completeRound(
+    roundId: string,
+    societyId: string,
+    by: { sub: string; role: string },
+    notes?: string,
+  ) {
     const round = await requireOwnedById(
-      () => this.prisma.securityRound.findUnique({ where: { id: roundId } }),
+      () =>
+        this.prisma.securityRound.findUnique({
+          where: { id: roundId },
+          include: { staff: { select: { userId: true } } },
+        }),
       societyId,
       'Round',
     );
+    if (by.role === UserRole.STAFF && round.staff?.userId !== by.sub) {
+      throw new ForbiddenException({
+        code: 'ROUND_NOT_YOURS',
+        message: 'Only the guard who started this round can complete it.',
+      });
+    }
+    if (round.status !== 'IN_PROGRESS') {
+      throw new ConflictException({
+        code: 'ROUND_NOT_IN_PROGRESS',
+        message: 'This round is already finished.',
+      });
+    }
     const completedAt = new Date();
     const durationMin = Math.round((completedAt.getTime() - round.startedAt.getTime()) / 60000);
     return this.prisma.securityRound.update({

@@ -59,7 +59,7 @@ export class SecurityController {
     @CurrentUser() user: JwtPayload,
     @Body() dto: CompleteRoundDto,
   ) {
-    return this.securityService.completeRound(id, societyId, user.sub, dto.notes);
+    return this.securityService.completeRound(id, societyId, user, dto.notes);
   }
 
   @Get('rounds')
