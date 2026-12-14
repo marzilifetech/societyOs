@@ -167,7 +167,9 @@ export class ParkingService {
    * availability counter stays honest.
    */
   async logGuestParking(societyId: string, loggedById: string, dto: LogGuestParkingDto) {
-    const plate = dto.vehiclePlate.trim().toUpperCase();
+    // One car, one string: "KA 01 AB 1234", "ka-01-ab-1234" and "KA01AB1234"
+    // were three cars, so the already-parked check below missed a re-entry.
+    const plate = dto.vehiclePlate.replace(/[^0-9a-z]/gi, '').toUpperCase();
     if (!plate) {
       throw new BadRequestException({
         code: 'PLATE_REQUIRED',
