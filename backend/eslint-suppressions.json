@@ -34,11 +34,6 @@
       "count": 1
     }
   },
-  "src/modules/laundry/laundry.controller.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "src/modules/media/media.controller.ts": {
     "no-restricted-syntax": {
       "count": 1

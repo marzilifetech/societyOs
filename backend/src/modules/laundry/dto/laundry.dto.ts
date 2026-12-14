@@ -1,7 +1,9 @@
-import { ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { LaundryBookingStatus } from '@prisma/client';
 import { Type } from 'class-transformer';
 import {
   IsDateString,
+  IsEnum,
   IsInt,
   IsOptional,
   IsString,
@@ -69,4 +71,19 @@ export class CreateLaundryBookingDto {
   @IsString()
   @MaxLength(500)
   notes?: string;
+}
+
+/** `?status=` on a bookings list: a booking status, or none. */
+export class LaundryStatusQueryDto {
+  @ApiPropertyOptional({ enum: LaundryBookingStatus })
+  @IsOptional()
+  @IsEnum(LaundryBookingStatus)
+  status?: LaundryBookingStatus;
+}
+
+/** Admin → move a booking on. Was an inline body type, so never validated. */
+export class UpdateLaundryStatusDto {
+  @ApiProperty({ enum: LaundryBookingStatus })
+  @IsEnum(LaundryBookingStatus)
+  status!: LaundryBookingStatus;
 }

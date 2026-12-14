@@ -2,7 +2,12 @@ import { Controller, Get, Post, Patch, Body, Param, Query, UseGuards } from '@ne
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { LaundryBookingStatus, LaundryType, UserRole } from '@prisma/client';
 
-import { CreateLaundryBookingDto, MarkPickedUpDto } from './dto/laundry.dto';
+import {
+  CreateLaundryBookingDto,
+  LaundryStatusQueryDto,
+  MarkPickedUpDto,
+  UpdateLaundryStatusDto,
+} from './dto/laundry.dto';
 import { LaundryService } from './laundry.service';
 import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
@@ -59,9 +64,16 @@ export class LaundryController {
   updateStatus(
     @Param('id') id: string,
     @SocietyId() societyId: string,
-    @Body() body: { status: LaundryBookingStatus },
+    @Body() body: UpdateLaundryStatusDto,
   ) {
     return this.laundryService.updateStatus(id, societyId, body.status);
+  }
+
+  /** Staff → Laundry pickups. Declared before `:id`, though two segments never match it. */
+  @Get('staff/bookings')
+  @Roles(UserRole.STAFF)
+  getForStaff(@SocietyId() societyId: string, @Query() query: LaundryStatusQueryDto) {
+    return this.laundryService.getForStaff(societyId, query.status);
   }
 
   @Get(':id')

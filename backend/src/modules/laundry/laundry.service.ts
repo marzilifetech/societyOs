@@ -16,6 +16,11 @@ import { requireResidentByUserId } from '../../common/utils/resident-context';
 import { PrismaService } from '../../prisma/prisma.service';
 
 const SLOTS = ['09:00', '11:00', '14:00', '16:00'];
+/** What a staff or admin list shows of a resident: name and flat, nothing else. */
+const RESIDENT_SUMMARY = {
+  user: { select: { name: true } },
+  flat: { select: { block: true, number: true } },
+} as const;
 const IST_OFFSET_MS = 330 * 60 * 1000;
 
 /** The resident app's service names → LaundryType. */
@@ -279,15 +284,26 @@ export class LaundryService {
   async getAll(societyId: string, status?: LaundryBookingStatus) {
     const rows = await this.prisma.laundryBooking.findMany({
       where: { societyId, ...(status ? { status } : {}) },
-      include: {
-        resident: {
-          select: {
-            user: { select: { name: true } },
-            flat: { select: { block: true, number: true } },
-          },
-        },
-      },
+      include: { resident: { select: RESIDENT_SUMMARY } },
       orderBy: { scheduledAt: 'desc' },
+    });
+    return rows.map(withAppFields);
+  }
+
+  /**
+   * Staff → Laundry pickups: this society's bookings in one status, to pick
+   * up by default. Bookings to collect come soonest first; the rest most
+   * recent first. Only the resident's name and flat, as for the admin list.
+   */
+  async getForStaff(
+    societyId: string,
+    status: LaundryBookingStatus = LaundryBookingStatus.SCHEDULED,
+  ) {
+    const rows = await this.prisma.laundryBooking.findMany({
+      where: { societyId, status },
+      include: { resident: { select: RESIDENT_SUMMARY } },
+      orderBy: { scheduledAt: status === LaundryBookingStatus.SCHEDULED ? 'asc' : 'desc' },
+      take: 100,
     });
     return rows.map(withAppFields);
   }
