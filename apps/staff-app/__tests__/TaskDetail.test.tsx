@@ -13,7 +13,7 @@ import 'react-native-gesture-handler/jestSetup';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import { StyleSheet } from 'react-native';
+import { Linking, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { palettes } from '@marzi/tokens/native';
@@ -145,6 +145,16 @@ it('shows the scheduled arrival and notes', () => {
   renderDetail();
   expect(screen.getByText('Scheduled arrival')).toBeTruthy();
   expect(screen.getByText('Bring a 15mm washer')).toBeTruthy();
+});
+
+it('says who asked, from which flat, and what is wrong, with a way to call them', () => {
+  const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+  mockTask.current = task('ASSIGNED');
+  renderDetail();
+  expect(screen.getByText('Asha Rao · Flat B-204')).toBeTruthy();
+  expect(screen.getByText('Kitchen tap is leaking')).toBeTruthy();
+  fireEvent.press(screen.getByRole('button', { name: 'Call Asha Rao' }));
+  expect(openURL).toHaveBeenCalledWith('tel:+919800000001');
 });
 
 it('opens a photo full size', () => {
