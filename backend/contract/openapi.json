@@ -2588,6 +2588,25 @@
         },
         "type": "object"
       },
+      "UpdateLaundryStatusDto": {
+        "properties": {
+          "status": {
+            "enum": [
+              "SCHEDULED",
+              "PICKED_UP",
+              "IN_PROGRESS",
+              "READY",
+              "DELIVERED",
+              "CANCELLED"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "type": "object"
+      },
       "UpdateLeaveStatusDto": {
         "properties": {
           "adminNote": {
@@ -10988,6 +11007,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLaundryStatusDto"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": ""
@@ -11088,6 +11117,42 @@
             "name": "date",
             "required": true,
             "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "laundry"
+        ]
+      }
+    },
+    "/v1/laundry/staff/bookings": {
+      "get": {
+        "operationId": "LaundryController_getForStaff_v1",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "SCHEDULED",
+                "PICKED_UP",
+                "IN_PROGRESS",
+                "READY",
+                "DELIVERED",
+                "CANCELLED"
+              ],
               "type": "string"
             }
           }
