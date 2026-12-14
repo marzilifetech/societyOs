@@ -5,15 +5,19 @@
  * pointing at the wrong screen; "Complete" offered while a resident's dispute
  * is open; the timeline's progress shown by colour alone; a dispute reason
  * not shown; a photo that cannot be opened full size; light-only colours at
- * night.
+ * night; a task declined with no reason, the reason not reaching the office,
+ * the declined task left in My tasks, a failure that loses the reason, or
+ * "Can't do this" offered once the work has started.
  */
 import 'react-native-gesture-handler/jestSetup';
-import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { palettes } from '@marzi/tokens/native';
+import { ToastHost } from '@marzi/ui-native';
 
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
@@ -22,8 +26,13 @@ jest.mock('expo-router', () => ({
 }));
 const mockScheme = { colorScheme: 'light' as 'light' | 'dark' };
 jest.mock('nativewind', () => ({ useColorScheme: () => mockScheme }));
+const mockPost = jest.fn();
+jest.mock('../src/lib/api', () => ({
+  api: { post: (...args: unknown[]) => mockPost(...args) },
+}));
 const mockTask: { current: Record<string, unknown> } = { current: {} };
 jest.mock('../src/hooks/useTask', () => ({
+  ...jest.requireActual('../src/hooks/useTask'),
   useTask: () => ({
     data: mockTask.current,
     isError: false,
@@ -41,14 +50,21 @@ const metrics = {
   insets: { top: 24, left: 0, right: 0, bottom: 0 },
 };
 
-const renderDetail = () =>
-  render(
-    <SafeAreaProvider initialMetrics={metrics}>
-      <DesignSystemRoot fontsReady>
-        <TaskDetailScreen />
-      </DesignSystemRoot>
-    </SafeAreaProvider>,
+let client: QueryClient;
+const renderDetail = () => {
+  client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <SafeAreaProvider initialMetrics={metrics}>
+        <DesignSystemRoot fontsReady>
+          <ToastHost>
+            <TaskDetailScreen />
+          </ToastHost>
+        </DesignSystemRoot>
+      </SafeAreaProvider>
+    </QueryClientProvider>,
   );
+};
 
 const task = (status: string, extra: Record<string, unknown> = {}) => ({
   id: 't1',
@@ -125,4 +141,100 @@ it('draws from the dark palette at night', () => {
     screen.getByTestId('staff-task-detail').props.style,
   ).backgroundColor;
   expect(bg).toBe(palettes.dark.background);
+});
+
+describe("Can't do this", () => {
+  const openSheet = () => {
+    fireEvent.press(screen.getByRole('button', { name: "Can't do this" }));
+    return screen.getByTestId('decline-sheet');
+  };
+  const send = () => screen.getByRole('button', { name: 'Send to the office' });
+
+  it('asks why before an assigned task can be sent back', () => {
+    mockTask.current = task('ASSIGNED');
+    renderDetail();
+    const sheet = openSheet();
+    for (const reason of ['Not my area', 'Need materials', 'Resident not available', 'Other']) {
+      expect(within(sheet).getByRole('radio', { name: reason })).toBeTruthy();
+    }
+    expect(send()).toBeDisabled();
+    fireEvent.press(within(sheet).getByRole('radio', { name: 'Not my area' }));
+    expect(send()).toBeEnabled();
+  });
+
+  it('needs a few words when the reason is Other', () => {
+    mockTask.current = task('ASSIGNED');
+    renderDetail();
+    const sheet = openSheet();
+    fireEvent.press(within(sheet).getByRole('radio', { name: 'Other' }));
+    expect(send()).toBeDisabled();
+    fireEvent.changeText(within(sheet).getByLabelText('Tell the office why'), 'Ok');
+    expect(send()).toBeDisabled();
+    fireEvent.changeText(
+      within(sheet).getByLabelText('Tell the office why'),
+      'Resident asked me to come tomorrow',
+    );
+    expect(send()).toBeEnabled();
+  });
+
+  it('sends the reason, takes the task out of My tasks and goes back', async () => {
+    mockTask.current = task('ASSIGNED');
+    mockPost.mockResolvedValue({ id: 't1', status: 'PENDING' });
+    renderDetail();
+    const invalidate = jest.spyOn(client, 'invalidateQueries');
+    const sheet = openSheet();
+    fireEvent.press(within(sheet).getByRole('radio', { name: 'Need materials' }));
+    fireEvent.changeText(
+      within(sheet).getByLabelText('Anything the office should know (optional)'),
+      '  Need a half-inch washer  ',
+    );
+    fireEvent.press(send());
+    await waitFor(() =>
+      expect(mockPost).toHaveBeenCalledWith('/service-requests/t1/reject', {
+        reason: 'Need materials: Need a half-inch washer',
+      }),
+    );
+    expect(await screen.findByText('Sent back to the office')).toBeTruthy();
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['my-tasks'] });
+    expect(router.back).toHaveBeenCalled();
+  });
+
+  it('sends Other as the guard’s own words', async () => {
+    mockTask.current = task('ASSIGNED');
+    mockPost.mockResolvedValue({});
+    renderDetail();
+    const sheet = openSheet();
+    fireEvent.press(within(sheet).getByRole('radio', { name: 'Other' }));
+    fireEvent.changeText(
+      within(sheet).getByLabelText('Tell the office why'),
+      'Resident asked me to come tomorrow',
+    );
+    fireEvent.press(send());
+    await waitFor(() =>
+      expect(mockPost).toHaveBeenCalledWith('/service-requests/t1/reject', {
+        reason: 'Resident asked me to come tomorrow',
+      }),
+    );
+  });
+
+  it('keeps the reason and says so when sending fails', async () => {
+    mockTask.current = task('ASSIGNED');
+    mockPost.mockRejectedValue(new Error('No network'));
+    renderDetail();
+    const sheet = openSheet();
+    fireEvent.press(within(sheet).getByRole('radio', { name: 'Resident not available' }));
+    fireEvent.press(send());
+    expect(await within(sheet).findByText('Not sent')).toBeTruthy();
+    expect(within(sheet).getByText('No network')).toBeTruthy();
+    expect(
+      within(sheet).getByRole('radio', { name: 'Resident not available' }).props.accessibilityState,
+    ).toMatchObject({ checked: true });
+    expect(router.back).not.toHaveBeenCalled();
+  });
+
+  it.each(['IN_PROGRESS', 'COMPLETED', 'PENDING'])('is not offered on a %s task', (status) => {
+    mockTask.current = task(status);
+    renderDetail();
+    expect(screen.queryByRole('button', { name: "Can't do this" })).toBeNull();
+  });
 });

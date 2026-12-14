@@ -19,6 +19,7 @@ import {
 import type { ServiceRequest } from '@societyos/api-client';
 
 import { QueryScreen } from '../../../src/components/QueryScreen';
+import { DeclineTaskSheet } from '../../../src/components/task/DeclineTaskSheet';
 import { PhotoViewer } from '../../../src/components/task/PhotoViewer';
 import { TaskSummaryCard } from '../../../src/components/task/TaskSummaryCard';
 import { AppHeader } from '../../../src/components/ui/AppHeader';
@@ -57,6 +58,7 @@ function TaskDetail({ id, task }: { id: string; task: ServiceRequest }) {
   const ds = useDesignSystem();
   const insets = useSafeAreaInsets();
   const [viewerUri, setViewerUri] = useState<string | null>(null);
+  const [declining, setDeclining] = useState(false);
 
   const photos = task.photos ?? [];
   const isPending = task.status === 'PENDING' || task.status === 'ASSIGNED';
@@ -93,15 +95,28 @@ function TaskDetail({ id, task }: { id: string; task: ServiceRequest }) {
     );
   } else if (isPending) {
     action = (
-      <Button
-        size="lg"
-        fullWidth
-        icon="play"
-        onPress={() => router.push(`/tasks/${id}/start` as never)}
-        accessibilityLabel="Accept and start"
-      >
-        Accept & start
-      </Button>
+      <View style={styles.gapButtons}>
+        <Button
+          size="lg"
+          fullWidth
+          icon="play"
+          onPress={() => router.push(`/tasks/${id}/start` as never)}
+          accessibilityLabel="Accept and start"
+        >
+          Accept & start
+        </Button>
+        {/* The server lets a task go back only while it is assigned. */}
+        {task.status === 'ASSIGNED' ? (
+          <Button
+            tone="outline"
+            fullWidth
+            icon="hand-left-outline"
+            onPress={() => setDeclining(true)}
+          >
+            Can&apos;t do this
+          </Button>
+        ) : null}
+      </View>
     );
   }
 
@@ -284,6 +299,9 @@ function TaskDetail({ id, task }: { id: string; task: ServiceRequest }) {
       {viewerUri ? (
         <PhotoViewer visible uri={viewerUri} onClose={() => setViewerUri(null)} />
       ) : null}
+      {task.status === 'ASSIGNED' ? (
+        <DeclineTaskSheet taskId={id} visible={declining} onClose={() => setDeclining(false)} />
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -294,6 +312,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   gap: { gap: 12 },
   gapTight: { gap: 4 },
+  gapButtons: { gap: 8 },
   centred: { alignItems: 'center', justifyContent: 'center' },
   centredText: { textAlign: 'center' },
   cardTitle: { marginBottom: 12 },
