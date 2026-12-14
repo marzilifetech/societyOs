@@ -40,3 +40,40 @@ describe('release configuration', () => {
     expect(entitlementsFor(undefined)['aps-environment']).toBe('development');
   });
 });
+
+/**
+ * Two distribution channels from one codebase: Google Play (the default) and
+ * the direct APK download. The channel is baked into the build as
+ * extra.distribution; the APK channel carries the doctor portal (BRD §3.2.5),
+ * which the Play build leaves out to keep its Health Apps declaration true.
+ */
+describe('distribution channel', () => {
+  function extraFor(channel: string | undefined): Record<string, unknown> {
+    const previous = process.env.STAFF_DISTRIBUTION;
+    if (channel === undefined) delete process.env.STAFF_DISTRIBUTION;
+    else process.env.STAFF_DISTRIBUTION = channel;
+    try {
+      const configFn = require('../app.config').default as (ctx: { config: object }) => {
+        extra?: Record<string, unknown>;
+      };
+      return configFn({ config: { ios: {}, extra: { eas: { projectId: 'p' } } } }).extra ?? {};
+    } finally {
+      if (previous === undefined) delete process.env.STAFF_DISTRIBUTION;
+      else process.env.STAFF_DISTRIBUTION = previous;
+    }
+  }
+
+  it('a default build is the play channel', () => {
+    expect(extraFor(undefined).distribution).toBe('play');
+  });
+
+  it('STAFF_DISTRIBUTION=apk sets extra.distribution, keeping the rest of extra', () => {
+    const extra = extraFor('apk');
+    expect(extra.distribution).toBe('apk');
+    expect(extra.eas).toEqual({ projectId: 'p' });
+  });
+
+  it('an unknown value fails the config instead of building the wrong app', () => {
+    expect(() => extraFor('sideload')).toThrow(/STAFF_DISTRIBUTION/);
+  });
+});

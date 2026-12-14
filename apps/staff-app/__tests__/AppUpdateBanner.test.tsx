@@ -17,6 +17,10 @@
 
 jest.mock('../src/hooks/useAppUpdate', () => ({ useAppUpdate: jest.fn() }));
 
+// The build's distribution channel (app.config.ts → extra.distribution): a
+// plain copy of the module, so a test can set DISTRIBUTION (see setChannel).
+jest.mock('../src/lib/features', () => ({ ...jest.requireActual('../src/lib/features') }));
+
 import { fireEvent, render } from '@testing-library/react-native';
 import React from 'react';
 import { Linking, Text as RNText } from 'react-native';
@@ -25,8 +29,13 @@ import { tones } from '@marzi/tokens/native';
 
 import { AppUpdateGate } from '../src/components/AppUpdateGate';
 import { useAppUpdate } from '../src/hooks/useAppUpdate';
+import { STAFF_APP_DOWNLOAD_URL } from '../src/lib/features';
 
 const mockPolicy = useAppUpdate as jest.Mock;
+
+function setChannel(channel: 'apk' | 'play') {
+  jest.requireMock<{ DISTRIBUTION: string }>('../src/lib/features').DISTRIBUTION = channel;
+}
 
 function AppUpdateBanner({ url, message }: { url: string; message: string | null }) {
   mockPolicy.mockReturnValue({ level: 'flexible', updateUrl: url, updateMessage: message });
@@ -140,5 +149,49 @@ describe('the update gate', () => {
     expect(queryByText('The app')).toBeNull();
     expect(getByText('Please update the app')).toBeTruthy();
     expect(getByRole('button', { name: /^Update .+ now$/ })).toBeTruthy();
+  });
+});
+
+/**
+ * Which store "Update" opens. A phone that installed the direct APK cannot
+ * take an update from Play (different signing key), so the APK build always
+ * sends it to the download page; the Play build follows the server's policy
+ * URL. What would make these fail: an APK phone sent to Play, where the
+ * update can never install; a Play phone sent to the APK page.
+ */
+describe('the update link follows the channel', () => {
+  const PLAY = 'https://play.google.com/store/apps/details?id=com.marzi.staff';
+
+  beforeEach(() => {
+    jest.restoreAllMocks();
+    jest.spyOn(Linking, 'openURL').mockClear().mockResolvedValue(true);
+  });
+  afterEach(() => setChannel('play'));
+
+  it('on the play channel, Update opens the policy url', () => {
+    setChannel('play');
+    const { getByLabelText } = render(<AppUpdateBanner url={PLAY} message="x" />);
+    fireEvent.press(getByLabelText(/tap to update/i));
+    expect(Linking.openURL).toHaveBeenCalledWith(PLAY);
+  });
+
+  it('on the apk channel, Update opens the download page, not the Play url', () => {
+    setChannel('apk');
+    const { getByLabelText } = render(<AppUpdateBanner url={PLAY} message="x" />);
+    fireEvent.press(getByLabelText(/tap to update/i));
+    expect(Linking.openURL).toHaveBeenCalledWith(STAFF_APP_DOWNLOAD_URL);
+    expect(Linking.openURL).not.toHaveBeenCalledWith(PLAY);
+  });
+
+  it('on the apk channel, the required-update button opens the download page too', () => {
+    setChannel('apk');
+    mockPolicy.mockReturnValue({ level: 'immediate', updateUrl: PLAY, updateMessage: null });
+    const { getByRole } = render(
+      <AppUpdateGate>
+        <RNText>The app</RNText>
+      </AppUpdateGate>,
+    );
+    fireEvent.press(getByRole('button', { name: /^Update .+ now$/ }));
+    expect(Linking.openURL).toHaveBeenCalledWith(STAFF_APP_DOWNLOAD_URL);
   });
 });
