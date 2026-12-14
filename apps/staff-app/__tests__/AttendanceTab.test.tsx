@@ -6,14 +6,16 @@
  * and the one action that fixes it; check-out happening on the first tap,
  * with no chance to take it back; the calendar fetched before anyone opens
  * it; light-only colours at night; an early check-out with no way to say
- * why, or asked again once answered.
+ * why, or asked again once answered; an export of some other month than the
+ * one on screen, or an Export button on a month with nothing in it.
  */
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { palettes } from '@marzi/tokens/native';
+import { ToastHost } from '@marzi/ui-native';
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -30,7 +32,7 @@ jest.mock('nativewind', () => ({ useColorScheme: () => mockScheme }));
 const mockAttendance = {
   todayRecord: null as null | Record<string, unknown>,
   todayPending: false,
-  history: [],
+  history: [] as Record<string, unknown>[],
   historyLoading: false,
   distance: 40,
   insideGeofence: true,
@@ -51,6 +53,10 @@ jest.mock('../src/hooks/useAttendance', () => ({
 }));
 jest.mock('../src/components/attendance/MonthGrid', () => ({ MonthGrid: () => null }));
 jest.mock('../src/components/attendance/DayDetailSheet', () => ({ DayDetailSheet: () => null }));
+const mockExport = jest.fn();
+jest.mock('../src/lib/attendance-export', () => ({
+  exportAttendanceCsv: (...args: unknown[]) => mockExport(...args),
+}));
 jest.mock('../src/components/attendance/HoursWorkedCard', () => ({
   HoursWorkedCard: () => {
     const { createElement } = jest.requireActual('react');
@@ -71,7 +77,9 @@ const renderDuty = () =>
   render(
     <SafeAreaProvider initialMetrics={metrics}>
       <DesignSystemRoot fontsReady>
-        <AttendanceScreen />
+        <ToastHost>
+          <AttendanceScreen />
+        </ToastHost>
       </DesignSystemRoot>
     </SafeAreaProvider>,
   );
@@ -86,6 +94,7 @@ beforeEach(() => {
     checkedIn: false,
     checkedOut: false,
     notice: null,
+    history: [],
   });
 });
 
@@ -102,6 +111,38 @@ it('shows hours worked once the calendar is opened, not before', () => {
   expect(screen.queryByText('hours-card')).toBeNull();
   fireEvent.press(screen.getByRole('button', { name: 'duty.monthlyCalendar' }));
   expect(screen.getByText('hours-card')).toBeTruthy();
+});
+
+it('exports the month on screen as a CSV file, and says where it went', async () => {
+  const days = [{ date: '2026-12-01T00:00:00.000Z', checkIn: '2026-12-01T03:30:00.000Z' }];
+  mockAttendance.history = days;
+  mockExport.mockResolvedValue({ saved: true, fileName: 'attendance-2026-12.csv' });
+  renderDuty();
+  fireEvent.press(screen.getByRole('button', { name: 'duty.monthlyCalendar' }));
+  const [month, year] = mockUseAttendance.mock.lastCall as [number, number];
+  fireEvent.press(screen.getByRole('button', { name: 'duty.exportCsv' }));
+  expect(mockExport).toHaveBeenCalledWith({ month, year, records: days });
+  await waitFor(() => expect(screen.getByText('duty.exportSaved')).toBeTruthy());
+});
+
+it('says so when the file could not be saved, and nothing when the picker is closed', async () => {
+  mockAttendance.history = [{ date: '2026-12-01T00:00:00.000Z' }];
+  mockExport.mockRejectedValueOnce(new Error('disk full'));
+  renderDuty();
+  fireEvent.press(screen.getByRole('button', { name: 'duty.monthlyCalendar' }));
+  fireEvent.press(screen.getByRole('button', { name: 'duty.exportCsv' }));
+  await waitFor(() => expect(screen.getByText('duty.exportFailed')).toBeTruthy());
+
+  mockExport.mockResolvedValueOnce({ saved: false });
+  fireEvent.press(screen.getByRole('button', { name: 'duty.exportCsv' }));
+  await waitFor(() => expect(mockExport).toHaveBeenCalledTimes(2));
+  expect(screen.queryByText('duty.exportSaved')).toBeNull();
+});
+
+it('offers no export for a month with nothing in it', () => {
+  renderDuty();
+  fireEvent.press(screen.getByRole('button', { name: 'duty.monthlyCalendar' }));
+  expect(screen.queryByRole('button', { name: 'duty.exportCsv' })).toBeNull();
 });
 
 it('says why location blocks check-in, and offers the fix', () => {

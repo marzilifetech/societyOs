@@ -17,6 +17,7 @@ import {
   Text,
   TextLink,
   useDesignSystem,
+  useToast,
 } from '@marzi/ui-native';
 
 import { DayDetailSheet } from '../../src/components/attendance/DayDetailSheet';
@@ -25,6 +26,7 @@ import { HoursWorkedCard } from '../../src/components/attendance/HoursWorkedCard
 import { MonthGrid } from '../../src/components/attendance/MonthGrid';
 import { AppHeader } from '../../src/components/ui/AppHeader';
 import { useAttendance } from '../../src/hooks/useAttendance';
+import { exportAttendanceCsv } from '../../src/lib/attendance-export';
 import i18nInstance from '../../src/lib/i18n';
 import { localeTag } from '../../src/lib/locale-tag';
 
@@ -52,6 +54,7 @@ const LOCATION_FALLBACK = {
 export default function AttendanceScreen() {
   const { t } = useTranslation(undefined, { i18n: i18nInstance });
   const ds = useDesignSystem();
+  const toast = useToast();
   const today = new Date();
   const [month, setMonth] = useState(today.getMonth() + 1);
   const [year, setYear] = useState(today.getFullYear());
@@ -61,6 +64,7 @@ export default function AttendanceScreen() {
   const [confirmCheckOut, setConfirmCheckOut] = useState(false);
   /** Check-in is the default focus; the calendar is history, opened on request. */
   const [monthCalendarOpen, setMonthCalendarOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   const {
     todayRecord,
@@ -106,6 +110,22 @@ export default function AttendanceScreen() {
   });
   const clock = (iso?: string | null) =>
     iso ? new Date(iso).toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' }) : '--:--';
+
+  /** The month on screen, as a .csv file the staff member keeps or sends. */
+  const onExport = async () => {
+    setExporting(true);
+    try {
+      const result = await exportAttendanceCsv({ month, year, records: history });
+      if (result.saved) {
+        toast.show({ tone: 'success', message: t('duty.exportSaved', { file: result.fileName }) });
+      }
+    } catch (err) {
+      console.warn('[attendance] CSV export failed', err);
+      toast.show({ tone: 'danger', message: t('duty.exportFailed') });
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const onTapDay = (date: string, record?: DayRecord) => {
     setSheetDay(date);
@@ -279,8 +299,17 @@ export default function AttendanceScreen() {
                 <MonthGrid month={month} year={year} records={history} onTapDay={onTapDay} />
               </Card>
             )}
-            {/* No "Download CSV": it opened /staff/attendance.csv, a route the
-                server doesn't have, in a browser that sends no bearer token. */}
+            {!historyLoading && history.length > 0 ? (
+              <Button
+                fullWidth
+                tone="outline"
+                icon="download-outline"
+                loading={exporting}
+                onPress={() => void onExport()}
+              >
+                {t('duty.exportCsv')}
+              </Button>
+            ) : null}
           </View>
         ) : null}
       </ScrollView>
