@@ -5,9 +5,11 @@
  * location problem shown as a dead, unexplained button instead of the reason
  * and the one action that fixes it; check-out happening on the first tap,
  * with no chance to take it back; the calendar fetched before anyone opens
- * it; light-only colours at night.
+ * it; light-only colours at night; an early check-out with no way to say
+ * why, or asked again once answered.
  */
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import { StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -111,6 +113,36 @@ it('shows what stopped the last attempt on the card, with its fix, until dismiss
   expect(addReason).toHaveBeenCalled();
   fireEvent.press(screen.getByRole('button', { name: 'Dismiss' }));
   expect(mockAttendance.dismissNotice).toHaveBeenCalled();
+});
+
+it('after an early check-out with no reason yet, links to the reason form', () => {
+  Object.assign(mockAttendance, {
+    checkedIn: true,
+    checkedOut: true,
+    todayRecord: {
+      checkIn: '2026-12-14T03:30:00Z',
+      checkOut: '2026-12-14T09:00:00Z',
+      isEarlyDeparture: true,
+    },
+  });
+  renderDuty();
+  fireEvent.press(screen.getByRole('link', { name: 'duty.submitEarlyReason' }));
+  expect(router.push).toHaveBeenCalledWith('/attendance/early-reason');
+});
+
+it('does not ask again once a reason was given, or when the check-out was on time', () => {
+  Object.assign(mockAttendance, {
+    checkedIn: true,
+    checkedOut: true,
+    todayRecord: { isEarlyDeparture: true, earlyReason: 'Daughter unwell' },
+  });
+  renderDuty();
+  expect(screen.queryByRole('link', { name: 'duty.submitEarlyReason' })).toBeNull();
+  screen.unmount();
+
+  Object.assign(mockAttendance, { todayRecord: { isEarlyDeparture: false } });
+  renderDuty();
+  expect(screen.queryByRole('link', { name: 'duty.submitEarlyReason' })).toBeNull();
 });
 
 it('shows a check-out failure too, after check-in', () => {

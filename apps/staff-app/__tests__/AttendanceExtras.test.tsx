@@ -30,6 +30,7 @@ jest.mock('../src/lib/api', () => ({
   },
 }));
 
+import EarlyReasonScreen from '../app/attendance/early-reason';
 import LateReasonScreen from '../app/attendance/late-reason';
 import ShiftsScreen from '../app/attendance/shifts';
 import { DesignSystemRoot } from '../src/components/DesignSystemRoot';
@@ -142,5 +143,38 @@ describe('Late arrival', () => {
     expect(await screen.findByText('You are not checked in today')).toBeTruthy();
     expect(router.back).not.toHaveBeenCalled();
     expect(alertSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe('Leaving early', () => {
+  it('waits for a real reason, then sends it to the supervisor', async () => {
+    renderScreen(EarlyReasonScreen);
+    const field = screen.getByLabelText('Reason for leaving early');
+    fireEvent.changeText(field, 'Ill');
+    expect(
+      screen.getByRole('button', { name: 'Send reason' }).props.accessibilityState,
+    ).toMatchObject({ disabled: true });
+    expect(screen.getByText('Write a few words: at least 5 letters.')).toBeTruthy();
+    fireEvent.changeText(field, '  Daughter unwell, school called  ');
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Send reason' }));
+    });
+    expect(mockPost).toHaveBeenCalledWith('/staff/check-out/early-reason', {
+      reason: 'Daughter unwell, school called',
+    });
+    expect(router.back).toHaveBeenCalled();
+    expect(alertSpy).not.toHaveBeenCalled();
+  });
+
+  it('keeps the reason and shows a failure beside the button', async () => {
+    mockPost.mockRejectedValueOnce(new Error('Your last check-out was not early'));
+    renderScreen(EarlyReasonScreen);
+    fireEvent.changeText(screen.getByLabelText('Reason for leaving early'), 'Daughter unwell');
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Send reason' }));
+    });
+    expect(await screen.findByText('Your last check-out was not early')).toBeTruthy();
+    expect(screen.getByLabelText('Reason for leaving early').props.value).toBe('Daughter unwell');
+    expect(router.back).not.toHaveBeenCalled();
   });
 });

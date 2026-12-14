@@ -156,6 +156,39 @@ it('after a late check-in, offers the reason form', async () => {
   expect(router.push).toHaveBeenCalledWith('/attendance/late-reason');
 });
 
+it('after an early check-out, offers to say why', async () => {
+  const { router } = jest.requireMock('expo-router') as { router: { push: jest.Mock } };
+  getPos.mockResolvedValue(INSIDE);
+  post.mockResolvedValueOnce({ isEarlyDeparture: true });
+  const { result } = renderAttendance();
+
+  act(() => result.current.checkOut());
+
+  await waitFor(() =>
+    expect(result.current.notice).toMatchObject({
+      tone: 'warning',
+      title: 'duty.earlyCheckOutTitle',
+      body: 'duty.earlyCheckOutBody',
+      action: { label: 'duty.addReason' },
+    }),
+  );
+  expect(post).toHaveBeenCalledWith('/staff/check-out', {});
+  act(() => result.current.notice?.action?.onPress());
+  expect(router.push).toHaveBeenCalledWith('/attendance/early-reason');
+});
+
+it('an on-time check-out asks nothing', async () => {
+  getPos.mockResolvedValue(INSIDE);
+  post.mockResolvedValueOnce({ isEarlyDeparture: false });
+  const { result } = renderAttendance();
+
+  act(() => result.current.checkOut());
+
+  await waitFor(() => expect(result.current.isCheckingOut).toBe(false));
+  expect(post).toHaveBeenCalledWith('/staff/check-out', {});
+  expect(result.current.notice).toBeNull();
+});
+
 it('clears the last problem on a new attempt, and on request', async () => {
   getPos.mockResolvedValue(OUTSIDE);
   const { result } = renderAttendance();

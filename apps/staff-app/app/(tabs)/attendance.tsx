@@ -217,6 +217,13 @@ export default function AttendanceScreen() {
               {checkedIn && checkedOut ? (
                 <Banner tone="success" title={t('duty.attendanceMarked')} />
               ) : null}
+              {todayRecord?.isEarlyDeparture && !todayRecord.earlyReason ? (
+                <View style={styles.centred}>
+                  <TextLink onPress={() => router.push('/attendance/early-reason' as never)}>
+                    {t('duty.submitEarlyReason')}
+                  </TextLink>
+                </View>
+              ) : null}
             </View>
           </Card>
         )}

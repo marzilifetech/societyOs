@@ -27,6 +27,7 @@ type TodayAttendance = {
   checkOut?: string;
   isLate?: boolean;
   isEarlyDeparture?: boolean;
+  earlyReason?: string | null;
 };
 
 type AttendanceHistoryRow = {
@@ -168,10 +169,22 @@ export function useAttendance(month: number, year: number, monthCalendarOpen: bo
   });
 
   const checkOutMutation = useMutation({
-    mutationFn: () => api.post('/staff/check-out', {}),
-    onSuccess: () => {
+    mutationFn: () => api.post<TodayAttendance | null>('/staff/check-out', {}),
+    onSuccess: (data) => {
       qc.invalidateQueries({ queryKey: ['today-attendance'] });
       qc.invalidateQueries({ queryKey: ['attendance-history', month, year] });
+      // The server judges "early" against the shift; the reason follows.
+      if (data?.isEarlyDeparture) {
+        setNotice({
+          tone: 'warning',
+          title: t('duty.earlyCheckOutTitle'),
+          body: t('duty.earlyCheckOutBody'),
+          action: {
+            label: t('duty.addReason'),
+            onPress: () => router.push('/attendance/early-reason' as never),
+          },
+        });
+      }
     },
     onError: (err: unknown) =>
       setNotice({
