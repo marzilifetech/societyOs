@@ -2,6 +2,7 @@ import { Controller, Get, Post, Patch, Body, Param, Query, UseGuards } from '@ne
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
 
+import { LogPackageDto, PackageListQueryDto } from './dto/package.dto';
 import { PackageService } from './package.service';
 import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
@@ -19,17 +20,7 @@ export class PackageController {
 
   @Post()
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN, UserRole.STAFF)
-  logArrival(
-    @CurrentUser() user: JwtPayload,
-    @Body()
-    dto: {
-      residentId: string;
-      courierName: string;
-      trackingNumber?: string;
-      description?: string;
-      photoUrl: string;
-    },
-  ) {
+  logArrival(@CurrentUser() user: JwtPayload, @Body() dto: LogPackageDto) {
     return this.packageService.logArrival(user.sub, user.societyId, dto);
   }
 
@@ -41,13 +32,18 @@ export class PackageController {
 
   @Get()
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN, UserRole.STAFF)
-  bySociety(@CurrentUser() user: JwtPayload, @Query('page') page = 1, @Query('limit') limit = 20) {
-    return this.packageService.findBySociety(user.societyId, +page, +limit);
+  bySociety(@CurrentUser() user: JwtPayload, @Query() query: PackageListQueryDto) {
+    return this.packageService.findBySociety(
+      user.societyId,
+      query.page ?? 1,
+      query.limit ?? 20,
+      query.status,
+    );
   }
 
   @Patch(':id/collect')
   @Roles(UserRole.RESIDENT, UserRole.ADMIN, UserRole.SUPER_ADMIN, UserRole.STAFF)
   markCollected(@Param('id', ParseEntityIdPipe) id: string, @CurrentUser() user: JwtPayload) {
-    return this.packageService.markCollected(id, user.societyId);
+    return this.packageService.markCollected(id, user.societyId, user);
   }
 }

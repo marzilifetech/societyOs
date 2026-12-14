@@ -54,11 +54,6 @@
       "count": 7
     }
   },
-  "src/modules/package/package.controller.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "src/modules/resident/resident.controller.ts": {
     "no-restricted-syntax": {
       "count": 1

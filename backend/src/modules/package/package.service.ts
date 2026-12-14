@@ -1,5 +1,7 @@
 import { Injectable, Logger, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { UserRole } from '@prisma/client';
 
+import { type LogPackageDto, type PackageStatusFilter } from './dto/package.dto';
 import { PackageGateway } from './package.gateway';
 import { PushService } from '../../common/notification/push.service';
 import { requireResidentByUserId } from '../../common/utils/resident-context';
@@ -14,17 +16,7 @@ export class PackageService {
     private push: PushService,
   ) {}
 
-  async logArrival(
-    guardUserId: string,
-    societyId: string,
-    dto: {
-      residentId: string;
-      courierName: string;
-      trackingNumber?: string;
-      description?: string;
-      photoUrl: string;
-    },
-  ) {
+  async logArrival(guardUserId: string, societyId: string, dto: LogPackageDto) {
     const resident = await this.prisma.resident.findUnique({
       where: { id: dto.residentId },
       include: { flat: true },
@@ -117,10 +109,10 @@ export class PackageService {
     };
   }
 
-  async findBySociety(societyId: string, page = 1, limit = 20) {
+  async findBySociety(societyId: string, page = 1, limit = 20, status?: PackageStatusFilter) {
     const take = Math.min(limit, 100);
     const skip = (page - 1) * take;
-    const where = { societyId };
+    const where = status ? { societyId, status } : { societyId };
     const [data, total] = await Promise.all([
       this.prisma.package.findMany({
         where,
@@ -151,8 +143,16 @@ export class PackageService {
     return { data, meta: { total, page, limit: take, totalPages: Math.ceil(total / take) } };
   }
 
-  async markCollected(packageId: string, societyId: string) {
-    const pkg = await this.prisma.package.findUnique({ where: { id: packageId } });
+  /**
+   * `by` is who is handing it over. Staff and admins may hand over any parcel
+   * in their society; a resident only their own (the route lets RESIDENT in so
+   * a resident can say "I have it", which let one mark a neighbour's parcel).
+   */
+  async markCollected(packageId: string, societyId: string, by: { sub: string; role: string }) {
+    const pkg = await this.prisma.package.findUnique({
+      where: { id: packageId },
+      include: { resident: { select: { userId: true } } },
+    });
     if (!pkg)
       throw new NotFoundException({ code: 'PACKAGE_NOT_FOUND', message: 'Package not found' });
     if (pkg.societyId !== societyId) {
@@ -161,6 +161,16 @@ export class PackageService {
         message: 'Package belongs to another society',
       });
     }
+    if (by.role === UserRole.RESIDENT && pkg.resident?.userId !== by.sub) {
+      throw new ForbiddenException({
+        code: 'PACKAGE_NOT_YOURS',
+        message: 'Only the resident it is for can mark this parcel collected.',
+      });
+    }
+    // A second tap (or a guard and the resident both pressing) must not
+    // restamp the time or tell the resident twice.
+    if (pkg.status === 'COLLECTED') return pkg;
+
     const updated = await this.prisma.package.update({
       where: { id: packageId },
       data: { status: 'COLLECTED', collectedAt: new Date() },
