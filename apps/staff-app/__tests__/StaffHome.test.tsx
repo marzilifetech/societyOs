@@ -124,6 +124,18 @@ it('shows Visitors, with the waiting count, to security staff only', () => {
   expect(screen.queryByRole('button', { name: /Visitors/ })).toBeNull();
 });
 
+it('gives security staff an Enter code tile that opens the scanner on the code field', () => {
+  mockQueries['staff-profile-brief'] = { data: { department: 'SECURITY' } };
+  renderHome();
+  fireEvent.press(screen.getByRole('button', { name: 'Enter code' }));
+  expect(router.push).toHaveBeenCalledWith('/scan/qr?entry=code');
+  screen.unmount();
+
+  mockQueries['staff-profile-brief'] = { data: { department: 'HOUSEKEEPING' } };
+  renderHome();
+  expect(screen.queryByRole('button', { name: 'Enter code' })).toBeNull();
+});
+
 it('gives security staff a Gate log tile that opens the log; nobody else sees it', () => {
   mockQueries['staff-profile-brief'] = { data: { department: 'SECURITY' } };
   renderHome();

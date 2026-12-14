@@ -170,3 +170,86 @@ it('draws from the dark palette at night', async () => {
   const bg = StyleSheet.flatten(screen.getByTestId('staff-qr-scan').props.style).backgroundColor;
   expect(bg).toBe(palettes.dark.background);
 });
+
+describe('typing the code when the QR will not scan', () => {
+  const router = jest.requireMock('expo-router') as {
+    useLocalSearchParams: () => Record<string, string>;
+  };
+  const noParams = router.useLocalSearchParams;
+  afterEach(() => {
+    router.useLocalSearchParams = noParams;
+  });
+
+  async function typeCode(code: string) {
+    fireEvent.press(await screen.findByRole('button', { name: /^Type the code/ }));
+    fireEvent.changeText(screen.getByLabelText('Pass code'), code);
+  }
+  async function findPass() {
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Find pass' }));
+    });
+  }
+
+  it('a typed code finds the pass, and the entry is recorded with it', async () => {
+    mockGet.mockResolvedValue(visitor('APPROVED'));
+    renderScan();
+    await typeCode('ab12 cd34');
+    await findPass();
+    expect(mockGet).toHaveBeenCalledWith('/visitors/qr/AB12CD34');
+    expect(screen.getByText('Ravi Kumar')).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Allow entry' }));
+    });
+    expect(mockPost).toHaveBeenCalledWith('/visitors/check-in', {
+      qrToken: 'AB12CD34',
+      decision: 'ALLOW',
+    });
+  });
+
+  it('Find pass waits for all eight characters, and names a character no pass has', async () => {
+    renderScan();
+    await typeCode('AB12');
+    expect(screen.getByRole('button', { name: 'Find pass' })).toBeDisabled();
+    fireEvent.changeText(screen.getByLabelText('Pass code'), 'AB12CDZZ');
+    expect(screen.getByText('A pass code has only 0–9 and A–F.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Find pass' })).toBeDisabled();
+    expect(mockGet).not.toHaveBeenCalled();
+  });
+
+  it('a code with no pass says so, and the guard can type it again', async () => {
+    mockGet.mockRejectedValue(Object.assign(new Error('Visitor not found'), { status: 404 }));
+    renderScan();
+    await typeCode('AB12CD34');
+    await findPass();
+    expect(
+      screen.getByText('No pass has the code AB12CD34. Check it with the visitor.'),
+    ).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Type the code again' }));
+    expect(screen.getByLabelText('Pass code').props.value).toBe('AB12CD34');
+  });
+
+  it('an expired pass found by code keeps the server’s reason', async () => {
+    mockGet.mockRejectedValue(Object.assign(new Error('This pass has expired.'), { status: 410 }));
+    renderScan();
+    await typeCode('AB12CD34');
+    await findPass();
+    expect(screen.getByText('This pass has expired.')).toBeTruthy();
+  });
+
+  it('without camera access the guard can still type the code', async () => {
+    mockCheck.mockResolvedValue({ granted: false });
+    mockGet.mockResolvedValue(visitor('APPROVED'));
+    renderScan();
+    expect(await screen.findByText('Camera access needed')).toBeTruthy();
+    await typeCode('AB12CD34');
+    await findPass();
+    expect(mockGet).toHaveBeenCalledWith('/visitors/qr/AB12CD34');
+    expect(screen.getByText('Ravi Kumar')).toBeTruthy();
+  });
+
+  it('opened from home with entry=code, the code field is already open', async () => {
+    router.useLocalSearchParams = () => ({ entry: 'code' });
+    renderScan();
+    expect(await screen.findByLabelText('Pass code')).toBeTruthy();
+  });
+});

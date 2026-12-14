@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -9,6 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { palettes, radiusRoles } from '@marzi/tokens/native';
 import {
   Banner,
+  BottomSheet,
   Button,
   Card,
   ConfirmDialog,
@@ -16,6 +17,7 @@ import {
   EmptyState,
   Tappable,
   Text,
+  TextField,
   useDesignSystem,
 } from '@marzi/ui-native';
 
@@ -24,6 +26,7 @@ import { swallow } from '@societyos/mobile-core';
 import { QrScanner, nativeScannerAvailable } from '../../src/components/QrScanner';
 import { AppHeader } from '../../src/components/ui/AppHeader';
 import { api } from '../../src/lib/api';
+import { couldBeGateCode, isGateCode, normaliseGateCode } from '../../src/lib/gate-code';
 import { checkPermission, ensurePermission } from '../../src/lib/permissions';
 import { approvalLabel, visitStatusLabel } from '../../src/lib/status-theme';
 
@@ -73,6 +76,12 @@ export default function QrScanScreen() {
   const [torch, setTorch] = useState(false);
   const [token, setToken] = useState<string | null>(null);
   const [confirmReject, setConfirmReject] = useState(false);
+  // The code under the pass, for when the QR will not scan. Home's "Enter
+  // code" tile opens this screen with the field already up.
+  const { entry } = useLocalSearchParams<{ entry?: string }>();
+  const [typing, setTyping] = useState(entry === 'code');
+  const [typed, setTyped] = useState('');
+  const [byCode, setByCode] = useState(false);
 
   // Check on mount without prompting — the "Allow camera" button below owns
   // the ask, so the OS dialog appears on a deliberate tap rather than the
@@ -105,13 +114,23 @@ export default function QrScanScreen() {
   };
 
   const lookup = useMutation({
-    mutationFn: (qr: string) => api.get<Visitor>(`/visitors/qr/${qr}`),
+    mutationFn: ({ qr }: { qr: string; byCode: boolean }) => api.get<Visitor>(`/visitors/qr/${qr}`),
     onSuccess: (data) => {
+      setTyping(false);
       setPhase({ kind: 'visitor', visitor: data });
       buzz(Haptics.NotificationFeedbackType.Success);
     },
-    onError: (err: unknown) => {
-      setPhase({ kind: 'error', message: reason(err, 'This pass could not be read.') });
+    onError: (err: unknown, vars) => {
+      setTyping(false);
+      // A mistyped code is the likeliest 404, and "Visitor not found" does
+      // not tell the guard what to do about it.
+      const noSuchCode = vars.byCode && (err as { status?: number } | null)?.status === 404;
+      setPhase({
+        kind: 'error',
+        message: noSuchCode
+          ? `No pass has the code ${vars.qr}. Check it with the visitor.`
+          : reason(err, 'This pass could not be read.'),
+      });
       buzz(Haptics.NotificationFeedbackType.Error);
     },
   });
@@ -160,40 +179,56 @@ export default function QrScanScreen() {
     // lookup is in flight would still race — hold the phase as the guard.
     if (phase.kind !== 'scanning') return;
     setToken(data);
+    setByCode(false);
     setPhase({ kind: 'verifying' });
     void swallow(() => Haptics.selectionAsync());
-    lookup.mutate(data);
+    lookup.mutate({ qr: data, byCode: false });
   };
 
-  /* ── permission states ────────────────────────────────────────────────── */
+  const findByCode = () => {
+    if (!isGateCode(typed) || phase.kind !== 'scanning') return;
+    setToken(typed);
+    setByCode(true);
+    setPhase({ kind: 'verifying' });
+    lookup.mutate({ qr: typed, byCode: true });
+  };
 
-  if (hasPermission === null) {
-    return (
-      <View style={[styles.fill, styles.centred, { backgroundColor: CAMERA.scrim }]}>
-        <ActivityIndicator color={CAMERA.foreground} />
+  const typeAgain = () => {
+    setPhase({ kind: 'scanning' });
+    setToken(null);
+    setTyping(true);
+  };
+
+  const codeSheet = (
+    <BottomSheet
+      visible={typing && (phase.kind === 'scanning' || phase.kind === 'verifying')}
+      title="Type the pass code"
+      onClose={() => setTyping(false)}
+    >
+      <View style={styles.gap}>
+        <Text variant="body" tone="muted">
+          The eight letters and numbers under the visitor’s QR code.
+        </Text>
+        <TextField
+          label="Pass code"
+          value={typed}
+          onChangeText={(text) => setTyped(normaliseGateCode(text))}
+          placeholder="AB12CD34"
+          error={couldBeGateCode(typed) ? undefined : 'A pass code has only 0–9 and A–F.'}
+        />
+        <Button
+          size="lg"
+          fullWidth
+          icon="search"
+          disabled={!isGateCode(typed)}
+          loading={phase.kind === 'verifying'}
+          onPress={findByCode}
+        >
+          Find pass
+        </Button>
       </View>
-    );
-  }
-
-  if (!hasPermission) {
-    return (
-      <SafeAreaView
-        testID="staff-qr-scan"
-        edges={['top']}
-        style={[styles.fill, { backgroundColor: ds.colors.background }]}
-      >
-        <AppHeader title="Scan gate pass" />
-        <View style={[styles.fill, styles.centred, { padding: ds.sizes.screenPadding }]}>
-          <EmptyState
-            icon="camera-outline"
-            title="Camera access needed"
-            body="The camera is only used to read visitor QR passes at the gate."
-            action={{ label: 'Allow camera', onPress: () => void requestCamera() }}
-          />
-        </View>
-      </SafeAreaView>
-    );
-  }
+    </BottomSheet>
+  );
 
   /* ── result states (camera released) ──────────────────────────────────── */
 
@@ -241,7 +276,18 @@ export default function QrScanScreen() {
                   </Text>
                 </View>
               </Card>
-              <Button size="lg" fullWidth icon="scan" onPress={reset}>
+              {byCode ? (
+                <Button size="lg" fullWidth icon="keypad-outline" onPress={typeAgain}>
+                  Type the code again
+                </Button>
+              ) : null}
+              <Button
+                size="lg"
+                fullWidth
+                tone={byCode ? 'outline' : 'primary'}
+                icon="scan"
+                onPress={reset}
+              >
                 Scan again
               </Button>
             </>
@@ -281,6 +327,41 @@ export default function QrScanScreen() {
     );
   }
 
+  /* ── permission states ────────────────────────────────────────────────── */
+
+  if (hasPermission === null) {
+    return (
+      <View style={[styles.fill, styles.centred, { backgroundColor: CAMERA.scrim }]}>
+        <ActivityIndicator color={CAMERA.foreground} />
+        {codeSheet}
+      </View>
+    );
+  }
+
+  if (!hasPermission) {
+    return (
+      <SafeAreaView
+        testID="staff-qr-scan"
+        edges={['top']}
+        style={[styles.fill, { backgroundColor: ds.colors.background }]}
+      >
+        <AppHeader title="Scan gate pass" />
+        <View style={[styles.fill, styles.centred, { padding: ds.sizes.screenPadding }]}>
+          <EmptyState
+            icon="camera-outline"
+            title="Camera access needed"
+            body="The camera is only used to read visitor QR passes at the gate."
+            action={{ label: 'Allow camera', onPress: () => void requestCamera() }}
+          />
+          <Button tone="outline" icon="keypad-outline" onPress={() => setTyping(true)}>
+            Type the code instead
+          </Button>
+        </View>
+        {codeSheet}
+      </SafeAreaView>
+    );
+  }
+
   /* ── live camera ──────────────────────────────────────────────────────── */
 
   const verifying = phase.kind === 'verifying';
@@ -293,7 +374,7 @@ export default function QrScanScreen() {
         torch={torch}
         // Stop emitting while a lookup is in flight rather than unmounting the
         // camera — remounting costs ~400ms of black preview on re-entry.
-        paused={verifying}
+        paused={verifying || typing}
         onScan={handleScan}
       />
 
@@ -358,7 +439,18 @@ export default function QrScanScreen() {
             </Text>
           ) : null}
         </View>
+        <View style={styles.typeCode} pointerEvents="box-none">
+          <Button
+            tone="inverse"
+            icon="keypad-outline"
+            disabled={verifying}
+            onPress={() => setTyping(true)}
+          >
+            Type the code
+          </Button>
+        </View>
       </SafeAreaView>
+      {codeSheet}
     </View>
   );
 }
@@ -588,7 +680,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  cameraFoot: { paddingBottom: 40, paddingHorizontal: 32, gap: 4 },
+  cameraFoot: { paddingBottom: 16, paddingHorizontal: 32, gap: 4 },
+  typeCode: { alignItems: 'center', paddingBottom: 32 },
   checking: {
     marginTop: 32,
     borderRadius: radiusRoles.card,

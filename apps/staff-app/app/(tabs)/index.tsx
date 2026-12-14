@@ -539,6 +539,13 @@ export default function StaffHomeScreen() {
                   onPress={() => router.push('/visitors/log' as never)}
                 />
               ) : null}
+              {isSecurity ? (
+                <QuickTile
+                  icon="keypad-outline"
+                  label="Enter code"
+                  onPress={() => router.push('/scan/qr?entry=code' as never)}
+                />
+              ) : null}
               <QuickTile
                 icon="calendar-outline"
                 label={t('home.actionApplyLeave')}
