@@ -3,9 +3,9 @@
  *
  * What would make these fail: the clock not zero-padding, losing the hours,
  * or running backwards for a phone whose clock is behind; a duration of 0
- * shown as "0 min"; the start time in UTC rather than India time.
+ * shown as "0 min".
  */
-import { roundClock, roundStartLabel, tookWords } from '../src/lib/round-clock';
+import { roundClock, tookWords } from '../src/lib/round-clock';
 
 describe('roundClock', () => {
   const start = '2026-12-14T09:00:00.000Z';
@@ -41,20 +41,5 @@ describe('tookWords', () => {
   it('says nothing for a round with no duration', () => {
     expect(tookWords(null)).toBeNull();
     expect(tookWords(undefined)).toBeNull();
-  });
-});
-
-describe('roundStartLabel', () => {
-  it.each([
-    ['2026-12-14T15:35:00Z', 'Mon 14 Dec · 9:05 pm'],
-    ['2026-12-14T19:00:00Z', 'Tue 15 Dec · 12:30 am'],
-    ['2026-12-14T06:30:00Z', 'Mon 14 Dec · 12:00 pm'],
-    ['2026-12-31T20:15:00Z', 'Fri 1 Jan · 1:45 am'],
-  ])('%s is %s in India', (iso, label) => {
-    expect(roundStartLabel(iso)).toBe(label);
-  });
-
-  it('is empty for a time it cannot read', () => {
-    expect(roundStartLabel('not a date')).toBe('');
   });
 });

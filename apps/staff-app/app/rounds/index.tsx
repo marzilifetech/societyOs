@@ -22,7 +22,8 @@ import { unwrapApiEnvelope } from '@societyos/api-client';
 import { ErrorCard } from '../../src/components/ErrorCard';
 import { AppHeader } from '../../src/components/ui/AppHeader';
 import { api } from '../../src/lib/api';
-import { roundClock, roundStartLabel, tookWords } from '../../src/lib/round-clock';
+import { istDateTimeLabel } from '../../src/lib/ist-time';
+import { roundClock, tookWords } from '../../src/lib/round-clock';
 import { getUnwrapped } from '../../src/lib/unwrapped-get';
 
 /** A patrol round as GET /staff/rounds returns it. */
@@ -131,7 +132,7 @@ export default function RoundsScreen() {
             {roundClock(open.startedAt, now)}
           </Text>
           <Text variant="caption" tone="muted">
-            Started {roundStartLabel(open.startedAt)}
+            Started {istDateTimeLabel(open.startedAt)}
           </Text>
           <TextField
             label="Notes (optional)"
@@ -217,7 +218,7 @@ export default function RoundsScreen() {
             return (
               <Card key={r.id}>
                 <View style={styles.gapTight}>
-                  <Text variant="bodyStrong">{roundStartLabel(r.startedAt)}</Text>
+                  <Text variant="bodyStrong">{istDateTimeLabel(r.startedAt)}</Text>
                   {took ? (
                     <Text variant="body" tone="muted">
                       {took}

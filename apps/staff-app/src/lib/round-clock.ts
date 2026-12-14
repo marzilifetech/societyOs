@@ -1,8 +1,3 @@
-/** India Standard Time is UTC+5:30 all year (no daylight saving). */
-const IST_OFFSET_MS = 330 * 60_000;
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
 const pad = (n: number) => String(n).padStart(2, '0');
 
 /**
@@ -26,19 +21,4 @@ export function tookWords(min: number | null | undefined): string | null {
   const h = Math.floor(min / 60);
   const m = min % 60;
   return m ? `Took ${h} h ${m} min` : `Took ${h} h`;
-}
-
-/**
- * When a round started, in India time: "Mon 14 Dec · 9:05 pm". Computed by
- * hand, not with toLocaleString, so a phone set to another zone or without
- * the en-IN locale still shows the society's time.
- */
-export function roundStartLabel(iso: string): string {
-  const ms = Date.parse(iso);
-  if (Number.isNaN(ms)) return '';
-  const ist = new Date(ms + IST_OFFSET_MS);
-  const hours = ist.getUTCHours();
-  const h12 = hours % 12 === 0 ? 12 : hours % 12;
-  const ampm = hours < 12 ? 'am' : 'pm';
-  return `${WEEKDAYS[ist.getUTCDay()]} ${ist.getUTCDate()} ${MONTHS[ist.getUTCMonth()]} · ${h12}:${pad(ist.getUTCMinutes())} ${ampm}`;
 }
