@@ -136,6 +136,18 @@ it('gives security staff an Enter code tile that opens the scanner on the code f
   expect(screen.queryByRole('button', { name: 'Enter code' })).toBeNull();
 });
 
+it('gives security staff a Parcels tile that opens the parcel list; nobody else sees it', () => {
+  mockQueries['staff-profile-brief'] = { data: { department: 'SECURITY' } };
+  renderHome();
+  fireEvent.press(screen.getByRole('button', { name: 'Parcels' }));
+  expect(router.push).toHaveBeenCalledWith('/parcels');
+  screen.unmount();
+
+  mockQueries['staff-profile-brief'] = { data: { department: 'HOUSEKEEPING' } };
+  renderHome();
+  expect(screen.queryByRole('button', { name: 'Parcels' })).toBeNull();
+});
+
 it('gives security staff a Gate log tile that opens the log; nobody else sees it', () => {
   mockQueries['staff-profile-brief'] = { data: { department: 'SECURITY' } };
   renderHome();

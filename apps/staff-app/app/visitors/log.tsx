@@ -23,6 +23,7 @@ import { flatLabel, type ResidentBrief } from '@societyos/api-client';
 import { ErrorCard } from '../../src/components/ErrorCard';
 import { AppHeader } from '../../src/components/ui/AppHeader';
 import { api } from '../../src/lib/api';
+import { elapsedWords } from '../../src/lib/elapsed';
 import { getUnwrappedArray } from '../../src/lib/unwrapped-get';
 
 /**
@@ -92,15 +93,10 @@ function flatAndResident(r: VisitorResident | null | undefined): string | null {
 }
 
 /** "Inside 1 h 35 min" — the guard's question is how long, not since when. */
-function insideFor(since: string | null | undefined, now: Date = new Date()): string | null {
-  const start = since ? Date.parse(since) : Number.NaN;
-  if (Number.isNaN(start)) return null;
-  const mins = Math.max(0, Math.floor((now.getTime() - start) / 60_000));
-  if (mins < 1) return 'Just arrived';
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
-  if (h === 0) return `Inside ${m} min`;
-  return m === 0 ? `Inside ${h} h` : `Inside ${h} h ${m} min`;
+function insideFor(since: string | null | undefined): string | null {
+  if (!since || Number.isNaN(Date.parse(since))) return null;
+  const words = elapsedWords(since);
+  return words ? `Inside ${words}` : 'Just arrived';
 }
 
 const clock = (iso: string | null | undefined) => {
