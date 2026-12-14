@@ -2244,6 +2244,10 @@
         ],
         "type": "object"
       },
+      "SetDoctorSlotsDto": {
+        "properties": {},
+        "type": "object"
+      },
       "SosNoteUpdateDto": {
         "properties": {
           "note": {
@@ -12186,6 +12190,25 @@
         ]
       }
     },
+    "/v1/medical/doctor/me": {
+      "get": {
+        "operationId": "MedicalController_getMyDoctorProfile_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "medical"
+        ]
+      }
+    },
     "/v1/medical/doctor/my-appointments": {
       "get": {
         "operationId": "MedicalController_getDoctorAppointments_v1",
@@ -12209,6 +12232,16 @@
       "post": {
         "operationId": "MedicalController_setDoctorSlots_v1",
         "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetDoctorSlotsDto"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "201": {
             "description": ""
