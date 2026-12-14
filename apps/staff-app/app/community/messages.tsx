@@ -1,84 +1,122 @@
 import { useQuery } from '@tanstack/react-query';
-import { router } from 'expo-router';
-import { View, FlatList, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { router, Stack } from 'expo-router';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Text } from '@marzi/ui-native';
+import { radiusRoles } from '@marzi/tokens/native';
+import { Card, EmptyState, ListRow, Skeleton, useDesignSystem } from '@marzi/ui-native';
 
-import { api } from '../../src/lib/api';
+import { ErrorCard } from '../../src/components/ErrorCard';
+import { RowIcon } from '../../src/components/settings/SettingsGroup';
+import { AppHeader } from '../../src/components/ui/AppHeader';
+import { istDayLabel } from '../../src/lib/ist-time';
+import { unwrapList } from '../../src/lib/unwrapped-get';
 
+/** A row of GET /staff/community/groups. */
 type Group = {
   id: string;
   name: string;
-  memberCount: number;
-  lastMessage?: { body: string; createdAt: string } | null;
-  unreadCount?: number;
+  memberCount?: number;
+  /** Older servers send the ids only. */
+  memberIds?: string[];
+  lastMessage?: { body: string; createdAt: string; senderName?: string | null } | null;
 };
 
+const GROUPS = '/staff/community/groups';
+
+/** "Ravi Kumar: Gate 2 light is out", or "5 members" for a quiet group. */
+function preview(g: Group): string | undefined {
+  const last = g.lastMessage;
+  if (last?.body) return last.senderName ? `${last.senderName}: ${last.body}` : last.body;
+  const count = g.memberCount ?? g.memberIds?.length;
+  if (count === undefined) return undefined;
+  return count === 1 ? '1 member' : `${count} members`;
+}
+
+/**
+ * Staff → Messages (BRD 4.6): the groups the office put this person in.
+ * A failed load says so; the old screen turned every error into "No groups
+ * yet", and every group read "undefined members".
+ */
 export default function MessagesScreen() {
-  const { data, isLoading } = useQuery({
+  const ds = useDesignSystem();
+  const {
+    data: groups = [],
+    isLoading,
+    isError,
+    isFetching,
+    refetch,
+  } = useQuery({
     queryKey: ['msg-groups'],
-    queryFn: () =>
-      api.get<Group[]>('/staff/community/groups').catch((e) => {
-        console.warn('[groups] fetch failed', e?.message);
-        return [] as Group[];
-      }),
+    queryFn: () => unwrapList<Group>(GROUPS),
   });
 
-  return (
-    <SafeAreaView className="flex-1 bg-gray-50">
-      {isLoading ? (
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator color="#821A52" />
-        </View>
-      ) : !data?.length ? (
-        <View className="flex-1 items-center justify-center">
-          <Text className="text-4xl mb-3">💬</Text>
-          <Text className="text-gray-400">No groups yet</Text>
-        </View>
-      ) : (
-        <FlatList
-          data={data}
-          keyExtractor={(g) => g.id}
-          initialNumToRender={10}
-          maxToRenderPerBatch={10}
-          windowSize={7}
-          contentContainerStyle={{ paddingHorizontal: 24, paddingVertical: 16 }}
-          ItemSeparatorComponent={() => <View className="h-3" />}
-          renderItem={({ item }) => (
-            <TouchableOpacity
-              activeOpacity={0.85}
-              className="bg-white rounded-2xl p-4 flex-row items-center"
-              onPress={() => router.push(`/community/messages/${item.id}` as any)}
-            >
-              <View className="bg-primary-50 w-12 h-12 rounded-full items-center justify-center mr-3">
-                <Text className="text-primary-600 font-bold text-base">
-                  {item.name?.[0]?.toUpperCase() ?? 'G'}
-                </Text>
-              </View>
-              <View className="flex-1">
-                <View className="flex-row items-center justify-between">
-                  <Text className="text-sm font-semibold text-gray-900">{item.name}</Text>
-                  {item.lastMessage && (
-                    <Text className="text-[10px] text-gray-400">
-                      {new Date(item.lastMessage.createdAt).toLocaleTimeString('en-IN', {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                    </Text>
-                  )}
-                </View>
-                <Text className="text-xs text-gray-500 mt-0.5" numberOfLines={1}>
-                  {item.lastMessage?.body ?? `${item.memberCount} members`}
-                </Text>
-              </View>
-              {(item.unreadCount ?? 0) > 0 && (
-                <View className="bg-primary-500 rounded-full w-2.5 h-2.5 ml-2" />
-              )}
-            </TouchableOpacity>
-          )}
+  let body;
+  if (isLoading) {
+    body = (
+      <View testID="messages-loading" style={styles.gap}>
+        <Skeleton height={72} radius={radiusRoles.card} />
+        <Skeleton height={72} radius={radiusRoles.card} />
+      </View>
+    );
+  } else if (isError) {
+    body = <ErrorCard message="Could not load your groups." onRetry={() => void refetch()} />;
+  } else if (groups.length === 0) {
+    body = (
+      <Card padding="none">
+        <EmptyState
+          icon="chatbubbles-outline"
+          title="No groups yet"
+          body="When the office adds you to a group, it shows here."
         />
-      )}
+      </Card>
+    );
+  } else {
+    body = (
+      <Card padding="none">
+        {groups.map((g) => (
+          <ListRow
+            key={g.id}
+            testID={`group-${g.id}`}
+            leading={<RowIcon icon="people-outline" />}
+            title={g.name}
+            subtitle={preview(g)}
+            meta={g.lastMessage ? istDayLabel(g.lastMessage.createdAt) || undefined : undefined}
+            trailing="chevron"
+            onPress={() =>
+              router.push({
+                pathname: '/community/messages/[groupId]',
+                params: { groupId: g.id, name: g.name },
+              })
+            }
+          />
+        ))}
+      </Card>
+    );
+  }
+
+  return (
+    <SafeAreaView
+      testID="staff-messages"
+      edges={['top']}
+      style={[styles.fill, { backgroundColor: ds.colors.background }]}
+    >
+      <Stack.Screen options={{ headerShown: false }} />
+      <AppHeader title="Messages" subtitle="Your groups at work" />
+      <ScrollView
+        style={styles.fill}
+        contentContainerStyle={{ padding: ds.sizes.screenPadding, gap: ds.sizes.sectionGap }}
+        refreshControl={
+          <RefreshControl refreshing={isFetching && !isLoading} onRefresh={() => void refetch()} />
+        }
+      >
+        {body}
+      </ScrollView>
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  gap: { gap: 12 },
+});

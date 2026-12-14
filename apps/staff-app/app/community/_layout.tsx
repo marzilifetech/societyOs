@@ -20,8 +20,8 @@ export default function CommunityLayout() {
       }}
     >
       <Stack.Screen name="notices" options={{ headerShown: false }} />
-      <Stack.Screen name="messages" options={{ title: 'Messages' }} />
-      <Stack.Screen name="messages/[groupId]" options={{ title: 'Group chat' }} />
+      <Stack.Screen name="messages" options={{ headerShown: false }} />
+      <Stack.Screen name="messages/[groupId]" options={{ headerShown: false }} />
       <Stack.Screen name="training" options={{ headerShown: false }} />
       <Stack.Screen name="recognition" options={{ headerShown: false }} />
     </Stack>

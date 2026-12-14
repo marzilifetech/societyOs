@@ -640,9 +640,44 @@
       ]
     },
     "4.6.3": {
-      "status": "partial",
-      "reason": "Screen exists and is reachable from Profile, but predates the design system and shows a failed load as an empty list. Redesign with state tests queued as W4.4.",
+      "status": "done",
       "tests": [
+        {
+          "file": "apps/staff-app/__tests__/Messages.test.tsx",
+          "name": "shows the last message with who sent it, or how many are in a quiet group"
+        },
+        {
+          "file": "apps/staff-app/__tests__/Messages.test.tsx",
+          "name": "names who wrote each message and when, in India time; mine read as You"
+        },
+        {
+          "file": "apps/staff-app/__tests__/Messages.test.tsx",
+          "name": "sends a message, trimmed, and it joins the chat"
+        },
+        {
+          "file": "apps/staff-app/__tests__/Messages.test.tsx",
+          "name": "a message that fails keeps its words in the box and says why"
+        },
+        {
+          "file": "apps/staff-app/__tests__/Messages.test.tsx",
+          "name": "shows a colleague’s message the moment the server announces it — once, and only in its group"
+        },
+        {
+          "file": "apps/staff-app/__tests__/Messages.test.tsx",
+          "name": "a full page offers earlier messages, asked for from the oldest one shown"
+        },
+        {
+          "file": "backend/src/modules/staff-community/staff-messages.spec.ts",
+          "name": "lists only my groups, each with how many are in it and the last message, by name"
+        },
+        {
+          "file": "backend/src/modules/staff-community/staff-messages.spec.ts",
+          "name": "someone outside the group can neither read nor post"
+        },
+        {
+          "file": "backend/src/modules/staff-community/staff-messages.spec.ts",
+          "name": "posts as the sender and tells the group, with the sender’s name"
+        },
         {
           "file": "apps/staff-app/__tests__/StaffProfile.test.tsx",
           "name": "the %s row opens %s"
