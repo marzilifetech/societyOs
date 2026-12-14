@@ -321,3 +321,13 @@ export class GateVisitorsQueryDto {
   @MaxLength(20)
   approvalStatus?: string;
 }
+
+/** GET /staff/daily-help: a name, or a flat as the guard types it ("B-204"). */
+export class DailyHelpQueryDto {
+  @ApiPropertyOptional({ maxLength: 40 })
+  @IsOptional()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString()
+  @MaxLength(40)
+  search?: string;
+}
