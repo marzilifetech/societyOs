@@ -10,6 +10,7 @@
     "app/community/notices.tsx",
     "app/community/recognition.tsx",
     "app/community/training.tsx",
+    "app/daily-help/**",
     "app/doctor/**",
     "app/documents/**",
     "app/entry/**",

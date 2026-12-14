@@ -192,6 +192,18 @@ it('gives security staff a Rounds tile that opens patrol rounds; nobody else see
   expect(screen.queryByRole('button', { name: 'Rounds' })).toBeNull();
 });
 
+it('gives security staff a Daily help tile that opens the gate list; nobody else sees it', () => {
+  mockQueries['staff-profile-brief'] = { data: { department: 'SECURITY' } };
+  renderHome();
+  fireEvent.press(screen.getByRole('button', { name: 'Daily help' }));
+  expect(router.push).toHaveBeenCalledWith('/daily-help');
+  screen.unmount();
+
+  mockQueries['staff-profile-brief'] = { data: { department: 'HOUSEKEEPING' } };
+  renderHome();
+  expect(screen.queryByRole('button', { name: 'Daily help' })).toBeNull();
+});
+
 it('gives security staff a Gate log tile that opens the log; nobody else sees it', () => {
   mockQueries['staff-profile-brief'] = { data: { department: 'SECURITY' } };
   renderHome();
