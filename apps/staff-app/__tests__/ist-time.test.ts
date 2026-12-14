@@ -5,7 +5,7 @@
  * What would make these fail: UTC shown instead of IST; midnight or noon
  * shown as 0; a date past midnight IST left on the UTC day.
  */
-import { istDateTimeLabel } from '../src/lib/ist-time';
+import { istDateTimeLabel, istDayLabel } from '../src/lib/ist-time';
 
 describe('istDateTimeLabel', () => {
   it.each([
@@ -19,5 +19,20 @@ describe('istDateTimeLabel', () => {
 
   it('is empty for a time it cannot read', () => {
     expect(istDateTimeLabel('not a date')).toBe('');
+  });
+});
+
+describe('istDayLabel', () => {
+  it.each([
+    ['2026-12-12T06:00:00Z', '12 Dec'],
+    ['2026-12-12T18:29:00Z', '12 Dec'],
+    ['2026-12-12T18:30:00Z', '13 Dec'],
+    ['2026-12-31T20:15:00Z', '1 Jan'],
+  ])('%s is %s in India', (iso, label) => {
+    expect(istDayLabel(iso)).toBe(label);
+  });
+
+  it('is empty for a time it cannot read', () => {
+    expect(istDayLabel('soon')).toBe('');
   });
 });

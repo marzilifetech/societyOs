@@ -675,12 +675,23 @@
       ]
     },
     "4.6.5": {
-      "status": "partial",
-      "reason": "Screen exists and is reachable from Profile, but predates the design system and shows a failed load as an empty list. Redesign with state tests queued as W4.4.",
+      "status": "done",
       "tests": [
         {
-          "file": "apps/staff-app/__tests__/StaffProfile.test.tsx",
-          "name": "the %s row opens %s"
+          "file": "apps/staff-app/__tests__/Recognition.test.tsx",
+          "name": "shows who was thanked, by whom, when and why; the office when no colleague sent it"
+        },
+        {
+          "file": "apps/staff-app/__tests__/Recognition.test.tsx",
+          "name": "For you asks the server for kudos to this staff member, and says when there are none"
+        },
+        {
+          "file": "apps/staff-app/__tests__/Recognition.test.tsx",
+          "name": "waits for a colleague and a few words, then posts them and says so"
+        },
+        {
+          "file": "backend/src/modules/staff-community/recognition-kudos.spec.ts",
+          "name": "refuses a staff member of another society, and writes nothing"
         }
       ]
     },

@@ -19,3 +19,11 @@ export function istDateTimeLabel(iso: string): string {
   const ampm = hours < 12 ? 'am' : 'pm';
   return `${WEEKDAYS[ist.getUTCDay()]} ${ist.getUTCDate()} ${MONTHS[ist.getUTCMonth()]} · ${h12}:${pad(ist.getUTCMinutes())} ${ampm}`;
 }
+
+/** The day in India time: "12 Dec". Empty for a time it cannot read. */
+export function istDayLabel(iso: string): string {
+  const ms = Date.parse(iso);
+  if (Number.isNaN(ms)) return '';
+  const ist = new Date(ms + IST_OFFSET_MS);
+  return `${ist.getUTCDate()} ${MONTHS[ist.getUTCMonth()]}`;
+}
