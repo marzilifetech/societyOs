@@ -17008,9 +17008,24 @@
         "operationId": "StaffController_getVisitorsForGate_v1",
         "parameters": [
           {
+            "description": "inside = checked in, not out (any day); today = arrived since IST midnight; expected = passes valid today, not yet used",
+            "in": "query",
+            "name": "view",
+            "required": false,
+            "schema": {
+              "enum": [
+                "inside",
+                "today",
+                "expected"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Filter by approval status, e.g. PENDING",
             "in": "query",
             "name": "approvalStatus",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
