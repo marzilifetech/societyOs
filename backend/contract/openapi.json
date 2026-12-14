@@ -1567,6 +1567,19 @@
         ],
         "type": "object"
       },
+      "EarlyReasonDto": {
+        "properties": {
+          "reason": {
+            "maxLength": 300,
+            "minLength": 5,
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
       "EmergencyContactDto": {
         "properties": {
           "name": {
@@ -16087,6 +16100,35 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CheckOutDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/v1/staff/check-out/early-reason": {
+      "post": {
+        "operationId": "StaffController_submitEarlyReason_v1",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EarlyReasonDto"
               }
             }
           },
