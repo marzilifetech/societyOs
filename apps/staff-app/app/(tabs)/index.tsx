@@ -560,6 +560,13 @@ export default function StaffHomeScreen() {
                   onPress={() => router.push('/parking' as never)}
                 />
               ) : null}
+              {isSecurity ? (
+                <QuickTile
+                  icon="alert-circle-outline"
+                  label="Report incident"
+                  onPress={() => router.push('/incidents/new' as never)}
+                />
+              ) : null}
               <QuickTile
                 icon="calendar-outline"
                 label={t('home.actionApplyLeave')}

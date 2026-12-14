@@ -15,6 +15,7 @@
     "app/notifications/**",
     "app/parcels/**",
     "app/parking/**",
+    "app/incidents/**",
     "app/reviews/**",
     "app/rounds/**",
     "app/salary/**",
