@@ -30,6 +30,20 @@ const mockPost = jest.fn();
 jest.mock('../src/lib/api', () => ({
   api: { post: (...args: unknown[]) => mockPost(...args) },
 }));
+jest.mock('../src/lib/permissions', () => ({
+  ensurePermission: jest.fn(async () => ({ granted: true })),
+}));
+const mockCamera = jest.fn();
+jest.mock('expo-image-picker', () => ({
+  launchCameraAsync: (...args: unknown[]) => mockCamera(...args),
+}));
+jest.mock('../src/lib/upload', () => ({
+  compressImageUnder: jest.fn(async (uri: string) => ({ uri, size: 1 })),
+}));
+const mockUpload = jest.fn();
+jest.mock('../src/lib/photo-upload', () => ({
+  uploadMediaAndGetKey: (...args: unknown[]) => mockUpload(...args),
+}));
 const mockTask: { current: Record<string, unknown> } = { current: {} };
 jest.mock('../src/hooks/useTask', () => ({
   ...jest.requireActual('../src/hooks/useTask'),
@@ -294,5 +308,69 @@ describe('notes', () => {
     mockTask.current = task(status);
     renderDetail();
     expect(screen.queryByLabelText('Add a note')).toBeNull();
+  });
+});
+
+describe('progress photos', () => {
+  const addButton = () => screen.getByRole('button', { name: 'Add progress photo' });
+
+  it('an in-progress task takes a photo and attaches it as During', async () => {
+    mockTask.current = task('IN_PROGRESS');
+    mockCamera.mockResolvedValue({ canceled: false, assets: [{ uri: 'file:///shot.jpg' }] });
+    mockUpload.mockResolvedValue('https://cdn.example/d1.jpg');
+    mockPost.mockResolvedValue({ id: 'p9' });
+    renderDetail();
+    const invalidate = jest.spyOn(client, 'invalidateQueries');
+    fireEvent.press(addButton());
+    await waitFor(() =>
+      expect(mockPost).toHaveBeenCalledWith('/service-requests/t1/photos', {
+        key: 'https://cdn.example/d1.jpg',
+        phase: 'DURING',
+        takenAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+      }),
+    );
+    expect(mockUpload).toHaveBeenCalledWith('file:///shot.jpg', expect.anything());
+    expect(await screen.findByText('Progress photo added')).toBeTruthy();
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['task', 't1'] });
+  });
+
+  it('adds nothing when the camera is closed without a photo', async () => {
+    mockTask.current = task('IN_PROGRESS');
+    mockCamera.mockResolvedValue({ canceled: true, assets: [] });
+    renderDetail();
+    fireEvent.press(addButton());
+    await waitFor(() => expect(mockCamera).toHaveBeenCalled());
+    expect(mockUpload).not.toHaveBeenCalled();
+    expect(mockPost).not.toHaveBeenCalled();
+  });
+
+  it('says so when the upload fails, and attaches nothing', async () => {
+    mockTask.current = task('IN_PROGRESS');
+    mockCamera.mockResolvedValue({ canceled: false, assets: [{ uri: 'file:///shot.jpg' }] });
+    mockUpload.mockRejectedValue(new Error('Upload timed out'));
+    renderDetail();
+    fireEvent.press(addButton());
+    expect(await screen.findByText('Photo not added. Upload timed out')).toBeTruthy();
+    expect(mockPost).not.toHaveBeenCalled();
+  });
+
+  it.each(['ASSIGNED', 'COMPLETED'])('is not offered on a %s task', (status) => {
+    mockTask.current = task(status);
+    renderDetail();
+    expect(screen.queryByRole('button', { name: 'Add progress photo' })).toBeNull();
+  });
+
+  it('shows the photos Before, During, After in that order', () => {
+    mockTask.current = task('COMPLETED', {
+      photos: [
+        { id: 'a', phase: 'AFTER', url: 'https://cdn.example/a.jpg' },
+        { id: 'd', phase: 'DURING', url: 'https://cdn.example/d.jpg' },
+        { id: 'b', phase: 'BEFORE', url: 'https://cdn.example/b.jpg' },
+      ],
+    });
+    renderDetail();
+    expect(screen.getByRole('button', { name: 'Open photo 1, before' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Open photo 2, during' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Open photo 3, after' })).toBeTruthy();
   });
 });

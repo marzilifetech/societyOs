@@ -24,6 +24,7 @@ import { PhotoViewer } from '../../../src/components/task/PhotoViewer';
 import { TaskNotes } from '../../../src/components/task/TaskNotes';
 import { TaskSummaryCard } from '../../../src/components/task/TaskSummaryCard';
 import { AppHeader } from '../../../src/components/ui/AppHeader';
+import { useProgressPhoto } from '../../../src/hooks/useProgressPhoto';
 import { useTask } from '../../../src/hooks/useTask';
 import { taskStatusTone, taskTone } from '../../../src/lib/task-status';
 
@@ -35,6 +36,8 @@ const TIMELINE = [
 ] as const;
 
 const PHASE_LABEL = { BEFORE: 'before', DURING: 'during', AFTER: 'after' } as const;
+/** Photos read as the job went: before, during, after (each by time within). */
+const PHASE_ORDER: Record<string, number> = { BEFORE: 0, DURING: 1, AFTER: 2 };
 
 const DATE_TIME: Intl.DateTimeFormatOptions = {
   weekday: 'short',
@@ -61,7 +64,10 @@ function TaskDetail({ id, task }: { id: string; task: ServiceRequest }) {
   const [viewerUri, setViewerUri] = useState<string | null>(null);
   const [declining, setDeclining] = useState(false);
 
-  const photos = task.photos ?? [];
+  const photos = [...(task.photos ?? [])].sort(
+    (a, b) => (PHASE_ORDER[a.phase ?? ''] ?? 3) - (PHASE_ORDER[b.phase ?? ''] ?? 3),
+  );
+  const progressPhoto = useProgressPhoto(id);
   const isPending = task.status === 'PENDING' || task.status === 'ASSIGNED';
   const isInProgress = task.status === 'IN_PROGRESS';
   // A job the office closed has reached the end of the timeline too.
@@ -227,11 +233,16 @@ function TaskDetail({ id, task }: { id: string; task: ServiceRequest }) {
           </View>
         </Card>
 
-        {photos.length > 0 ? (
+        {photos.length > 0 || isInProgress ? (
           <Card padding="lg">
             <Text variant="overline" tone="muted" style={styles.cardTitle}>
               Photos
             </Text>
+            {photos.length === 0 ? (
+              <Text variant="body" tone="muted" style={styles.cardTitle}>
+                Show the office how the work is going.
+              </Text>
+            ) : null}
             <FlatList
               data={photos}
               horizontal
@@ -256,6 +267,19 @@ function TaskDetail({ id, task }: { id: string; task: ServiceRequest }) {
                 );
               }}
             />
+            {isInProgress ? (
+              <View style={styles.photoAction}>
+                <Button
+                  tone="outline"
+                  icon="camera-outline"
+                  loading={progressPhoto.busy}
+                  disabled={progressPhoto.busy}
+                  onPress={() => void progressPhoto.add()}
+                >
+                  Add progress photo
+                </Button>
+              </View>
+            ) : null}
           </Card>
         ) : null}
 
@@ -294,6 +318,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   gapTight: { gap: 4 },
   gapButtons: { gap: 8 },
+  photoAction: { marginTop: 12 },
   centred: { alignItems: 'center', justifyContent: 'center' },
   centredText: { textAlign: 'center' },
   cardTitle: { marginBottom: 12 },
