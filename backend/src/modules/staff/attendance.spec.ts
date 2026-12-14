@@ -107,3 +107,29 @@ describe('getSummary', () => {
     );
   });
 });
+
+describe('getAttendance', () => {
+  const zone = process.env.TZ;
+  afterEach(() => {
+    process.env.TZ = zone;
+  });
+
+  it('a month runs from its 1st to its last day as dates, whatever zone the server keeps', async () => {
+    // StaffAttendance.date is a DATE holding the IST day; the bounds were the
+    // server's local midnights, which a server in India turns into the 30th
+    // of the month before (Prisma keeps the UTC date part).
+    for (const tz of ['UTC', 'Asia/Kolkata', 'America/Los_Angeles']) {
+      process.env.TZ = tz;
+      const { prisma, svc } = setup();
+      prisma.staffAttendance.findMany = jest.fn().mockResolvedValue([]);
+      await svc.getAttendance('u1', 12, 2026);
+      expect(prisma.staffAttendance.findMany.mock.calls[0][0].where).toEqual({
+        staffId: 'sm1',
+        date: {
+          gte: new Date('2026-12-01T00:00:00.000Z'),
+          lte: new Date('2026-12-31T00:00:00.000Z'),
+        },
+      });
+    }
+  });
+});

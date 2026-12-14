@@ -278,8 +278,11 @@ export class StaffService {
 
   async getAttendance(userId: string, month: number, year: number) {
     const staffId = await this.resolveStaffId(userId);
-    const start = new Date(year, month - 1, 1);
-    const end = new Date(year, month, 0);
+    // `date` is a DATE (the IST day at UTC midnight): the bounds are dates too,
+    // not the server's local midnights, which a server in India turns into
+    // the last day of the month before.
+    const start = new Date(Date.UTC(year, month - 1, 1));
+    const end = new Date(Date.UTC(year, month, 0));
     return this.prisma.staffAttendance.findMany({
       where: { staffId, date: { gte: start, lte: end } },
       orderBy: { date: 'asc' },

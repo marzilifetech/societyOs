@@ -11,6 +11,7 @@ import type { SetDoctorSlotsDto } from './dto/medical.dto';
 import { PushService } from '../../common/notification/push.service';
 import { requireResidentByUserId } from '../../common/utils/resident-context';
 import { PrismaService } from '../../prisma/prisma.service';
+import { istDateOf } from '../staff/attendance-time';
 
 @Injectable()
 export class MedicalService {
@@ -308,8 +309,9 @@ export class MedicalService {
 
   async getDoctorAppointments(userId: string) {
     const staff = await this.findMedicalStaffByUserId(userId);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    // Today in India, as the DATE the booking flow stores: the server's own
+    // midnight left yesterday's list up until 5:30 am IST on a UTC server.
+    const today = istDateOf(new Date());
     return this.prisma.appointment.findMany({
       where: {
         doctorId: staff.id,
