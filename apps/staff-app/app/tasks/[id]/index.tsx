@@ -21,6 +21,7 @@ import type { ServiceRequest } from '@societyos/api-client';
 import { QueryScreen } from '../../../src/components/QueryScreen';
 import { DeclineTaskSheet } from '../../../src/components/task/DeclineTaskSheet';
 import { PhotoViewer } from '../../../src/components/task/PhotoViewer';
+import { TaskNotes } from '../../../src/components/task/TaskNotes';
 import { TaskSummaryCard } from '../../../src/components/task/TaskSummaryCard';
 import { AppHeader } from '../../../src/components/ui/AppHeader';
 import { useTask } from '../../../src/hooks/useTask';
@@ -258,26 +259,7 @@ function TaskDetail({ id, task }: { id: string; task: ServiceRequest }) {
           </Card>
         ) : null}
 
-        {task.notes?.length ? (
-          <Card padding="lg">
-            <Text variant="overline" tone="muted" style={styles.cardTitle}>
-              Notes
-            </Text>
-            <View style={styles.gap}>
-              {task.notes.map((n) => (
-                <View
-                  key={n.id}
-                  style={[styles.note, { backgroundColor: ds.colors['band-subtle'] }]}
-                >
-                  <Text variant="body">{n.body}</Text>
-                  <Text variant="caption" tone="muted">
-                    {new Date(n.createdAt).toLocaleString('en-IN')}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          </Card>
-        ) : null}
+        <TaskNotes task={task} />
       </ScrollView>
 
       {action ? (
@@ -310,7 +292,6 @@ const DOT = 32;
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  gap: { gap: 12 },
   gapTight: { gap: 4 },
   gapButtons: { gap: 8 },
   centred: { alignItems: 'center', justifyContent: 'center' },
@@ -324,6 +305,5 @@ const styles = StyleSheet.create({
   photoRow: { gap: 8 },
   thumb: { width: 140, aspectRatio: 16 / 9, borderRadius: radiusRoles.control },
   phase: { position: 'absolute', left: 6, top: 6 },
-  note: { borderRadius: radiusRoles.control, padding: 12, gap: 4 },
   footer: { borderTopWidth: 1, paddingTop: 12 },
 });

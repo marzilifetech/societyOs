@@ -198,6 +198,8 @@ export interface ServiceRequest {
     voiceUrl?: string | null;
     createdAt: string;
     staffId: string;
+    /** Who wrote it (servers before Dec 2026 send only staffId). */
+    staff?: { user?: { name?: string | null } | null } | null;
   }[];
   /** Decimal, serialised as a string (e.g. "4.50"). */
   rating?: string | null;

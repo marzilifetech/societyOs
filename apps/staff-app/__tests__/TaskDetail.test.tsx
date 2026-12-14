@@ -238,3 +238,61 @@ describe("Can't do this", () => {
     expect(screen.queryByRole('button', { name: "Can't do this" })).toBeNull();
   });
 });
+
+describe('notes', () => {
+  const noteField = () => screen.getByLabelText('Add a note');
+  const addButton = () => screen.getByRole('button', { name: 'Add note' });
+
+  it('shows each note with who wrote it and when, in India time', () => {
+    mockTask.current = task('IN_PROGRESS', {
+      notes: [
+        {
+          id: 'n1',
+          body: 'Waiting for the washer',
+          createdAt: '2026-12-14T15:35:00Z',
+          staffId: 'sm-1',
+          staff: { user: { name: 'Ramesh Kumar' } },
+        },
+        { id: 'n2', body: 'Fixed', createdAt: '2026-12-14T16:00:00Z', staffId: 'sm-9' },
+      ],
+    });
+    renderDetail();
+    expect(screen.getByText('Ramesh Kumar · Mon 14 Dec · 9:05 pm')).toBeTruthy();
+    expect(screen.getByText('Mon 14 Dec · 9:30 pm')).toBeTruthy();
+  });
+
+  it('the person on the task adds a note, and it joins the list', async () => {
+    mockTask.current = task('IN_PROGRESS');
+    mockPost.mockResolvedValue({ id: 'n3', body: 'Resident not home' });
+    renderDetail();
+    const invalidate = jest.spyOn(client, 'invalidateQueries');
+    expect(addButton()).toBeDisabled();
+    fireEvent.changeText(noteField(), '  Resident not home  ');
+    fireEvent.press(addButton());
+    await waitFor(() =>
+      expect(mockPost).toHaveBeenCalledWith('/service-requests/t1/notes', {
+        body: 'Resident not home',
+      }),
+    );
+    expect(await screen.findByText('Note added')).toBeTruthy();
+    expect(noteField().props.value).toBe('');
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['task', 't1'] });
+  });
+
+  it('keeps the note when it cannot be added', async () => {
+    mockTask.current = task('ASSIGNED');
+    mockPost.mockRejectedValue(new Error('No network'));
+    renderDetail();
+    fireEvent.changeText(noteField(), 'Resident not home');
+    fireEvent.press(addButton());
+    expect(await screen.findByText('Note not added')).toBeTruthy();
+    expect(screen.getByText('No network')).toBeTruthy();
+    expect(noteField().props.value).toBe('Resident not home');
+  });
+
+  it.each(['COMPLETED', 'CLOSED', 'PENDING'])('has no note box on a %s task', (status) => {
+    mockTask.current = task(status);
+    renderDetail();
+    expect(screen.queryByLabelText('Add a note')).toBeNull();
+  });
+});
