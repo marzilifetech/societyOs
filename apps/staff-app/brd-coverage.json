@@ -399,22 +399,32 @@
       ]
     },
     "4.3.1": {
-      "status": "partial",
-      "reason": "Nothing writes a StaffReview: a resident's rating stays on the service request (ServiceRequestService.rate), so the list and score are empty outside seeded data. Fix queued as W2.5 (no schema change).",
+      "status": "done",
       "tests": [
         {
           "file": "apps/staff-app/__tests__/Reviews.test.tsx",
           "name": "reads each rating in words and filters by it"
+        },
+        {
+          "file": "backend/src/modules/service-request/rating-reaches-staff.spec.ts",
+          "name": "a first rating becomes a review for each staff member who did the work"
+        },
+        {
+          "file": "backend/src/modules/service-request/rating-reaches-staff.spec.ts",
+          "name": "never writes a review for, or tells, a staff member of another society"
         }
       ]
     },
     "4.3.2": {
-      "status": "partial",
-      "reason": "Nothing writes a StaffReview: a resident's rating stays on the service request (ServiceRequestService.rate), so the list and score are empty outside seeded data. Fix queued as W2.5 (no schema change).",
+      "status": "done",
       "tests": [
         {
           "file": "apps/staff-app/__tests__/PerformanceScreen.test.tsx",
           "name": "shows the rank, the review count, the average and the 30-day trend the API sends"
+        },
+        {
+          "file": "backend/src/modules/service-request/rating-reaches-staff.spec.ts",
+          "name": "a first rating becomes a review for each staff member who did the work"
         }
       ]
     },
@@ -432,8 +442,21 @@
       ]
     },
     "4.3.4": {
-      "status": "todo",
-      "reason": "No push is sent when a resident rates a task, because no review is written (see 4.3.1). Queued with W2.5."
+      "status": "done",
+      "tests": [
+        {
+          "file": "backend/src/modules/service-request/rating-reaches-staff.spec.ts",
+          "name": "tells each of them who rated, how, and for what"
+        },
+        {
+          "file": "backend/src/modules/service-request/rating-reaches-staff.spec.ts",
+          "name": "only the first rating counts: a changed one updates the request, with no second review or push"
+        },
+        {
+          "file": "apps/staff-app/__tests__/notification-routes.test.ts",
+          "name": "%s → %s"
+        }
+      ]
     },
     "4.3.5": {
       "status": "elsewhere",
@@ -906,12 +929,15 @@
       ]
     },
     "SS-05": {
-      "status": "partial",
-      "reason": "Nothing writes a StaffReview: a resident's rating stays on the service request (ServiceRequestService.rate), so the list and score are empty outside seeded data. Fix queued as W2.5 (no schema change).",
+      "status": "done",
       "tests": [
         {
           "file": "apps/staff-app/__tests__/Reviews.test.tsx",
           "name": "reads each rating in words and filters by it"
+        },
+        {
+          "file": "backend/src/modules/service-request/rating-reaches-staff.spec.ts",
+          "name": "a first rating becomes a review for each staff member who did the work"
         }
       ]
     },
