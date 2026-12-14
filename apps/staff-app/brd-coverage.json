@@ -1,0 +1,928 @@
+{
+  "$comment": "BRD traceability for the staff app: each staff-facing clause of docs/BRD.pdf, its status in the staff app, and the tests that prove it. Checked by __tests__/brd-coverage.test.ts. Paths are from the repository root.",
+  "clauses": {
+    "3.1.1.a": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/QrScan.test.tsx",
+          "name": "lets an approved visitor in with the scanned pass"
+        },
+        {
+          "file": "apps/staff-app/__tests__/QrScan.test.tsx",
+          "name": "a typed code finds the pass, and the entry is recorded with it"
+        },
+        {
+          "file": "backend/src/modules/visitor/visitor.service.spec.ts",
+          "name": "checkIn rejects cross-society QR with VISITOR_SOCIETY_MISMATCH"
+        }
+      ]
+    },
+    "3.1.1.b": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/EntryAwaiting.test.tsx",
+          "name": "shows the answer the moment the server announces it, not on the next check"
+        },
+        {
+          "file": "apps/staff-app/__tests__/VisitorApprovals.test.tsx",
+          "name": "approves, and says who is allowed in"
+        }
+      ]
+    },
+    "3.1.1.c": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/GateLog.test.tsx",
+          "name": "opens on Inside now and switching tabs requests the right view"
+        },
+        {
+          "file": "apps/staff-app/__tests__/GateLog.test.tsx",
+          "name": "data: name, flat, kind and how long they have been inside"
+        },
+        {
+          "file": "apps/staff-app/__tests__/GateLog.test.tsx",
+          "name": "confirms first, then calls PATCH and removes the row"
+        }
+      ]
+    },
+    "3.1.1.d": {
+      "status": "partial",
+      "reason": "Guard side done: deliveries logged at the gate with their partner, parcels logged with a photo and handed over. Missed-delivery alerts go to residents and are not built.",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/Parcels.test.tsx",
+          "name": "sends the resident, courier, tracking number and photo, then goes back"
+        },
+        {
+          "file": "apps/staff-app/__tests__/Parcels.test.tsx",
+          "name": "Handed over confirms first, then calls collect, and the row leaves"
+        },
+        {
+          "file": "apps/staff-app/__tests__/EntryAwaiting.test.tsx",
+          "name": "names a delivery’s partner and a leave-at-security answer"
+        }
+      ]
+    },
+    "3.1.1.e": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/AddEntry.test.tsx",
+          "name": "Cab asks for the vehicle number (and the company), and sends them"
+        },
+        {
+          "file": "apps/staff-app/__tests__/GuestParking.test.tsx",
+          "name": "sends the plate as one string, with the visitor and flat"
+        }
+      ],
+      "reason": "Pre-approval itself is made by the resident; the guard side is the cab entry and guest parking."
+    },
+    "3.1.1.f": {
+      "status": "partial",
+      "reason": "The guard logs daily help as an entry kind. Recurring passes for domestic help are a resident feature (domestic-help module) and are not checked at the gate yet.",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/AddEntry.test.tsx",
+          "name": "Daily help asks for their role, and sends it"
+        }
+      ]
+    },
+    "3.1.2.a": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/SosAlerts.test.tsx",
+          "name": "shows a new alert as soon as the server announces it"
+        },
+        {
+          "file": "apps/staff-app/__tests__/SosAlerts.test.tsx",
+          "name": "marks the guard as responding"
+        },
+        {
+          "file": "apps/staff-app/__tests__/StaffSos.test.tsx",
+          "name": "sends the alert with the location, never waiting on a permission prompt"
+        }
+      ]
+    },
+    "3.1.2.b": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/notification-routes.test.ts",
+          "name": "a known legacy event in the row's data wins: an emergency broadcast opens the notices"
+        },
+        {
+          "file": "apps/staff-app/__tests__/notification-routes.test.ts",
+          "name": "flags emergencies"
+        }
+      ],
+      "reason": "Admins send broadcasts from admin web; the staff app receives and opens them."
+    },
+    "3.1.2.c": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/IncidentReport.test.tsx",
+          "name": "posts the type, severity and description the guard chose"
+        },
+        {
+          "file": "apps/staff-app/__tests__/IncidentReport.test.tsx",
+          "name": "says \"Reported to the office\" and goes back on success"
+        }
+      ]
+    },
+    "3.1.2.d": {
+      "status": "elsewhere",
+      "reason": "CCTV access is for residents, enabled by the admin; the staff app has no part in it."
+    },
+    "3.2.5.doctor": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/DoctorPortal.test.tsx",
+          "name": "reads availability from the doctor’s own record, and lists only today’s patients"
+        },
+        {
+          "file": "apps/staff-app/__tests__/DoctorPortal.test.tsx",
+          "name": "saves exactly what is chosen, days in week order and slots in time order"
+        },
+        {
+          "file": "apps/staff-app/__tests__/DoctorPortal.test.tsx",
+          "name": "marks one complete only after asking, then says so"
+        },
+        {
+          "file": "apps/staff-app/__tests__/DoctorPortal.test.tsx",
+          "name": "the Play build sends /doctor home"
+        },
+        {
+          "file": "backend/src/modules/medical/doctor-portal.spec.ts",
+          "name": "the doctor’s appointments carry only the patient’s name and flat"
+        }
+      ],
+      "reason": "APK build only: the Play listing declares no health features."
+    },
+    "4.1.1": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/useAttendance.test.tsx",
+          "name": "checks in when the fresh fix is inside, though the tab mounted outside"
+        },
+        {
+          "file": "apps/staff-app/__tests__/useAttendance.test.tsx",
+          "name": "refuses when the fresh fix is outside, though the tab mounted inside"
+        },
+        {
+          "file": "apps/staff-app/__tests__/useAttendance.test.tsx",
+          "name": "leaves the final word to the server's OUTSIDE_GEOFENCE"
+        },
+        {
+          "file": "apps/staff-app/__tests__/defect-sweep.test.ts",
+          "name": "does NOT allow check-in when a geofence exists but there is no fix"
+        }
+      ]
+    },
+    "4.1.2": {
+      "status": "blocked",
+      "reason": "Conditional on hardware the society does not have. The phone's own fingerprint unlocks the app (see 4.8.auth), but a check-in proven by face or fingerprint needs a society-owned device or server-side face matching. Product decision needed."
+    },
+    "4.1.3": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/AttendanceExtras.test.tsx",
+          "name": "lists shifts with their state in words, and refetches for a range"
+        }
+      ]
+    },
+    "4.1.4": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/HoursWorkedCard.test.tsx",
+          "name": "shows today, this week and this month"
+        },
+        {
+          "file": "apps/staff-app/__tests__/HoursWorkedCard.test.tsx",
+          "name": "points out days with no check-out instead of counting them"
+        },
+        {
+          "file": "apps/staff-app/__tests__/attendance-hours.test.ts",
+          "name": "runs the week Monday to Sunday, India time"
+        },
+        {
+          "file": "apps/staff-app/__tests__/attendance-hours.test.ts",
+          "name": "puts a finished night shift on the day it began"
+        }
+      ]
+    },
+    "4.1.5": {
+      "status": "blocked",
+      "reason": "Overtime needs new columns on attendance (hours claimed, approval state, approver). Schema changes are deferred: prisma db push runs on every deploy to main."
+    },
+    "4.1.6": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/useAttendance.test.tsx",
+          "name": "after a late check-in, offers the reason form"
+        },
+        {
+          "file": "apps/staff-app/__tests__/useAttendance.test.tsx",
+          "name": "after an early check-out, offers to say why"
+        },
+        {
+          "file": "apps/staff-app/__tests__/useAttendance.test.tsx",
+          "name": "an on-time check-out asks nothing"
+        },
+        {
+          "file": "apps/staff-app/__tests__/AttendanceExtras.test.tsx",
+          "name": "waits for a real reason, then sends it to the supervisor"
+        }
+      ]
+    },
+    "4.1.7": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/AttendanceTab.test.tsx",
+          "name": "exports the month on screen as a CSV file, and says where it went"
+        },
+        {
+          "file": "apps/staff-app/__tests__/attendance-csv.test.ts",
+          "name": "starts with a byte-order mark and the header row, lines ending CRLF"
+        },
+        {
+          "file": "apps/staff-app/__tests__/attendance-csv.test.ts",
+          "name": "writes each day in India time, with hours to two places"
+        }
+      ]
+    },
+    "4.2.1": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/TasksTab.test.tsx",
+          "name": "filters by status and remembers the choice"
+        },
+        {
+          "file": "apps/staff-app/__tests__/StaffHome.test.tsx",
+          "name": "counts work still to do and work done today"
+        },
+        {
+          "file": "apps/staff-app/__tests__/defect-sweep.test.ts",
+          "name": "routes task actions at the service-request controller"
+        }
+      ]
+    },
+    "4.2.2": {
+      "status": "partial",
+      "reason": "Name, flat, a call button and the description are shown. Residents cannot attach photos when raising a request (the create DTO has no photo field, and photo phases are BEFORE/DURING/AFTER), so there are none to show; adding them needs a schema enum change, deferred.",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/TaskDetail.test.tsx",
+          "name": "says who asked, from which flat, and what is wrong, with a way to call them"
+        },
+        {
+          "file": "apps/staff-app/__tests__/TaskDetail.test.tsx",
+          "name": "opens a photo full size"
+        }
+      ]
+    },
+    "4.2.3": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/TaskDetail.test.tsx",
+          "name": "offers to start a task that is waiting"
+        },
+        {
+          "file": "apps/staff-app/__tests__/TaskDetail.test.tsx",
+          "name": "marks the timeline in words, not colour alone"
+        },
+        {
+          "file": "apps/staff-app/__tests__/TaskActions.test.tsx",
+          "name": "saves the proof, starts the task and goes back"
+        },
+        {
+          "file": "apps/staff-app/__tests__/TaskActions.test.tsx",
+          "name": "sends the after photos and notes, then confirms"
+        },
+        {
+          "file": "apps/staff-app/__tests__/TaskActions.test.tsx",
+          "name": "cannot complete a task that has not started"
+        }
+      ]
+    },
+    "4.2.4": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/TaskActions.test.tsx",
+          "name": "waits for a before photo, and says so"
+        },
+        {
+          "file": "backend/src/modules/staff-app-sweep.spec.ts",
+          "name": "persists the before/after photos and the completion note"
+        }
+      ]
+    },
+    "4.2.5": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/TaskDetail.test.tsx",
+          "name": "the person on the task adds a note, and it joins the list"
+        },
+        {
+          "file": "apps/staff-app/__tests__/TaskDetail.test.tsx",
+          "name": "shows each note with who wrote it and when, in India time"
+        },
+        {
+          "file": "apps/staff-app/__tests__/TaskDetail.test.tsx",
+          "name": "with no signal, keeps the note to send later and says so"
+        }
+      ]
+    },
+    "4.2.6": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/TaskDetail.test.tsx",
+          "name": "asks why before an assigned task can be sent back"
+        },
+        {
+          "file": "apps/staff-app/__tests__/TaskDetail.test.tsx",
+          "name": "sends the reason, takes the task out of My tasks and goes back"
+        },
+        {
+          "file": "backend/src/modules/staff-app-sweep.spec.ts",
+          "name": "returns the task to the admin queue when the last assignee declines"
+        }
+      ]
+    },
+    "4.2.7": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/TasksTab.test.tsx",
+          "name": "filters by status and remembers the choice"
+        },
+        {
+          "file": "apps/staff-app/__tests__/TasksTab.test.tsx",
+          "name": "labels a closed job Closed, not Pending"
+        },
+        {
+          "file": "apps/staff-app/__tests__/task-status.test.ts",
+          "name": "a closed job is done, like a completed one"
+        }
+      ]
+    },
+    "4.2.8": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "backend/src/modules/service-request/service-request.service.spec.ts",
+          "name": "assignStaff: pushes TASK_ASSIGNED to staff and SERVICE_REQUEST_ASSIGNED to resident"
+        },
+        {
+          "file": "backend/src/modules/service-request/service-request.service.spec.ts",
+          "name": "assignStaffWithSchedule: also pushes TASK_ASSIGNED to staff"
+        },
+        {
+          "file": "apps/staff-app/__tests__/push-registration.test.ts",
+          "name": "registers once per user+token, and again when a different guard signs in"
+        }
+      ]
+    },
+    "4.3.1": {
+      "status": "partial",
+      "reason": "Nothing writes a StaffReview: a resident's rating stays on the service request (ServiceRequestService.rate), so the list and score are empty outside seeded data. Fix queued as W2.5 (no schema change).",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/Reviews.test.tsx",
+          "name": "reads each rating in words and filters by it"
+        }
+      ]
+    },
+    "4.3.2": {
+      "status": "partial",
+      "reason": "Nothing writes a StaffReview: a resident's rating stays on the service request (ServiceRequestService.rate), so the list and score are empty outside seeded data. Fix queued as W2.5 (no schema change).",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/PerformanceScreen.test.tsx",
+          "name": "shows the rank, the review count, the average and the 30-day trend the API sends"
+        }
+      ]
+    },
+    "4.3.3": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/Reviews.test.tsx",
+          "name": "reports a review from a visible button, with a reason"
+        },
+        {
+          "file": "apps/staff-app/__tests__/Reviews.test.tsx",
+          "name": "keeps the report open with the reason when sending fails"
+        }
+      ]
+    },
+    "4.3.4": {
+      "status": "todo",
+      "reason": "No push is sent when a resident rates a task, because no review is written (see 4.3.1). Queued with W2.5."
+    },
+    "4.3.5": {
+      "status": "elsewhere",
+      "reason": "Admin web: /staff/leaderboard (apps/admin-web), fed by the staff leaderboard route."
+    },
+    "4.4.1": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/Leave.test.tsx",
+          "name": "starts on the type it was opened for"
+        },
+        {
+          "file": "apps/staff-app/__tests__/Leave.test.tsx",
+          "name": "shows what is left of each type, and each request’s state in words"
+        }
+      ]
+    },
+    "4.4.2": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/Leave.test.tsx",
+          "name": "says what is missing, then sends the API’s field names"
+        }
+      ]
+    },
+    "4.4.3": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/Leave.test.tsx",
+          "name": "filters by state"
+        },
+        {
+          "file": "apps/staff-app/__tests__/Leave.test.tsx",
+          "name": "shows what is left of each type, and each request’s state in words"
+        }
+      ]
+    },
+    "4.4.4": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/Leave.test.tsx",
+          "name": "shows what is left of each type, and each request’s state in words"
+        },
+        {
+          "file": "apps/staff-app/__tests__/Leave.test.tsx",
+          "name": "will not send a request the balance cannot cover"
+        }
+      ]
+    },
+    "4.4.5": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/Leave.test.tsx",
+          "name": "lists holidays by month, can hide optional ones, and changes year"
+        }
+      ]
+    },
+    "4.4.6": {
+      "status": "elsewhere",
+      "reason": "Admins approve leave in admin web; the backend decision is tested.",
+      "tests": [
+        {
+          "file": "backend/src/modules/admin/admin.service.spec.ts",
+          "name": "approves pending leave without dismiss for casual type"
+        },
+        {
+          "file": "backend/src/modules/admin/admin.service.spec.ts",
+          "name": "conflicts when leave already approved"
+        }
+      ]
+    },
+    "4.4.7": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "backend/src/modules/admin/admin.service.spec.ts",
+          "name": "fires a LEAVE_APPROVED push to the staff member"
+        },
+        {
+          "file": "backend/src/modules/admin/admin.service.spec.ts",
+          "name": "fires a LEAVE_REJECTED push to the staff member"
+        }
+      ]
+    },
+    "4.5.1": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/TaskDetail.test.tsx",
+          "name": "an in-progress task takes a photo and attaches it as During"
+        },
+        {
+          "file": "apps/staff-app/__tests__/TaskDetail.test.tsx",
+          "name": "shows the photos Before, During, After in that order"
+        },
+        {
+          "file": "apps/staff-app/__tests__/Housekeeping.test.tsx",
+          "name": "waits for both photos, and says which is missing"
+        }
+      ]
+    },
+    "4.5.2": {
+      "status": "partial",
+      "reason": "Timestamped: proof photos carry takenAt. Not yet geotagged: ServicePhoto already has lat/lng and the photo route accepts them, but the app does not send a position. Queued as W2.4.",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/TaskDetail.test.tsx",
+          "name": "an in-progress task takes a photo and attaches it as During"
+        }
+      ]
+    },
+    "4.5.3": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "backend/src/modules/staff-app-sweep.spec.ts",
+          "name": "persists the before/after photos and the completion note"
+        },
+        {
+          "file": "backend/src/modules/staff-app-sweep.spec.ts",
+          "name": "never wipes captured photos on a later status change"
+        }
+      ]
+    },
+    "4.5.4": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/upload-compress.test.ts",
+          "name": "stops at the first attempt that fits under 1 MB"
+        },
+        {
+          "file": "apps/staff-app/__tests__/upload-compress.test.ts",
+          "name": "steps width and quality down together, always from the original photo"
+        }
+      ]
+    },
+    "4.5.5": {
+      "status": "partial",
+      "reason": "Text notes are done. Voice notes are blocked: the /media proxy refuses audio, and the presigned voice-upload route signs with credentials that lack PutObject.",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/TaskActions.test.tsx",
+          "name": "sends the after photos and notes, then confirms"
+        }
+      ]
+    },
+    "4.6.1": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/StaffNotices.test.tsx",
+          "name": "a society broadcast says who posted it"
+        },
+        {
+          "file": "apps/staff-app/__tests__/StaffNotices.test.tsx",
+          "name": "a notice without an author is from the society office, never blank"
+        }
+      ]
+    },
+    "4.6.2": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/CommunityNotices.test.tsx",
+          "name": "filters by category, and an empty filter says which"
+        },
+        {
+          "file": "apps/staff-app/__tests__/CommunityNotices.test.tsx",
+          "name": "says a notice is pinned in words, and opens attachments once expanded"
+        },
+        {
+          "file": "apps/staff-app/__tests__/StaffNotices.test.tsx",
+          "name": "categories read as words on the chips and the pills — never codes"
+        }
+      ]
+    },
+    "4.6.3": {
+      "status": "partial",
+      "reason": "Screen exists and is reachable from Profile, but predates the design system and shows a failed load as an empty list. Redesign with state tests queued as W4.4.",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/StaffProfile.test.tsx",
+          "name": "the %s row opens %s"
+        }
+      ]
+    },
+    "4.6.4": {
+      "status": "partial",
+      "reason": "Screen exists and is reachable from Profile, but predates the design system and shows a failed load as an empty list. Redesign with state tests queued as W4.4.",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/StaffProfile.test.tsx",
+          "name": "the %s row opens %s"
+        }
+      ]
+    },
+    "4.6.5": {
+      "status": "partial",
+      "reason": "Screen exists and is reachable from Profile, but predates the design system and shows a failed load as an empty list. Redesign with state tests queued as W4.4.",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/StaffProfile.test.tsx",
+          "name": "the %s row opens %s"
+        }
+      ]
+    },
+    "4.6.6": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/WelfareRedirect.test.tsx",
+          "name": "sends /welfare to the notices list that has notices"
+        },
+        {
+          "file": "apps/staff-app/__tests__/CommunityNotices.test.tsx",
+          "name": "filters by category, and an empty filter says which"
+        }
+      ]
+    },
+    "4.7.1": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/StaffProfile.test.tsx",
+          "name": "the header says what the person does, and the Team row is in words"
+        },
+        {
+          "file": "apps/staff-app/__tests__/StaffProfile.test.tsx",
+          "name": "a designation stored as a code reads in words"
+        }
+      ]
+    },
+    "4.7.2": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/Documents.test.tsx",
+          "name": "waits for a file, then uploads it privately under the chosen type"
+        },
+        {
+          "file": "apps/staff-app/__tests__/Documents.test.tsx",
+          "name": "names each state in words, and previews only what can be shown"
+        },
+        {
+          "file": "apps/staff-app/__tests__/Documents.test.tsx",
+          "name": "refuses a PDF over 5 MB when it is picked, and says what to do"
+        }
+      ]
+    },
+    "4.7.3": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/Salary.test.tsx",
+          "name": "reads each slip in words, take-home first, and adds string amounts as numbers"
+        },
+        {
+          "file": "apps/staff-app/__tests__/Salary.test.tsx",
+          "name": "switching the year loads that year, and an empty year says which"
+        }
+      ]
+    },
+    "4.7.4": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/EmergencyContactEdit.test.tsx",
+          "name": "Edit opens with the saved contact, even when it loaded after the screen"
+        },
+        {
+          "file": "apps/staff-app/__tests__/EmergencyContactEdit.test.tsx",
+          "name": "Save stays off while the name or phone is empty — a blank form never overwrites the contact"
+        }
+      ]
+    },
+    "4.8.platform": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/withAbiSplits.test.ts",
+          "name": "adds one splits block with arm64-v8a and armeabi-v7a, inside android {}"
+        },
+        {
+          "file": "scripts/lib/apk-checks.test.mjs",
+          "name": "rejects an APK over 30 MB, saying how big it is"
+        },
+        {
+          "file": "scripts/lib/apk-checks.test.mjs",
+          "name": "a file over the size limit cannot be published"
+        }
+      ],
+      "reason": "Android 8.0+: Expo SDK 54 builds for API 24 and up."
+    },
+    "4.8.language": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/i18n-coverage.test.ts",
+          "name": "has every key the English file has"
+        },
+        {
+          "file": "apps/staff-app/__tests__/DesignSystemRoot.test.tsx",
+          "name": "keeps the system face, with taller lines, for Hindi"
+        }
+      ],
+      "reason": "Hindi, Kannada, Tamil, Telugu and Marathi; machine translations need a native review."
+    },
+    "4.8.connectivity": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/query-persistence.test.ts",
+          "name": "keeps my tasks, today’s shift, the home summary and the profile brief"
+        },
+        {
+          "file": "apps/staff-app/__tests__/offline-queue.test.ts",
+          "name": "sends at once when the phone comes back online, whatever the wait"
+        },
+        {
+          "file": "apps/staff-app/__tests__/offline-queue.test.ts",
+          "name": "keeps a request queued while a sync is running"
+        },
+        {
+          "file": "apps/staff-app/__tests__/NetworkBanner.test.tsx",
+          "name": "shows the banner when the phone goes offline"
+        }
+      ]
+    },
+    "4.8.data": {
+      "status": "partial",
+      "reason": "Every photo is compressed under 1 MB before upload. The Data saver switch in Settings is stored but nothing reads it yet; queued as W6.4.",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/upload-compress.test.ts",
+          "name": "stops at the first attempt that fits under 1 MB"
+        },
+        {
+          "file": "apps/staff-app/__tests__/upload-compress.test.ts",
+          "name": "keeps trying smaller when the size cannot be read"
+        }
+      ]
+    },
+    "4.8.auth": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/AuthScreens.test.tsx",
+          "name": "asks twice, saves the PIN and opens the app"
+        },
+        {
+          "file": "apps/staff-app/__tests__/AppLock.test.tsx",
+          "name": "unlocks in place on the right PIN — no navigation"
+        },
+        {
+          "file": "apps/staff-app/__tests__/AppLock.test.tsx",
+          "name": "signs out after the last allowed attempt"
+        },
+        {
+          "file": "apps/staff-app/__tests__/AppLock.test.tsx",
+          "name": "gives the fingerprint button and \"Forgot PIN\" a full touch target"
+        }
+      ]
+    },
+    "4.8.security": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/StaffHome.test.tsx",
+          "name": "sends a number without staff access back to sign-in, not to Try again"
+        },
+        {
+          "file": "apps/staff-app/__tests__/auth.store.test.ts",
+          "name": "drops the cached data and any held deep link — the next guard must not see this guard's"
+        },
+        {
+          "file": "apps/staff-app/__tests__/offline-queue.test.ts",
+          "name": "signing out empties the queue, so nothing is sent as the next person"
+        },
+        {
+          "file": "backend/src/modules/staff-app-sweep.spec.ts",
+          "name": "refuses a task from another society"
+        },
+        {
+          "file": "backend/src/modules/laundry/laundry.service.spec.ts",
+          "name": "blocks cross-tenant pickup"
+        }
+      ]
+    },
+    "4.8.accessibility": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/TabLayout.test.tsx",
+          "name": "labels each tab at 12px or more"
+        },
+        {
+          "file": "apps/staff-app/__tests__/InAppBanner.test.tsx",
+          "name": "gives every button a full touch target"
+        },
+        {
+          "file": "apps/staff-app/__tests__/NetworkBanner.test.tsx",
+          "name": "announces itself to a screen reader"
+        },
+        {
+          "file": "apps/staff-app/__tests__/TaskDetail.test.tsx",
+          "name": "marks the timeline in words, not colour alone"
+        },
+        {
+          "file": "apps/staff-app/__tests__/AttendanceCalendar.test.tsx",
+          "name": "keeps the legend readable: every status named, nothing under 12px"
+        }
+      ]
+    },
+    "SS-01": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/AttendanceTab.test.tsx",
+          "name": "checks in from the first card, without opening the calendar"
+        },
+        {
+          "file": "apps/staff-app/__tests__/useAttendance.test.tsx",
+          "name": "checks in when the fresh fix is inside, though the tab mounted outside"
+        }
+      ]
+    },
+    "SS-02": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/TasksTab.test.tsx",
+          "name": "opens a task from its details"
+        },
+        {
+          "file": "apps/staff-app/__tests__/StaffHome.test.tsx",
+          "name": "opens a task from its card"
+        }
+      ]
+    },
+    "SS-03": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/TaskActions.test.tsx",
+          "name": "waits for a before photo, and says so"
+        },
+        {
+          "file": "apps/staff-app/__tests__/TaskActions.test.tsx",
+          "name": "sends the after photos and notes, then confirms"
+        }
+      ]
+    },
+    "SS-04": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/Leave.test.tsx",
+          "name": "says what is missing, then sends the API’s field names"
+        },
+        {
+          "file": "apps/staff-app/__tests__/Leave.test.tsx",
+          "name": "will not send a request the balance cannot cover"
+        }
+      ]
+    },
+    "SS-05": {
+      "status": "partial",
+      "reason": "Nothing writes a StaffReview: a resident's rating stays on the service request (ServiceRequestService.rate), so the list and score are empty outside seeded data. Fix queued as W2.5 (no schema change).",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/Reviews.test.tsx",
+          "name": "reads each rating in words and filters by it"
+        }
+      ]
+    },
+    "SS-06": {
+      "status": "done",
+      "tests": [
+        {
+          "file": "apps/staff-app/__tests__/CommunityNotices.test.tsx",
+          "name": "filters by category, and an empty filter says which"
+        }
+      ]
+    }
+  }
+}
