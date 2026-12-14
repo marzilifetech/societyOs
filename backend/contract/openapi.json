@@ -2262,6 +2262,19 @@
         ],
         "type": "object"
       },
+      "SendStaffMessageDto": {
+        "properties": {
+          "body": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "type": "object"
+      },
       "SetDoctorSlotsDto": {
         "properties": {},
         "type": "object"
@@ -16331,6 +16344,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendStaffMessageDto"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "201": {
             "description": ""
