@@ -24,7 +24,7 @@ it('each incident carries its reporter: name, and flat when a resident reported 
       ]),
     },
   };
-  const rows = await new SecurityService(prisma as any).getIncidents('society-1');
+  const rows = await new SecurityService(prisma as any, {} as any).getIncidents('society-1');
 
   expect(prisma.user.findMany).toHaveBeenCalledWith({
     where: { id: { in: ['u-guard', 'u-resident', 'u-gone'] } },
@@ -44,7 +44,7 @@ it('each incident carries its reporter: name, and flat when a resident reported 
 
 it('rounds carry the guard’s name and designation, not their whole user record', async () => {
   const prisma = { securityRound: { findMany: jest.fn().mockResolvedValue([]) } };
-  await new SecurityService(prisma as any).getRounds('society-1');
+  await new SecurityService(prisma as any, {} as any).getRounds('society-1');
   expect(prisma.securityRound.findMany).toHaveBeenCalledWith(
     expect.objectContaining({
       include: { staff: { select: { designation: true, user: { select: { name: true } } } } },
@@ -56,7 +56,7 @@ it('a day of rounds is the day in India, not on the server’s UTC clock', async
   // setHours() on a UTC server put a round walked at 02:00 IST on the day
   // before, and dropped the last 5½ hours of the evening.
   const prisma = { securityRound: { findMany: jest.fn().mockResolvedValue([]) } };
-  await new SecurityService(prisma as any).getRounds('society-1', '2026-12-07');
+  await new SecurityService(prisma as any, {} as any).getRounds('society-1', '2026-12-07');
 
   expect(prisma.securityRound.findMany.mock.calls[0][0].where).toEqual({
     societyId: 'society-1',
@@ -69,7 +69,7 @@ it('a day of rounds is the day in India, not on the server’s UTC clock', async
 
 it('a date that is not a calendar day filters nothing rather than throwing', async () => {
   const prisma = { securityRound: { findMany: jest.fn().mockResolvedValue([]) } };
-  await new SecurityService(prisma as any).getRounds('society-1', 'not-a-day');
+  await new SecurityService(prisma as any, {} as any).getRounds('society-1', 'not-a-day');
 
   expect(prisma.securityRound.findMany.mock.calls[0][0].where).toEqual({ societyId: 'society-1' });
 });

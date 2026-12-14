@@ -59,11 +59,6 @@
       "count": 1
     }
   },
-  "src/modules/security/security.controller.ts": {
-    "no-restricted-syntax": {
-      "count": 3
-    }
-  },
   "src/modules/service-request/service-request.controller.ts": {
     "no-restricted-syntax": {
       "count": 1

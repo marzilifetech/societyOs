@@ -1,13 +1,32 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { IncidentSeverity, Prisma, UserRole } from '@prisma/client';
 
+import type { ReportIncidentDto, UpdateIncidentDto } from './dto/security.dto';
+import { PushService } from '../../common/notification/push.service';
 import { requireOwnedById } from '../../common/tenancy/require-owned.util';
 import { istDayBounds } from '../../common/utils/ist-time.util';
 import { PrismaService } from '../../prisma/prisma.service';
 
+/** Severities that reach the committee at once; the rest wait in Admin → Security. */
+const ALERT_SEVERITIES: ReadonlySet<IncidentSeverity> = new Set([
+  IncidentSeverity.HIGH,
+  IncidentSeverity.CRITICAL,
+]);
+
+/** "SUSPICIOUS_ACTIVITY" → "Suspicious activity". */
+function words(value: string): string {
+  const lower = value.toLowerCase().replace(/_/g, ' ');
+  return lower.charAt(0).toUpperCase() + lower.slice(1);
+}
+
 @Injectable()
 export class SecurityService {
-  constructor(private prisma: PrismaService) {}
+  private readonly logger = new Logger(SecurityService.name);
+
+  constructor(
+    private prisma: PrismaService,
+    private push: PushService,
+  ) {}
 
   // --- Incidents ---
 
@@ -43,27 +62,72 @@ export class SecurityService {
     });
   }
 
-  async reportIncident(
-    societyId: string,
-    reportedBy: string,
-    dto: { type: string; description: string; severity?: string },
-  ) {
-    return this.prisma.securityIncident.create({
+  async reportIncident(societyId: string, reportedBy: string, dto: ReportIncidentDto) {
+    const severity = dto.severity ?? IncidentSeverity.LOW;
+    const incident = await this.prisma.securityIncident.create({
       data: {
         societyId,
         reportedBy,
-        type: dto.type as any,
+        type: dto.type,
         description: dto.description,
-        severity: (dto.severity as any) ?? 'LOW',
+        severity,
       },
     });
+    if (ALERT_SEVERITIES.has(severity)) {
+      // Never delays or fails the report: the incident is stored and listed
+      // in Admin → Security whatever happens to the push.
+      void this.alertAdmins(
+        societyId,
+        reportedBy,
+        incident.id,
+        dto.type,
+        severity,
+        dto.description,
+      ).catch((err: unknown) =>
+        this.logger.error(`Incident ${incident.id}: admin alert failed: ${String(err)}`),
+      );
+    }
+    return incident;
   }
 
-  async updateIncident(
-    id: string,
+  /**
+   * A HIGH or CRITICAL incident reaches this society's admins on the urgent
+   * channel (not `critical`: it is serious, not an SOS, so quiet hours apply).
+   */
+  private async alertAdmins(
     societyId: string,
-    dto: { status?: string; resolution?: string },
-  ) {
+    reportedBy: string,
+    incidentId: string,
+    type: string,
+    severity: IncidentSeverity,
+    description: string,
+  ): Promise<void> {
+    const reporter = await this.prisma.user
+      .findUnique({ where: { id: reportedBy }, select: { name: true } })
+      .catch((err: unknown) => {
+        this.logger.warn(`Incident ${incidentId}: reporter lookup failed: ${String(err)}`);
+        return null;
+      });
+    const by = reporter?.name ? ` Reported by ${reporter.name}.` : '';
+    const result = await this.push.sendToSociety(
+      societyId,
+      [UserRole.ADMIN, UserRole.BUILDING_ADMIN],
+      {
+        title: `${words(type)} reported (${words(severity)})`,
+        body: `${description}${by} Open Admin → Security to respond.`,
+        category: 'notices_urgent',
+        collapseKey: `incident:${incidentId}`,
+      },
+      { type: 'SECURITY_INCIDENT', entityId: incidentId, incidentId, severity },
+    );
+    if (result.sent === 0) {
+      this.logger.warn(
+        `Incident ${incidentId} (${severity}) in society ${societyId} reached no admin phone (in-app only)`,
+      );
+    }
+  }
+
+  async updateIncident(id: string, societyId: string, dto: UpdateIncidentDto) {
     await requireOwnedById(
       () => this.prisma.securityIncident.findUnique({ where: { id } }),
       societyId,
@@ -72,7 +136,7 @@ export class SecurityService {
     return this.prisma.securityIncident.update({
       where: { id },
       data: {
-        ...(dto.status ? { status: dto.status as any } : {}),
+        ...(dto.status ? { status: dto.status } : {}),
         ...(dto.resolution ? { resolution: dto.resolution, resolvedAt: new Date() } : {}),
       },
     });

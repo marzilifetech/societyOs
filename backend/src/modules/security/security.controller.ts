@@ -1,6 +1,7 @@
 import { Controller, Get, Post, Patch, Body, Param, Query, UseGuards } from '@nestjs/common';
 import { UserRole } from '@prisma/client';
 
+import { CompleteRoundDto, ReportIncidentDto, UpdateIncidentDto } from './dto/security.dto';
 import { SecurityService } from './security.service';
 import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
@@ -27,7 +28,7 @@ export class SecurityController {
   reportIncident(
     @SocietyId() societyId: string,
     @CurrentUser() user: JwtPayload,
-    @Body() dto: { type: string; description: string; severity?: string },
+    @Body() dto: ReportIncidentDto,
   ) {
     return this.securityService.reportIncident(societyId, user.sub, dto);
   }
@@ -37,7 +38,7 @@ export class SecurityController {
   updateIncident(
     @Param('id') id: string,
     @SocietyId() societyId: string,
-    @Body() dto: { status?: string; resolution?: string },
+    @Body() dto: UpdateIncidentDto,
   ) {
     return this.securityService.updateIncident(id, societyId, dto);
   }
@@ -56,7 +57,7 @@ export class SecurityController {
     @Param('id') id: string,
     @SocietyId() societyId: string,
     @CurrentUser() user: JwtPayload,
-    @Body() dto: { notes?: string },
+    @Body() dto: CompleteRoundDto,
   ) {
     return this.securityService.completeRound(id, societyId, user.sub, dto.notes);
   }
