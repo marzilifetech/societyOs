@@ -20,16 +20,22 @@ const mockPicker = {
 const mockNotif = { getPermissionsAsync: jest.fn(), requestPermissionsAsync: jest.fn() };
 const mockOpenSettings = jest.fn().mockResolvedValue(undefined);
 let alertButtons: any[] = [];
+let mockAlertMessage = '';
+const mockPlatform = {
+  OS: 'android' as 'android' | 'ios',
+  select: (o: any) => o[mockPlatform.OS],
+};
 
 jest.mock('expo-camera', () => ({ Camera: mockCamera }));
 jest.mock('expo-location', () => mockLocation);
 jest.mock('expo-image-picker', () => mockPicker);
 jest.mock('expo-notifications', () => mockNotif);
 jest.mock('react-native', () => ({
-  Platform: { OS: 'android', select: (o: any) => o.android },
+  Platform: mockPlatform,
   Linking: { openSettings: (...a: any[]) => mockOpenSettings(...a), openURL: jest.fn() },
   Alert: {
-    alert: (_t: string, _m: string, buttons: any[]) => {
+    alert: (_t: string, m: string, buttons: any[]) => {
+      mockAlertMessage = m;
       alertButtons = buttons ?? [];
     },
   },
@@ -177,5 +183,40 @@ describe('ensurePermission', () => {
     expect(await perms.requestPermission('notifications')).toEqual(
       expect.objectContaining({ outcome: 'granted', granted: true }),
     );
+  });
+});
+
+describe('where to turn a permission back on', () => {
+  // The phone lists the app by the name in app.json; the help said "One
+  // Community Staff" on iPhones and skipped the app on Android entirely.
+  const APP_NAME = (require('../app.json') as { expo: { name: string } }).expo.name;
+  const settle = () => new Promise((r) => setImmediate(r));
+
+  afterEach(() => {
+    mockPlatform.OS = 'android';
+  });
+
+  it.each([
+    ['android', 'camera', `Settings → Apps → ${APP_NAME} → Permissions → Camera`],
+    ['android', 'notifications', `Settings → Apps → ${APP_NAME} → Notifications`],
+    ['ios', 'camera', `Settings → ${APP_NAME} → Camera`],
+    ['ios', 'notifications', `Settings → ${APP_NAME} → Notifications`],
+  ] as const)('on %s, %s names the app as the phone lists it', async (os, kind, path) => {
+    mockPlatform.OS = os;
+    let fresh!: typeof perms;
+    jest.isolateModules(() => {
+      fresh = require('../src/lib/permissions');
+    });
+    mockCamera.getCameraPermissionsAsync.mockResolvedValue({
+      status: 'denied',
+      canAskAgain: false,
+    });
+    mockNotif.getPermissionsAsync.mockResolvedValue({ status: 'denied', canAskAgain: false });
+    const p = fresh.ensurePermission(kind);
+    await settle();
+    expect(mockAlertMessage).toContain(`Turn it on under ${path}.`);
+    expect(mockAlertMessage).not.toContain('One Community');
+    alertButtons.find((b) => b.text === 'Not now')!.onPress();
+    await p;
   });
 });
