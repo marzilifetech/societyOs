@@ -650,9 +650,24 @@
       ]
     },
     "4.6.4": {
-      "status": "partial",
-      "reason": "Screen exists and is reachable from Profile, but predates the design system and shows a failed load as an empty list. Redesign with state tests queued as W4.4.",
+      "status": "done",
       "tests": [
+        {
+          "file": "apps/staff-app/__tests__/Training.test.tsx",
+          "name": "lists each guide with what it is and its topic"
+        },
+        {
+          "file": "apps/staff-app/__tests__/Training.test.tsx",
+          "name": "asks the server for a topic when one is picked, and says when it has none"
+        },
+        {
+          "file": "apps/staff-app/__tests__/Training.test.tsx",
+          "name": "opens a document from its signed link on the phone — never the bare key, never a third-party viewer"
+        },
+        {
+          "file": "apps/staff-app/__tests__/Training.test.tsx",
+          "name": "plays a video in the app from its signed link, with a way out"
+        },
         {
           "file": "apps/staff-app/__tests__/StaffProfile.test.tsx",
           "name": "the %s row opens %s"
