@@ -4,9 +4,12 @@
  * never filled in; the Team row printed its code ("SECURITY").
  *
  * What would make these fail: the role or a code shown again; the
- * designation missing from the header.
+ * designation missing from the header; Messages, Training, Recognition or
+ * Notices unreachable again (BRD §4.6 — the screens existed, nothing linked
+ * to three of them), or a row opening the wrong screen.
  */
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { router } from 'expo-router';
 
 let mockProfile: unknown;
 jest.mock('@tanstack/react-query', () => ({
@@ -63,4 +66,16 @@ it('a designation stored as a code reads in words', () => {
   expect(screen.getAllByText('Housekeeping staff')).toHaveLength(2);
   expect(screen.getByText('Housekeeping')).toBeTruthy();
   expect(screen.queryByText('HOUSEKEEPING_STAFF')).toBeNull();
+});
+
+it.each([
+  ['profile.messages', '/community/messages'],
+  ['profile.training', '/community/training'],
+  ['profile.recognition', '/community/recognition'],
+  ['profile.notices', '/community/notices'],
+])('the %s row opens %s', (label, href) => {
+  mockProfile = { designation: 'Security Guard', team: 'SECURITY' };
+  render(<ProfileScreen />);
+  fireEvent.press(screen.getByRole('button', { name: label }));
+  expect(router.push).toHaveBeenCalledWith(href);
 });

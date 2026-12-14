@@ -225,6 +225,12 @@ export default function StaffProfileScreen() {
     { icon: 'hand-left-outline', label: t('helpRequests.title'), href: '/help-requests' },
     { icon: 'calendar-outline', label: t('leave.requestTitle'), href: '/leave/new' },
     { icon: 'time-outline', label: t('leave.historyTitle'), href: '/leave/history' },
+    // Community (BRD §4.6): group messages, training, recognition, and the
+    // notices /welfare redirects to.
+    { icon: 'chatbubbles-outline', label: t('profile.messages'), href: '/community/messages' },
+    { icon: 'school-outline', label: t('profile.training'), href: '/community/training' },
+    { icon: 'ribbon-outline', label: t('profile.recognition'), href: '/community/recognition' },
+    { icon: 'megaphone-outline', label: t('profile.notices'), href: '/community/notices' },
     { icon: 'settings-outline', label: t('profile.settings'), href: '/settings' },
     // SOS, moved here from the Home FAB: still one tap from a tab.
     { icon: 'warning-outline', label: 'Emergency / SOS', href: '/sos' },
