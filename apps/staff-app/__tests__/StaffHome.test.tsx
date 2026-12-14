@@ -196,6 +196,18 @@ it('gives security staff a Gate log tile that opens the log; nobody else sees it
   expect(screen.queryByRole('button', { name: 'Gate log' })).toBeNull();
 });
 
+it('gives housekeeping staff a Laundry tile that opens pickups; security staff do not see it', () => {
+  mockQueries['staff-profile-brief'] = { data: { categories: ['housekeeping'] } };
+  renderHome();
+  fireEvent.press(screen.getByRole('button', { name: 'Laundry' }));
+  expect(router.push).toHaveBeenCalledWith('/laundry');
+  screen.unmount();
+
+  mockQueries['staff-profile-brief'] = { data: { department: 'SECURITY' } };
+  renderHome();
+  expect(screen.queryByRole('button', { name: 'Laundry' })).toBeNull();
+});
+
 it('counts work still to do and work done today', () => {
   mockQueries['my-tasks'] = {
     data: [

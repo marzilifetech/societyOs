@@ -28,7 +28,7 @@ import { useLiveRefresh } from '../../src/hooks/useLiveRefresh';
 import { HEALTH_ENABLED } from '../../src/lib/features';
 import { HOUSEKEEPING_KEY, fetchMyHousekeeping } from '../../src/lib/housekeeping';
 import i18nInstance from '../../src/lib/i18n';
-import { isSecurityStaff } from '../../src/lib/security-staff';
+import { isHousekeepingStaff, isSecurityStaff } from '../../src/lib/security-staff';
 import { SOS_ACTIVE_KEY, fetchActiveSos } from '../../src/lib/sos';
 import { designationLabel } from '../../src/lib/staff-labels';
 import { isActiveTask } from '../../src/lib/task-status';
@@ -104,6 +104,7 @@ export default function StaffHomeScreen() {
 
   const isDoctor = staffProfile?.designation === 'DOCTOR';
   const isSecurity = isSecurityStaff(staffProfile);
+  const isHousekeeping = isHousekeepingStaff(staffProfile);
 
   const { data: pendingVisitors = [] } = useQuery<{ id: string }[]>({
     queryKey: ['staff-visitors-pending-count'],
@@ -518,6 +519,13 @@ export default function StaffHomeScreen() {
                   icon="sparkles-outline"
                   label={`Housekeeping (${openHousekeeping})`}
                   onPress={() => router.push('/housekeeping' as never)}
+                />
+              ) : null}
+              {isHousekeeping ? (
+                <QuickTile
+                  icon="shirt-outline"
+                  label="Laundry"
+                  onPress={() => router.push('/laundry' as never)}
                 />
               ) : null}
               <QuickTile
