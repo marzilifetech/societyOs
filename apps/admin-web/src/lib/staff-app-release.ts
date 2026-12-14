@@ -24,12 +24,14 @@ export type StaffRelease = {
 export type LatestResult = { ok: true; release: StaffRelease } | { ok: false; reason: string };
 
 /**
- * Where latest.json lives. null until the public download bucket exists —
- * the page then says "Download unavailable" and offers Play. A constant, not
- * an env var: Amplify's SSR runtime does not see console env vars unless the
- * build writes them out, and this is not a secret.
+ * Where latest.json lives: the public staff download bucket (S3, Marzi
+ * account, ap-south-1; public read on staff/* only). Set to null to take the
+ * download offline — the page then says "Download unavailable" and offers
+ * Play. A constant, not an env var: Amplify's SSR runtime does not see
+ * console env vars unless the build writes them out, and this is not a secret.
  */
-export const STAFF_APK_LATEST_URL: string | null = null;
+export const STAFF_APK_LATEST_URL: string | null =
+  'https://marzi-staff-downloads.s3.ap-south-1.amazonaws.com/staff/latest.json';
 
 /** The page re-reads latest.json at most this often (seconds). */
 export const STAFF_APK_REVALIDATE_S = 300;

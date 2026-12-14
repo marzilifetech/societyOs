@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import {
+  STAFF_APK_LATEST_URL,
   fetchLatest,
   formatMb,
   parseLatest,
@@ -157,5 +158,16 @@ describe('fetchLatest', () => {
   it('an invalid document → unavailable with the reason', async () => {
     const result = await fetchLatest(LATEST_URL, ok(doc({ app: 'other' })));
     expect(result.ok).toBe(false);
+  });
+});
+
+describe('STAFF_APK_LATEST_URL', () => {
+  // The public bucket the release script uploads to (scripts/release-staff-apk.sh,
+  // STAFF_APK_BUCKET=marzi-staff-downloads). The page reads only this file, and
+  // only trusts APKs on the same host.
+  it('is latest.json on the public staff download bucket, over https', () => {
+    expect(STAFF_APK_LATEST_URL).toBe(
+      'https://marzi-staff-downloads.s3.ap-south-1.amazonaws.com/staff/latest.json',
+    );
   });
 });

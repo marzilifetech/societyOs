@@ -22,7 +22,7 @@ The channel is fixed at build time: `STAFF_DISTRIBUTION=apk|play` (default
 - `latest.json` next to them, the only file the page reads.
 
 ```
-s3://<bucket>/staff/
+s3://marzi-staff-downloads/staff/
   latest.json                                   ← no-cache; uploaded last
   1.0.12-15/marzi-staff-1.0.12-15-arm64-v8a.apk ← immutable
   1.0.12-15/marzi-staff-1.0.12-15-armeabi-v7a.apk
@@ -48,7 +48,8 @@ s3://<bucket>/staff/
 4. Publish:
 
    ```bash
-   STAFF_APK_BUCKET=<bucket> STAFF_APK_BASE_URL=https://<host>/staff \
+   STAFF_APK_BUCKET=marzi-staff-downloads \
+   STAFF_APK_BASE_URL=https://marzi-staff-downloads.s3.ap-south-1.amazonaws.com/staff \
      scripts/release-staff-apk.sh --upload
    ```
 
@@ -77,12 +78,17 @@ phone between channels means one uninstall; attendance and tasks live on the
 server, so the guard only signs in again. The page says this, and the APK
 build's Update button never sends a phone to Play.
 
-## Not set up yet
+## Hosting
 
-- The public bucket (Marzi AWS account, ap-south-1, public read on `staff/`
-  only) — a decision for the account owner.
-- `STAFF_APK_LATEST_URL` in
-  [apps/admin-web/src/lib/staff-app-release.ts](../../../admin-web/src/lib/staff-app-release.ts)
-  is `null` until then, so the page shows "Download unavailable" and the
-  Play link. It is a constant, not an env var: Amplify's SSR runtime does
-  not see console env vars.
+- Bucket `marzi-staff-downloads` (Marzi AWS account, ap-south-1), created
+  14 Dec 2026. Public read on `staff/*` only, through the bucket policy
+  `PublicReadStaffApkOnly`; no listing, ACLs disabled, versioning and SSE-S3
+  on. Versioning means an overwritten `latest.json` can also be recovered
+  from the bucket.
+- The page reads
+  `https://marzi-staff-downloads.s3.ap-south-1.amazonaws.com/staff/latest.json`
+  (`STAFF_APK_LATEST_URL` in
+  [apps/admin-web/src/lib/staff-app-release.ts](../../../admin-web/src/lib/staff-app-release.ts)).
+  It is a constant, not an env var, because Amplify's SSR runtime does not
+  see console env vars. Set it to `null` to take the download offline; the
+  page then shows "Download unavailable" and the Play link.
