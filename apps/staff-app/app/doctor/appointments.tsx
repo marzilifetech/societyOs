@@ -1,125 +1,167 @@
-import { Ionicons } from '@expo/vector-icons';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { View, ScrollView, ActivityIndicator, TouchableOpacity, Alert } from 'react-native';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Text } from '@marzi/ui-native';
+import { radiusRoles } from '@marzi/tokens/native';
+import {
+  Button,
+  Card,
+  ConfirmDialog,
+  EmptyState,
+  Skeleton,
+  StatusChip,
+  Text,
+  useDesignSystem,
+  useToast,
+} from '@marzi/ui-native';
 
+import { ErrorCard } from '../../src/components/ErrorCard';
+import { AppHeader } from '../../src/components/ui/AppHeader';
 import { api } from '../../src/lib/api';
+import {
+  appointmentDay,
+  appointmentStatus,
+  DOCTOR_APPOINTMENTS_KEY,
+  errorText,
+  patientLine,
+  type DoctorAppointment,
+} from '../../src/lib/doctor';
 import { getUnwrappedArray } from '../../src/lib/unwrapped-get';
 
-type Appointment = {
-  id: string;
-  date: string;
-  timeSlot: string;
-  status: string;
-  notes?: string | null;
-  resident?: { user?: { name?: string | null } };
-};
-
-const STATUS_STYLE: Record<string, { badge: string; text: string }> = {
-  BOOKED: { badge: 'bg-amber-100', text: 'text-amber-700' },
-  COMPLETED: { badge: 'bg-green-100', text: 'text-green-700' },
-  CANCELLED: { badge: 'bg-red-100', text: 'text-red-700' },
-};
-
-function fmt(date: string) {
-  return new Date(date).toLocaleDateString('en-IN', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-  });
-}
-
+/**
+ * Doctor → Appointments: everything from today on, soonest first (the
+ * server's order). Marking one complete asks first — it was a native alert
+ * whose failure was never shown.
+ */
 export default function AppointmentsScreen() {
+  const ds = useDesignSystem();
+  const toast = useToast();
   const qc = useQueryClient();
+  const [completing, setCompleting] = useState<DoctorAppointment | null>(null);
 
-  const { data: appointments = [], isLoading } = useQuery({
-    queryKey: ['doctor-appointments'],
-    queryFn: () => getUnwrappedArray<Appointment>('/medical/doctor/my-appointments'),
+  const {
+    data: appointments = [],
+    isLoading,
+    isError,
+    isFetching,
+    refetch,
+  } = useQuery({
+    queryKey: DOCTOR_APPOINTMENTS_KEY,
+    queryFn: () => getUnwrappedArray<DoctorAppointment>('/medical/doctor/my-appointments'),
   });
 
-  const completeMutation = useMutation({
-    mutationFn: (id: string) => api.patch(`/medical/appointments/${id}/complete`, {}),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['doctor-appointments'] }),
+  const complete = useMutation({
+    mutationFn: (a: DoctorAppointment) => api.patch(`/medical/appointments/${a.id}/complete`, {}),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: DOCTOR_APPOINTMENTS_KEY });
+      toast.show({ tone: 'success', message: 'Appointment completed' });
+    },
+    onError: (err: unknown) =>
+      toast.show({ tone: 'danger', message: `Not marked complete. ${errorText(err)}` }),
   });
 
-  function handleComplete(id: string) {
-    Alert.alert('Complete Appointment', 'Mark this appointment as completed?', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Complete', onPress: () => completeMutation.mutate(id) },
-    ]);
+  let body;
+  if (isLoading) {
+    body = (
+      <View testID="appointments-loading" style={styles.gap}>
+        <Skeleton height={120} radius={radiusRoles.card} />
+        <Skeleton height={120} radius={radiusRoles.card} />
+      </View>
+    );
+  } else if (isError) {
+    body = <ErrorCard message="Could not load appointments." onRetry={() => void refetch()} />;
+  } else if (appointments.length === 0) {
+    body = (
+      <Card padding="none">
+        <EmptyState
+          icon="calendar-outline"
+          title="No upcoming appointments"
+          body="Bookings residents make with you appear here."
+        />
+      </Card>
+    );
+  } else {
+    body = appointments.map((a) => {
+      const status = appointmentStatus(a.status);
+      const name = a.resident?.user?.name ?? 'this patient';
+      return (
+        <Card key={a.id}>
+          <View style={styles.between}>
+            <View style={[styles.flex1, styles.gapTight]}>
+              <Text variant="title3">{patientLine(a)}</Text>
+              <Text variant="caption" tone="muted">
+                {`${appointmentDay(a.date)} · ${a.timeSlot}`}
+              </Text>
+            </View>
+            <StatusChip tone={status.tone}>{status.label}</StatusChip>
+          </View>
+          {a.notes ? (
+            <Text variant="body" tone="muted" numberOfLines={3} style={styles.notes}>
+              {a.notes}
+            </Text>
+          ) : null}
+          {a.status === 'BOOKED' ? (
+            <View style={{ marginTop: ds.sizes.sectionGap }}>
+              <Button
+                tone="outline"
+                fullWidth
+                icon="checkmark-done-outline"
+                disabled={complete.isPending}
+                loading={complete.isPending && complete.variables?.id === a.id}
+                onPress={() => setCompleting(a)}
+                accessibilityLabel={`Mark the appointment with ${name} complete`}
+              >
+                Mark complete
+              </Button>
+            </View>
+          ) : null}
+        </Card>
+      );
+    });
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
-      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 40 }}>
-        <View className="flex-row items-center mb-3.5">
-          <Ionicons name="calendar" size={14} color="#6B7280" />
-          <Text className="text-gray-500 text-xs font-semibold uppercase tracking-wider ml-1.5">
-            Upcoming Appointments
-          </Text>
-        </View>
-
-        {isLoading ? (
-          <ActivityIndicator color="#821A52" style={{ marginTop: 40 }} />
-        ) : appointments.length === 0 ? (
-          <View className="bg-gray-50 rounded-2xl p-6 items-center border border-gray-200">
-            <View className="w-16 h-16 rounded-2xl bg-primary-50 items-center justify-center mb-4">
-              <Ionicons name="calendar" size={32} color="#821A52" />
-            </View>
-            <Text className="text-gray-500 text-sm">No upcoming appointments</Text>
-          </View>
-        ) : (
-          <View className="gap-3">
-            {appointments.map((appt) => {
-              const name = appt.resident?.user?.name ?? 'Patient';
-              const meta = STATUS_STYLE[appt.status] ?? {
-                badge: 'bg-gray-100',
-                text: 'text-gray-700',
-              };
-              return (
-                <View key={appt.id} className="bg-gray-50 rounded-2xl p-4 border border-gray-200">
-                  <View className="flex-row items-center justify-between mb-2">
-                    <View className="flex-row items-center flex-1">
-                      <View className="w-9 h-9 rounded-xl bg-primary-50 items-center justify-center mr-3">
-                        <Ionicons name="person" size={16} color="#821A52" />
-                      </View>
-                      <Text className="text-gray-900 font-semibold text-base flex-1">{name}</Text>
-                    </View>
-                    <View className={`rounded-lg px-2.5 py-1 ${meta.badge}`}>
-                      <Text className={`text-xs font-semibold ${meta.text}`}>{appt.status}</Text>
-                    </View>
-                  </View>
-                  <View className="flex-row items-center">
-                    <Ionicons name="time-outline" size={12} color="#6B7280" />
-                    <Text className="text-gray-500 text-xs ml-1">
-                      {fmt(appt.date)} · {appt.timeSlot}
-                    </Text>
-                  </View>
-                  {appt.notes ? (
-                    <Text className="text-gray-500 text-xs mt-1.5" numberOfLines={2}>
-                      {appt.notes}
-                    </Text>
-                  ) : null}
-                  {appt.status === 'BOOKED' && (
-                    <TouchableOpacity
-                      onPress={() => handleComplete(appt.id)}
-                      disabled={completeMutation.isPending}
-                      className="mt-3 bg-green-100 rounded-xl py-2.5 items-center flex-row justify-center"
-                    >
-                      <Ionicons name="checkmark-circle" size={16} color="#15803D" />
-                      <Text className="text-green-700 font-semibold text-sm ml-1.5">
-                        Mark Complete
-                      </Text>
-                    </TouchableOpacity>
-                  )}
-                </View>
-              );
-            })}
-          </View>
-        )}
+    <SafeAreaView edges={['top']} style={[styles.fill, { backgroundColor: ds.colors.background }]}>
+      <AppHeader title="Appointments" subtitle="From today on" />
+      <ScrollView
+        contentContainerStyle={[styles.gap, { padding: ds.sizes.screenPadding }]}
+        refreshControl={
+          <RefreshControl
+            refreshing={isFetching && !isLoading}
+            onRefresh={() => void refetch()}
+            tintColor={ds.colors['primary-ink']}
+            colors={[ds.colors['primary-ink']]}
+          />
+        }
+      >
+        {body}
       </ScrollView>
+      <ConfirmDialog
+        visible={!!completing}
+        title="Mark this appointment complete?"
+        body={
+          completing
+            ? `${patientLine(completing)} · ${appointmentDay(completing.date)} · ${completing.timeSlot}`
+            : undefined
+        }
+        confirmLabel="Mark complete"
+        testID="complete-dialog"
+        onConfirm={() => {
+          if (completing) complete.mutate(completing);
+          setCompleting(null);
+        }}
+        onCancel={() => setCompleting(null)}
+      />
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  flex1: { flex: 1 },
+  gap: { gap: 12 },
+  gapTight: { gap: 4 },
+  between: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  notes: { marginTop: 8 },
+});

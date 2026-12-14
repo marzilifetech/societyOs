@@ -43,6 +43,13 @@ jest.mock('react-i18next', () => ({
   initReactI18next: { type: '3rdParty', init: jest.fn() },
 }));
 
+const mockHealth = { on: false };
+jest.mock('../src/lib/features', () => ({
+  get HEALTH_ENABLED() {
+    return mockHealth.on;
+  },
+}));
+
 const mockScheme = { colorScheme: 'light' as 'light' | 'dark' };
 jest.mock('nativewind', () => ({ useColorScheme: () => mockScheme }));
 
@@ -88,6 +95,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   for (const key of Object.keys(mockQueries)) delete mockQueries[key];
   mockScheme.colorScheme = 'light';
+  mockHealth.on = false;
 });
 
 it('sends a number without staff access back to sign-in, not to Try again', async () => {
@@ -206,6 +214,28 @@ it('gives housekeeping staff a Laundry tile that opens pickups; security staff d
   mockQueries['staff-profile-brief'] = { data: { department: 'SECURITY' } };
   renderHome();
   expect(screen.queryByRole('button', { name: 'Laundry' })).toBeNull();
+});
+
+it('a doctor on the APK build gets the doctor portal; the Play build never shows it', () => {
+  mockHealth.on = true;
+  mockQueries['staff-profile-brief'] = { data: { designation: 'DOCTOR' } };
+  renderHome();
+  fireEvent.press(
+    screen.getByRole('button', { name: 'Doctor portal. Appointments and availability.' }),
+  );
+  expect(router.push).toHaveBeenCalledWith('/doctor');
+  screen.unmount();
+
+  mockHealth.on = false;
+  renderHome();
+  expect(screen.queryByText('Doctor portal')).toBeNull();
+});
+
+it('the portal is for doctors only, even on the APK build', () => {
+  mockHealth.on = true;
+  mockQueries['staff-profile-brief'] = { data: { designation: 'Security Guard' } };
+  renderHome();
+  expect(screen.queryByText('Doctor portal')).toBeNull();
 });
 
 it('counts work still to do and work done today', () => {

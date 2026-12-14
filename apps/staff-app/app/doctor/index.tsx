@@ -1,178 +1,180 @@
-import { Ionicons } from '@expo/vector-icons';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { View, TouchableOpacity, ScrollView, ActivityIndicator, Switch } from 'react-native';
+import { Fragment } from 'react';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Text } from '@marzi/ui-native';
+import { radiusRoles } from '@marzi/tokens/native';
+import {
+  Card,
+  Divider,
+  EmptyState,
+  ListRow,
+  Skeleton,
+  StatusChip,
+  SwitchRow,
+  Text,
+  useDesignSystem,
+  useToast,
+} from '@marzi/ui-native';
 
-import { unwrapApiEnvelope } from '@societyos/api-client';
-
+import { ErrorCard } from '../../src/components/ErrorCard';
+import { AppHeader } from '../../src/components/ui/AppHeader';
 import { api } from '../../src/lib/api';
-import { getUnwrappedArray } from '../../src/lib/unwrapped-get';
+import {
+  appointmentStatus,
+  DOCTOR_APPOINTMENTS_KEY,
+  DOCTOR_ME_KEY,
+  errorText,
+  isTodayInIndia,
+  patientLine,
+  type DoctorAppointment,
+  type DoctorMe,
+} from '../../src/lib/doctor';
+import { getUnwrapped, getUnwrappedArray } from '../../src/lib/unwrapped-get';
 
-type DoctorAvailability = { id: string; isAvailable: boolean; name: string };
+const LINKS = [
+  { label: 'All appointments', href: '/doctor/appointments' },
+  { label: 'My schedule', href: '/doctor/schedule' },
+];
 
-type Appointment = {
-  id: string;
-  date: string;
-  timeSlot: string;
-  status: string;
-  resident?: { user?: { name?: string | null } };
-};
-
+/**
+ * Doctor portal home (BRD §3.2.5): whether residents can book, and who is
+ * coming today. Availability reads the doctor's own record — it read the
+ * list of every available doctor, so the switch always showed "off".
+ */
 export default function DoctorHome() {
+  const ds = useDesignSystem();
+  const toast = useToast();
   const qc = useQueryClient();
 
-  const { data: appointments = [], isLoading } = useQuery({
-    queryKey: ['doctor-appointments'],
-    queryFn: () => getUnwrappedArray<Appointment>('/medical/doctor/my-appointments'),
+  const me = useQuery({
+    queryKey: DOCTOR_ME_KEY,
+    queryFn: () => getUnwrapped<DoctorMe>('/medical/doctor/me'),
+  });
+  const appointments = useQuery({
+    queryKey: DOCTOR_APPOINTMENTS_KEY,
+    queryFn: () => getUnwrappedArray<DoctorAppointment>('/medical/doctor/my-appointments'),
   });
 
-  const { data: profile } = useQuery<DoctorAvailability>({
-    queryKey: ['doctor-profile'],
-    queryFn: async () => {
-      const raw = await api.get<object>('/medical/staff');
-      return unwrapApiEnvelope<DoctorAvailability>(raw);
-    },
-  });
-
-  const toggleMutation = useMutation({
+  const toggle = useMutation({
     mutationFn: () => api.patch('/medical/doctor/availability', {}),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['doctor-profile'] });
-      qc.invalidateQueries({ queryKey: ['doctor-appointments'] });
+      qc.setQueryData<DoctorMe>(DOCTOR_ME_KEY, (old) =>
+        old ? { ...old, isAvailable: !old.isAvailable } : old,
+      );
+      void qc.invalidateQueries({ queryKey: DOCTOR_ME_KEY });
     },
+    onError: (err: unknown) =>
+      toast.show({ tone: 'danger', message: `Availability not changed. ${errorText(err)}` }),
   });
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const refetch = () => {
+    void me.refetch();
+    void appointments.refetch();
+  };
 
-  const todayAppts = appointments.filter((a) => {
-    const d = new Date(a.date);
-    d.setHours(0, 0, 0, 0);
-    return d.getTime() === today.getTime();
-  });
-
-  return (
-    <SafeAreaView className="flex-1 bg-white">
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ padding: 20, paddingBottom: 40 }}
-      >
-        <View className="flex-row items-center mb-1">
-          <View className="w-10 h-10 rounded-2xl bg-primary-50 items-center justify-center mr-3">
-            <Ionicons name="medkit" size={22} color="#821A52" />
-          </View>
-          <View className="flex-1">
-            <Text className="text-gray-900 text-2xl font-bold">Doctor Portal</Text>
-            <Text className="text-gray-500 text-sm mt-0.5">
-              {today.toLocaleDateString('en-IN', {
-                weekday: 'long',
-                month: 'long',
-                day: 'numeric',
-              })}
-            </Text>
-          </View>
-        </View>
-
-        {/* Availability toggle */}
-        <View className="bg-gray-50 rounded-2xl p-4 mt-5 mb-4 flex-row items-center justify-between border border-gray-200">
-          <View className="flex-row items-center flex-1">
-            <Ionicons name="medical" size={20} color="#821A52" />
-            <View className="ml-3 flex-1">
-              <Text className="text-gray-900 font-semibold text-base">Availability</Text>
-              <Text
-                className={`text-xs mt-0.5 ${profile?.isAvailable ? 'text-green-700' : 'text-gray-500'}`}
-              >
-                {profile?.isAvailable ? 'Available for bookings' : 'Not accepting bookings'}
-              </Text>
-            </View>
-          </View>
-          <Switch
-            value={profile?.isAvailable ?? false}
-            onValueChange={() => toggleMutation.mutate()}
-            disabled={toggleMutation.isPending}
-            trackColor={{ false: '#E5E7EB', true: '#821A52' }}
-            thumbColor="#fff"
+  let body;
+  if (me.isLoading || appointments.isLoading) {
+    body = (
+      <View testID="doctor-loading" style={styles.gap}>
+        <Skeleton height={88} radius={radiusRoles.card} />
+        <Skeleton height={160} radius={radiusRoles.card} />
+      </View>
+    );
+  } else if (me.isError || appointments.isError || !me.data) {
+    body = <ErrorCard message="Could not load your portal." onRetry={refetch} />;
+  } else {
+    const today = (appointments.data ?? []).filter((a) => isTodayInIndia(a.date));
+    body = (
+      <>
+        <Card padding="none">
+          <SwitchRow
+            label="Taking bookings"
+            description={
+              me.data.isAvailable
+                ? 'Residents can book you.'
+                : 'Residents can’t book you right now.'
+            }
+            value={me.data.isAvailable}
+            onValueChange={() => toggle.mutate()}
+            disabled={toggle.isPending}
           />
-        </View>
+        </Card>
 
-        {/* Today's appointments */}
-        <View className="flex-row items-center mb-2.5">
-          <Ionicons name="calendar" size={14} color="#6B7280" />
-          <Text className="text-gray-500 text-xs font-semibold ml-1.5 uppercase tracking-wider">
-            Today — {todayAppts.length} appointments
-          </Text>
-        </View>
-
-        {isLoading ? (
-          <ActivityIndicator color="#821A52" style={{ marginVertical: 20 }} />
-        ) : todayAppts.length === 0 ? (
-          <View className="bg-gray-50 rounded-2xl p-6 items-center border border-gray-200 mb-4">
-            <View className="w-16 h-16 rounded-2xl bg-primary-50 items-center justify-center mb-4">
-              <Ionicons name="calendar" size={32} color="#821A52" />
-            </View>
-            <Text className="text-gray-500 text-sm">No appointments today</Text>
-          </View>
+        <Text variant="overline" tone="muted" accessibilityRole="header">
+          {`Today · ${today.length} ${today.length === 1 ? 'appointment' : 'appointments'}`}
+        </Text>
+        {today.length === 0 ? (
+          <Card padding="none">
+            <EmptyState
+              icon="calendar-outline"
+              title="No appointments today"
+              body="Today’s bookings appear here."
+            />
+          </Card>
         ) : (
-          <View className="gap-2.5 mb-4">
-            {todayAppts.map((appt) => (
-              <AppointmentRow key={appt.id} appt={appt} />
-            ))}
-          </View>
+          today.map((a) => {
+            const status = appointmentStatus(a.status);
+            return (
+              <Card key={a.id}>
+                <View style={styles.between}>
+                  <View style={[styles.flex1, styles.gapTight]}>
+                    <Text variant="bodyStrong">{patientLine(a)}</Text>
+                    <Text variant="caption" tone="muted">
+                      {a.timeSlot}
+                    </Text>
+                  </View>
+                  <StatusChip tone={status.tone}>{status.label}</StatusChip>
+                </View>
+              </Card>
+            );
+          })
         )}
 
-        {/* Quick nav */}
-        <View className="flex-row gap-3">
-          <TouchableOpacity
-            className="flex-1 bg-primary-500 rounded-2xl p-4 items-center"
-            onPress={() => router.push('/doctor/appointments' as any)}
-          >
-            <Ionicons name="calendar" size={20} color="#fff" />
-            <Text className="text-white font-semibold text-sm mt-1.5">All Appointments</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            className="flex-1 bg-gray-50 rounded-2xl p-4 items-center border border-gray-200"
-            onPress={() => router.push('/doctor/schedule' as any)}
-          >
-            <Ionicons name="time" size={20} color="#821A52" />
-            <Text className="text-gray-900 font-semibold text-sm mt-1.5">My Schedule</Text>
-          </TouchableOpacity>
-        </View>
+        <Card padding="none">
+          {LINKS.map((link, i) => (
+            <Fragment key={link.href}>
+              {i > 0 ? <Divider /> : null}
+              <ListRow
+                title={link.label}
+                trailing="chevron"
+                onPress={() => router.push(link.href as never)}
+              />
+            </Fragment>
+          ))}
+        </Card>
+      </>
+    );
+  }
+
+  return (
+    <SafeAreaView edges={['top']} style={[styles.fill, { backgroundColor: ds.colors.background }]}>
+      <AppHeader
+        title="Doctor portal"
+        subtitle={me.data?.name ?? 'Appointments and availability'}
+      />
+      <ScrollView
+        contentContainerStyle={[styles.gap, { padding: ds.sizes.screenPadding }]}
+        refreshControl={
+          <RefreshControl
+            refreshing={(me.isFetching || appointments.isFetching) && !me.isLoading}
+            onRefresh={refetch}
+            tintColor={ds.colors['primary-ink']}
+            colors={[ds.colors['primary-ink']]}
+          />
+        }
+      >
+        {body}
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-function AppointmentRow({ appt }: { appt: Appointment }) {
-  const name = appt.resident?.user?.name ?? 'Patient';
-  const statusBadge =
-    appt.status === 'COMPLETED'
-      ? 'bg-green-100'
-      : appt.status === 'CANCELLED'
-        ? 'bg-red-100'
-        : 'bg-amber-100';
-  const statusText =
-    appt.status === 'COMPLETED'
-      ? 'text-green-700'
-      : appt.status === 'CANCELLED'
-        ? 'text-red-700'
-        : 'text-amber-700';
-  return (
-    <View className="bg-gray-50 rounded-2xl p-3.5 flex-row items-center justify-between border border-gray-200">
-      <View className="flex-row items-center flex-1">
-        <View className="w-9 h-9 rounded-xl bg-primary-50 items-center justify-center mr-3">
-          <Ionicons name="person" size={16} color="#821A52" />
-        </View>
-        <View className="flex-1">
-          <Text className="text-gray-900 font-semibold text-sm">{name}</Text>
-          <Text className="text-gray-500 text-xs mt-0.5">{appt.timeSlot}</Text>
-        </View>
-      </View>
-      <View className={`rounded-lg px-2.5 py-1 ${statusBadge}`}>
-        <Text className={`text-xs font-semibold ${statusText}`}>{appt.status}</Text>
-      </View>
-    </View>
-  );
-}
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  flex1: { flex: 1 },
+  gap: { gap: 12 },
+  gapTight: { gap: 4 },
+  between: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+});

@@ -6,6 +6,7 @@
     "app/attendance/**",
     "app/community/_layout.tsx",
     "app/community/notices.tsx",
+    "app/doctor/**",
     "app/documents/**",
     "app/entry/**",
     "app/help-requests/**",
