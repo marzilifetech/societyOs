@@ -4,6 +4,7 @@
       "AddServiceTaskNoteDto": {
         "properties": {
           "body": {
+            "maxLength": 1000,
             "type": "string"
           },
           "voiceUrl": {
