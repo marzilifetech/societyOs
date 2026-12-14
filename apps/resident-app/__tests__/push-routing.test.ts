@@ -113,6 +113,12 @@ describe('hrefForNotification', () => {
     ['amenity cancelled', { type: 'AMENITY_BOOKING_CANCELLED' }, '/amenities/bookings'],
     ['housekeeping', { type: 'HOUSEKEEPING_SCHEDULED', entityId: 'h1' }, '/housekeeping'],
     [
+      'a missed delivery opens its request, which can still be answered',
+      { type: 'DELIVERY_MISSED', entityId: 'v9' },
+      '/visitor/review/v9',
+    ],
+    ['a missed delivery without its id opens parcels', { type: 'DELIVERY_MISSED' }, '/packages'],
+    [
       'daily help let in at the gate opens that helper',
       { type: 'DOMESTIC_HELP_ARRIVED', entityId: 'dh1' },
       '/domestic-help/dh1',
