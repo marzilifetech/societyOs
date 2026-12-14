@@ -335,3 +335,28 @@ export function presetFor(days: readonly Day[]): string | null {
   );
   return match?.label ?? null;
 }
+
+/**
+ * How long after arriving a pending visitor still gets the floating gate card
+ * (PendingVisitorsPill). A gate approval never expires on the server, so an
+ * unanswered prompt stays PENDING forever; past this, the visitor is not
+ * plausibly at the gate, and the prompt is answered from the Visitors list.
+ */
+export const GATE_CARD_WINDOW_MS = 4 * 60 * 60 * 1000;
+
+/**
+ * The pending visitors who get the gate card, in the order given. One with no
+ * usable arrival time is kept: better an extra prompt than a guest left
+ * waiting outside. A future arrival (the phone's clock behind) is kept too.
+ */
+export function waitingAtGate<T extends VisitorLike & { createdAt?: string | null }>(
+  visitors: readonly T[],
+  now: Date = new Date(),
+): T[] {
+  return visitors.filter((v) => {
+    if (up(v.approvalStatus) !== 'PENDING') return false;
+    const arrived = v.createdAt ? Date.parse(v.createdAt) : Number.NaN;
+    if (Number.isNaN(arrived)) return true;
+    return now.getTime() - arrived <= GATE_CARD_WINDOW_MS;
+  });
+}

@@ -21,7 +21,7 @@ import { swallow } from '@societyos/mobile-core';
 
 import { api } from '../lib/api';
 import { useAuthStore } from '../store/auth.store';
-import { arrivedLine, decisionToast, deliveryPartnerLabel } from '../utils/visitor';
+import { arrivedLine, decisionToast, deliveryPartnerLabel, waitingAtGate } from '../utils/visitor';
 
 type Visitor = {
   id: string;
@@ -46,7 +46,8 @@ const PHOTO = 56;
  * leaving what they were doing.
  *
  * The newest waiting visitor gets the card; "+N more" leads to the Visitors
- * tab. The card body opens the full review. A fresh arrival pulses the card
+ * tab. Only visitors who arrived in the last four hours count — older
+ * prompts are answered from the Visitors list. The card body opens the full review. A fresh arrival pulses the card
  * twice, unless the phone asks for reduced motion. The outcome, or a failure,
  * is said in a toast; the card leaves once the gate has the answer.
  *
@@ -73,7 +74,9 @@ export function PendingVisitorsPill() {
     staleTime: 0,
   });
 
-  const pending = visitors.filter((v) => v.approvalStatus === 'PENDING');
+  // Only those plausibly still at the gate: a prompt never expires, and one
+  // from hours ago must not cover every screen (GATE_CARD_WINDOW_MS).
+  const pending = waitingAtGate(visitors);
   const count = pending.length;
   const top = pending[0];
 
