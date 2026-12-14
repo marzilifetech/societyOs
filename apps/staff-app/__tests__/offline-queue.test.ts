@@ -9,6 +9,8 @@
  * under test use the same mock instance.
  */
 
+import type * as OfflineQueue from '../src/lib/offline-queue';
+
 // Top-level mocks (hoisted by jest) — provide defaults so setup.ts doesn't conflict.
 jest.mock('../src/lib/api', () => ({
   api: {
@@ -253,7 +255,10 @@ describe('drain', () => {
     const q = [
       { id: '5', method: 'POST', path: '/fail', body: {}, createdAt: 1, appVersion: '1.2.3' },
     ];
-    (AS.getItem as jest.Mock).mockResolvedValueOnce(JSON.stringify(q));
+    // Read once to send, and again to merge with anything queued meanwhile.
+    (AS.getItem as jest.Mock)
+      .mockResolvedValueOnce(JSON.stringify(q))
+      .mockResolvedValueOnce(JSON.stringify(q));
     mockApi.post.mockRejectedValueOnce(new Error('Server error'));
     const result = await drain();
     expect(result).toEqual({ ok: 0, failed: 1, dropped: 0 });
@@ -266,7 +271,10 @@ describe('drain', () => {
       { id: '6', method: 'POST', path: '/a', body: {}, createdAt: 1, appVersion: '1.2.3' },
       { id: '7', method: 'POST', path: '/b', body: {}, createdAt: 2, appVersion: '1.2.3' },
     ];
-    (AS.getItem as jest.Mock).mockResolvedValueOnce(JSON.stringify(q));
+    // Read once to send, and again to merge with anything queued meanwhile.
+    (AS.getItem as jest.Mock)
+      .mockResolvedValueOnce(JSON.stringify(q))
+      .mockResolvedValueOnce(JSON.stringify(q));
     const err401 = Object.assign(new Error('Unauthorized'), { status: 401 });
     mockApi.post.mockRejectedValueOnce(err401);
     const result = await drain();
@@ -277,7 +285,7 @@ describe('drain', () => {
     (AS.getItem as jest.Mock).mockResolvedValueOnce(JSON.stringify([]));
     const result2 = await drain();
     expect(result2).toEqual({ ok: 0, failed: 0, dropped: 0 });
-    expect(AS.getItem).toHaveBeenCalledTimes(1); // only called once (first drain)
+    expect(AS.getItem).toHaveBeenCalledTimes(2); // both reads were the first drain's
   });
 
   it('drops items with a mismatched appVersion', async () => {
@@ -602,5 +610,147 @@ describe('APP_VERSION fallback chains', () => {
 
     const item = await enqueue({ method: 'POST' as const, path: '/x' });
     expect(item.appVersion).toBe('0.0.0');
+  });
+});
+
+// ─── reliability (BRD §4.8) ───────────────────────────────────────────────────
+//
+// What would make these fail: a request queued while a sync runs overwritten
+// by the sync; a request the server refused (400/403/404/409) retried forever
+// and never reported; a server error retried on every network blip instead of
+// after a growing wait; coming back online not sending at once; a refusal
+// while online queued instead of shown; one person's queued work sent under
+// the next person's sign-in.
+
+describe('reliability', () => {
+  let q: typeof OfflineQueue;
+  let mockApi: Record<string, jest.Mock>;
+  let mockNetInfo: { addEventListener: jest.Mock; fetch: jest.Mock };
+  let AS: { getItem: (k: string) => Promise<string | null> };
+
+  const stored = async () =>
+    JSON.parse((await AS.getItem(QUEUE_KEY)) ?? '[]') as { path: string }[];
+  const httpError = (status: number, message: string) =>
+    Object.assign(new Error(message), { status });
+
+  beforeEach(() => {
+    jest.resetModules();
+    jest.clearAllMocks();
+    jest.restoreAllMocks();
+    mockApi = {
+      post: jest.fn().mockResolvedValue({}),
+      patch: jest.fn().mockResolvedValue({}),
+      put: jest.fn().mockResolvedValue({}),
+      delete: jest.fn().mockResolvedValue({}),
+    };
+    mockNetInfo = {
+      addEventListener: jest.fn(() => jest.fn()),
+      fetch: jest.fn().mockResolvedValue({ isConnected: true, isInternetReachable: true }),
+    };
+    jest.mock('../src/lib/api', () => ({ api: mockApi }));
+    jest.mock('@react-native-community/netinfo', () => ({
+      __esModule: true,
+      default: mockNetInfo,
+    }));
+    jest.mock('expo-constants', () => ({
+      __esModule: true,
+      default: { expoConfig: { version: '1.2.3' } },
+    }));
+    jest.mock('@sentry/react-native', () => ({ captureMessage: jest.fn() }));
+    q = require('../src/lib/offline-queue');
+    AS = getAsyncStorage();
+  });
+
+  it('keeps a request queued while a sync is running', async () => {
+    await q.enqueue({ method: 'POST', path: '/first', body: {} });
+    mockApi.post.mockImplementationOnce(async () => {
+      await q.enqueue({ method: 'POST', path: '/second', body: {} });
+      return {};
+    });
+    expect(await q.drain()).toEqual({ ok: 1, failed: 0, dropped: 0 });
+    expect((await stored()).map((i) => i.path)).toEqual(['/second']);
+  });
+
+  it.each([400, 403, 404, 409, 422])(
+    'drops a request the server refused with %i, and reports it',
+    async (status) => {
+      const seen: unknown[] = [];
+      q.onQueueRejected((r) => seen.push(r));
+      await q.enqueue({ method: 'POST', path: '/notes', body: {}, label: 'A note on Fix tap' });
+      mockApi.post.mockRejectedValueOnce(httpError(status, 'Task is closed'));
+      expect(await q.drain()).toEqual({ ok: 0, failed: 0, dropped: 1 });
+      expect(await stored()).toEqual([]);
+      expect(seen).toEqual([{ label: 'A note on Fix tap', message: 'Task is closed' }]);
+    },
+  );
+
+  it.each([
+    ['a server error', httpError(502, 'Bad gateway')],
+    ['no connection', new Error('Network request failed')],
+    ['too many requests', httpError(429, 'Slow down')],
+  ])('after %s, keeps the request and waits before trying again', async (_label, err) => {
+    const now = jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
+    await q.enqueue({ method: 'POST', path: '/notes', body: {} });
+    mockApi.post.mockRejectedValueOnce(err);
+    expect(await q.drain()).toEqual({ ok: 0, failed: 1, dropped: 0 });
+
+    await q.drain();
+    expect(mockApi.post).toHaveBeenCalledTimes(1);
+
+    now.mockReturnValue(1_000_000 + q.backoffMs(1) + 1);
+    expect(await q.drain()).toEqual({ ok: 1, failed: 0, dropped: 0 });
+    expect(await stored()).toEqual([]);
+  });
+
+  it('waits longer after each failure, up to half an hour', () => {
+    expect(q.backoffMs(1)).toBe(30_000);
+    expect(q.backoffMs(2)).toBe(60_000);
+    expect(q.backoffMs(3)).toBe(120_000);
+    expect(q.backoffMs(20)).toBe(30 * 60_000);
+  });
+
+  it('sends at once when the phone comes back online, whatever the wait', async () => {
+    jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
+    await q.enqueue({ method: 'POST', path: '/notes', body: {} });
+    mockApi.post.mockRejectedValueOnce(new Error('Network request failed'));
+    await q.drain();
+
+    q.startOfflineDrainListener();
+    const onChange = mockNetInfo.addEventListener.mock.calls[0][0];
+    onChange({ isConnected: true, isInternetReachable: true });
+    await new Promise((r) => setImmediate(r));
+    await new Promise((r) => setImmediate(r));
+    expect(mockApi.post).toHaveBeenCalledTimes(2);
+    q.stopOfflineDrainListener();
+  });
+
+  it('a refusal while online goes back to the caller, not into the queue', async () => {
+    mockApi.post.mockRejectedValueOnce(httpError(400, 'body should not be empty'));
+    await expect(q.performOrQueue({ method: 'POST', path: '/notes', body: {} })).rejects.toThrow(
+      'body should not be empty',
+    );
+    expect(await stored()).toEqual([]);
+  });
+
+  it('a server error while online is queued for later', async () => {
+    mockApi.post.mockRejectedValueOnce(httpError(503, 'Unavailable'));
+    expect(await q.performOrQueue({ method: 'POST', path: '/notes', body: {} })).toBe(false);
+    expect((await stored()).map((i) => i.path)).toEqual(['/notes']);
+  });
+
+  it('signing out empties the queue, so nothing is sent as the next person', async () => {
+    await q.enqueue({ method: 'POST', path: '/notes', body: {} });
+    await q.clearQueue();
+    expect(await stored()).toEqual([]);
+    expect(await q.queueSize()).toBe(0);
+  });
+
+  it('a new sign-in lets a queue stopped by a 401 send again', async () => {
+    await q.enqueue({ method: 'POST', path: '/notes', body: {} });
+    mockApi.post.mockRejectedValueOnce(httpError(401, 'Unauthorized'));
+    await q.drain();
+    expect(await q.drain()).toEqual({ ok: 0, failed: 0, dropped: 0 });
+    q.setAuthBlocked(false);
+    expect(await q.drain()).toEqual({ ok: 1, failed: 0, dropped: 0 });
   });
 });

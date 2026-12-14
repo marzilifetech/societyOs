@@ -8,8 +8,8 @@ import { Banner, Button, Card, Text, TextField, useDesignSystem, useToast } from
 import type { ServiceRequest } from '@societyos/api-client';
 
 import { useRefreshTask } from '../../hooks/useTask';
-import { api } from '../../lib/api';
 import { istDateTimeLabel } from '../../lib/ist-time';
+import { performOrQueue } from '../../lib/offline-queue';
 
 /** The server keeps 1000 characters of a note. */
 const MAX_NOTE = 1000;
@@ -44,13 +44,27 @@ export function TaskNotes({ task }: { task: ServiceRequest }) {
   const canAdd = OPEN_STATUSES.has(task.status);
   const text = draft.trim();
 
+  // Through the offline queue: with no signal (or a server error) the note is
+  // kept and sent later; a refusal comes back here, to show.
   const add = useMutation({
     mutationFn: () =>
-      api.post(`/service-requests/${encodeURIComponent(task.id)}/notes`, { body: text }),
-    onSuccess: () => {
+      performOrQueue({
+        method: 'POST',
+        path: `/service-requests/${encodeURIComponent(task.id)}/notes`,
+        body: { body: text },
+        label: `Your note “${text.length > 40 ? `${text.slice(0, 40)}…` : text}”`,
+      }),
+    onSuccess: (sent) => {
       setDraft('');
-      refreshTask();
-      toast.show({ message: 'Note added', tone: 'success' });
+      if (sent) {
+        refreshTask();
+        toast.show({ message: 'Note added', tone: 'success' });
+      } else {
+        toast.show({
+          message: 'No signal. Your note will be sent when you’re back online.',
+          tone: 'info',
+        });
+      }
     },
   });
 

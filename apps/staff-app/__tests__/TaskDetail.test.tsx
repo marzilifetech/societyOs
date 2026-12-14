@@ -30,6 +30,15 @@ const mockPost = jest.fn();
 jest.mock('../src/lib/api', () => ({
   api: { post: (...args: unknown[]) => mockPost(...args) },
 }));
+// Notes go through the offline queue: online it sends (here, via mockPost)
+// and a refusal is thrown back; without a signal it is queued (false).
+const mockPerform = jest.fn(async (req: { path: string; body?: unknown }) => {
+  await mockPost(req.path, req.body);
+  return true;
+});
+jest.mock('../src/lib/offline-queue', () => ({
+  performOrQueue: (req: { path: string; body?: unknown }) => mockPerform(req),
+}));
 jest.mock('../src/lib/permissions', () => ({
   ensurePermission: jest.fn(async () => ({ granted: true })),
 }));
@@ -293,15 +302,36 @@ describe('notes', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['task', 't1'] });
   });
 
-  it('keeps the note when it cannot be added', async () => {
+  it('keeps the note when the server refuses it', async () => {
     mockTask.current = task('ASSIGNED');
-    mockPost.mockRejectedValue(new Error('No network'));
+    mockPost.mockRejectedValue(Object.assign(new Error('This task is closed'), { status: 409 }));
     renderDetail();
     fireEvent.changeText(noteField(), 'Resident not home');
     fireEvent.press(addButton());
     expect(await screen.findByText('Note not added')).toBeTruthy();
-    expect(screen.getByText('No network')).toBeTruthy();
+    expect(screen.getByText('This task is closed')).toBeTruthy();
     expect(noteField().props.value).toBe('Resident not home');
+  });
+
+  it('with no signal, keeps the note to send later and says so', async () => {
+    mockTask.current = task('IN_PROGRESS');
+    mockPerform.mockResolvedValueOnce(false);
+    renderDetail();
+    fireEvent.changeText(noteField(), 'Resident not home');
+    fireEvent.press(addButton());
+    expect(
+      await screen.findByText('No signal. Your note will be sent when you’re back online.'),
+    ).toBeTruthy();
+    expect(mockPerform).toHaveBeenCalledWith(
+      expect.objectContaining({
+        method: 'POST',
+        path: '/service-requests/t1/notes',
+        body: { body: 'Resident not home' },
+        label: 'Your note “Resident not home”',
+      }),
+    );
+    expect(noteField().props.value).toBe('');
+    expect(screen.queryByText('Note added')).toBeNull();
   });
 
   it.each(['COMPLETED', 'CLOSED', 'PENDING'])('has no note box on a %s task', (status) => {

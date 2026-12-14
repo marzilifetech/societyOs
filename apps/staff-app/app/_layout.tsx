@@ -24,6 +24,7 @@ import { ErrorBoundary } from '../src/components/ErrorBoundary';
 import { InAppBanner } from '../src/components/InAppBanner';
 import { NetworkBanner } from '../src/components/NetworkBanner';
 import { NotificationOnboarding } from '../src/components/NotificationOnboarding';
+import { QueueRejectionToaster } from '../src/components/QueueRejectionToaster';
 import { NotificationProvider, useNotificationBanner } from '../src/contexts/NotificationContext';
 import i18n, { startI18n, useI18nReady } from '../src/lib/i18n';
 import {
@@ -33,6 +34,7 @@ import {
 } from '../src/lib/notifications';
 import { startOfflineDrainListener } from '../src/lib/offline-queue';
 import { queryClient, startQueryLifecycle, startQueryPersistence } from '../src/lib/query-client';
+import { bindOfflineQueueToSession } from '../src/lib/queue-session';
 import { bootstrapWindowMetrics } from '../src/lib/safe-area-bootstrap';
 import { initSentry, setSentryUser } from '../src/lib/sentry';
 import { useAuthStore } from '../src/store/auth.store';
@@ -81,6 +83,8 @@ export default function RootLayout() {
     // Deferred — NetInfo listeners registered at module scope have frozen the
     // bundle on some Expo/RN combinations.
     startOfflineDrainListener();
+    // Sign-out empties the queue; a new sign-in lets a 401-stopped one resume.
+    return bindOfflineQueueToSession();
   }, []);
 
   // Tap routing for notification responses (warm taps + the tap that launched
@@ -114,6 +118,8 @@ export default function RootLayout() {
                 {/* Toasts over every screen: "Saved", "Photo updated". Inside
                     the design-system and safe-area providers it reads. */}
                 <ToastHost>
+                  {/* Offline work the server later refused: say so, anywhere. */}
+                  <QueueRejectionToaster />
                   <NotificationProvider>
                     <RootShell />
                   </NotificationProvider>
