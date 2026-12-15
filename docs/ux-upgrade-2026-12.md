@@ -8,16 +8,17 @@ patterns, COMPONENTS.md for the parts).
 
 ## Where it is live
 
-| Surface                        | How it ships                 | State on 7 Dec 2026                                |
-| ------------------------------ | ---------------------------- | -------------------------------------------------- |
-| Backend                        | every push to `main` deploys | live (`main` 56fb7872)                             |
-| admin-web, including `/care`   | Amplify builds `main`        | live                                               |
-| Resident app (Android and iOS) | a store build                | built locally (1.0.19, build 25); not yet uploaded |
-| Staff app (Android and iOS)    | a store build                | not yet built for the stores                       |
+| Surface                        | How it ships                 | State on 14 Dec 2026                                                                                |
+| ------------------------------ | ---------------------------- | --------------------------------------------------------------------------------------------------- |
+| Backend                        | every push to `main` deploys | live to `main` a0a3037b; 17 commits on `release/experience-v2` wait for the deploy (see Still open) |
+| admin-web, including `/care`   | Amplify builds `main`        | live, with the `/staff-app` download page                                                           |
+| Resident app (Android and iOS) | a store build                | 1.0.22 (28) built locally; not yet uploaded                                                         |
+| Staff app, direct APK          | `/staff-app` download page   | 1.0.11 (14) published; the staff features of 13–14 Dec below are in the next build                  |
+| Staff app, Google Play and iOS | a store build                | 1.0.11 (14) built; Play resubmission and the App Store record pending                               |
 
-So every app-side change below reaches phones only with the next store
-release. Backend fixes that need no app change (inbox, retries, reminders,
-tenancy) are already live for every installed version.
+So every app-side change below reaches phones only with the next build.
+Backend fixes that need no app change (inbox, retries, reminders, tenancy)
+reach every installed version as soon as they are deployed.
 
 ## Resident app
 
@@ -127,11 +128,126 @@ notifications inbox, settings and profile.
 - **No Rust rewrite.** The thresholds that would justify one are written
   down, and current load is far below them.
 
+## Second round, 8–14 December
+
+### Resident app
+
+**Events are Marzi's events.** The Events tab, the Home tile and the Profile
+row open Marzi's own events; the society events tab is gone from the
+resident app. Old links and old notifications about society events open
+Marzi's events. Societies still run their events in admin-web, but residents
+are no longer sent pushes about them.
+
+**Booking a paid Marzi event without typing the phone again.** Book asks the
+server for a signed link (`POST /marzi-events/:id/booking-link`, the same
+self-sign link the WhatsApp journey uses) and opens marzi.life on the event's
+register page, already signed in; the caption says so. If the link cannot be
+made, Book opens the plain booking page instead. The signed link needs the
+channel key on the server (installed with
+`infra/instance/set-marzi-channel-key.sh`); the review test numbers always
+get the plain page. Free events still book inside the app.
+
+**Sign-in is the phone number and the code.** No fingerprint or phone-PIN
+offer after the code, and no prompt when the app opens. The library and the
+fingerprint permissions are gone from the build.
+
+**Told when something happens at the gate** (with the next deploy):
+
+- _A missed delivery._ A delivery nobody answered within 30 minutes gets one
+  more notification, "You missed a delivery from Amazon"; tapping it opens
+  the request, which can still be answered if the courier is waiting.
+- _Daily help arrived._ When the guard lets an approved helper in, the flat
+  is told ("Sunita Devi (cook) came in") and the day is marked present in
+  Daily help.
+
+**The gate card** no longer floats over every tab for a visitor from hours
+ago.
+
+### Staff app: outside Google Play
+
+The staff app can be installed from a download page,
+[`/staff-app`](../apps/admin-web/src/app/staff-app) on the admin-web site:
+a large Download for Android button, a link for older phones, the version,
+size and checksum, a QR code and three install steps. Google Play stays as
+the second route. A phone that has the Play version uninstalls it once
+first (the two are signed by different keys). An APK install's Update
+button opens the download page, never Play. The doctor portal ships in the
+APK only. Release, rollback and hosting are in
+[apk-distribution.md](../apps/staff-app/store/android/apk-distribution.md).
+
+### Staff app: the BRD, feature by feature
+
+Each feature below is written against the BRD clause it serves. The map is
+[brd-coverage.json](../apps/staff-app/brd-coverage.json); a test fails if a
+clause is missing or a "done" clause names a test that does not exist.
+58 of the 66 clauses are done, 3 partial, 3 belong to admin-web or the
+resident app, and 2 are blocked (see Still open).
+
+**At the gate (security staff).** Home has a tile for each of these (Add
+entry is the floating button):
+
+- _Gate log_: who is inside now (with how long), who came today, who is
+  expected; Check out asks first.
+- _Enter code_: type the visitor's six-digit pass code when the QR will not
+  scan.
+- _Add entry_ also logs a cab (company and vehicle), a service visit (trade)
+  or daily help (role); the resident's notification names the kind.
+- _Parcels_: what is waiting and what was handed over; logging one takes the
+  flat, the courier and a photo.
+- _Parking_: guest cars inside, logging one in (the plate is stored without
+  spaces), letting one out.
+- _Rounds_: start a patrol round, a running clock, complete it with notes.
+- _Report incident_: what kind, how serious, what happened. A high or
+  critical incident reaches the society's admins.
+- _Daily help_ (with the next deploy): the helpers residents said may come
+  in without a call, searchable by name or flat. Let in names the flat
+  first, then tells it.
+
+**Tasks.** A task says who asked, from which flat and what is wrong, with a
+call button. "Can't do this" sends an assigned task back with a reason. Notes
+on a task say who wrote them and when. Photos can be added while the work is
+in progress, not only before and after. A resident's rating reaches the
+staff who did the work, with a notification, and shows in Reviews.
+
+**Attendance.** Hours worked today, this week and this month. A month's
+attendance exports as a CSV file. Checking out before the shift ends asks
+why.
+
+**Community.** Profile links to Messages, Training, Recognition and Notices,
+each on the design system:
+
+- _Messages_: each group shows its last message and who sent it; every
+  message names its sender and time; a message that fails to send keeps its
+  words; older messages load 50 at a time.
+- _Training_: the office's guides by topic, searchable; documents open on the
+  phone, videos play in the app.
+- _Recognition_: kudos from the office and colleagues, "For you", and
+  sending kudos to a colleague of the same society.
+
+**Doctor portal** (APK only). Reads and saves the doctor's own record and
+schedule; today's appointments start from today in India.
+
+**Everything else.** Laundry pickups for housekeeping staff. Data saver sends
+smaller photos. The permission help names the app as the phone lists it. Ten
+strings that showed in English in every other language are translated
+(machine translations, to be reviewed). The offline queue keeps, retries and
+reports work reliably. The PIN keyboard comes back after it was closed.
+
 ## Still open
 
-| Item                                     | Waiting on                                                           |
-| ---------------------------------------- | -------------------------------------------------------------------- |
-| iPhone push                              | the APNs `.p8` key and key ID                                        |
-| Store uploads (both apps, both stores)   | Play key, Xcode sign-in, the Marzi Staff record in App Store Connect |
-| admin-web reading the lists page by page | server-side search first: the pages search and filter in the browser |
-| Staff offline queue (no screen uses it)  | a decision to wire it up or delete it                                |
+| Item                                                     | Waiting on                                                                                                 |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Deploy of `release/experience-v2` (17 commits)           | approval to fast-forward `main`; it carries the kudos tenancy fix, Messages, Daily help, missed deliveries |
+| Staff app 1.0.12 (APK and Play)                          | the deploy first: its new screens call routes production does not have yet                                 |
+| Resident 1.0.22 (28) upload                              | Play and App Store uploads                                                                                 |
+| Booking a paid event signed in, on a real phone          | the channel key confirmed on the server; a walk-through with a verified resident                           |
+| iPhone push                                              | the APNs `.p8` key and key ID                                                                              |
+| Store uploads (both apps, both stores)                   | Play key, Xcode sign-in, the Marzi Staff record in App Store Connect                                       |
+| Check-in by face or fingerprint (BRD 4.1.2)              | a decision on hardware; the phone's own lock already unlocks the app                                       |
+| Overtime (4.1.5), residents' photos on a request (4.2.2) | schema changes, deferred because every deploy runs `prisma db push`                                        |
+| Location on proof photos (4.5.2)                         | the Play declaration says location is used only at check-in; changing that needs a new declaration         |
+| Voice notes (4.5.5)                                      | a storage path for audio: the media proxy refuses it                                                       |
+| Supervisor view                                          | a decision on who may approve leave from the staff app                                                     |
+| Translations of the new staff strings                    | a reviewer for Hindi, Kannada, Tamil, Telugu and Marathi                                                   |
+| Staff offline queue for check-in and task status         | a decision on whether an offline check-in counts at capture time or at sync                                |
+| admin-web reading the lists page by page                 | server-side search first: the pages search and filter in the browser                                       |

@@ -1,8 +1,22 @@
-import { Controller, Get, Post, Patch, Put, Body, Param, Query, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Put,
+  Body,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
 
+import { DailyHelpGateService } from './daily-help-gate.service';
 import {
+  DailyHelpQueryDto,
   CreateLeaveRequestDto,
   resolveLeaveFields,
   UpdateLeaveStatusDto,
@@ -26,13 +40,17 @@ import { Roles } from '../../common/decorators/roles.decorator';
 import { SocietyId } from '../../common/decorators/society.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
+import { ParseEntityIdPipe } from '../../common/pipes/parse-entity-id.pipe';
 
 @ApiTags('staff')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('staff')
 export class StaffController {
-  constructor(private staffService: StaffService) {}
+  constructor(
+    private staffService: StaffService,
+    private dailyHelp: DailyHelpGateService,
+  ) {}
 
   @Get('profile')
   @Roles(UserRole.STAFF)
@@ -307,6 +325,29 @@ export class StaffController {
     @Body() body: { token: string; platform: 'ios' | 'android' },
   ) {
     return this.staffService.registerDevice(user.sub, body.token, body.platform);
+  }
+
+  // ─── Daily help at the gate (security staff) ───────────────
+
+  @Get('daily-help')
+  @Roles(UserRole.STAFF)
+  getDailyHelp(
+    @CurrentUser() user: JwtPayload,
+    @SocietyId() societyId: string,
+    @Query() query: DailyHelpQueryDto,
+  ) {
+    return this.dailyHelp.list(user.sub, societyId, query.search);
+  }
+
+  @Post('daily-help/:id/arrived')
+  @Roles(UserRole.STAFF)
+  @HttpCode(HttpStatus.OK)
+  letDailyHelpIn(
+    @CurrentUser() user: JwtPayload,
+    @SocietyId() societyId: string,
+    @Param('id', ParseEntityIdPipe) id: string,
+  ) {
+    return this.dailyHelp.letIn(user.sub, societyId, id);
   }
 
   // ─── Visitor gate (security staff) ─────────────────────────

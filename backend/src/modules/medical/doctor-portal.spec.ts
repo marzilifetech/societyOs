@@ -114,3 +114,19 @@ describe('SetDoctorSlotsDto', () => {
     expect(await fields(body)).toContain(field);
   });
 });
+
+describe('the doctor’s appointments', () => {
+  afterEach(() => jest.useRealTimers());
+
+  it('start from today in India: at 1 am a doctor does not see yesterday’s list', async () => {
+    // Appointment.date is a DATE holding the booked day; "today" was the
+    // server's own midnight, which on a UTC server is still yesterday until
+    // 5:30 am in India.
+    jest.useFakeTimers({ now: new Date('2026-12-15T01:00:00+05:30') });
+    const { svc, prisma } = service(null);
+    await svc.getDoctorAppointments('u-doc');
+    expect(prisma.appointment.findMany.mock.calls[0][0].where.date).toEqual({
+      gte: new Date('2026-12-15T00:00:00.000Z'),
+    });
+  });
+});

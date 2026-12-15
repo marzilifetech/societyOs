@@ -1,5 +1,11 @@
-import { Injectable, ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 
+import { SendKudosDto } from './dto/staff-community.dto';
 import { COLLEAGUE_SELECT } from '../../common/prisma-selects';
 import { RealtimeGateway } from '../../common/realtime/realtime.gateway';
 import { S3Service } from '../../common/storage/s3.service';
@@ -7,6 +13,23 @@ import { PrismaService } from '../../prisma/prisma.service';
 
 /** How far back society emergency broadcasts appear in the staff notice list. */
 const BROADCAST_LOOKBACK_MS = 30 * 24 * 60 * 60 * 1000;
+
+/** A message's sender: their name only, as on every colleague-facing list. */
+const SENDER_SELECT = { select: { id: true, user: { select: COLLEAGUE_SELECT } } } as const;
+
+type WithSender = { sender?: { user?: { name?: string | null } | null } | null };
+
+function senderName(m: WithSender): string | null {
+  return m.sender?.user?.name ?? null;
+}
+
+/** The message as the app reads it: the sender's name, not the sender row. */
+function withSenderName<T extends WithSender>(
+  m: T,
+): Omit<T, 'sender'> & { senderName: string | null } {
+  const { sender: _sender, ...rest } = m;
+  return { ...rest, senderName: senderName(m) };
+}
 
 @Injectable()
 export class StaffCommunityService {
@@ -80,11 +103,34 @@ export class StaffCommunityService {
     );
   }
 
+  /**
+   * The groups this staff member is in, each with its size and its last
+   * message (by name). The app read `memberCount` and `lastMessage`, which
+   * were never sent, so every group said "undefined members".
+   */
   async getMyGroups(userId: string) {
     const staffId = await this.resolveStaffId(userId);
-    return this.prisma.staffMessageGroup.findMany({
+    const groups = await this.prisma.staffMessageGroup.findMany({
       where: { memberIds: { has: staffId } },
       orderBy: { createdAt: 'desc' },
+    });
+    if (!groups.length) return [];
+    const latest = await this.prisma.staffMessage.findMany({
+      where: { groupId: { in: groups.map((g) => g.id) } },
+      orderBy: { createdAt: 'desc' },
+      distinct: ['groupId'],
+      select: { groupId: true, body: true, createdAt: true, sender: SENDER_SELECT },
+    });
+    const lastByGroup = new Map(latest.map((m) => [m.groupId, m]));
+    return groups.map((g) => {
+      const last = lastByGroup.get(g.id);
+      return {
+        ...g,
+        memberCount: g.memberIds.length,
+        lastMessage: last
+          ? { body: last.body, createdAt: last.createdAt, senderName: senderName(last) }
+          : null,
+      };
     });
   }
 
@@ -93,12 +139,16 @@ export class StaffCommunityService {
     const group = await this.prisma.staffMessageGroup.findUnique({ where: { id: groupId } });
     if (!group) throw new NotFoundException('Group not found');
     if (!group.memberIds.includes(staffId)) throw new ForbiddenException('Not a group member');
-    return this.prisma.staffMessage.findMany({
+    const rows = await this.prisma.staffMessage.findMany({
       where: { groupId },
       orderBy: { createdAt: 'desc' },
       take,
       ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
+      include: { sender: SENDER_SELECT },
     });
+    // Each message names its sender: the chat showed colleagues' messages
+    // with no name at all.
+    return rows.map(withSenderName);
   }
 
   async sendMessage(userId: string, groupId: string, body: string) {
@@ -106,14 +156,16 @@ export class StaffCommunityService {
     const group = await this.prisma.staffMessageGroup.findUnique({ where: { id: groupId } });
     if (!group) throw new NotFoundException('Group not found');
     if (!group.memberIds.includes(staffId)) throw new ForbiddenException('Not a group member');
-    const msg = await this.prisma.staffMessage.create({
+    const created = await this.prisma.staffMessage.create({
       data: {
         societyId: group.societyId,
         groupId,
         senderId: staffId,
         body,
       },
+      include: { sender: SENDER_SELECT },
     });
+    const msg = withSenderName(created);
     this.realtime.emit(`staff:msg:${groupId}`, 'staff:msg', msg);
     return msg;
   }
@@ -150,8 +202,30 @@ export class StaffCommunityService {
     }));
   }
 
-  async sendKudos(userId: string, societyId: string, dto: { staffId: string; message: string }) {
+  /**
+   * Kudos for a colleague. The colleague must be staff of the same society:
+   * the id was written as given, so another society's staff member could be
+   * put on this board, their name shown to every colleague here. Kudos to
+   * yourself is refused.
+   */
+  async sendKudos(userId: string, societyId: string, dto: SendKudosDto) {
     const fromStaffId = await this.resolveStaffId(userId);
+    if (dto.staffId === fromStaffId) {
+      throw new BadRequestException({
+        code: 'KUDOS_TO_SELF',
+        message: 'Kudos are for a colleague. Pick someone else.',
+      });
+    }
+    const colleague = await this.prisma.staffMember.findFirst({
+      where: { id: dto.staffId, societyId },
+      select: { id: true },
+    });
+    if (!colleague) {
+      throw new NotFoundException({
+        code: 'STAFF_NOT_FOUND',
+        message: 'That colleague is not on the staff of this society.',
+      });
+    }
     return this.prisma.recognition.create({
       data: {
         societyId,

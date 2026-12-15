@@ -49,8 +49,7 @@
       ]
     },
     "3.1.1.d": {
-      "status": "partial",
-      "reason": "Guard side done: deliveries logged at the gate with their partner, parcels logged with a photo and handed over. Missed-delivery alerts go to residents and are not built.",
+      "status": "done",
       "tests": [
         {
           "file": "apps/staff-app/__tests__/Parcels.test.tsx",
@@ -63,6 +62,26 @@
         {
           "file": "apps/staff-app/__tests__/EntryAwaiting.test.tsx",
           "name": "names a delivery’s partner and a leave-at-security answer"
+        },
+        {
+          "file": "backend/src/modules/visitor/missed-delivery.spec.ts",
+          "name": "looks only at deliveries logged at the gate and still unanswered 30 minutes on, from the last two hours"
+        },
+        {
+          "file": "backend/src/modules/visitor/missed-delivery.spec.ts",
+          "name": "tells everyone in the flat who came, from where and when, and opens the request"
+        },
+        {
+          "file": "backend/src/modules/visitor/missed-delivery.spec.ts",
+          "name": "never alerts twice for one delivery: not after a restart, not on the next sweep"
+        },
+        {
+          "file": "backend/src/modules/visitor/missed-delivery.spec.ts",
+          "name": "leaves the visitor as it is, so the guard can still check them in"
+        },
+        {
+          "file": "apps/resident-app/__tests__/push-routing.test.ts",
+          "name": "a missed delivery opens its request, which can still be answered"
         }
       ]
     },
@@ -81,9 +100,44 @@
       "reason": "Pre-approval itself is made by the resident; the guard side is the cab entry and guest parking."
     },
     "3.1.1.f": {
-      "status": "partial",
-      "reason": "The guard logs daily help as an entry kind. Recurring passes for domestic help are a resident feature (domestic-help module) and are not checked at the gate yet.",
+      "status": "done",
       "tests": [
+        {
+          "file": "apps/staff-app/__tests__/DailyHelpGate.test.tsx",
+          "name": "shows each helper’s role and flat; someone in today is marked, not offered Let in again"
+        },
+        {
+          "file": "apps/staff-app/__tests__/DailyHelpGate.test.tsx",
+          "name": "Let in names the flat first, then lets them in and says the flat was told"
+        },
+        {
+          "file": "apps/staff-app/__tests__/DailyHelpGate.test.tsx",
+          "name": "a let-in the server refuses says why, and the button stays"
+        },
+        {
+          "file": "apps/staff-app/__tests__/DailyHelpGate.test.tsx",
+          "name": "asks the server for a name or a flat as the guard types it"
+        },
+        {
+          "file": "apps/staff-app/__tests__/StaffHome.test.tsx",
+          "name": "gives security staff a Daily help tile that opens the gate list; nobody else sees it"
+        },
+        {
+          "file": "backend/src/modules/staff/daily-help-gate.spec.ts",
+          "name": "lists the helpers residents let in without a call, in this society only"
+        },
+        {
+          "file": "backend/src/modules/staff/daily-help-gate.spec.ts",
+          "name": "marks today present, on the row the resident’s own screen keeps"
+        },
+        {
+          "file": "backend/src/modules/staff/daily-help-gate.spec.ts",
+          "name": "tells the flat who came in and when, and opens the helper when tapped"
+        },
+        {
+          "file": "backend/src/modules/staff/daily-help-gate.spec.ts",
+          "name": "a second tap the same day neither rewrites the day nor tells the flat again"
+        },
         {
           "file": "apps/staff-app/__tests__/AddEntry.test.tsx",
           "name": "Daily help asks for their role, and sends it"
@@ -565,7 +619,7 @@
     },
     "4.5.2": {
       "status": "partial",
-      "reason": "Timestamped: proof photos carry takenAt. Not yet geotagged: ServicePhoto already has lat/lng and the photo route accepts them, but the app does not send a position. Queued as W2.4.",
+      "reason": "Timestamped: proof photos carry takenAt. Not geotagged, by decision: ServicePhoto has lat/lng and the photo route accepts them, but the Play review notes declare location is used only at check-in, so sending it with photos needs that declaration changed first. Before/after photos are also written inside a $transaction, which is stop-and-ask.",
       "tests": [
         {
           "file": "apps/staff-app/__tests__/TaskDetail.test.tsx",
@@ -640,9 +694,44 @@
       ]
     },
     "4.6.3": {
-      "status": "partial",
-      "reason": "Screen exists and is reachable from Profile, but predates the design system and shows a failed load as an empty list. Redesign with state tests queued as W4.4.",
+      "status": "done",
       "tests": [
+        {
+          "file": "apps/staff-app/__tests__/Messages.test.tsx",
+          "name": "shows the last message with who sent it, or how many are in a quiet group"
+        },
+        {
+          "file": "apps/staff-app/__tests__/Messages.test.tsx",
+          "name": "names who wrote each message and when, in India time; mine read as You"
+        },
+        {
+          "file": "apps/staff-app/__tests__/Messages.test.tsx",
+          "name": "sends a message, trimmed, and it joins the chat"
+        },
+        {
+          "file": "apps/staff-app/__tests__/Messages.test.tsx",
+          "name": "a message that fails keeps its words in the box and says why"
+        },
+        {
+          "file": "apps/staff-app/__tests__/Messages.test.tsx",
+          "name": "shows a colleague’s message the moment the server announces it — once, and only in its group"
+        },
+        {
+          "file": "apps/staff-app/__tests__/Messages.test.tsx",
+          "name": "a full page offers earlier messages, asked for from the oldest one shown"
+        },
+        {
+          "file": "backend/src/modules/staff-community/staff-messages.spec.ts",
+          "name": "lists only my groups, each with how many are in it and the last message, by name"
+        },
+        {
+          "file": "backend/src/modules/staff-community/staff-messages.spec.ts",
+          "name": "someone outside the group can neither read nor post"
+        },
+        {
+          "file": "backend/src/modules/staff-community/staff-messages.spec.ts",
+          "name": "posts as the sender and tells the group, with the sender’s name"
+        },
         {
           "file": "apps/staff-app/__tests__/StaffProfile.test.tsx",
           "name": "the %s row opens %s"
@@ -650,9 +739,24 @@
       ]
     },
     "4.6.4": {
-      "status": "partial",
-      "reason": "Screen exists and is reachable from Profile, but predates the design system and shows a failed load as an empty list. Redesign with state tests queued as W4.4.",
+      "status": "done",
       "tests": [
+        {
+          "file": "apps/staff-app/__tests__/Training.test.tsx",
+          "name": "lists each guide with what it is and its topic"
+        },
+        {
+          "file": "apps/staff-app/__tests__/Training.test.tsx",
+          "name": "asks the server for a topic when one is picked, and says when it has none"
+        },
+        {
+          "file": "apps/staff-app/__tests__/Training.test.tsx",
+          "name": "opens a document from its signed link on the phone — never the bare key, never a third-party viewer"
+        },
+        {
+          "file": "apps/staff-app/__tests__/Training.test.tsx",
+          "name": "plays a video in the app from its signed link, with a way out"
+        },
         {
           "file": "apps/staff-app/__tests__/StaffProfile.test.tsx",
           "name": "the %s row opens %s"
@@ -660,12 +764,23 @@
       ]
     },
     "4.6.5": {
-      "status": "partial",
-      "reason": "Screen exists and is reachable from Profile, but predates the design system and shows a failed load as an empty list. Redesign with state tests queued as W4.4.",
+      "status": "done",
       "tests": [
         {
-          "file": "apps/staff-app/__tests__/StaffProfile.test.tsx",
-          "name": "the %s row opens %s"
+          "file": "apps/staff-app/__tests__/Recognition.test.tsx",
+          "name": "shows who was thanked, by whom, when and why; the office when no colleague sent it"
+        },
+        {
+          "file": "apps/staff-app/__tests__/Recognition.test.tsx",
+          "name": "For you asks the server for kudos to this staff member, and says when there are none"
+        },
+        {
+          "file": "apps/staff-app/__tests__/Recognition.test.tsx",
+          "name": "waits for a colleague and a few words, then posts them and says so"
+        },
+        {
+          "file": "backend/src/modules/staff-community/recognition-kudos.spec.ts",
+          "name": "refuses a staff member of another society, and writes nothing"
         }
       ]
     },
@@ -792,8 +907,7 @@
       ]
     },
     "4.8.data": {
-      "status": "partial",
-      "reason": "Every photo is compressed under 1 MB before upload. The Data saver switch in Settings is stored but nothing reads it yet; queued as W6.4.",
+      "status": "done",
       "tests": [
         {
           "file": "apps/staff-app/__tests__/upload-compress.test.ts",
@@ -801,7 +915,11 @@
         },
         {
           "file": "apps/staff-app/__tests__/upload-compress.test.ts",
-          "name": "keeps trying smaller when the size cannot be read"
+          "name": "aims under 250 KB, starting smaller, and still never re-compresses"
+        },
+        {
+          "file": "apps/staff-app/__tests__/Settings.test.tsx",
+          "name": "Data saver is a switch that states its value and turns smaller photos on"
         }
       ]
     },

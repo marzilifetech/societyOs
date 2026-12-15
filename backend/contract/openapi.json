@@ -2193,6 +2193,24 @@
         },
         "type": "object"
       },
+      "SendKudosDto": {
+        "properties": {
+          "message": {
+            "maxLength": 500,
+            "minLength": 5,
+            "type": "string"
+          },
+          "staffId": {
+            "description": "The colleague (StaffMember id), in the same society",
+            "type": "string"
+          }
+        },
+        "required": [
+          "staffId",
+          "message"
+        ],
+        "type": "object"
+      },
       "SendOtpDto": {
         "properties": {
           "phone": {
@@ -2241,6 +2259,19 @@
           "title",
           "body",
           "targetType"
+        ],
+        "type": "object"
+      },
+      "SendStaffMessageDto": {
+        "properties": {
+          "body": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "body"
         ],
         "type": "object"
       },
@@ -16313,6 +16344,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendStaffMessageDto"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "201": {
             "description": ""
@@ -16377,6 +16418,16 @@
       "post": {
         "operationId": "StaffCommunityController_sendKudos_v1",
         "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendKudosDto"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "201": {
             "description": ""
@@ -16436,6 +16487,63 @@
         ],
         "tags": [
           "staff-community"
+        ]
+      }
+    },
+    "/v1/staff/daily-help": {
+      "get": {
+        "operationId": "StaffController_getDailyHelp_v1",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "maxLength": 40,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/v1/staff/daily-help/{id}/arrived": {
+      "post": {
+        "operationId": "StaffController_letDailyHelpIn_v1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "staff"
         ]
       }
     },

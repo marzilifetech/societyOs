@@ -114,9 +114,12 @@ describe('POST /staff/check-out/early-reason', () => {
     expect(Reflect.getMetadata(ROLES_KEY, handler)).toEqual([UserRole.STAFF]);
     expect(Reflect.getMetadata('path', handler)).toBe('check-out/early-reason');
     const staffService = { submitEarlyReason: jest.fn().mockResolvedValue({}) };
-    await new StaffController(staffService as any).submitEarlyReason({ sub: 'u1' } as any, {
-      reason: 'Daughter unwell',
-    });
+    await new StaffController(staffService as any, {} as any).submitEarlyReason(
+      { sub: 'u1' } as any,
+      {
+        reason: 'Daughter unwell',
+      },
+    );
     expect(staffService.submitEarlyReason).toHaveBeenCalledWith('u1', 'Daughter unwell');
   });
 });

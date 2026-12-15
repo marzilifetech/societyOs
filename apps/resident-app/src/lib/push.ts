@@ -640,6 +640,13 @@ function hrefForType(
       return '/medical/sos';
     case 'SOS_RESOLVED':
       return '/medical/sos-history';
+    // Nobody answered the gate about a delivery within 30 minutes; the
+    // request can still be answered if the courier is waiting.
+    case 'DELIVERY_MISSED':
+      return id ? `/visitor/review/${id}` : '/packages';
+    // The guard let a helper in at the gate (staff app → Daily help).
+    case 'DOMESTIC_HELP_ARRIVED':
+      return id ? `/domestic-help/${id}` : '/domestic-help';
     default:
       return undefined;
   }

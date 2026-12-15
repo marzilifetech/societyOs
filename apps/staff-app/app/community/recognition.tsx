@@ -1,241 +1,284 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState, useMemo } from 'react';
-import {
-  View,
-  FlatList,
-  TouchableOpacity,
-  ActivityIndicator,
-  Modal,
-  TextInput,
-  Alert,
-} from 'react-native';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Stack } from 'expo-router';
+import { useState } from 'react';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Text } from '@marzi/ui-native';
+import { radiusRoles } from '@marzi/tokens/native';
+import {
+  Badge,
+  Banner,
+  BottomSheet,
+  Button,
+  Card,
+  ChipGroup,
+  EmptyState,
+  SegmentedControl,
+  Skeleton,
+  Text,
+  TextField,
+  useDesignSystem,
+  useToast,
+} from '@marzi/ui-native';
 
+import { ErrorCard } from '../../src/components/ErrorCard';
+import { AppHeader } from '../../src/components/ui/AppHeader';
 import { api } from '../../src/lib/api';
+import { errorText } from '../../src/lib/doctor';
+import { istDayLabel } from '../../src/lib/ist-time';
+import { unwrapList } from '../../src/lib/unwrapped-get';
 
-type Recognition = {
+/** A row of GET /staff/community/recognition. */
+type Kudos = {
   id: string;
   staffId: string;
-  staffName?: string;
-  staffPhotoUrl?: string;
+  staffName?: string | null;
+  awardedByName?: string | null;
   message: string;
-  awardedById?: string;
-  awardedByName?: string;
   createdAt: string;
 };
 
-type StaffOption = { id: string; name: string };
+type Colleague = { id: string; name: string };
+type Tab = 'everyone' | 'mine';
 
-const TABS = ['All', 'You earned this'] as const;
-type Tab = (typeof TABS)[number];
+const BOARD = '/staff/community/recognition';
+const MIN_MESSAGE = 5;
+const MAX_MESSAGE = 500;
 
+/**
+ * Staff → Recognition (BRD 4.6): kudos from the office and from colleagues.
+ * "For you" is filtered by the server with the reader's own staff id. Kudos
+ * go straight onto the board; the old pop-up promised an admin review that
+ * never existed.
+ */
 export default function RecognitionScreen() {
-  const qc = useQueryClient();
-  const [tab, setTab] = useState<Tab>('All');
-  const [showSend, setShowSend] = useState(false);
-  const [staffId, setStaffId] = useState('');
-  const [message, setMessage] = useState('');
+  const ds = useDesignSystem();
+  const [tab, setTab] = useState<Tab>('everyone');
+  const [sending, setSending] = useState(false);
 
   const { data: me } = useQuery({
-    queryKey: ['me'],
-    queryFn: () => api.get<{ id: string }>('/staff/profile').catch(() => ({ id: '' })),
+    queryKey: ['staff-profile'],
+    queryFn: () => api.get<{ id: string }>('/staff/profile'),
   });
+  const myId = me?.id;
 
-  const { data, isLoading } = useQuery({
-    queryKey: ['recognition'],
+  const {
+    data: board = [],
+    isLoading,
+    isError,
+    isFetching,
+    refetch,
+  } = useQuery({
+    queryKey: ['recognition', tab, myId ?? null],
     queryFn: () =>
-      api.get<Recognition[]>('/staff/community/recognition').catch((e) => {
-        console.warn('[recognition] fetch failed', e?.message);
-        return [] as Recognition[];
-      }),
+      unwrapList<Kudos>(
+        tab === 'mine' ? `${BOARD}?staffId=${encodeURIComponent(myId ?? '')}` : BOARD,
+      ),
+    enabled: tab === 'everyone' || !!myId,
   });
 
-  const { data: staffList } = useQuery({
-    queryKey: ['staff-options'],
-    queryFn: () =>
-      api.get<StaffOption[]>('/staff/community/staff-list').catch(() => [] as StaffOption[]),
-    enabled: showSend,
-  });
-
-  const filtered = useMemo(() => {
-    const list = data ?? [];
-    if (tab === 'You earned this') return list.filter((r) => r.staffId === me?.id);
-    return list;
-  }, [data, tab, me?.id]);
-
-  const sendMutation = useMutation({
-    mutationFn: (payload: { staffId: string; message: string }) =>
-      api.post('/staff/community/recognition', payload),
-    onSuccess: () => {
-      Alert.alert('Sent', 'Your kudos has been submitted for admin review.');
-      setShowSend(false);
-      setStaffId('');
-      setMessage('');
-      qc.invalidateQueries({ queryKey: ['recognition'] });
-    },
-    onError: (err: any) => Alert.alert('Error', err.message),
-  });
+  let body;
+  if (isLoading) {
+    body = (
+      <View testID="recognition-loading" style={styles.gap}>
+        <Skeleton height={112} radius={radiusRoles.card} />
+        <Skeleton height={112} radius={radiusRoles.card} />
+      </View>
+    );
+  } else if (isError) {
+    body = <ErrorCard message="Could not load recognition." onRetry={() => void refetch()} />;
+  } else if (board.length === 0) {
+    body = (
+      <Card padding="none">
+        <EmptyState
+          icon="ribbon-outline"
+          title={tab === 'mine' ? 'No kudos for you yet' : 'No kudos yet'}
+          body="When the office or a colleague thanks someone, it shows here."
+        />
+      </Card>
+    );
+  } else {
+    body = board.map((k) => {
+      const from = k.awardedByName ? `From ${k.awardedByName}` : 'From the office';
+      const day = istDayLabel(k.createdAt);
+      return (
+        <Card key={k.id} testID={`kudos-${k.id}`}>
+          <View style={styles.gapTight}>
+            <View style={styles.row}>
+              <Text variant="title3" style={styles.fill}>
+                {k.staffName ?? 'A colleague'}
+              </Text>
+              {myId && k.staffId === myId ? <Badge tone="success">For you</Badge> : null}
+            </View>
+            <Text variant="caption" tone="muted">
+              {day ? `${from} · ${day}` : from}
+            </Text>
+            <Text variant="body">{`“${k.message}”`}</Text>
+          </View>
+        </Card>
+      );
+    });
+  }
 
   return (
-    <SafeAreaView className="flex-1 bg-gray-50">
-      <View className="px-6 pt-4 pb-3 bg-white">
-        <View className="flex-row gap-2 mb-2">
-          {TABS.map((t) => (
-            <TouchableOpacity
-              key={t}
-              className={`px-3 py-1.5 rounded-full border ${
-                tab === t ? 'bg-primary-500 border-primary-500' : 'bg-white border-gray-200'
-              }`}
-              onPress={() => setTab(t)}
-            >
-              <Text className={`text-xs font-medium ${tab === t ? 'text-white' : 'text-gray-600'}`}>
-                {t}
-              </Text>
-            </TouchableOpacity>
-          ))}
-          <TouchableOpacity
-            className="ml-auto bg-primary-500 rounded-full px-3 py-1.5"
-            onPress={() => setShowSend(true)}
-          >
-            <Text className="text-white text-xs font-semibold">+ Send Kudos</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-
-      {isLoading ? (
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator color="#821A52" />
-        </View>
-      ) : filtered.length === 0 ? (
-        <View className="flex-1 items-center justify-center">
-          <Text className="text-4xl mb-3">🏆</Text>
-          <Text className="text-gray-400">No recognitions yet</Text>
-        </View>
-      ) : (
-        <FlatList
-          data={filtered}
-          keyExtractor={(r) => r.id}
-          initialNumToRender={10}
-          maxToRenderPerBatch={10}
-          windowSize={7}
-          contentContainerStyle={{ paddingHorizontal: 24, paddingVertical: 16 }}
-          ItemSeparatorComponent={() => <View className="h-3" />}
-          renderItem={({ item }) => {
-            const mine = item.staffId === me?.id;
-            return (
-              <View
-                className={`rounded-2xl p-4 ${mine ? 'bg-amber-50 border border-amber-200' : 'bg-white'}`}
-              >
-                {mine && (
-                  <View className="bg-amber-500 self-start rounded-full px-2 py-0.5 mb-2">
-                    <Text className="text-[10px] text-white font-bold">⭐ You earned this!</Text>
-                  </View>
-                )}
-                <View className="flex-row items-center mb-2">
-                  <View className="bg-primary-50 w-10 h-10 rounded-full items-center justify-center mr-3">
-                    <Text className="text-primary-600 font-bold">
-                      {item.staffName?.[0]?.toUpperCase() ?? '?'}
-                    </Text>
-                  </View>
-                  <View className="flex-1">
-                    <Text className="text-sm font-semibold text-gray-900">
-                      {item.staffName ?? 'Staff member'}
-                    </Text>
-                    <Text className="text-[10px] text-gray-400">
-                      {new Date(item.createdAt).toLocaleDateString('en-IN', {
-                        day: 'numeric',
-                        month: 'short',
-                      })}
-                      {item.awardedByName ? ` · by ${item.awardedByName}` : ''}
-                    </Text>
-                  </View>
-                </View>
-                <Text className="text-sm text-gray-700 leading-5">"{item.message}"</Text>
-              </View>
-            );
-          }}
-        />
-      )}
-
-      {/* Send Kudos modal */}
-      <Modal
-        visible={showSend}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setShowSend(false)}
+    <SafeAreaView
+      testID="staff-recognition"
+      edges={['top']}
+      style={[styles.fill, { backgroundColor: ds.colors.background }]}
+    >
+      <Stack.Screen options={{ headerShown: false }} />
+      <AppHeader title="Recognition" subtitle="Kudos from the office and colleagues" />
+      <ScrollView
+        style={styles.fill}
+        contentContainerStyle={{ padding: ds.sizes.screenPadding, gap: ds.sizes.sectionGap }}
+        refreshControl={
+          <RefreshControl refreshing={isFetching && !isLoading} onRefresh={() => void refetch()} />
+        }
       >
-        <View className="flex-1 justify-end bg-black/40">
-          <View className="bg-white rounded-t-3xl p-5">
-            <Text className="text-base font-semibold text-gray-900 mb-1">Send Kudos</Text>
-            <Text className="text-xs text-gray-500 mb-4">Admin will review before publishing</Text>
-
-            <Text className="text-xs font-medium text-gray-600 mb-1">Staff member</Text>
-            <View className="bg-gray-50 rounded-xl mb-3 max-h-40">
-              <FlatList
-                data={staffList ?? []}
-                keyExtractor={(s) => s.id}
-                initialNumToRender={10}
-                maxToRenderPerBatch={10}
-                windowSize={7}
-                renderItem={({ item }) => (
-                  <TouchableOpacity
-                    className={`px-4 py-2.5 ${staffId === item.id ? 'bg-primary-50' : ''}`}
-                    onPress={() => setStaffId(item.id)}
-                  >
-                    <Text
-                      className={`text-sm ${staffId === item.id ? 'text-primary-600 font-semibold' : 'text-gray-700'}`}
-                    >
-                      {item.name}
-                    </Text>
-                  </TouchableOpacity>
-                )}
-                ListEmptyComponent={
-                  <View className="px-4 py-3">
-                    <Text className="text-xs text-gray-400">No staff list available</Text>
-                  </View>
-                }
-              />
-            </View>
-
-            <Text className="text-xs font-medium text-gray-600 mb-1">Message</Text>
-            <TextInput
-              className="bg-gray-50 border border-gray-100 rounded-xl px-4 py-3 text-sm text-gray-900 min-h-[80px] mb-4"
-              placeholder="What did they do great?"
-              placeholderTextColor="#9CA3AF"
-              value={message}
-              onChangeText={setMessage}
-              multiline
-              textAlignVertical="top"
-            />
-
-            <View className="flex-row gap-2">
-              <TouchableOpacity
-                className="flex-1 bg-gray-100 rounded-xl py-3 items-center"
-                onPress={() => setShowSend(false)}
-              >
-                <Text className="text-sm font-semibold text-gray-700">Cancel</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                className={`flex-1 rounded-xl py-3 items-center ${staffId && message.trim().length >= 5 ? 'bg-primary-500' : 'bg-gray-200'}`}
-                disabled={!staffId || message.trim().length < 5 || sendMutation.isPending}
-                onPress={() => sendMutation.mutate({ staffId, message: message.trim() })}
-              >
-                {sendMutation.isPending ? (
-                  <ActivityIndicator color="#fff" />
-                ) : (
-                  <Text
-                    className={`text-sm font-semibold ${staffId && message.trim().length >= 5 ? 'text-white' : 'text-gray-400'}`}
-                  >
-                    Send
-                  </Text>
-                )}
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
+        <Button icon="heart-outline" fullWidth onPress={() => setSending(true)}>
+          Send kudos
+        </Button>
+        <SegmentedControl
+          accessibilityLabel="Whose kudos"
+          options={[
+            { value: 'everyone', label: 'Everyone' },
+            { value: 'mine', label: 'For you' },
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
+        {body}
+      </ScrollView>
+      <KudosSheet visible={sending} myId={myId} onClose={() => setSending(false)} />
     </SafeAreaView>
   );
 }
+
+function KudosSheet({
+  visible,
+  myId,
+  onClose,
+}: {
+  visible: boolean;
+  myId?: string;
+  onClose: () => void;
+}) {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [search, setSearch] = useState('');
+  const [staffId, setStaffId] = useState<string | null>(null);
+  const [message, setMessage] = useState('');
+  const [failure, setFailure] = useState<string | null>(null);
+
+  const colleagues = useQuery({
+    queryKey: ['staff-colleagues'],
+    queryFn: () => unwrapList<Colleague>('/staff/community/staff-list'),
+    enabled: visible,
+  });
+
+  const others = (colleagues.data ?? []).filter((c) => c.id !== myId);
+  const needle = search.trim().toLowerCase();
+  const shown = needle ? others.filter((c) => c.name.toLowerCase().includes(needle)) : others;
+  const chosen = others.find((c) => c.id === staffId);
+  const words = message.trim();
+
+  const reset = () => {
+    setSearch('');
+    setStaffId(null);
+    setMessage('');
+    setFailure(null);
+  };
+
+  const send = useMutation({
+    mutationFn: () => api.post(BOARD, { staffId, message: words }),
+    onSuccess: () => {
+      toast.show({
+        message: `Kudos posted for ${chosen?.name ?? 'your colleague'}`,
+        tone: 'success',
+      });
+      void qc.invalidateQueries({ queryKey: ['recognition'] });
+      reset();
+      onClose();
+    },
+    onError: (err: unknown) => setFailure(errorText(err)),
+  });
+
+  const ready = !!chosen && words.length >= MIN_MESSAGE && words.length <= MAX_MESSAGE;
+
+  let picker;
+  if (colleagues.isLoading) {
+    picker = <Skeleton height={48} radius={radiusRoles.card} />;
+  } else if (colleagues.isError) {
+    picker = (
+      <ErrorCard
+        message="Could not load your colleagues."
+        onRetry={() => void colleagues.refetch()}
+      />
+    );
+  } else if (shown.length === 0) {
+    picker = (
+      <Text variant="body" tone="muted">
+        {needle ? `Nobody called “${search.trim()}”` : 'No colleagues to thank yet.'}
+      </Text>
+    );
+  } else {
+    picker = (
+      <ChipGroup
+        accessibilityLabel="Colleague"
+        options={shown.map((c) => ({ value: c.id, label: c.name }))}
+        value={staffId ? [staffId] : []}
+        onChange={(v) => setStaffId(v[0] ?? null)}
+      />
+    );
+  }
+
+  return (
+    <BottomSheet
+      visible={visible}
+      title="Send kudos"
+      onClose={() => {
+        reset();
+        onClose();
+      }}
+      testID="kudos-sheet"
+    >
+      <ScrollView contentContainerStyle={styles.sheet} keyboardShouldPersistTaps="handled">
+        <Text variant="body" tone="muted">
+          It goes on this board, for every colleague to see.
+        </Text>
+        <TextField label="Find a colleague" value={search} onChangeText={setSearch} />
+        {picker}
+        <TextField
+          label="What did they do well?"
+          value={message}
+          onChangeText={(v) => {
+            setMessage(v);
+            setFailure(null);
+          }}
+          multiline
+          lines={3}
+          maxLength={MAX_MESSAGE}
+          hint={`At least ${MIN_MESSAGE} characters`}
+        />
+        {failure ? <Banner tone="danger" title="Kudos not posted" body={failure} /> : null}
+        <Button
+          fullWidth
+          icon="send-outline"
+          disabled={!ready}
+          loading={send.isPending}
+          onPress={() => send.mutate()}
+        >
+          Post kudos
+        </Button>
+      </ScrollView>
+    </BottomSheet>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  gap: { gap: 12 },
+  gapTight: { gap: 6 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  sheet: { gap: 16 },
+});

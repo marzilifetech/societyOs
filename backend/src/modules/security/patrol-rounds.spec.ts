@@ -177,7 +177,7 @@ describe('GET /staff/rounds — the guard’s own rounds', () => {
 describe('the controllers pass who is asking', () => {
   it('GET /staff/rounds asks for the caller’s own rounds in their society', async () => {
     const staffService = { getMyRounds: jest.fn().mockResolvedValue({ items: [] }) };
-    const controller = new StaffController(staffService as any);
+    const controller = new StaffController(staffService as any, {} as any);
     await (controller as any).getPatrolRounds({ sub: 'u-guard', role: 'STAFF' }, 'soc1');
     expect(staffService.getMyRounds).toHaveBeenCalledWith('u-guard', 'soc1');
   });

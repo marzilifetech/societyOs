@@ -59,11 +59,6 @@
       "count": 1
     }
   },
-  "src/modules/staff-community/staff-community.controller.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "src/modules/staff/staff.controller.ts": {
     "no-restricted-syntax": {
       "count": 3

@@ -9,6 +9,7 @@ import type { StaffMember } from '@prisma/client';
 
 import { istDateOf, isEarlyCheckOut, isLateCheckIn, resolveShift } from './attendance-time';
 import type { GateVisitorView } from './dto/staff.dto';
+import { isSecurityStaff } from './security-staff';
 import { RESIDENT_BRIEF } from '../../common/prisma-selects';
 import { RealtimeGateway } from '../../common/realtime/realtime.gateway';
 import { S3Service } from '../../common/storage/s3.service';
@@ -277,8 +278,11 @@ export class StaffService {
 
   async getAttendance(userId: string, month: number, year: number) {
     const staffId = await this.resolveStaffId(userId);
-    const start = new Date(year, month - 1, 1);
-    const end = new Date(year, month, 0);
+    // `date` is a DATE (the IST day at UTC midnight): the bounds are dates too,
+    // not the server's local midnights, which a server in India turns into
+    // the last day of the month before.
+    const start = new Date(Date.UTC(year, month - 1, 1));
+    const end = new Date(Date.UTC(year, month, 0));
     return this.prisma.staffAttendance.findMany({
       where: { staffId, date: { gte: start, lte: end } },
       orderBy: { date: 'asc' },
@@ -971,9 +975,7 @@ export class StaffService {
 
   /** Gate/security staff: categories or department includes SECURITY. */
   isSecurityStaff(staff: Pick<StaffMember, 'categories' | 'department'>): boolean {
-    const dept = staff.department?.toUpperCase() ?? '';
-    if (dept === 'SECURITY') return true;
-    return staff.categories.some((c) => c.toUpperCase() === 'SECURITY');
+    return isSecurityStaff(staff);
   }
 
   private async requireSecurityStaff(userId: string) {
