@@ -2,11 +2,14 @@
  * The staff app is also handed out as a direct APK download (BRD §4.8: under
  * 30 MB). One universal APK carries every CPU's native libraries (~98 MB), so
  * release APKs are split per CPU: arm64-v8a for today's phones, armeabi-v7a
- * for older ones. The Play bundle (AAB) is untouched — Play splits it itself.
+ * for older ones. The Play bundle (AAB) must not see the splits: Play splits it
+ * itself, and the Android Gradle Plugin refuses to build a bundle while ABI
+ * splits are on ("Multiple shrunk-resources files found", 1.0.12's AAB).
  *
  * What would make these fail: the splits block lost on the next prebuild; a
  * universal APK built anyway; the split applied to debug builds (an x86
- * emulator would get no APK); a second block added by a second prebuild.
+ * emulator would get no APK) or to bundleRelease (no AAB at all); a second
+ * block added by a second prebuild, or an older block kept by one.
  */
 import { readFileSync } from 'fs';
 import { join } from 'path';
@@ -49,6 +52,22 @@ function splitsBlock(src: string): string {
   return '';
 }
 
+/**
+ * Whether the block's `enable` condition holds when Gradle runs `task`. The
+ * condition is `taskNames.any { … }` over a conjunction of
+ * `it.toLowerCase().contains("…")` terms; anything else is refused, so a
+ * rewrite of the condition fails here instead of being misread.
+ */
+function enabledFor(block: string, task: string): boolean {
+  const body = block.match(/enable\s+gradle\.startParameter\.taskNames\.any\s*\{([^}]*)\}/)?.[1];
+  if (!body) throw new Error('no enable condition in the splits block');
+  return body.split('&&').every((term) => {
+    const word = term.match(/^\s*it\.toLowerCase\(\)\.contains\("([^"]+)"\)\s*$/)?.[1];
+    if (!word) throw new Error(`unrecognised term in the enable condition: ${term}`);
+    return task.toLowerCase().includes(word);
+  });
+}
+
 describe('withAbiSplits', () => {
   it('adds one splits block with arm64-v8a and armeabi-v7a, inside android {}', () => {
     const out = addAbiSplits(TEMPLATE);
@@ -65,16 +84,37 @@ describe('withAbiSplits', () => {
     expect(splitsBlock(addAbiSplits(TEMPLATE))).toMatch(/universalApk\s+false/);
   });
 
-  it('splits release builds only, so a debug build still runs on any emulator', () => {
-    expect(splitsBlock(addAbiSplits(TEMPLATE))).toMatch(
-      /enable\s+gradle\.startParameter\.taskNames\.any\s*\{[^}]*[Rr]elease/,
-    );
-  });
+  it.each([
+    ['assembleRelease', true],
+    [':app:assembleRelease', true],
+    ['assembleDebug', false],
+    ['bundleRelease', false],
+    [':app:bundleRelease', false],
+  ])(
+    'splits the APK build only: %s → %s (debug runs on any emulator; the AAB builds)',
+    (task, on) => {
+      expect(enabledFor(splitsBlock(addAbiSplits(TEMPLATE)), task)).toBe(on);
+    },
+  );
 
   it('is idempotent on a second prebuild', () => {
     const once = addAbiSplits(TEMPLATE);
     expect(addAbiSplits(once)).toBe(once);
     expect(once.match(/splits \{/g)).toHaveLength(1);
+  });
+
+  it('a later prebuild replaces an older splits block with the current one', () => {
+    // android/ is kept between builds (prebuild is not --clean), so the block
+    // an earlier version of this plugin wrote is still there.
+    const current = addAbiSplits(TEMPLATE);
+    const older = current.replace(
+      /enable [^\n]*/,
+      'enable gradle.startParameter.taskNames.any { it.toLowerCase().contains("release") }',
+    );
+    expect(older).not.toBe(current);
+    const out = addAbiSplits(older);
+    expect(out).toBe(current);
+    expect(enabledFor(splitsBlock(out), 'bundleRelease')).toBe(false);
   });
 
   it('is registered in app.config.ts, so it survives expo prebuild', () => {
